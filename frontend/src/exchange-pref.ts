@@ -1,7 +1,15 @@
 // Seçili borsa (Binance / Coinbase) cihazda hatırlanır; ana sayfa ve Master Trade aynı seçimi kullanır.
 import type {Exchange} from './CoinbaseExchangeSwitch'
+import {showToast} from '../../toast-center'
 
 const KEY = 'kt_exchange'
+
+/** Coinbase ekranı geçici olarak donduruldu: sekme görünür ama tıklanınca açılmaz, "çok yakında" bildirimi çıkar. */
+export const COINBASE_FROZEN = true
+
+export function notifyCoinbaseSoon(): void {
+  showToast({title: 'Coinbase', body: 'Coinbase çok yakında burada! Şimdilik Binance ile devam edebilirsin.', tone: 'info'})
+}
 
 export function readExchange(): Exchange | null {
   try {
