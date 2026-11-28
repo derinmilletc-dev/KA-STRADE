@@ -2,7 +2,7 @@ import { useLiveEventNotifications } from './notification-prefs'
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefCallback } from 'react'
 import {useCoinbaseVisible} from './frontend/src/useCoinbaseVisible'
 import CoinbaseExchangeSwitch, {type Exchange} from './frontend/src/CoinbaseExchangeSwitch'
-import {readExchange, writeExchange} from './frontend/src/exchange-pref'
+import {readExchange, writeExchange, COINBASE_FROZEN, notifyCoinbaseSoon} from './frontend/src/exchange-pref'
 import {usePriceAlertToasts} from './frontend/src/price-alert-toasts'
 
 const CoinbaseManualTerminal = lazy(() => import('./frontend/src/CoinbaseManualTerminal'))
@@ -197,8 +197,9 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
   const urlTab = useSyncExternalStore(subscribeTab, readTab, () => 'analiz' as MasterTradeTab)
   const layoutTab: MasterTradeTab = embedDemo ? 'analiz' : urlTab
   const coinbaseVisible = useCoinbaseVisible()
-  const [exchange, setExchangeState] = useState<Exchange>(() => readExchange() ?? 'binance')
+  const [exchange, setExchangeState] = useState<Exchange>(() => { const saved = readExchange(); return COINBASE_FROZEN && saved === 'coinbase' ? 'binance' : saved ?? 'binance' })
   const setExchange = (next: Exchange) => { writeExchange(next); setExchangeState(next) }
+  const chooseExchange = (next: Exchange) => { if (next === 'coinbase' && COINBASE_FROZEN) { notifyCoinbaseSoon(); return } setExchange(next) }
   usePriceAlertToasts(exchange)
   const coinbaseOn = !embedDemo && coinbaseVisible && exchange === 'coinbase' && (layoutTab === 'canli' || layoutTab === 'baglanti')
   const goTab = (tab: MasterTradeTab) => { if (embedDemo) onDemoTab?.(tab); else navigateTab(tab) }
@@ -1153,7 +1154,7 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
         </div>
 
         <div className="masterTradeOperationsPanel" id={`master-panel-${layoutTab === 'analiz' ? 'operations' : layoutTab}`} role="tabpanel" aria-labelledby={`master-tab-${layoutTab}`} hidden={layoutTab === 'analiz'}>
-          {!embedDemo && coinbaseVisible && (layoutTab === 'canli' || layoutTab === 'baglanti') && <CoinbaseExchangeSwitch value={exchange} onChange={setExchange}/>}
+          {!embedDemo && coinbaseVisible && (layoutTab === 'canli' || layoutTab === 'baglanti') && <CoinbaseExchangeSwitch value={exchange} onChange={chooseExchange}/>}
           {coinbaseOn && <section id="master-trade-live-terminal" className="liveWs" aria-label="Coinbase"><Suspense fallback={<p>Coinbase ekranı hazırlanıyor…</p>}>{layoutTab === 'canli' ? <CoinbaseManualTerminal onGoSetup={() => navigateTab('baglanti')}/> : <CoinbaseManualSetup/>}</Suspense></section>}
           {!embedDemo && !coinbaseOn && <LiveTradingPanel active symbol={draft.market} analysis={analysis} masterTrade masterTradeTab={layoutTab} sharedStatus={liveStatus} sharedStatusVerified={liveStatusVerified} sharedStatusError={liveStatusError} sharedStatusLoading={liveStatusLoading} sharedConnections={liveConnections} onRefreshStatus={async (force = false) => {
             if (!await refreshAccountData(force)) throw new Error('LIVE durum yenilemesi başarısız; işlem durumunu doğrulayın.')

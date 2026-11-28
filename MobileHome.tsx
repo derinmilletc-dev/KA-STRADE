@@ -7,7 +7,7 @@ import { accountNetPnl } from './net-pnl'
 import {useCoinbaseVisible} from './frontend/src/useCoinbaseVisible'
 import {netOpenPnl} from './frontend/src/coinbase-position'
 import {readNetBalance, todayText} from './frontend/src/coinbase-net-balance'
-import {readExchange, writeExchange} from './frontend/src/exchange-pref'
+import {readExchange, writeExchange, COINBASE_FROZEN, notifyCoinbaseSoon} from './frontend/src/exchange-pref'
 import type {Exchange} from './frontend/src/CoinbaseExchangeSwitch'
 import './mobile-home.css'
 
@@ -87,7 +87,7 @@ export default function MobileHome({markets, onNavigate}: {markets: Market[]; on
   const cbFees = useRef<Record<string, string | null>>({})
   const cbOpen = useRef(false)
   useEffect(() => { cbOpen.current = (coinbase?.positions?.length ?? 0) > 0 }, [coinbase])
-  const [exchangePick, setExchangePick] = useState<Exchange | null>(() => readExchange())
+  const [exchangePick, setExchangePick] = useState<Exchange | null>(() => { const saved = readExchange(); return COINBASE_FROZEN && saved === 'coinbase' ? 'binance' : saved })
   // İlk yanıtlar gelene kadar yanlış durum (ör. bağlı hesap için "Hesabını bağla", premium için "Ücretsiz plan") göstermeyiz.
   const [loaded, setLoaded] = useState({session: false, subscription: false, live: false, demo: false})
   const [timedOut, setTimedOut] = useState(false)
@@ -151,9 +151,9 @@ export default function MobileHome({markets, onNavigate}: {markets: Market[]; on
   const demoReady = Boolean(demo && demo.configured !== false && finite(demo.wallet_balance))
   const coinbaseReady = coinbaseVisible && Boolean(coinbase && finite(coinbase.wallet_balance))
   // Seçili borsa: kayıtlı tercih; tercih yoksa Binance bağlı değil ama Coinbase bağlıysa Coinbase.
-  const exchange: Exchange = !coinbaseVisible ? 'binance' : exchangePick ?? (!liveReady && coinbaseReady ? 'coinbase' : 'binance')
+  const exchange: Exchange = !coinbaseVisible || COINBASE_FROZEN ? 'binance' : exchangePick ?? (!liveReady && coinbaseReady ? 'coinbase' : 'binance')
   const onCoinbase = exchange === 'coinbase'
-  const pickExchange = (next: Exchange) => { writeExchange(next); setExchangePick(next) }
+  const pickExchange = (next: Exchange) => { if (next === 'coinbase' && COINBASE_FROZEN) { notifyCoinbaseSoon(); return } writeExchange(next); setExchangePick(next) }
   const liveShownReady = onCoinbase ? coinbaseReady : liveReady
   const active = tab ?? (liveShownReady || !demoReady ? 'live' : 'demo')
   const shown = active === 'live' ? (onCoinbase ? coinbase : live?.account) : demo
@@ -208,7 +208,7 @@ export default function MobileHome({markets, onNavigate}: {markets: Market[]; on
           <button type="button" role="tab" aria-selected={active === 'demo'} className={active === 'demo' ? 'on' : ''} onClick={() => setTab('demo')}>{t.demo}</button>
         </div>
       </div>
-      {coinbaseVisible && active === 'live' && <div className="mhTabs mhExchange" role="tablist" aria-label={t.exchange}>
+      {coinbaseVisible && !COINBASE_FROZEN && active === 'live' && <div className="mhTabs mhExchange" role="tablist" aria-label={t.exchange}>
         <button type="button" role="tab" aria-selected={!onCoinbase} className={!onCoinbase ? 'on' : ''} onClick={() => pickExchange('binance')}>Binance</button>
         <button type="button" role="tab" aria-selected={onCoinbase} className={onCoinbase ? 'on' : ''} onClick={() => pickExchange('coinbase')}>Coinbase</button>
       </div>}
