@@ -208,7 +208,7 @@ export default function MobileHome({markets, onNavigate}: {markets: Market[]; on
           <button type="button" role="tab" aria-selected={active === 'demo'} className={active === 'demo' ? 'on' : ''} onClick={() => setTab('demo')}>{t.demo}</button>
         </div>
       </div>
-      {coinbaseVisible && active === 'live' && <div className="mhTabs mhExchange" role="tablist" aria-label={t.exchange}>
+      {coinbaseVisible && !COINBASE_FROZEN && active === 'live' && <div className="mhTabs mhExchange" role="tablist" aria-label={t.exchange}>
         <button type="button" role="tab" aria-selected={!onCoinbase} className={!onCoinbase ? 'on' : ''} onClick={() => pickExchange('binance')}>Binance</button>
         <button type="button" role="tab" aria-selected={onCoinbase} className={onCoinbase ? 'on' : ''} onClick={() => pickExchange('coinbase')}>Coinbase</button>
       </div>}
