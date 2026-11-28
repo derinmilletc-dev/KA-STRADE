@@ -1101,6 +1101,7 @@ def operations_overview(application: Any) -> dict[str, Any]:
 
 
 class BootstrapRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     display_name: str = Field(min_length=2, max_length=80)
     email: str = Field(min_length=5, max_length=180)
     password: str = Field(min_length=10, max_length=256)
@@ -1109,6 +1110,7 @@ class BootstrapRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     email: str = Field(min_length=5, max_length=180)
     password: str = Field(min_length=1, max_length=256)
     remember: bool = False
@@ -1128,16 +1130,19 @@ class RegisterRequest(BaseModel):
 
 
 class EmailTokenRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     token: str = Field(min_length=20, max_length=600)
     language: Literal["tr", "en"] | None = None
 
 
 class PasswordResetRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     email: str = Field(min_length=5, max_length=180)
     language: Literal["tr", "en"] | None = None
 
 
 class PasswordResetConfirmRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     token: str = Field(min_length=20, max_length=600)
     password: str = Field(min_length=10, max_length=256)
     confirm_password: str = Field(min_length=10, max_length=256)
@@ -1145,6 +1150,7 @@ class PasswordResetConfirmRequest(BaseModel):
 
 
 class ProfileUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     display_name: str = Field(min_length=2, max_length=80)
     preferences: dict[str, Any] = Field(default_factory=dict)
 
@@ -1155,6 +1161,7 @@ class CustomerRequest(BootstrapRequest):
 
 
 class SubscriptionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     user_id: str = Field(min_length=8, max_length=80)
     # MASTER_MODE gives real premium; NONE removes access granted by hand. STARTER/PRO/ELITE are legacy names for MASTER_MODE.
     plan: Literal["TRIAL", "MASTER_MODE", "NONE", "STARTER", "PRO", "ELITE"]
@@ -1162,11 +1169,13 @@ class SubscriptionRequest(BaseModel):
 
 
 class CheckoutRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     plan: Literal["TRIAL", "MASTER_MODE"]
     billing_interval: Literal["monthly"] = "monthly"
 
 
 class CancellationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     immediate: bool = False
 
 
@@ -1179,23 +1188,27 @@ class TradingAccountLinkRequest(BaseModel):
 
 
 class PlanUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     monthly_usd: float = Field(ge=0, le=100_000)
     agents: int = Field(ge=1, le=1_000)
     bots: int = Field(ge=1, le=10_000)
 
 
 class PairAgentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     code: str = Field(min_length=6, max_length=24)
     device_name: str = Field(min_length=2, max_length=100)
     fingerprint: str = Field(min_length=12, max_length=500)
 
 
 class HeartbeatRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     app_version: str = Field(default=V22_VERSION, max_length=40)
     status: str = Field(default="READY", max_length=40)
 
 
 class FeeGuardRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     entry: float = Field(gt=0)
     target: float = Field(gt=0)
     notional_usdt: float = Field(gt=0, le=1_000_000)
@@ -1208,6 +1221,7 @@ class FeeGuardRequest(BaseModel):
 
 
 class GridGuardRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     lower: float = Field(gt=0)
     upper: float = Field(gt=0)
     grid_count: int = Field(default=20, ge=3, le=200)
@@ -1221,31 +1235,37 @@ class GridGuardRequest(BaseModel):
 
 
 class CustomerStatusRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     active: bool
     reason: str = Field(default="Yönetici işlemi", max_length=180)
 
 
 class RoleUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     role: Literal["OWNER", "MODERATOR", "CUSTOMER"]
 
 
 class UserDeleteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     email: str = Field(min_length=5, max_length=180)
     confirmation: Literal["DELETE USER"]
 
 
 class RevokeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     confirmation: str = Field(min_length=3, max_length=40)
     reason: str = Field(default="Yönetici işlemi", max_length=180)
 
 
 class PasswordChangeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     current_password: str = Field(min_length=1, max_length=256)
     new_password: str = Field(min_length=10, max_length=256)
     totp_code: str | None = Field(default=None, max_length=80)
 
 
 class ReleaseEvidenceRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     status: Literal["PENDING", "RECORDED"]
     note: str = Field(min_length=3, max_length=500)
 
@@ -1627,6 +1647,7 @@ async def v22_resend_verification(payload: EmailTokenRequest, request: Request):
 
 
 class RegistrationResendRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     token: str | None = Field(default=None, min_length=20, max_length=600)
 
 
