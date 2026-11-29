@@ -73,6 +73,7 @@ def placeholder_values(config: CreditConfig, assistant: Any = None) -> dict[str,
         "LIVE_ARM_HOURS": f"{v25_execution.LIVE_ARM_SECONDS / 3600:g}",
         "AUTO_SESSION_MINUTES": f"{v25_execution.LIVE_AUTO_SESSION_SECONDS / 60:g}",
         "CONSENT_GRACE_MINUTES": f"{v25_execution.LIVE_CONSENT_GRACE_SECONDS / 60:g}",
+        "BINANCE_WHITELIST_IP": "139.180.201.253",
     }
 
 
