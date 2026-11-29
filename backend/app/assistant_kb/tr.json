@@ -1013,9 +1013,13 @@
       "ip",
       "ip adresi",
       "ip kısıtlaması",
-      "whitelist"
+      "whitelist",
+      "spot",
+      "cüzdan",
+      "transfer",
+      "bakiye"
     ],
-    "content": "Master Trade → Bağlantı sekmesi Binance API bağlantını ve durumunu gösterir. Adımlar şöyle: Binance hesabında Hesap → API Management'a git ve KaisTrade için ayrı, yeni bir API anahtarı oluştur. Yalnız 'Reading' (okuma) iznini aç; para çekme ve transfer izinlerini asla açma — KaisTrade hesabını yalnız okuyarak senin adına işlem yapar, bakiyeni taşıma yetkisi hiçbir zaman olmamalı. IP kısıtlamasında şu adresi birebir, aynen gir: {BINANCE_WHITELIST_IP} — tam eşleşmezse bağlantı çalışmaz. Anahtar oluşunca API Key ve Secret Key yalnız bir kez gösterilir; hemen kopyalayıp güvenli bir yere kaydet. Sonra KaisTrade'e dönüp bu ekranda API Key ve Secret Key'i aynen yapıştır, iki adımlı doğrulama kodunu gir, anahtarların şifreli kasada saklanacağını onaylayan kutuyu işaretle ve Save and Connect'e bas; bağlantı kısa sürede tamamlanır. API Secret'ını sohbete veya kimseye yazma.",
+    "content": "Master Trade → Bağlantı sekmesi Binance API bağlantını ve durumunu gösterir. Adımlar şöyle: Binance hesabında Hesap → API Management'a git ve KaisTrade için ayrı, yeni bir API anahtarı oluştur. Yalnız 'Reading' (okuma) iznini aç; para çekme ve transfer izinlerini asla açma — KaisTrade hesabını yalnız okuyarak senin adına işlem yapar, bakiyeni taşıma yetkisi hiçbir zaman olmamalı. IP kısıtlamasında şu adresi birebir, aynen gir: {BINANCE_WHITELIST_IP} — tam eşleşmezse bağlantı çalışmaz. Anahtar oluşunca API Key ve Secret Key yalnız bir kez gösterilir; hemen kopyalayıp güvenli bir yere kaydet. Sonra KaisTrade'e dönüp bu ekranda API Key ve Secret Key'i aynen yapıştır, iki adımlı doğrulama kodunu gir, anahtarların şifreli kasada saklanacağını onaylayan kutuyu işaretle ve Save and Connect'e bas; bağlantı kısa sürede tamamlanır. Binance'te Spot ve Futures cüzdanları ayrıdır: KaisTrade yalnız USDT-M Futures cüzdanındaki bakiyeyle işlem açar, bu yüzden bağlantıdan önce veya sonra Binance'te Cüzdan → Transfer ile USDT'ni Spot'tan USDⓈ-M Futures cüzdanına aktarman gerekir; anahtar bu transferi kendi başına yapmaz. API Secret'ını sohbete veya kimseye yazma.",
     "code_sources": [
       "frontend/src/LiveCockpit.tsx",
       "frontend/src/live-guide.ts"

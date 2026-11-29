@@ -982,9 +982,13 @@
       "ip",
       "ip address",
       "ip restriction",
-      "whitelist"
+      "whitelist",
+      "spot",
+      "wallet",
+      "transfer",
+      "balance"
     ],
-    "content": "Master Trade → Connection shows your Binance API connection and its status. Here are the steps: in your Binance account go to Account → API Management and create a new API key dedicated to KaisTrade. Only enable the 'Reading' permission; never enable withdrawals or transfers — KaisTrade only needs to read your account to trade on your behalf, it should never be able to move your funds. For the IP restriction, enter this exact address: {BINANCE_WHITELIST_IP} — it must match exactly or the connection won't work. Once the key is created, the API Key and Secret Key are shown only once, so copy and save them somewhere safe right away. Then back in KaisTrade, on this screen, paste the API Key and Secret Key exactly as copied, enter your two-factor code, tick the box confirming the keys will be stored in the encrypted vault, and press Save and Connect; the connection completes within moments. Never paste your API Secret into chat or send it to anyone.",
+    "content": "Master Trade → Connection shows your Binance API connection and its status. Here are the steps: in your Binance account go to Account → API Management and create a new API key dedicated to KaisTrade. Only enable the 'Reading' permission; never enable withdrawals or transfers — KaisTrade only needs to read your account to trade on your behalf, it should never be able to move your funds. For the IP restriction, enter this exact address: {BINANCE_WHITELIST_IP} — it must match exactly or the connection won't work. Once the key is created, the API Key and Secret Key are shown only once, so copy and save them somewhere safe right away. Then back in KaisTrade, on this screen, paste the API Key and Secret Key exactly as copied, enter your two-factor code, tick the box confirming the keys will be stored in the encrypted vault, and press Save and Connect; the connection completes within moments. Binance keeps the Spot and Futures wallets separate: KaisTrade only trades with the balance in your USDT-M Futures wallet, so before or after connecting, use Wallet → Transfer on Binance to move USDT from Spot into the USDⓈ-M Futures wallet; the API key does not do this transfer on its own. Never paste your API Secret into chat or send it to anyone.",
     "code_sources": [
       "frontend/src/LiveCockpit.tsx",
       "frontend/src/live-guide.ts"
