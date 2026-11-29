@@ -10,3 +10,4 @@
 | 2026-11-28 | AM | What would you do? Breakout + pullback to old resistance (A chase / B wait for retest / C pass), stop, 1% risk, fake breakout | 18073928078787626 — https://www.instagram.com/p/DgRyOhkDP-3/ |
 | 2026-11-28 | PM | Reel — Smart Protection: scores trades in profit, exits while still in profit, never touches losers, OFF by default, user controls (Trial rejected: too few followers → normal Reel) | 18146009986614776 — https://www.instagram.com/reel/DgSkMYnTW91/ |
 | 2026-11-29 | AM | Trader psychology: revenge trading (signs, loss→anger→bigger trade→bigger loss loop, daily loss limit, walk away, fixed size, journal) | 18084912854363709 — https://www.instagram.com/p/DgUXEIECM8i/ |
+| 2026-11-29 | PM | Reel — Save-this checklist: 5 checks before opening a trade (stop, target 2x, 1% risk, size to stop, news/events) | 18207248575379561 — https://www.instagram.com/reel/DgVHFEhOjD1/ |
