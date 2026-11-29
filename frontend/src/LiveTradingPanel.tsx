@@ -2579,8 +2579,8 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
         {sessionConflict && <div className="liveNotice error" role="alert"><TriangleAlert aria-hidden="true"/><span>Canlı kontrol başka bir oturuma bağlı görünüyor. Aynı hesapsa 2FA ile bu oturuma geri bağlayabilirsin; anahtar tekrar istenmez.</span><button type="button" className="masterTradeLiveSecondary" onClick={recoverSession} disabled={Boolean(busy)}><RefreshCw size={16} aria-hidden="true"/> Oturumu geri bağla</button></div>}
         {status && <details className="originalSurface originalManualOrder advRow" onToggle={event => setManualPanelOpen((event.currentTarget as HTMLDetailsElement).open)}><summary className="advHead">
           <span className="advHeadIcon amber"><CircleDollarSign aria-hidden="true"/></span>
-          <span className="advHeadText"><small>MANUEL</small><b>Manuel emir · gerçek para</b></span>
-          <span className="advChip warn">GERÇEK PARA</span>
+          <span className="advHeadText"><small>MANUEL</small><b>{demo ? 'Manuel emir · demo hesap' : 'Manuel emir · gerçek para'}</b></span>
+          <span className={`advChip ${demo ? 'ok' : 'warn'}`}>{demo ? 'DEMO HESAP' : 'GERÇEK PARA'}</span>
           <ChevronDown className="advChevron" aria-hidden="true"/>
         </summary>
           <div id="master-trade-live-terminal" className="liveWs">{renderManualOrderCard(true)}</div>
@@ -2735,7 +2735,7 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
           {/* Masaüstünde iki sütun: solda yapılacak adımlar, sağda hesap/durum paneli (telefonda alt alta). */}
           <div className="liveWsMain">
           <header className={`liveWsHero ${next.tone}`}>
-            <div className="liveWsHeroTop"><div><small>CANLI İŞLEM · GERÇEK PARA</small><h2>Canlı İşlem</h2></div><span className={`liveWsPill ${running ? 'on' : emergency || recoveryRequired ? 'stop' : ''}`}><i/>{stateText}</span></div>
+            <div className="liveWsHeroTop"><div><small>{demo ? 'DEMO İŞLEM · GERÇEK PARA KULLANILMAZ' : 'CANLI İŞLEM · GERÇEK PARA'}</small><h2>{demo ? 'Demo İşlem' : 'Canlı İşlem'}</h2></div><span className={`liveWsPill ${running ? 'on' : emergency || recoveryRequired ? 'stop' : ''}`}><i/>{stateText}</span></div>
             <div id="master-trade-auto-trade" tabIndex={-1} aria-label="Şimdi yapman gereken" className="liveWsNext">
               <small>ŞİMDİ YAPMAN GEREKEN</small>
               <strong>{next.title}</strong>
