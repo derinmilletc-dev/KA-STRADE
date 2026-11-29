@@ -50,3 +50,30 @@
 
 /* Dış kartın gövdesi: başlıkla iç içerik arasında fazla boşluk kalmasın */
 #master-trade-live-terminal .liveWsCard>.liveWsBody{padding-top:0}
+
+/* "Nasıl bağlarım?" video rehberi: başlıkta küçük düğme (her ekranda), masaüstünde ayrıca sağdaki boş alanda önizleme kartı */
+#master-trade-live-terminal .liveWsConnectHead .liveWsGuideBtn{flex:none;min-height:38px;padding:0 14px;border-radius:12px;font-size:.85rem;font-weight:700;color:#bfe9d9!important;background:rgba(52,211,153,.1)!important;border:1px solid rgba(52,211,153,.35)!important}
+#master-trade-live-terminal .liveWsConnectHead .liveWsGuideBtn:hover{background:rgba(52,211,153,.2)!important}
+#master-trade-live-terminal .liveWsConnectHead .liveWsGuideBtn svg{width:16px;height:16px}
+#master-trade-live-terminal .liveWsConnectGuide{display:none}
+
+@media (min-width:980px){
+  #master-trade-live-terminal .liveWsConnect{display:grid;grid-template-columns:minmax(0,1fr) 300px;align-items:start;gap:24px}
+  #master-trade-live-terminal .liveWsConnectMain{display:grid;gap:16px;min-width:0}
+  #master-trade-live-terminal .liveWsConnectGuide{display:block;position:sticky;top:16px}
+  #master-trade-live-terminal .liveWsConnectGuideCard{position:relative;display:grid;width:100%;padding:0;border:1px solid rgba(255,255,255,.08);border-radius:18px;overflow:hidden;background:rgba(255,255,255,.03);cursor:pointer;text-align:left}
+  #master-trade-live-terminal .liveWsConnectGuideCard img{width:100%;aspect-ratio:9/16;object-fit:cover;display:block;filter:brightness(.72)}
+  #master-trade-live-terminal .liveWsConnectGuideCard:hover img{filter:brightness(.55)}
+  #master-trade-live-terminal .liveWsConnectGuidePlay{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);color:#eafff5;opacity:.95}
+  #master-trade-live-terminal .liveWsConnectGuidePlay svg{width:56px;height:56px;filter:drop-shadow(0 2px 10px rgba(0,0,0,.5))}
+  #master-trade-live-terminal .liveWsConnectGuideLabel{position:absolute;left:0;right:0;bottom:0;display:grid;gap:2px;padding:14px;background:linear-gradient(0deg,rgba(6,12,10,.92),rgba(6,12,10,0))}
+  #master-trade-live-terminal .liveWsConnectGuideLabel b{font-size:.92rem;color:#eafff5}
+  #master-trade-live-terminal .liveWsConnectGuideLabel small{font-size:.76rem;color:#9fb3ad}
+}
+
+.liveWsGuideModal{position:fixed;inset:0;z-index:4000;display:grid;place-items:center;background:rgba(4,8,7,.82);padding:24px;backdrop-filter:blur(2px)}
+.liveWsGuideModalInner{position:relative;width:min(92vw,420px);border-radius:18px;overflow:hidden;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.liveWsGuideModalInner video{display:block;width:100%;aspect-ratio:9/16;background:#000}
+.liveWsGuideModalClose{position:absolute;top:10px;right:10px;z-index:1;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.55);color:#fff;cursor:pointer}
+.liveWsGuideModalClose svg{width:18px;height:18px}
+.liveWsGuideModalClose:hover{background:rgba(0,0,0,.75)}
