@@ -16,6 +16,24 @@
 #master-trade-live-terminal .liveWsConnectHead .liveWsDisconnect:hover:not(:disabled),#master-trade-live-terminal .liveWsConnect .cbDeleteKey:hover:not(:disabled){background:rgba(240,90,80,.2)!important}
 #master-trade-live-terminal .liveWsConnectHead .liveWsDisconnect svg,#master-trade-live-terminal .liveWsConnect .cbDeleteKey svg{width:16px;height:16px}
 
+/* Düğme grubu: sağa yapışık, dil değişince (TR/EN) satıra sarıp taşmayı önler */
+#master-trade-live-terminal .liveWsConnectHead .liveWsConnectActions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin-left:auto;min-width:0}
+#master-trade-live-terminal .liveWsConnectHead .liveWsConnectActions .liveWsGuideBtn,#master-trade-live-terminal .liveWsConnectHead .liveWsConnectActions .liveWsDisconnect{flex:0 1 auto;white-space:nowrap}
+
+/* "Nasıl bağlarım?"/"How do I connect?" yeşil, "Bağlantıyı kes"/"Disconnect" kırmızı:
+   genel .liveWsGhost kuralı çok daha yüksek özgüllükte olduğu için aynı atalık zinciri tekrarlanıp bir sınıf fazladan eklendi. */
+html body #root>main.v26App.masterTradeRoute .masterTradePage.masterTrade:is([data-layout-tab="canli"],[data-layout-tab="pozisyonlar"],[data-layout-tab="baglanti"]) #master-trade-live-terminal.liveWs.liveWs .liveWsConnectHead .liveWsGuideBtn{background:rgba(52,211,153,.16)!important;border:1px solid rgba(52,211,153,.55)!important;color:#eafff5!important}
+html body #root>main.v26App.masterTradeRoute .masterTradePage.masterTrade:is([data-layout-tab="canli"],[data-layout-tab="pozisyonlar"],[data-layout-tab="baglanti"]) #master-trade-live-terminal.liveWs.liveWs .liveWsConnectHead .liveWsGuideBtn:hover:not(:disabled){background:rgba(52,211,153,.28)!important}
+html body #root>main.v26App.masterTradeRoute .masterTradePage.masterTrade:is([data-layout-tab="canli"],[data-layout-tab="pozisyonlar"],[data-layout-tab="baglanti"]) #master-trade-live-terminal.liveWs.liveWs .liveWsConnectHead .liveWsDisconnect{background:rgba(240,90,80,.18)!important;border:1px solid rgba(240,90,80,.6)!important;color:#ffd9d4!important}
+html body #root>main.v26App.masterTradeRoute .masterTradePage.masterTrade:is([data-layout-tab="canli"],[data-layout-tab="pozisyonlar"],[data-layout-tab="baglanti"]) #master-trade-live-terminal.liveWs.liveWs .liveWsConnectHead .liveWsDisconnect:hover:not(:disabled){background:rgba(240,90,80,.3)!important}
+
+/* Telefon: aksiyon düğmeleri kimlik metninin altına inip tam satırda sağa yaslanır */
+@media (max-width:700px){
+  #master-trade-live-terminal .liveWsConnectHead{flex-wrap:wrap}
+  #master-trade-live-terminal .liveWsConnectHead .liveWsConnectActions{flex:1 1 100%;justify-content:flex-end}
+  #master-trade-live-terminal .liveWsConnectHead .liveWsGuideBtn,#master-trade-live-terminal .liveWsConnectHead .liveWsDisconnect{min-height:40px;padding:0 12px;font-size:.82rem}
+}
+
 /* Coinbase: kes düğmesi kartın altında, sağda, tam genişlikte uzamaz */
 #master-trade-live-terminal .liveWsConnect .cbDisconnect{display:grid}
 #master-trade-live-terminal .liveWsConnect .cbHelpBtn{flex:none;margin:0;width:38px;height:38px;min-height:38px;border-radius:12px}
