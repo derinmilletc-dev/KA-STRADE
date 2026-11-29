@@ -1,0 +1,58 @@
+{
+ "seed": 23,
+ "bpm": 96,
+ "prog": 1,
+ "scenes": [
+  {
+   "type": "hook",
+   "pre": "Before you hit BUY",
+   "big": "5 CHECKS",
+   "post": "Save this list.",
+   "post_color": "yellow"
+  },
+  {
+   "type": "chart",
+   "title1": "1-2: Mark your stop",
+   "title2": "and your target first.",
+   "trend": "up",
+   "levels": [
+    {
+     "label": "TARGET",
+     "color": "green",
+     "delta": 2.4
+    },
+    {
+     "label": "ENTRY",
+     "color": "white",
+     "delta": 0.0
+    },
+    {
+     "label": "STOP",
+     "color": "red",
+     "delta": -1.2
+    }
+   ],
+   "event": "none",
+   "line1": "Know where you are wrong.",
+   "line2": "Aim for reward of 2x risk."
+  },
+  {
+   "type": "stamp",
+   "stamp": "RULE",
+   "color": "yellow",
+   "line1": "3: Risk 1% or less",
+   "line2": "per trade. Every time.",
+   "line2_color": "green",
+   "foot": "Small losses keep you in the game."
+  },
+  {
+   "type": "steps",
+   "title": "4-5: Then check",
+   "items": [
+    "Size it to your stop",
+    "Check news & events"
+   ],
+   "foot": "Plan first. Click last."
+  }
+ ]
+}
