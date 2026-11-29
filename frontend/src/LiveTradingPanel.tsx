@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { AlertTriangle, BarChart3, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, X, SlidersHorizontal, CircleDollarSign, Info, Search, Eye, EyeOff, KeyRound, LockKeyhole, Power, RefreshCw, Send, ShieldAlert, ShieldCheck, TriangleAlert, UnlockKeyhole, Trash2, Wallet } from 'lucide-react'
+import { AlertTriangle, BarChart3, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, X, SlidersHorizontal, CircleDollarSign, Info, Search, Eye, EyeOff, KeyRound, LockKeyhole, Power, RefreshCw, Send, ShieldAlert, ShieldCheck, TriangleAlert, UnlockKeyhole, Trash2, Wallet, PlayCircle } from 'lucide-react'
 import { API_BASE } from './api'
 import { fetchWithTimeout } from '../../master-trade-request'
 import CoinLiveChart from './CoinLiveChart'
@@ -48,6 +48,9 @@ import {suggestVolatilityStop, type StopCandle} from './volatility-stop'
 import MacroNotice from './MacroNotice'
 import {readLiveStatusResponses, liveCredentialStatusMatches} from './live-status-read'
 export {liveCredentialStatusMatches} from './live-status-read'
+
+const CONNECT_GUIDE_VIDEO_URL = 'https://res.cloudinary.com/p159z5bv/video/upload/v1795953591/kaistrade/kaistrade/binance-connect-tutorial.mp4'
+const CONNECT_GUIDE_POSTER_URL = 'https://res.cloudinary.com/p159z5bv/video/upload/so_6,w_640,h_1138,c_fill,q_auto/kaistrade/kaistrade/binance-connect-tutorial.jpg'
 
 type LivePolicy = Record<string, unknown>
 type LiveStatus = {
@@ -286,6 +289,7 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
   const [keyCode, setKeyCode] = useState('')
   const [showSecret, setShowSecret] = useState(false)
   const [ipCopied, setIpCopied] = useState(false)
+  const [showConnectGuide, setShowConnectGuide] = useState(false)
   const [order, setOrder] = useState<OrderDraft>(() => {
     const base = initialOrder(symbol)
     const draft = readDraft()
@@ -2668,8 +2672,26 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
       {key: 'auto', title: '3 · Otomatik işlem', sub: running ? 'Çalışıyor' : 'Strateji ve başlatma'},
       {key: 'manuel', title: '4 · Manuel emir', sub: manualOrderReady ? 'Hazır' : 'Önce 1-2. adımlar ve ARM'},
     ]
+    const connectGuideButton = <button type="button" className="liveWsGhost liveWsGuideBtn" onClick={() => setShowConnectGuide(true)}><PlayCircle aria-hidden="true"/> Nasıl bağlarım?</button>
+    const connectGuidePreview = <aside className="liveWsConnectGuide" aria-label="Bağlantı video rehberi">
+      <button type="button" className="liveWsConnectGuideCard" onClick={() => setShowConnectGuide(true)}>
+        <img src={CONNECT_GUIDE_POSTER_URL} alt="" loading="lazy"/>
+        <span className="liveWsConnectGuidePlay"><PlayCircle aria-hidden="true"/></span>
+        <span className="liveWsConnectGuideLabel"><b>Nasıl bağlarım?</b><small>Adım adım video rehber · 2 dk</small></span>
+      </button>
+    </aside>
+    const connectGuideModal = showConnectGuide && createPortal(
+      <div className="liveWsGuideModal" role="dialog" aria-modal="true" aria-label="Bağlantı video rehberi" onClick={() => setShowConnectGuide(false)}>
+        <div className="liveWsGuideModalInner" onClick={event => event.stopPropagation()}>
+          <button type="button" className="liveWsGuideModalClose" aria-label="Kapat" onClick={() => setShowConnectGuide(false)}><X aria-hidden="true"/></button>
+          <video src={CONNECT_GUIDE_VIDEO_URL} poster={CONNECT_GUIDE_POSTER_URL} controls autoPlay playsInline/>
+        </div>
+      </div>,
+      document.body
+    )
     const connectionBlock = <div className="liveWsConnect">
-      <div className="liveWsConnectHead"><span className={`liveWsDot ${connected ? 'on' : ''}`}/><div><b>{connected ? 'Hesap bağlı' : 'Hesap bağlı değil'}</b><small>Binance · USDT-M Futures · Son kontrol: {date(testResult?.testedAt || status?.connection?.last_checked)}</small></div>{configured && <button type="button" className="liveWsGhost liveWsDisconnect" disabled={Boolean(busy)} onClick={disconnectBinance}><Trash2 aria-hidden="true"/> Bağlantıyı kes</button>}</div>
+      <div className="liveWsConnectMain">
+      <div className="liveWsConnectHead"><span className={`liveWsDot ${connected ? 'on' : ''}`}/><div><b>{connected ? 'Hesap bağlı' : 'Hesap bağlı değil'}</b><small>Binance · USDT-M Futures · Son kontrol: {date(testResult?.testedAt || status?.connection?.last_checked)}</small></div>{connectGuideButton}{configured && <button type="button" className="liveWsGhost liveWsDisconnect" disabled={Boolean(busy)} onClick={disconnectBinance}><Trash2 aria-hidden="true"/> Bağlantıyı kes</button>}</div>
       {status?.connection?.last_error && !connected && <p className="liveWsWarn">Bağlantı hatası: {text(status.connection.last_error)}</p>}
       <div className="liveWsFields">
         <label>API anahtarı<input id="live-api-key" data-private="true" type="password" autoComplete="new-password" value={credentials.apiKey} onChange={event => setCredentials({...credentials, apiKey: event.target.value})} placeholder="API anahtarını yapıştır"/></label>
@@ -2685,6 +2707,9 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
         <div className="liveWsIpList">{connections?.binance_allowlist_ips?.map(ip => <code key={ip}>{ip}</code>)}</div>
         <button type="button" className="liveWsGhost" onClick={() => { try { void navigator.clipboard.writeText((connections?.binance_allowlist_ips ?? []).join(', ')).then(() => { setIpCopied(true); window.setTimeout(() => setIpCopied(false), 2500) }).catch(() => undefined) } catch { /* panoya kopyalanamadi */ } }}>{ipCopied ? 'Kopyalandı' : 'IP adreslerini kopyala'}</button>
       </div>}
+      </div>
+      {connectGuidePreview}
+      {connectGuideModal}
     </div>
     const manualOrderCard = renderManualOrderCard()
     return <PremiumWorkspace>
