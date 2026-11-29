@@ -49,7 +49,7 @@ import MacroNotice from './MacroNotice'
 import {readLiveStatusResponses, liveCredentialStatusMatches} from './live-status-read'
 export {liveCredentialStatusMatches} from './live-status-read'
 
-const CONNECT_GUIDE_VIDEO_URL = 'https://res.cloudinary.com/p159z5bv/video/upload/v1795953591/kaistrade/kaistrade/binance-connect-tutorial.mp4'
+const CONNECT_GUIDE_VIDEO_URL = 'https://res.cloudinary.com/p159z5bv/video/upload/v1795954640/kaistrade/kaistrade/binance-connect-tutorial.mp4'
 const CONNECT_GUIDE_POSTER_URL = 'https://res.cloudinary.com/p159z5bv/video/upload/so_6,w_640,h_1138,c_fill,q_auto/kaistrade/kaistrade/binance-connect-tutorial.jpg'
 
 type LivePolicy = Record<string, unknown>
