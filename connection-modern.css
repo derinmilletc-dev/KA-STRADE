@@ -72,8 +72,8 @@
 }
 
 .liveWsGuideModal{position:fixed;inset:0;z-index:4000;display:grid;place-items:center;background:rgba(4,8,7,.82);padding:24px;backdrop-filter:blur(2px)}
-.liveWsGuideModalInner{position:relative;width:min(92vw,420px);border-radius:18px;overflow:hidden;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.5)}
-.liveWsGuideModalInner video{display:block;width:100%;aspect-ratio:9/16;background:#000}
+.liveWsGuideModalInner{position:relative;height:min(86vh,860px);width:auto;aspect-ratio:9/16;max-width:92vw;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.liveWsGuideModalInner video{display:block;width:100%;height:100%;object-fit:cover;background:#000}
 .liveWsGuideModalClose{position:absolute;top:10px;right:10px;z-index:1;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.55);color:#fff;cursor:pointer}
 .liveWsGuideModalClose svg{width:18px;height:18px}
 .liveWsGuideModalClose:hover{background:rgba(0,0,0,.75)}

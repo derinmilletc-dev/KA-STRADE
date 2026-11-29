@@ -50,7 +50,7 @@ import {readLiveStatusResponses, liveCredentialStatusMatches} from './live-statu
 export {liveCredentialStatusMatches} from './live-status-read'
 
 const CONNECT_GUIDE_VIDEO_URL = 'https://res.cloudinary.com/p159z5bv/video/upload/v1795954640/kaistrade/kaistrade/binance-connect-tutorial.mp4'
-const CONNECT_GUIDE_POSTER_URL = 'https://res.cloudinary.com/p159z5bv/video/upload/so_6,w_640,h_1138,c_fill,q_auto/kaistrade/kaistrade/binance-connect-tutorial.jpg'
+const CONNECT_GUIDE_POSTER_URL = 'https://res.cloudinary.com/p159z5bv/video/upload/so_6,w_960,h_1707,c_fill,q_auto:best/kaistrade/kaistrade/binance-connect-tutorial.jpg'
 
 type LivePolicy = Record<string, unknown>
 type LiveStatus = {
@@ -2684,7 +2684,7 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
       <div className="liveWsGuideModal" role="dialog" aria-modal="true" aria-label="Bağlantı video rehberi" onClick={() => setShowConnectGuide(false)}>
         <div className="liveWsGuideModalInner" onClick={event => event.stopPropagation()}>
           <button type="button" className="liveWsGuideModalClose" aria-label="Kapat" onClick={() => setShowConnectGuide(false)}><X aria-hidden="true"/></button>
-          <video src={CONNECT_GUIDE_VIDEO_URL} poster={CONNECT_GUIDE_POSTER_URL} controls autoPlay playsInline/>
+          <video src={`${CONNECT_GUIDE_VIDEO_URL}#t=4.7`} poster={CONNECT_GUIDE_POSTER_URL} controls autoPlay playsInline/>
         </div>
       </div>,
       document.body
