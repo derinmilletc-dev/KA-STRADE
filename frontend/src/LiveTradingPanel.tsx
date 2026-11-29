@@ -2691,7 +2691,7 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
     )
     const connectionBlock = <div className="liveWsConnect">
       <div className="liveWsConnectMain">
-      <div className="liveWsConnectHead"><span className={`liveWsDot ${connected ? 'on' : ''}`}/><div><b>{connected ? 'Hesap bağlı' : 'Hesap bağlı değil'}</b><small>Binance · USDT-M Futures · Son kontrol: {date(testResult?.testedAt || status?.connection?.last_checked)}</small></div>{connectGuideButton}{configured && <button type="button" className="liveWsGhost liveWsDisconnect" disabled={Boolean(busy)} onClick={disconnectBinance}><Trash2 aria-hidden="true"/> Bağlantıyı kes</button>}</div>
+      <div className="liveWsConnectHead"><span className={`liveWsDot ${connected ? 'on' : ''}`}/><div><b>{connected ? 'Hesap bağlı' : 'Hesap bağlı değil'}</b><small>Binance · USDT-M Futures · Son kontrol: {date(testResult?.testedAt || status?.connection?.last_checked)}</small></div><div className="liveWsConnectActions">{connectGuideButton}{configured && <button type="button" className="liveWsGhost liveWsDisconnect" disabled={Boolean(busy)} onClick={disconnectBinance}><Trash2 aria-hidden="true"/> Bağlantıyı kes</button>}</div></div>
       {status?.connection?.last_error && !connected && <p className="liveWsWarn">Bağlantı hatası: {text(status.connection.last_error)}</p>}
       <div className="liveWsFields">
         <label>API anahtarı<input id="live-api-key" data-private="true" type="password" autoComplete="new-password" value={credentials.apiKey} onChange={event => setCredentials({...credentials, apiKey: event.target.value})} placeholder="API anahtarını yapıştır"/></label>
