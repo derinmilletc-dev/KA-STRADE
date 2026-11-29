@@ -672,9 +672,16 @@ def _session_connection(mode: str, key: tuple[str, str]) -> dict[str, Any]:
 
 
 def binance_allowlist_ips() -> list[str]:
-    """Static egress IPs (QuotaGuard) that members add to their Binance API key."""
+    """Static egress IP(s) of our own server that members add to their Binance API key.
+
+    Normally this is just the VPS's own public IP (a single-server deployment already
+    has a fixed outbound IP, no paid static-IP proxy needed). SERVER_PUBLIC_IPS is the
+    primary env var; QUOTAGUARD_PUBLIC_IPS is kept as a legacy alias for deployments
+    that do route through a static-IP proxy service.
+    """
     found: list[str] = []
-    for item in os.getenv("QUOTAGUARD_PUBLIC_IPS", "").replace(";", ",").replace(" ", ",").split(","):
+    raw = os.getenv("SERVER_PUBLIC_IPS", "") or os.getenv("QUOTAGUARD_PUBLIC_IPS", "")
+    for item in raw.replace(";", ",").replace(" ", ",").split(","):
         try:
             address = str(ipaddress.ip_address(item.strip()))
         except ValueError:
