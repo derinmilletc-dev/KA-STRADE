@@ -1,0 +1,8 @@
+{"seed":31,"bpm":96,"prog":1,"scenes":[
+{"type":"hook","pre":"6 timeframes.","big":"ONE READ","post":"in a single sentence.","post_color":"yellow"},
+{"type":"chart","title1":"Too many charts?","title2":"Smart Read sums them up.","trend":"range",
+ "levels":[{"label":"RESISTANCE","color":"red","delta":1.4},{"label":"SUPPORT","color":"green","delta":-1.3}],
+ "event":"none","line1":"Bias, confidence, support","line2":"and resistance, in words."},
+{"type":"stamp","stamp":"TIP","color":"yellow","line1":"It warns about traps","line2":"and shows its track record.","line2_color":"green","foot":"It never places orders."},
+{"type":"steps","title":"What you get","items":["A ready stop and targets","Plain-word explanation","Your call. Always."],"foot":"Read the chart faster."}
+]}
