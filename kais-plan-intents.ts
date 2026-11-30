@@ -1,6 +1,8 @@
 // Kais ajanı — aşama 3, adım 1: çok adımlı sesli/yazılı komutu bir PLANA çevirir.
 // Bu dosya yalnızca metni çözer: veri okumaz, ağa istek atmaz, emir vermez, hiçbir adımı çalıştırmaz.
 // Plan her zaman "ekranda onay ister" ve "çalıştırmaz" olarak işaretlenir; sesle onay yoktur.
+import {accountOf, foldCommand} from './kais-text.ts'
+
 export type PlanStepKind = 'analysis' | 'scan' | 'prepare' | 'target_profit' | 'follow'
 export type PlanAccount = 'demo' | 'live' | ''
 
@@ -21,21 +23,23 @@ export type CommandPlan = {
   requiresScreenConfirmation: true
 }
 
-const fold = (value: string) => value.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/,/g, '.')
-
-const WORD_NUMBERS: Record<string, number> = {bir: 1, iki: 2, uc: 3, dort: 4, bes: 5}
+const WORD_NUMBERS: Record<string, number> = {bir: 1, iki: 2, uc: 3, dort: 4, bes: 5,
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10}
 export const MAX_PLAN_TRADES = 5
 export const MAX_TARGET_PROFIT_USDT = 1000
 
 function confidence(text: string): {value: number | null; invalid: boolean} {
-  const hit = text.match(/%\s?(\d{1,3}(?:\.\d+)?)|yuzde\s?(\d{1,3}(?:\.\d+)?)|(\d{1,3}(?:\.\d+)?)\s?(?:%|yuzde)/)
+  const hit = text.match(/%\s?(\d{1,3}(?:\.\d+)?)|yuzde\s?(\d{1,3}(?:\.\d+)?)|(\d{1,3}(?:\.\d+)?)\s?(?:%|yuzde|percent\b|pct\b)/)
+    ?? text.match(/\bconfidence\s+(?:score\s+)?(?:of\s+)?(?:above|over|at least|minimum|min)\s+()()(\d{1,3}(?:\.\d+)?)(?!\d)/)
   if (!hit) return {value: null, invalid: false}
-  const value = Number(hit[1] ?? hit[2] ?? hit[3])
+  const value = Number(hit[1] || hit[2] || hit[3])
   return value >= 50 && value <= 100 ? {value, invalid: false} : {value: null, invalid: true}
 }
 
 function count(text: string): {value: number | null; invalid: boolean} {
   const hit = text.match(/\b(\d+|bir|iki|uc|dort|bes)\s+(?:adet\s+)?(?:islem|firsat|coin|sinyal|pozisyon)/)
+    // İngilizce: "three trades", "3 demo setups", "top 2 live opportunities". Sayı ile ad arasında yalnız bilinen sıfatlar olabilir.
+    ?? text.match(/(?<![\d.])\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:(?:demo|live|real|new|best|top|strong|good|long|short|high[\s-]confidence)\s+){0,3}(?:trades?|opportunit(?:y|ies)|setups?|signals?|coins?|positions?)\b/)
   if (!hit) return {value: null, invalid: false}
   const value = /^\d+$/.test(hit[1]) ? Number(hit[1]) : WORD_NUMBERS[hit[1]]
   return Number.isInteger(value) && value >= 1 && value <= MAX_PLAN_TRADES ? {value, invalid: false} : {value: null, invalid: true}
@@ -51,6 +55,8 @@ function margin(text: string): {value: number | null; invalid: boolean} {
     text.match(/(\d+(?:\.\d+)?)\s*(?:dolar|usdt|\$)\s*(?:marjin|teminat)/)?.[1],
     text.match(/(\d+(?:\.\d+)?)\s*(?:marjin|teminat)/)?.[1],
     text.match(/\b(?:marjin|teminat)\w*\s*(\d+(?:\.\d+)?)(?!\d|\s*(?:x\b|kat\b))/)?.[1],
+    text.match(/(\d+(?:\.\d+)?)\s*(?:(?:dolar|usdt)\s*)?(?:of\s+|as\s+)?(?:margin|collateral)\b(?!\s*(?:of\s+|at\s+|is\s+)?\d)/)?.[1],
+    text.match(/\b(?:margin|collateral)\s*(?:of\s+|at\s+|is\s+|=\s*|:\s*)?(\d+(?:\.\d+)?)(?!\d|\.\d|\s*(?:x\b|times\b|%))/)?.[1],
   ].filter((entry): entry is string => entry !== undefined).map(Number)
   const distinct = [...new Set(found)]
   if (distinct.length === 0) return {value: null, invalid: false}
@@ -60,15 +66,21 @@ function margin(text: string): {value: number | null; invalid: boolean} {
 
 function leverage(text: string): {value: number | null; invalid: boolean} {
   // "kaldıraç 5" (sayı sözcükten sonra) önce denenir: "marjin 25 kaldıraç 5" cümlesinde 25 marjindir, kaldıraç değil.
-  const hit = text.match(/\bkaldirac\s*(\d{1,3})\b/) ?? text.match(/(\d{1,3})\s*(?:x\b|kat\b|kaldirac)/)
+  const hit = text.match(/\bkaldirac\s*(\d{1,3})\b/) ?? text.match(/\bleverage\s*(?:of\s+|at\s+|is\s+|to\s+|=\s*|:\s*)?(\d{1,3})\b/)
+    ?? text.match(/(\d{1,3})\s*(?:x\b|kat\b|kaldirac|times\s+leverage\b|leverage\b)/)
   if (!hit) return {value: null, invalid: false}
   const value = Number(hit[1])
   return Number.isInteger(value) && value >= 1 && value <= MAX_PLAN_LEVERAGE ? {value, invalid: false} : {value: null, invalid: true}
 }
 
 function targetProfit(text: string): {value: number | null; invalid: boolean; present: boolean} {
-  const hit = text.match(/\bkar\w*\s+(\d+(?:\.\d+)?)\s*(?:dolar|usdt|\$)/) ?? text.match(/\b(\d+(?:\.\d+)?)\s*(?:dolar|usdt|\$)\s+(?:kar|hedef)/)
-  const wanted = /\bkar\w*\b/.test(text) && /\b(olsun|ayarla|hedef\w*|koy|yap)\b/.test(text)
+  // "take profit" bir TP fiyatıdır, net kâr hedefi değil.
+  const profit = text.replace(/\btake[\s-]?profits?\b/g, ' ')
+  const hit = profit.match(/\bkar\w*\s+(\d+(?:\.\d+)?)\s*(?:dolar|usdt|\$)/) ?? profit.match(/\b(\d+(?:\.\d+)?)\s*(?:dolar|usdt|\$)\s+(?:kar|hedef)/)
+    ?? profit.match(/\bprofit(?:\s+target)?\s*(?:of\s+|to\s+|at\s+|is\s+|should be\s+|=\s*|:\s*)?(\d+(?:\.\d+)?)\s*(?:dolar|usdt)/)
+    ?? profit.match(/\b(\d+(?:\.\d+)?)\s*(?:dolar|usdt)\s+(?:(?:of|as|in)\s+)?(?:net\s+)?profit\b/)
+  const wanted = (/\bkar\w*\b/.test(profit) && /\b(olsun|ayarla|hedef\w*|koy|yap)\b/.test(profit))
+    || /\b(?:set|target|aim|make|want)\b(?:\s+\w+){0,3}?\s+(?:net\s+)?profit\b|\bprofit target\b/.test(profit)
   if (!hit) return {value: null, invalid: false, present: wanted}
   const value = Number(hit[1])
   return value > 0 && value <= MAX_TARGET_PROFIT_USDT ? {value, invalid: false, present: true} : {value: null, invalid: true, present: true}
@@ -76,20 +88,26 @@ function targetProfit(text: string): {value: number | null; invalid: boolean; pr
 
 /** Zincirleme komut → plan. Tek adımlık ya da plan olmayan cümle için null (mevcut yerel komutlar çalışmaya devam eder). */
 export function parseCommandPlan(message: string): CommandPlan | null {
-  const text = fold(message)
+  const text = foldCommand(message)
   if (!text.trim() || text.split(/\s+/).length > 60) return null
+  // İngilizce bilgi soruları ("how do I find…") komut değildir; modele gider.
+  if (/^\s*(?:(?:hey|hi)\s+)?(?:kais\W+)?(?:how|why|what|when|which|explain|does|do i|is|should)\b/.test(text)) return null
   const steps: PlanStep[] = []
   const invalid: string[] = []
 
   const analysis = /\banaliz\w*\s+(?:ekran\w*\s+)?(?:gir|ac|baslat|yap)\w*|\banaliz\w*\s+gir/.test(text)
+    || /\b(?:open|enter|start|run|go to)\s+(?:the\s+)?analy(?:sis|st|ze|zer)\b/.test(text)
   const conf = confidence(text)
   const cnt = count(text)
-  const wantsScan = /\b(bul|sec|tara|listele|getir)\w*/.test(text) && (conf.value !== null || cnt.value !== null || conf.invalid || cnt.invalid)
+  const wantsScan = (/\b(bul|sec|tara|listele|getir)\w*/.test(text) || /\b(?:find|scan|search|pick|select|list|get|fetch|show|look for)\b/.test(text)) && (conf.value !== null || cnt.value !== null || conf.invalid || cnt.invalid)
+  // "setups" (fırsat adı) hazırlama isteği sayılmaz; yalnız "set up them/it" gibi eylem biçimi sayılır.
   const wantsPrepare = /\b(hazirla\w*|hazir et\w*|taslak\w*)\b/.test(text)
+    || /\b(?:prepare|drafts?)\b|\bset\s?up\s+(?:them|it|the|those|these)\b|\bset\s+(?:them|it)\s+up\b|\bget\s+(?:them|it)\s+ready\b/.test(text)
   const target = targetProfit(text)
   const sizeMargin = margin(text)
   const sizeLeverage = leverage(text)
   const wantsFollow = /\b(takip et\w*|izle\w*|haber ver\w*|bildir\w*)\b/.test(text)
+    || /\b(?:follow|track|watch|monitor|notify me|alert me|let me know|keep me posted)\b/.test(text)
 
   if (analysis) steps.push({kind: 'analysis', params: {}})
   if (wantsScan) {
@@ -109,7 +127,7 @@ export function parseCommandPlan(message: string): CommandPlan | null {
   // Plan olması için en az iki farklı adım gerekir; tek komutlar mevcut yerel çözümleyicilere kalır.
   if (steps.length < 2) return null
 
-  const account: PlanAccount = /\b(canli|gercek)\b/.test(text) ? 'live' : /\bdemo\b/.test(text) ? 'demo' : ''
+  const account: PlanAccount = accountOf(text)
   const missing: CommandPlan['missing'] = []
   const has = (kind: PlanStepKind) => steps.some(step => step.kind === kind)
   if (account === '' && (has('prepare') || has('scan'))) missing.push('account')
@@ -163,4 +181,10 @@ export function describePlan(plan: CommandPlan, language: 'tr' | 'en' = 'tr'): s
     ? 'I have not done anything yet. Every order needs your confirmation on the screen; voice cannot confirm.'
     : 'Henüz hiçbir şey yapmadım. Her emir için onayı ekranda vereceksin; sesle onay yok.'
   return [head, ...problems, ...(questions.length ? [language === 'en' ? `I need: ${questions.join(' ')}` : `Eksik: ${questions.join(' ')}`] : []), safety].join(' ')
+}
+
+/** Canlı sıradaki taslağa geçiş komutu: yalnız tek başına söylenen kısa biçimler. */
+export function isNextDraftCommand(message: string): boolean {
+  const text = foldCommand(message).replace(/[.!]+$/, '').trim()
+  return /^(siradaki|sonraki)( taslak| islem| firsat)?$/.test(text) || /^next(?: (?:one|draft|trade|setup))?(?: please)?$/.test(text)
 }

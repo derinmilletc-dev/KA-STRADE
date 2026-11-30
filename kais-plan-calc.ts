@@ -30,23 +30,24 @@ export type PlanDraft = {draft: OrderDraft; pick: PlanPick; targetPrice: number 
  * verilmemişse sunucunun TP1–TP3 seviyeleri aynen kullanılır. Hedef fiyat girişin yanlış tarafına düşerse ya da stop ile çelişirse taslak yine de
  * üretilir ama uyarıyla; sunucu testi ve yazılı ONAYLA zaten zorunludur.
  */
-export function buildPlanDraft(pick: PlanPick, options: {marginUsdt: number | null; leverage: number | null; targetNet: number | null; strictTargets?: boolean}): PlanDraft {
+export function buildPlanDraft(pick: PlanPick, options: {marginUsdt: number | null; leverage: number | null; targetNet: number | null; strictTargets?: boolean; language?: 'tr' | 'en'}): PlanDraft {
   const {marginUsdt, leverage, targetNet} = options
+  const say = (tr: string, en: string) => (options.language === 'en' ? en : tr)
   let tps = [pick.tp1, pick.tp2, pick.tp3]
   let targetPrice: number | null = null
   let movePercent: number | null = null
   let warning = ''
   if (targetNet !== null) {
-    if (marginUsdt === null || leverage === null) warning = 'Net kâr hesabı için marjin ve kaldıraç gerekir.'
+    if (marginUsdt === null || leverage === null) warning = say('Net kâr hesabı için marjin ve kaldıraç gerekir.', 'Margin and leverage are needed to calculate net profit.')
     else {
       targetPrice = targetExitPrice(pick.direction, pick.entry, marginUsdt, leverage, targetNet)
-      if (targetPrice === null) warning = 'Hedef fiyat hesaplanamadı.'
+      if (targetPrice === null) warning = say('Hedef fiyat hesaplanamadı.', 'The target price could not be calculated.')
       else {
         movePercent = Math.abs(targetPrice - pick.entry) / pick.entry * 100
         tps = [targetPrice, targetPrice, targetPrice]
         const beyondStop = pick.direction === 'LONG' ? targetPrice <= pick.entry : targetPrice >= pick.entry
-        if (beyondStop) warning = 'Hedef fiyat girişin yanlış tarafında; taslağı kontrol et.'
-        else if (movePercent > 20) warning = `Hedef çok uzak (girişten %${movePercent.toFixed(1)}); marjin ya da kaldıraç çok düşük olabilir.`
+        if (beyondStop) warning = say('Hedef fiyat girişin yanlış tarafında; taslağı kontrol et.', 'The target price is on the wrong side of the entry; check the draft.')
+        else if (movePercent > 20) warning = say(`Hedef çok uzak (girişten %${movePercent.toFixed(1)}); marjin ya da kaldıraç çok düşük olabilir.`, `The target is very far (${movePercent.toFixed(1)}% from entry); margin or leverage may be too low.`)
       }
     }
   }

@@ -1,19 +1,25 @@
 // Kais ajanı — fiyat alarmı. Yalnızca site açıkken çalışır; emir vermez, veri uydurmaz (fiyat Binance herkese açık uç noktasından).
+import {foldCommand, hasAmbiguousThousands} from './kais-text.ts'
+
 export type PriceAlert = {id: string; symbol: string; level: number; side: 'above' | 'below'; tag?: 'target' | 'stop'; pairId?: string}
 
 const COINS = ['btc', 'eth', 'sol', 'bnb', 'xrp', 'doge', 'ada', 'avax', 'link', 'dot', 'ltc', 'trx', 'sui', 'arb', 'op', 'near', 'atom', 'inj', 'apt']
-const fold = (value: string) => value.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/,/g, '.')
+const NAMES: Record<string, string> = {bitcoin: 'btc', ethereum: 'eth', solana: 'sol', ripple: 'xrp', dogecoin: 'doge', cardano: 'ada', avalanche: 'avax', chainlink: 'link', litecoin: 'ltc'}
 
 /** "BTC 90 bini geçerse haber ver" / "ETH 3000 altına inerse uyar" → alarm. Emin değilse null. */
 export function parseAlert(message: string): Omit<PriceAlert, 'id'> | null {
-  const text = fold(message)
-  if (text.split(' ').length > 14 || !/\b(haber ver|uyar|bildir|alarm|alert|notify|tell me|let me know)/.test(text)) return null
+  if (hasAmbiguousThousands(message)) return null  // "3.500" binlik mi ondalık mı belli değil: yanlış seviyeye alarm kurulmaz
+  const text = foldCommand(message).replace(/\b(bitcoin|ethereum|solana|ripple|dogecoin|cardano|avalanche|chainlink|litecoin)\b/g, name => NAMES[name])
+  if (text.split(' ').length > 14 || !/\b(haber ver|uyar|bildir|alarm|alert|notify|inform me|tell me|let me know|ping me)/.test(text)) return null
   const coin = COINS.find(name => new RegExp(`\\b${name}\\b`).test(text)); if (!coin) return null
-  const hit = text.match(/(\d+(?:\.\d+)?)\s*(bin|k|milyon)?/g)?.map(part => part.match(/(\d+(?:\.\d+)?)\s*(bin|k|milyon)?/)!).find(m => Number(m[1]) > 0)
+  const amount = /(\d+(?:\.\d+)?)\s*(bin(?:i|e|in|den|lik)?\b|k\b|milyon(?:u|a|un|dan|luk)?\b|thousand\b|grand\b|million\b)?/
+  const hit = text.match(new RegExp(amount, 'g'))?.map(part => part.match(amount)!).find(m => Number(m[1]) > 0)
   if (!hit) return null
-  const level = Number(hit[1]) * (hit[2] === 'bin' || hit[2] === 'k' ? 1000 : hit[2] === 'milyon' ? 1e6 : 1)
-  const below = /\b(alt|dus|in|asagi|below|under|drop|fall)/.test(text)
-  const above = /\b(ust|gec|asar|yuksel|cik|above|over|exceed|cross|rise)/.test(text)
+  const unit = hit[2] ?? ''
+  const level = Number(hit[1]) * (/^(bin|k$|thousand|grand)/.test(unit) ? 1000 : /^(milyon|million)/.test(unit) ? 1e6 : 1)
+  // "in" yalnız Türkçe "iner/inince/indiğinde" biçimlerinde aşağı demektir; İngilizce "in" yön değildir.
+  const below = /\b(alt|dus|in(?:er|ince|di|meye)|asagi|below|under|drops?\b|dropping|falls?\b|falling|dips?\b|goes down|less than|lower than)/.test(text)
+  const above = /\b(ust|gec|asar|yuksel|cik|above|over\b|exceeds?|cross(?:es)? above|rises?\b|rising|goes up|climbs?|greater than|higher than|more than)/.test(text)
   if (!level || (below === above)) return null
   return {symbol: `${coin.toUpperCase()}USDT`, level, side: above ? 'above' : 'below'}
 }

@@ -510,7 +510,7 @@ class AssistantToolsTests(AssistantToolsTestCase):
                     self.assertIn("39.90 USDT", result["reply"])
                     self.assertIn("7", result["reply"])
                 elif source == "search_help":
-                    for text in ("AYARLAR", "Bağlantılar", "API & Connection Center"):
+                    for text in (("AYARLAR", "Bağlantılar") if language == "tr" else ("SETTINGS", "Connections")) + ("API & Connection Center",):
                         self.assertIn(text, result["reply"])
                     self.assertIn("LIVE", result["reply"])
         self.provider.assert_not_awaited()

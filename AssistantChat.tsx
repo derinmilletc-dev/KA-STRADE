@@ -14,7 +14,7 @@ import KaisOrderCard from './KaisOrderCard'
 import { parseOrderDraft, type OrderDraft } from './kais-order-intents'
 import { parseAlert, fetchPrice, loadAlerts, saveAlerts } from './kais-alert-intents'
 import { parseNavigation, type AgentView } from './kais-agent-intents'
-import { describePlan, parseCommandPlan } from './kais-plan-intents'
+import { describePlan, isNextDraftCommand, parseCommandPlan } from './kais-plan-intents'
 import { buildPlanDraft, parsePlanPicks } from './kais-plan-calc'
 import { LIVE_ORDER_SENT_EVENT, requestManualTrade, type LiveOrderSent } from './trade-intent'
 import { followAlerts, followText, withPairs } from './kais-plan-follow'
@@ -613,7 +613,7 @@ function AssistantSession({userId, pageContext, language, launcherTarget, onNavi
       window.setTimeout(() => voice.stop(), 300)  // onay ekranında mikrofon kapalı: onay yalnızca yazıyla verilir
       return reply
     }
-    if (liveQueue.current.length > 0 && /^(sıradaki|siradaki|sonraki)( taslak| işlem| islem| fırsat| firsat)?[.!]?$/i.test(message.toLocaleLowerCase('tr').trim())) {
+    if (liveQueue.current.length > 0 && isNextDraftCommand(message)) {
       const next = liveQueue.current.shift() as OrderDraft
       handoffLive(next)
       return localReply(language === 'en' ? `Next Live draft ${next.symbol} ${next.direction} is in the Live manual order form. Run the check, then confirm there.` : `Sıradaki Canlı taslak ${next.symbol} ${next.direction} Canlı manuel işlem formuna yazıldı. Orada kontrolü çalıştır, onayı orada ver.`, language === 'en' ? 'Next Live draft' : 'Sıradaki Canlı taslak')
@@ -674,10 +674,10 @@ function AssistantSession({userId, pageContext, language, launcherTarget, onNavi
           if (picks.length === 0) {
             reply = en ? `No setup at ${scanStep.params.min_confidence}% or above right now.` : `Şu an %${scanStep.params.min_confidence} ve üstü uygun fırsat yok.`
           } else {
-            const plans = picks.map(pick => buildPlanDraft(pick, {marginUsdt: commandPlan.marginUsdt, leverage: commandPlan.leverage, targetNet, strictTargets: commandPlan.account === 'live'}))
+            const plans = picks.map(pick => buildPlanDraft(pick, {marginUsdt: commandPlan.marginUsdt, leverage: commandPlan.leverage, targetNet, strictTargets: commandPlan.account === 'live', language}))
             drafts = plans.map(plan => plan.draft)
-            const lines = plans.map((plan, index) => `${index + 1}) ${plan.pick.symbol.replace('USDT', '')} ${plan.pick.direction}, ${en ? 'confidence' : 'güven'} %${Math.round(plan.pick.confidence_value)}, ${en ? 'entry' : 'giriş'} ${plan.pick.entry}, stop ${plan.pick.stop_loss}`
-              + (plan.targetPrice !== null ? `, ${en ? 'target' : 'hedef'} ${Number(plan.targetPrice.toPrecision(6))}${plan.movePercent !== null ? ` (%${plan.movePercent.toFixed(2)})` : ''}` : `, TP1 ${plan.pick.tp1}`)
+            const lines = plans.map((plan, index) => `${index + 1}) ${plan.pick.symbol.replace('USDT', '')} ${plan.pick.direction}, ${en ? `confidence ${Math.round(plan.pick.confidence_value)}%` : `güven %${Math.round(plan.pick.confidence_value)}`}, ${en ? 'entry' : 'giriş'} ${plan.pick.entry}, stop ${plan.pick.stop_loss}`
+              + (plan.targetPrice !== null ? `, ${en ? 'target' : 'hedef'} ${Number(plan.targetPrice.toPrecision(6))}${plan.movePercent !== null ? (en ? ` (${plan.movePercent.toFixed(2)}%)` : ` (%${plan.movePercent.toFixed(2)})`) : ''}` : `, TP1 ${plan.pick.tp1}`)
               + (plan.warning ? ` — ${plan.warning}` : ''))
             const netNote = targetNet !== null ? (en ? ` Targets are for about ${targetNet} USD net after fees; slippage and funding are not included.` : ` Hedefler komisyon sonrası yaklaşık ${targetNet} dolar net kâr içindir; kayma ve fonlama dahil değil.`) : ''
             const followNote = wantsFollow ? (commandPlan.account === 'demo'
