@@ -12,7 +12,7 @@
       "testnet",
       "demo"
     ],
-    "content": "Ana sayfa → AYARLAR; mobil Menü → Bağlantılar, API & Connection Center ekranını açar. Demo API Key ve Demo Secret Key alanlarına yalnız Demo/Testnet anahtarlarını gir, SAVE SECURELY ile kaydet, ardından VERIFY DEMO CONNECTION ile kayıtlı bağlantıyı test edip etkinleştir. Kaydetmek tek başına bağlantıyı doğrulamaz veya ARM açmaz. Demo işlemleri için ana sayfa → İŞLEM ekranını aç; RUN DEMO TEST burada ayrı bir düğme değil, akış etiketidir. Emir için mevcut kapılar gerekir. Bu işlemler premium yetkiye tabidir. Bu ekrandaki LIVE alanları LIVE bağlantısını test etmez, etkinleştirmez veya ARM vermez; LIVE yönetimi Canlı İşlem/Canlı hazırlık ekranındadır.",
+    "content": "Ana sayfa → AYARLAR; mobil Menü → Bağlantılar, API & Connection Center ekranını açar. “Demo API anahtarı” ve “Demo gizli anahtar” alanlarına yalnız Demo/Testnet anahtarlarını gir, “Güvenle kaydet” ile kaydet, ardından “Demo bağlantısını doğrula” ile kayıtlı bağlantıyı test edip etkinleştir. Kaydetmek tek başına bağlantıyı doğrulamaz veya ARM açmaz. Demo işlemleri için ana sayfa → DEMO İŞLEM ekranını aç; RUN DEMO TEST burada ayrı bir düğme değil, akış etiketidir. Emir için mevcut kapılar gerekir. Bu işlemler premium yetkiye tabidir. Demo anahtarını kaydetmek veya doğrulamak LIVE bağlantısını test etmez, etkinleştirmez veya ARM vermez; LIVE yönetimi Master Trade → Canlı İşlem altındadır.",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "api.ts",
@@ -350,7 +350,7 @@
       "menü",
       "işlem"
     ],
-    "content": "Ana sayfa → İŞLEM Demo işlem masasını açar. RİSK, Demo Risk Kasası'nda limit/boyut/koruma ayarlarını gösterir. PERFORMANS, Demo işlem sonuçları ve PnL/risk ölçümleridir; tüm LIVE hesaplarının birleşik performansı değildir. OPERASYON, Demo otomasyon kararını, bağlantı durumunu ve işlem kayıtlarını gösterir; destek hizmeti değildir. AYARLAR, API & Connection Center'dır; mobil Menü → Bağlantılar yolundadır. Mobil alt çubukta İşlem ve Performans; diğer alanlar Menü içindedir. CANLI, ayrı gerçek Futures hazırlık ekranıdır.",
+    "content": "Ana sayfa → DEMO İŞLEM, Demo işlem masasını açar. RİSK, Demo Risk Kasası'nda limit/boyut/koruma ayarlarını gösterir. PERFORMANS, Demo işlem sonuçları ve PnL/risk ölçümleridir; tüm LIVE hesaplarının birleşik performansı değildir. OPERASYON, Demo otomasyon kararını, bağlantı durumunu ve işlem kayıtlarını gösterir; destek hizmeti değildir. AYARLAR, API & Connection Center'dır; mobil Menü → Bağlantılar yolundadır. Mobil alt çubukta Ana sayfa, Demo, Analist, Master ve Menü vardır; diğer alanlar Menü içindedir. Gerçek Futures hazırlığı Master Trade → Canlı İşlem altındadır.",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "BinanceDemo.tsx",
@@ -790,7 +790,7 @@
       "tarama",
       "analist"
     ],
-    "content": "Ana sayfada çalışma alanı kartları var: İŞLEM (işlem açma ve yönetme), MASTER TRADE (profesyonel işlem alanı; üstte Analiz, Canlı İşlem ve Pozisyonlar sekmeleri), ANALİST (piyasa analizi ve sinyaller), TARAMA (fırsat tarama), PERFORMANS (kâr, kazanma oranı, düşüş), RİSK (pozisyon ve risk kontrolü), DESTEK (sorular ve talep formu), AYARLAR (hesap, güvenlik, bildirimler, API bağlantıları) ABONELİK (planlar ve faturalama), DCA botu ve Grid botu (bot sayfaları), KAIS FARMER (otomatik pozisyon yönetimi), STÜDYO (hızlı AL/SAT) ve Master Trade içinde Coinbase (yalnız manuel). Telefonda aynı bölümlere Menü üzerinden ulaşılır; API anahtarları Menü → Bağlantılar'dadır. Sağ üstteki kişi simgesi profil menüsünü açar (profil, güvenlik, çıkış). Göz simgesi Kais AI'yi açar.",
+    "content": "Ana sayfada çalışma alanı kartları var: DEMO İŞLEM (Demo işlem açma ve yönetme), MASTER TRADE (profesyonel işlem alanı; üstte Analiz, Canlı İşlem ve Pozisyonlar sekmeleri), ANALİST (piyasa analizi ve sinyaller), TARAMA (fırsat tarama), PERFORMANS (kâr, kazanma oranı, düşüş), RİSK (pozisyon ve risk kontrolü), DESTEK (sorular ve talep formu), AYARLAR (hesap, güvenlik, bildirimler, API bağlantıları) ABONELİK (planlar ve faturalama), DCA botu ve Grid botu (bot sayfaları), KAIS FARMER (otomatik pozisyon yönetimi), STÜDYO (hızlı AL/SAT) ve Master Trade içinde Coinbase (yalnız manuel). Telefonda aynı bölümlere Menü üzerinden ulaşılır; API anahtarları Menü → Bağlantılar'dadır. Sağ üstteki kişi simgesi profil menüsünü açar (profil, güvenlik, çıkış). Göz simgesi Kais AI'yi açar.",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "MasterTradeReference.tsx",
