@@ -102,8 +102,9 @@ function translateCore(key: string, depth: number): string | null {
 /** Tam cümle sözlükte yoksa (ör. sunucudan gelen "Ön kontrol geçmedi. Stop girişe çok yakın." gibi birleşik mesajlar)
  *  cümle cümle çevrilir. Hiçbir cümle çevrilemezse null döner, metin olduğu gibi kalır. */
 function translateBySentence(key: string): string | null {
-  const parts = key.match(/[^.!?…]+(?:[.!?…]+["”)]*)?\s*/g)
-  if (!parts || parts.length < 2 || parts.length > 8) return null
+  // Nokta yalnız ardından boşluk, metin sonu ya da büyük harf gelirse cümle sonudur: "64.096,59" bölünmez.
+  const parts = key.match(/.+?(?:[.!?…]+["”)]*(?=\s|$|[A-ZÇĞİÖŞÜ])|$)\s*/g)
+  if (!parts || parts.length < 2 || parts.length > 14) return null
   let hit = false
   const out = parts.map(raw => {
     const piece = norm(raw)
@@ -120,13 +121,26 @@ const HAS_LETTER = /[A-Za-zÇĞİÖŞÜçğıöşü]/
 // uzun açık kalan sekmede belleği şişiriyordu. Sınır aşılınca önbellek sıfırlanır (sözlük aynı kalır).
 const CACHE_LIMIT = 4000
 
+/** İngilizce çıktıda kalan Türkçeye özgü harf sayısı ("Türkiye" gibi özel adlar iki adayda da eşit sayılır). */
+const turkishLeft = (text: string): number => text.match(/[çğışİĞŞ]/g)?.length ?? 0
+
+/** "Fiyat {}" gibi genel bir kalıp çok cümleli metnin tamamını yutup yarım çeviri üretebilir;
+ *  sonuçta Türkçe kalırsa cümle cümle de denenir ve daha temiz olan seçilir. */
+function translateBest(key: string): string {
+  const whole = translateCore(key, 0)
+  if (whole !== null && (trMode || turkishLeft(whole) === 0)) return whole
+  const split = translateBySentence(key)
+  if (whole === null) return split ?? key
+  return split !== null && turkishLeft(split) < turkishLeft(whole) ? split : whole
+}
+
 export function translateText(text: string): string {
   if (!text || !HAS_LETTER.test(text)) return text
   const key = apo(norm(text))
   if (!key) return text
   let out = cache.get(key)
   if (out === undefined) {
-    out = translateCore(key, 0) ?? translateBySentence(key) ?? key
+    out = translateBest(key)
     if (cache.size >= CACHE_LIMIT) cache.clear()
     cache.set(key, out)
   }
