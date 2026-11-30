@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {buildLadder, formatPct, formatUsdt, positionInsights, positionMetrics, readRank, sortPositions, summarize} from '../frontend/src/position-view.ts'
+import {buildLadder, formatPct, formatUsdt, positionInsights, positionMetrics, readRank, sortPositions, summarize, warningLabel} from '../frontend/src/position-view.ts'
 
 const NOW = Date.parse('2026-10-30T12:00:00Z')
 const pos = (extra = {}) => ({symbol: 'SOLUSDT', direction: 'LONG', quantity: 3.2, entry_price: 142.5, mark_price: 144.9, notional: 463.68, liquidation_price: 118, unrealized_pnl: 7.68, leverage: 5, margin_type: 'isolated', ...extra})
@@ -117,4 +117,23 @@ test('Yoruma göre sıralama: ters üstte, uyarılı, kararsız, uyumlu, bilinme
   const sorted = sortPositions(list, 'read', item => rank[item.metrics.symbol])
   assert.deepEqual(sorted.map(item => item.metrics.symbol), ['BUSDT', 'DUSDT', 'AUSDT', 'CUSDT'])   // eşitlikte sembol sırası, sıralama titremez
   assert.deepEqual(sortPositions(list, 'read').map(item => item.metrics.symbol), ['AUSDT', 'BUSDT', 'CUSDT', 'DUSDT'])   // yorum yoksa hepsi eşit
+})
+
+test('10x pozisyonda uyarının nedeni likidasyonsa "stopa yakın" yazılmaz', () => {
+  // Ekran görüntüsündeki durum: stop %2,16 uzakta, TP1 %1,83, likidasyon yaklaşık %8.
+  const m = positionMetrics(pos({symbol: 'INITUSDT', entry_price: 0.097732, mark_price: 0.09765, quantity: 10235, notional: 999.45, leverage: 10, liquidation_price: 0.08975, unrealized_pnl: -0.84}),
+    plan({stop_loss: 0.09554, targets: [0.09944, 0.10139, 0.10334]}), NOW)
+  assert.deepEqual([m.stopLevel, m.liqLevel, m.level], ['ok', 'warn', 'warn'])
+  assert.equal(warningLabel(m), 'Likidasyon yakın')
+})
+
+test('Uyarı etiketi: önce ağır olan, eşitse stop', () => {
+  const label = (stopLevel, liqLevel) => warningLabel({stopLevel, liqLevel})
+  assert.equal(label('ok', 'ok'), null)
+  assert.equal(label('warn', 'ok'), 'Stopa yakın')
+  assert.equal(label('danger', 'danger'), 'Stopa çok yakın')
+  assert.equal(label('warn', 'warn'), 'Stopa yakın')
+  assert.equal(label('warn', 'danger'), 'Likidasyon çok yakın')
+  assert.equal(label('ok', 'danger'), 'Likidasyon çok yakın')
+  assert.equal(label('danger', 'warn'), 'Stopa çok yakın')
 })

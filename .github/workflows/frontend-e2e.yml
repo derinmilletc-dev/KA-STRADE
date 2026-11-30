@@ -22,11 +22,7 @@ concurrency:
 jobs:
   live-trading-ui:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1]
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: frontend
@@ -46,7 +42,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm --prefix .. run build
       # İlk 3 hatada durur: tüm takımı 20 dk beklemek yerine hızlı ve okunur sonuç verir (eskiden süre dolunca "iptal" görünüyordu).
-      - run: npm run test:e2e -- tests/studio-quick-trade.spec.ts -g 'Stop yönetimi. başa baş iki adımlı' --repeat-each=12 --reporter=list
+      - run: npm run test:e2e -- tests/positions-quick-close.spec.ts --reporter=list
       # Hata varsa sayfanın o andaki durumunu (erişilebilirlik ağacı) kayda geçirir; böylece neden log'dan okunur.
       - name: Hata ayrıntısı
         if: failure()
