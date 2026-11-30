@@ -4300,6 +4300,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); backgro
 .demoOrderPanel > div > p::after { display: block; margin-top: 5px; color: var(--text-muted); content: 'Scanner active · Watching markets'; font-size: 10px; }
 .demoOrderPanel > div > p::before { display: block; margin-bottom: 8px; color: var(--accent); content: '0'; font-size: 24px; font-weight: 750; line-height: 1; }
 .demoEventPanel > div:empty::after { display: block; padding: 20px 8px; color: var(--text-muted); content: 'Henüz güvenlik olayı yok'; font-size: 11px; text-align: center; }
+html[lang="en"] .demoEventPanel > div:empty::after { content: "No security events yet"; }
 .demoEventPanel article b:first-child { letter-spacing: .02em; }
 .demoPositionList > article { border: 0; border-top: 2px solid var(--info); border-radius: 0; background: var(--surface-1); }
 .demoPositionList > article:hover { background: var(--surface-2); }
