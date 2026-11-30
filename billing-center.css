@@ -489,6 +489,7 @@ html body #root .ktBill .ktBillPlan ul.ktBillFeatures { display: none; }
   /* Liste başlığı + düzgün hizalı satırlar */
   html body #root .ktBill .ktBillPlan > ul.ktBillFeatures { margin-top: 22px; }
   html body #root .ktBill .ktBillPlan > ul.ktBillFeatures::before { content: "DAHİL OLANLAR"; display: block; margin-bottom: 4px; color: #6F7C76; font-size: 11px; font-weight: 600; letter-spacing: .2em; }
+html[lang="en"] body #root .ktBill .ktBillPlan > ul.ktBillFeatures::before { content: "INCLUDED"; }
   html body #root .ktBill .ktBillFeatures li { align-items: flex-start; gap: 14px; padding: 13px 0; font-size: 14.5px; line-height: 1.45; }
   html body #root .ktBill .ktBillFeatures li em, html body #root .ktBill .ktBillFeatures li.isLocked > i { margin-top: 2px; }
   html body #root .ktBill .ktBillFeatures li span { text-wrap: pretty; }
@@ -653,6 +654,7 @@ html body #root .ktBill .ktBillPlan .ktBillPlanIcon, html body #root .ktBill .kt
   /* Üst başlık: sade ve zarif */
   html body #root .ktBill .ktBillMobileHead { padding: 14px 4px 2px; text-align: left; }
   html body #root .ktBill .ktBillMobileHead::before { content: "ABONELİK"; display: block; margin-bottom: 10px; color: #E8C877; font-size: 11.5px; font-weight: 700; letter-spacing: .26em; }
+html[lang="en"] body #root .ktBill .ktBillMobileHead::before { content: "SUBSCRIPTION"; }
   html body #root .ktBill .ktBillMobileHead h1 { font-size: 30px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1; }
   html body #root .ktBill .ktBillMobileHead p { margin-top: 10px; max-width: 32ch; color: #93A19A; font-size: 14.5px; line-height: 1.55; }
   /* Mevcut plan: ince tek satır */
@@ -748,6 +750,7 @@ html body #root .ktBill .isHot .ktBillFeatTag { border-color: rgba(232,200,119,.
   html body #root .ktBill .ktBillFeatures li.isHot em { color: #E8C877; }
   html body #root .ktBill .ktBillFeatures li .ktBillFeatTag { font-size: 10.5px !important; padding: 2px 8px; }
   html body #root .ktBill .ktBillPlan > ul.ktBillFeatures::before { content: "NELER DAHİL"; }
+html[lang="en"] body #root .ktBill .ktBillPlan > ul.ktBillFeatures::before { content: "WHAT'S INCLUDED"; }
 }
 html body #root:not(#a) main.subscriptionPage.ktBill .ktBillFeatText { flex: 1; min-width: 0; font-size: inherit !important; }
 @media (min-width: 701px) { html body #root:not(#a) main.subscriptionPage.ktBill .ktBillFeatText { font-size: 16px !important; line-height: 1.35; } }
