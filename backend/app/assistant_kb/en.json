@@ -12,7 +12,7 @@
       "testnet",
       "demo"
     ],
-    "content": "Home → AYARLAR (Settings), or mobile Menu → Bağlantılar (Connections), opens API & Connection Center. Enter only Demo/Testnet credentials in Demo API Key and Demo Secret Key, select SAVE SECURELY, then VERIFY DEMO CONNECTION to test and activate the saved connection. Saving alone does not verify the connection or grant ARM. For Demo trading, open Home → İŞLEM; RUN DEMO TEST here is a workflow label, not a separate button. Orders still require existing gates. These actions require premium access. LIVE fields on this page do not test, activate or arm LIVE; manage LIVE in Canlı İşlem/Canlı hazırlık (Live Trading/Live preparation).",
+    "content": "Home → SETTINGS, or mobile Menu → Connections, opens API & Connection Center. Enter only Demo/Testnet credentials in “Demo API key” and “Demo secret key”, select “Save securely”, then “Verify the demo connection” to test and activate the saved connection. Saving alone does not verify the connection or grant ARM. For Demo trading, open Home → DEMO TRADING; RUN DEMO TEST here is a workflow label, not a separate button. Orders still require existing gates. These actions require premium access. Saving or verifying a Demo key does not test, activate or arm LIVE; manage LIVE under Master Trade → Live Trading.",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "api.ts",
@@ -100,7 +100,7 @@
       "package",
       "membership"
     ],
-    "content": "There are three options. The {TRIAL_DAYS}-day Free Trial needs no payment details, can be used once per account and trades freely on the Demo account; manual live trading is open up to 5 new positions per day. SMART TRADE: {SMART_PRICE} {CURRENCY} for {PAID_PERIOD_DAYS} days. It includes Demo and live manual trading, Grid trading, the full Master Trade screen, stop/target/position protection, AI Analyst, Scanner, Analysis Studio, KAIS Guide and KAIS AI; KAIS strategies and Auto Trade are not available on the live account but all of them work on the Demo account. MASTER MODE: {MASTER_PRICE} {CURRENCY} for {PAID_PERIOD_DAYS} days. Everything in Smart Trade plus KAIS strategies and Auto Trade on the live account and priority support. Daily allowances: Smart Trade KAIS AI {KAIS_SMART_DAILY} messages, Chart AI {CHART_SMART_DAILY} analyses, AI Analyst {ANALYST_SMART_DAILY} analyses; Master Mode KAIS AI {KAIS_PAID_DAILY} messages, Chart AI {CHART_PAID_DAILY} analyses, AI Analyst {ANALYST_PAID_DAILY} analyses. Payment is made in crypto, is approved automatically, and there is no automatic renewal. See the plans under Home → ABONELİK (Subscription; mobile: Menu → Abonelik).",
+    "content": "There are three options. The {TRIAL_DAYS}-day Free Trial needs no payment details, can be used once per account and trades freely on the Demo account; manual live trading is open up to 5 new positions per day. SMART TRADE: {SMART_PRICE} {CURRENCY} for {PAID_PERIOD_DAYS} days. It includes Demo and live manual trading, Grid trading, the full Master Trade screen, stop/target/position protection, AI Analyst, Scanner, Analysis Studio, KAIS Guide and KAIS AI; KAIS strategies and Auto Trade are not available on the live account but all of them work on the Demo account. MASTER MODE: {MASTER_PRICE} {CURRENCY} for {PAID_PERIOD_DAYS} days. Everything in Smart Trade plus KAIS strategies and Auto Trade on the live account and priority support. Daily allowances: Smart Trade KAIS AI {KAIS_SMART_DAILY} messages, Chart AI {CHART_SMART_DAILY} analyses, AI Analyst {ANALYST_SMART_DAILY} analyses; Master Mode KAIS AI {KAIS_PAID_DAILY} messages, Chart AI {CHART_PAID_DAILY} analyses, AI Analyst {ANALYST_PAID_DAILY} analyses. Payment is made in crypto, is approved automatically, and there is no automatic renewal. See the plans under Home → SUBSCRIPTION (mobile: Menu → Subscription).",
     "code_sources": [
       "BillingCenter.tsx",
       "BinanceManualPayment.tsx",
@@ -126,7 +126,7 @@
       "downgrade",
       "period"
     ],
-    "content": "Paid plans last {PAID_PERIOD_DAYS} days and do not renew automatically; when they end nothing is charged and the plan simply closes, so you do not need to cancel. To continue, pay again before or after the end date. If a payment completes while your plan is still running, the new {PAID_PERIOD_DAYS} days are added after the current end date, so you keep your remaining days. If you want to move from Smart Trade to Master Mode immediately, write to Support before paying. Your current plan, status and end date are shown at the top of Home → ABONELİK. For refunds, payment or invoice problems, send a request from the Support section. KAIS AI cannot change your subscription or take payments.",
+    "content": "Paid plans last {PAID_PERIOD_DAYS} days and do not renew automatically; when they end nothing is charged and the plan simply closes, so you do not need to cancel. To continue, pay again before or after the end date. If a payment completes while your plan is still running, the new {PAID_PERIOD_DAYS} days are added after the current end date, so you keep your remaining days. If you want to move from Smart Trade to Master Mode immediately, write to Support before paying. Your current plan, status and end date are shown at the top of Home → SUBSCRIPTION. For refunds, payment or invoice problems, send a request from the Support section. KAIS AI cannot change your subscription or take payments.",
     "code_sources": [
       "BillingCenter.tsx",
       "NowPaymentsPay.tsx",
@@ -169,7 +169,7 @@
       "included",
       "not included"
     ],
-    "content": "The free trial lasts {TRIAL_DAYS} days and needs no payment details. It can be used once per account and requires a verified email; start it under Home → ABONELİK with “Ücretsiz denemeyi başlat” (Start free trial). The trial includes the Master Trade analysis screen, manual and Grid trading on the Demo account, KAIS strategies and Auto Trade on the Demo account, position protection and Scanner. Daily allowances: KAIS AI {KAIS_TRIAL_DAILY} messages, Chart AI {CHART_TRIAL_DAILY} analyses, AI Analyst {ANALYST_TRIAL_DAILY} analyses. During the trial you can open real-money (live) trades manually, up to 5 new positions per day (resets 00:00 UTC); closing and stops do not count. Live KAIS strategies and live Auto Trade are not in the trial and need Master Mode. Unlimited manual live trading needs Smart Trade or Master Mode. When the trial ends nothing is charged and it does not turn into a paid plan; to continue, choose a plan and pay. If you pay during the trial, the paid {PAID_PERIOD_DAYS} days start after the trial ends, so you keep your remaining trial days.",
+    "content": "The free trial lasts {TRIAL_DAYS} days and needs no payment details. It can be used once per account and requires a verified email; start it under Home → SUBSCRIPTION with “Start the free trial”. The trial includes the Master Trade analysis screen, manual and Grid trading on the Demo account, KAIS strategies and Auto Trade on the Demo account, position protection and Scanner. Daily allowances: KAIS AI {KAIS_TRIAL_DAILY} messages, Chart AI {CHART_TRIAL_DAILY} analyses, AI Analyst {ANALYST_TRIAL_DAILY} analyses. During the trial you can open real-money (live) trades manually, up to 5 new positions per day (resets 00:00 UTC); closing and stops do not count. Live KAIS strategies and live Auto Trade are not in the trial and need Master Mode. Unlimited manual live trading needs Smart Trade or Master Mode. When the trial ends nothing is charged and it does not turn into a paid plan; to continue, choose a plan and pay. If you pay during the trial, the paid {PAID_PERIOD_DAYS} days start after the trial ends, so you keep your remaining trial days.",
     "code_sources": [
       "BillingCenter.tsx",
       "backend/app/product_catalog.py"
@@ -201,7 +201,7 @@
       "address",
       "nowpayments"
     ],
-    "content": "Payment is currently accepted only in crypto and is approved automatically; your card or wallet details are not stored. There is no manual Binance Pay payment and no transaction number to enter. Under Home → ABONELİK (mobile: Menu → Abonelik) choose a plan and press “Kripto ile öde” (Pay with crypto). Steps: a secure payment page opens; there you choose the crypto coin and network, and the page shows the address and amount to send. The plan price (Smart Trade {SMART_PRICE}, Master Mode {MASTER_PRICE}, in USD) is converted to the coin you choose; Send the full amount shown on the page. Once the network confirms the payment, your membership opens automatically and you do not enter a transaction number; this usually takes a few minutes, no exact time is guaranteed. If it has not opened, press “Durumu yenile” (Refresh status) on the same screen. If the payment page closes, press “Kripto ile öde” again. If you sent too little, paid but the membership did not open, or sent on the wrong network, send a request from the Support section. There is no automatic renewal; you pay again for each {PAID_PERIOD_DAYS}-day period.",
+    "content": "Payment is currently accepted only in crypto and is approved automatically; your card or wallet details are not stored. There is no manual Binance Pay payment and no transaction number to enter. Under Home → SUBSCRIPTION (mobile: Menu → Subscription) choose a plan and press “Pay with crypto”. Steps: a secure payment page opens; there you choose the crypto coin and network, and the page shows the address and amount to send. The plan price (Smart Trade {SMART_PRICE}, Master Mode {MASTER_PRICE}, in USD) is converted to the coin you choose; Send the full amount shown on the page. Once the network confirms the payment, your membership opens automatically and you do not enter a transaction number; this usually takes a few minutes, no exact time is guaranteed. If it has not opened, press “Durumu yenile” (Refresh status) on the same screen. If the payment page closes, press “Pay with crypto” again. If you sent too little, paid but the membership did not open, or sent on the wrong network, send a request from the Support section. There is no automatic renewal; you pay again for each {PAID_PERIOD_DAYS}-day period.",
     "code_sources": [
       "BillingCenter.tsx",
       "NowPaymentsPay.tsx",
@@ -227,7 +227,7 @@
       "renew",
       "remaining"
     ],
-    "content": "On Smart Trade: KAIS AI {KAIS_SMART_DAILY} messages a day, Chart AI {CHART_SMART_DAILY} chart analyses, AI Analyst {ANALYST_SMART_DAILY} analyses. On Master Mode: KAIS AI {KAIS_PAID_DAILY} messages a day, Chart AI {CHART_PAID_DAILY} analyses, AI Analyst {ANALYST_PAID_DAILY} analyses. On the free trial: KAIS AI {KAIS_TRIAL_DAILY} messages, Chart AI {CHART_TRIAL_DAILY} analyses, AI Analyst {ANALYST_TRIAL_DAILY} analyses a day. Members without a plan can use Chart AI {CHART_FREE_TOTAL} times in total. The KAIS AI message allowance renews every day at {KAIS_RESET_TIME} Turkey time and the Chart AI allowance at midnight Turkey time. The AI Analyst allowance renews when the {CREDIT_WINDOW_HOURS}-hour window that starts with your first analysis ends. You can see the remaining KAIS AI allowance on the chat counter and the Chart AI allowance at the top of its panel; you can also ask me for your remaining analyses. Chart AI is the “Kais AI'a Sor” button on the Master Trade → Analysis tab: upload a chart image and KAIS explains it; it never places trades.",
+    "content": "On Smart Trade: KAIS AI {KAIS_SMART_DAILY} messages a day, Chart AI {CHART_SMART_DAILY} chart analyses, AI Analyst {ANALYST_SMART_DAILY} analyses. On Master Mode: KAIS AI {KAIS_PAID_DAILY} messages a day, Chart AI {CHART_PAID_DAILY} analyses, AI Analyst {ANALYST_PAID_DAILY} analyses. On the free trial: KAIS AI {KAIS_TRIAL_DAILY} messages, Chart AI {CHART_TRIAL_DAILY} analyses, AI Analyst {ANALYST_TRIAL_DAILY} analyses a day. Members without a plan can use Chart AI {CHART_FREE_TOTAL} times in total. The KAIS AI message allowance renews every day at {KAIS_RESET_TIME} Turkey time and the Chart AI allowance at midnight Turkey time. The AI Analyst allowance renews when the {CREDIT_WINDOW_HOURS}-hour window that starts with your first analysis ends. You can see the remaining KAIS AI allowance on the chat counter and the Chart AI allowance at the top of its panel; you can also ask me for your remaining analyses. Chart AI is the “Kais AI” (Ask Kais AI) button on the Master Trade → Analysis tab: upload a chart image and KAIS explains it; it never places trades.",
     "code_sources": [
       "BillingCenter.tsx",
       "backend/app/product_catalog.py"
@@ -293,7 +293,7 @@
       "connection",
       "tabs"
     ],
-    "content": "Home → MASTER TRADE opens /master-trade. Analiz (Analysis) shows decision/scores/MTF and trigger conditions; Canlı İşlem (Live Trading) shows preparation, account and safety gates; Pozisyonlar (Positions) shows open positions, orders, history and performance; Bağlantı (Connection) shows connection/status and risk information. Disconnected or stale account data is not current evidence. Final Decision is not order permission; LIVE execution has separate access and safety requirements.",
+    "content": "Home → MASTER TRADE opens /master-trade. Analysis shows decision/scores/MTF and trigger conditions; Live Trading shows preparation, account and safety gates; Positions shows open positions, orders, history and performance; Connection shows connection/status and risk information. Disconnected or stale account data is not current evidence. Final Decision is not order permission; LIVE execution has separate access and safety requirements.",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "MasterTrade.tsx",
@@ -313,7 +313,7 @@
       "opportunity",
       "filter"
     ],
-    "content": "Home → ANALİST (Analyst) opens the coin selector, filters, scanner snapshot and selected-symbol analysis; mobile bottom navigation includes Analist. Home → TARAMA or mobile Menu → Tarama (Scanner) opens market candidates and signals. A candidate is not an order and scores do not guarantee profit. Fresh Analyst analysis uses credits; do not treat the general Scanner or LIVE Auto Trade scanner as the Analyst purchase flow.",
+    "content": "Home → ANALYST opens the coin selector, filters, scanner snapshot and selected-symbol analysis; mobile bottom navigation includes Analyst. Home → SCAN or mobile Menu → Scan (the market scanner) opens market candidates and signals. A candidate is not an order and scores do not guarantee profit. Fresh Analyst analysis uses credits; do not treat the general Scanner or LIVE Auto Trade scanner as the Analyst purchase flow.",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "CoinAnalysisCenter.tsx",
@@ -333,7 +333,7 @@
       "menu",
       "trading"
     ],
-    "content": "Home → İŞLEM (Trading) opens the Demo trading desk. RİSK opens the Demo Risk Vault with limits, sizing and protection settings. PERFORMANS shows Demo trade results and PnL/risk metrics, not consolidated performance for every LIVE account. OPERASYON shows Demo automation decisions, connection status and trade records; it is not a support service. AYARLAR opens API & Connection Center; mobile Menu → Bağlantılar is the equivalent path. Mobile bottom navigation includes Trading and Performance; other areas are under Menu. CANLI opens the separate real Futures preparation screen.",
+    "content": "Home → DEMO TRADING opens the Demo trading desk. RISK opens the Demo Risk Vault with limits, sizing and protection settings. PERFORMANCE shows Demo trade results and PnL/risk metrics, not consolidated performance for every LIVE account. OPERATIONS shows Demo automation decisions, connection status and trade records; it is not a support service. SETTINGS opens API & Connection Center; mobile Menu → Connections is the equivalent path. Mobile bottom navigation has Home page, Demo, Analyst, Master and Menu; other areas are under Menu. Real Futures preparation is under Master Trade → Live Trading.",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "BinanceDemo.tsx",
@@ -737,7 +737,7 @@
       "when",
       "message"
     ],
-    "content": "For things Kais AI cannot do (a subscription that did not renew, a payment or refund issue, account access, reporting a bug) send a request to the support team. On desktop open Home → SUPPORT (DESTEK); on mobile tap Menu → Support. The Support screen has common questions and a request form; fill it in and send it, and you can attach a screenshot. Response time depends on request volume; usually your answer appears on the Support screen within a few hours. Turn on notifications to be told when a reply arrives (Settings → Notifications).",
+    "content": "For things Kais AI cannot do (a subscription that did not renew, a payment or refund issue, account access, reporting a bug) send a request to the support team. On desktop open Home → SUPPORT; on mobile tap Menu → Support. The Support screen has common questions and a request form; fill it in and send it, and you can attach a screenshot. Response time depends on request volume; usually your answer appears on the Support screen within a few hours. Turn on notifications to be told when a reply arrives (Settings → Notifications).",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "SupportCenter.tsx"
@@ -761,7 +761,7 @@
       "scanner",
       "analyst"
     ],
-    "content": "The home page shows workspace cards: TRADING (open and manage trades), MASTER TRADE (professional trading area with Analysis, Live Trading and Positions tabs), ANALYST (market analysis and signals), SCANNER (opportunity scanning), PERFORMANCE (profit, win rate, drawdown), RISK (position and risk control), SUPPORT (questions and request form), SETTINGS (account, security, notifications, API connections) SUBSCRIPTION (plans and billing), the DCA bot and Grid bot pages, KAIS FARMER (automatic position management), STUDIO (quick BUY/SELL) and Coinbase inside Master Trade (manual only). On mobile the same sections are in the Menu; API keys are under Menu → Connections. The person icon at the top right opens the profile menu (profile, security, sign out). The eye icon opens Kais AI.",
+    "content": "The home page shows workspace cards: DEMO TRADING (open and manage Demo trades), MASTER TRADE (professional trading area with Analysis, Live Trading and Positions tabs), ANALYST (market analysis and signals), SCAN (opportunity scanning), PERFORMANCE (profit, win rate, drawdown), RISK (position and risk control), SUPPORT (questions and request form), SETTINGS (account, security, notifications, API connections), SUBSCRIPTION (plans and billing), the DCA bot and Grid bot pages, KAIS FARMER (automatic position management), STUDIO (quick BUY/SELL) and Coinbase inside Master Trade (manual only). On mobile the same sections are in the Menu; API keys are under Menu → Connections. The person icon at the top right opens the profile menu (profile, security, sign out). The eye icon opens Kais AI.",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "MasterTradeReference.tsx",
@@ -1079,7 +1079,7 @@
       "managing",
       "position management"
     ],
-    "content": "KAIS FARMER is the automatic section that manages opened positions for you. Each position is tracked on its own row; entry, stop and target orders are kept on the exchange. In the open positions list, positions managed by Farmer show a 'KAIS FARMER is managing' label. You follow its status and results on the Farmer page. All safety rules apply unchanged: a stop is mandatory and the daily loss limit is kept. There is no profit guarantee.",
+    "content": "KAIS FARMER is the automatic section that manages opened positions for you. Each position is tracked on its own row; entry, stop and target orders are kept on the exchange. In the open positions list, positions managed by Farmer show a 'Managed by KAIS FARMER' label. You follow its status and results on the Farmer page. All safety rules apply unchanged: a stop is mandatory and the daily loss limit is kept. There is no profit guarantee.",
     "code_sources": [
       "frontend/src/FarmerPanel.tsx",
       "frontend/src/FarmerGuide.tsx"
@@ -1208,7 +1208,7 @@
       "crypto",
       "money sent"
     ],
-    "content": "First press “Durumu yenile” (Refresh status) on the same screen. If you see “Ödeme bekleniyor” (Waiting for payment), the payment is waiting for network confirmation; this can take a few minutes depending on network load, and no exact time is guaranteed. When you see “Ödeme alındı” (Payment received), your membership is open; if the menu still looks old, refresh the page. Your email must be verified for the membership to open. If the payment page closed or expired, press “Kripto ile öde” again to open a new one. If you see “an incomplete amount seems to have been sent”, the full amount shown on the payment page was not sent; in that case send a request from the Support section. Crypto sent to the wrong network or address may not be recoverable, so use the address and network on the payment page exactly. If nothing changes for a long time after paying, send a Support request including: the payment time, the coin and network you sent, the transaction ID (TXID) and a screenshot. Kais AI cannot approve payments by hand, issue refunds or promise an outcome.",
+    "content": "First press “Durumu yenile” (Refresh status) on the same screen. If you see “Waiting for payment”, the payment is waiting for network confirmation; this can take a few minutes depending on network load, and no exact time is guaranteed. When you see “Payment received”, your membership is open; if the menu still looks old, refresh the page. Your email must be verified for the membership to open. If the payment page closed or expired, press “Pay with crypto” again to open a new one. If you see “an incomplete amount seems to have been sent”, the full amount shown on the payment page was not sent; in that case send a request from the Support section. Crypto sent to the wrong network or address may not be recoverable, so use the address and network on the payment page exactly. If nothing changes for a long time after paying, send a Support request including: the payment time, the coin and network you sent, the transaction ID (TXID) and a screenshot. Kais AI cannot approve payments by hand, issue refunds or promise an outcome.",
     "code_sources": [
       "NowPaymentsPay.tsx",
       "backend/app/nowpayments_payments.py"
@@ -1232,7 +1232,7 @@
       "password",
       "card"
     ],
-    "content": "When you press “Kripto ile öde” you are taken to the crypto payment provider's secure payment page (its address ends in nowpayments.io); this is expected and normal. No card or wallet details are stored on the site. On the payment page you only choose a coin and network and send the shown amount to the shown address. KaisTrade never asks for your wallet's private key, recovery (seed) words, password or API Secret; do not use any page or message that asks for these. If you do not see nowpayments.io in the address bar, do not pay and tell Support. When the payment completes, your membership opens on the site automatically.",
+    "content": "When you press “Pay with crypto” you are taken to the crypto payment provider's secure payment page (its address ends in nowpayments.io); this is expected and normal. No card or wallet details are stored on the site. On the payment page you only choose a coin and network and send the shown amount to the shown address. KaisTrade never asks for your wallet's private key, recovery (seed) words, password or API Secret; do not use any page or message that asks for these. If you do not see nowpayments.io in the address bar, do not pay and tell Support. When the payment completes, your membership opens on the site automatically.",
     "code_sources": [
       "NowPaymentsPay.tsx"
     ]

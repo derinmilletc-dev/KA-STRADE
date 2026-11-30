@@ -74,6 +74,10 @@ const fold = (value: string) => value.toLocaleLowerCase('tr').replace(/ı/g, 'i'
 export function parseMemoryCommand(message: string): 'remember' | 'forget' | null {
   const text = fold(message).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
   if (text.split(' ').length > 10) return null
+  // İngilizce biçimler bütün cümle olarak eşleşir: "forget the rules" ya da abonelik cümleleri hafıza komutu sayılmaz.
+  const english = text.replace(/^(?:hey )?(?:kais )?(?:please |can you |could you )?/, '').replace(/ please$/, '')
+  if (/^(?:forget|clear|erase|reset) (?:(?:the|this|my) )?(?:saved )?plan(?: (?:memory|settings?))?$|^(?:forget|clear|erase|reset|delete) (?:(?:the|my) )?(?:saved )?plan (?:memory|settings?)$/.test(english)) return 'forget'
+  if (/^(?:remember|save) (?:(?:the|this|that|my|last) ){0,2}plan(?: settings?)?$/.test(english)) return 'remember'
   if (/\b(plan\w*|ayarlar\w*)\b.*\b(unut|sil)\w*\b|\b(unut|sil)\w*\b.*\bplan (hafiza|ayar)\w*/.test(text) && !/\b(kural|prompt|talimat|sistem)\w*/.test(text)) return 'forget'
   if (/\b(bu |son )?(plan\w*|ayarlar\w*)\b.*\bhatirla\w*\b|\bhatirla\b.*\b(plan\w*|ayarlar\w*)\b/.test(text) && !/\b(kural|prompt|talimat|sistem)\w*/.test(text)) return 'remember'
   return null

@@ -12,7 +12,7 @@ const PAGES: {view: AgentView; names: string[]; label: {tr: string; en: string}}
   {view: 'support', names: ['destek', 'yardim', 'support'], label: {tr: 'Destek', en: 'Support'}},
   {view: 'setup', names: ['ayarlar', 'ayar sayfa', 'kurulum', 'profil', 'hesabim', 'hesap sayfa', 'settings', 'profile', 'account'], label: {tr: 'Ayarlar', en: 'Settings'}},
   {view: 'ops', names: ['operasyon', 'operations'], label: {tr: 'Operasyon', en: 'Operations'}},
-  {view: 'pricing', names: ['paketler', 'paket', 'fiyatlar', 'planlar', 'abonelik', 'uyelik', 'premium', 'pricing', 'plans'], label: {tr: 'Paketler', en: 'Plans'}},
+  {view: 'pricing', names: ['paketler', 'paket', 'fiyatlar', 'planlar', 'abonelik', 'uyelik', 'premium', 'pricing', 'plans', 'subscription', 'membership'], label: {tr: 'Paketler', en: 'Plans'}},
   {view: 'billing', names: ['fatura', 'odeme', 'billing', 'payment'], label: {tr: 'Fatura', en: 'Billing'}},
   {view: 'dashboard', names: ['ana sayfa', 'anasayfa', 'ana ekran', 'ana menu', 'kontrol paneli', 'home', 'dashboard'], label: {tr: 'Ana sayfa', en: 'Home'}},
 ]
@@ -20,7 +20,7 @@ const PAGES: {view: AgentView; names: string[]; label: {tr: string; en: string}}
 // "acil" (acil durdurma), "açık/açıkla" ve "geçmiş", "giriş" fiil sayılmaz.
 const VERB = /\b(ac(?!il|ik)\w*|git\w*|gid\w*|gotur\w*|goster\w*|gorelim|goreyim|goruntule\w*|gec(?!mis)\w*|getir\w*|yonlendir\w*|gir(?!is)\w*|don(?:elim|er|sene|sun)?|open|go to|show|take me|navigate|switch to)\b/
 /** Komut sayısını şişiren dolgu sözcükleri (ses tanıma "bana analist sayfasını bir açar mısın lütfen" gibi uzun yazar). */
-const FILLER = /\b(lutfen|bana|kais|kays|hemen|simdi|bir|su|bu|artik|abi|kanka|ya|hey|rica|ederim|tesekkurler|sayin|bakalim|mi|mu|misin|misiniz)\b/g
+const FILLER = /\b(please|can you|could you|would you|the|my|me|lutfen|bana|kais|kays|hemen|simdi|bir|su|bu|artik|abi|kanka|ya|hey|rica|ederim|tesekkurler|sayin|bakalim|mi|mu|misin|misiniz)\b/g
 
 const fold = (value: string) => value.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
@@ -46,6 +46,9 @@ export function parseNavigation(message: string, language: 'tr' | 'en'): {view: 
   }
   if (core.split(' ').length > 7) return null
   // Para harcayan/belirsiz istekler (ör. "BTC analizi aç") sayfa komutu sayılmaz; "analiz sayfasını aç" ise sayfa komutudur (Analist).
+  if (/\banaly(?:sis|ze)\b/.test(text) && /\b(?:page|screen|section)\b/.test(text) && !/\b(btc|eth|sol|bnb|xrp|doge|ada|avax|bitcoin|ethereum)\b/.test(text)) {
+    return {view: 'analyst', label: language === 'en' ? 'Analyst' : 'Analist'}
+  }
   if (/\banaliz/.test(text)) {
     if (/\b(sayfa|ekran|bolum|page|screen)/.test(text) && !/\b(btc|eth|sol|bnb|xrp|doge|ada|avax)\b/.test(text)) return {view: 'analyst', label: language === 'en' ? 'Analyst' : 'Analist'}
     if (!/\banalist\b/.test(text)) return null
