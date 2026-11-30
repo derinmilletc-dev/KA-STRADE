@@ -5078,6 +5078,7 @@ body:has(.riskOnlyDeck),
   letter-spacing: .05em !important;
   text-transform: uppercase !important;
 }
+html[lang="en"] #root main.v26App.workspaceRoute:has(.riskOnlyDeck) .v21RiskManagement .v21RiskSummary::before { content: "Risk status" !important; }
 
 @media (max-width: 700px) {
   #root main.v26App.workspaceRoute:has(.riskOnlyDeck) .v21RiskManagement .v21RiskOverview {
@@ -7333,35 +7334,53 @@ body:has(#root .liveTradingPanel.liveUx),
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .positionsPanel .positionActions { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; width: 100% !important; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .positionsPanel .positionActions > button { display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px !important; width: 100% !important; min-width: 0 !important; min-height: 42px !important; margin: 0 !important; padding: 0 8px !important; border-radius: 12px !important; font-size: 12.5px !important; font-weight: 700 !important; white-space: nowrap !important; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .positionsPanel tbody td:nth-child(2):not(.emptyState)::before { content: "Yön"; }
+html[lang="en"] body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .positionsPanel tbody td:nth-child(2):not(.emptyState)::before { content: "Side"; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .positionsPanel tbody td:nth-child(3):not(.emptyState)::before { content: "Miktar"; }
+html[lang="en"] body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .positionsPanel tbody td:nth-child(3):not(.emptyState)::before { content: "Quantity"; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .positionsPanel tbody td:nth-child(4):not(.emptyState)::before { content: "Giriş"; }
+html[lang="en"] body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .positionsPanel tbody td:nth-child(4):not(.emptyState)::before { content: "Entry"; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .positionsPanel tbody td:nth-child(5):not(.emptyState)::before { content: "Anlık fiyat"; }
+html[lang="en"] body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .positionsPanel tbody td:nth-child(5):not(.emptyState)::before { content: "Current price"; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .positionsPanel tbody td:nth-child(6):not(.emptyState)::before { content: "Kaldıraç"; }
+html[lang="en"] body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .positionsPanel tbody td:nth-child(6):not(.emptyState)::before { content: "Leverage"; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .positionsPanel tbody td:nth-child(7):not(.emptyState)::before { content: "Teminat"; }
+html[lang="en"] body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .positionsPanel tbody td:nth-child(7):not(.emptyState)::before { content: "Margin"; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .positionsPanel tbody td:nth-child(8):not(.emptyState)::before { content: "K/Z"; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .positionsPanel tbody td:nth-child(10):not(.emptyState)::before { content: "Stop"; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .positionsPanel tbody td:nth-child(11):not(.emptyState)::before { content: "Hedef"; }
+html[lang="en"] body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .positionsPanel tbody td:nth-child(11):not(.emptyState)::before { content: "Target"; }
 
   /* Aktif emirler */
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .ordersPanel tbody td:nth-child(1) { grid-column: 1 !important; grid-row: 1 !important; font-size: 15px !important; font-weight: 700 !important; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .ordersPanel tbody td:nth-child(6) { grid-column: 2 !important; grid-row: 1 !important; align-items: flex-end !important; justify-content: center !important; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .ordersPanel tbody td:nth-child(2):not(.emptyState)::before { content: "Yön"; }
+html[lang="en"] body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .ordersPanel tbody td:nth-child(2):not(.emptyState)::before { content: "Side"; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .ordersPanel tbody td:nth-child(3):not(.emptyState)::before { content: "Tür"; }
+html[lang="en"] body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .ordersPanel tbody td:nth-child(3):not(.emptyState)::before { content: "Type"; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .ordersPanel tbody td:nth-child(4):not(.emptyState)::before { content: "Fiyat"; }
+html[lang="en"] body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .ordersPanel tbody td:nth-child(4):not(.emptyState)::before { content: "Price"; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .ordersPanel tbody td:nth-child(5):not(.emptyState)::before { content: "Miktar"; }
+html[lang="en"] body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .ordersPanel tbody td:nth-child(5):not(.emptyState)::before { content: "Quantity"; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .ordersPanel tbody td:nth-child(7):not(.emptyState)::before { content: "Sadece azaltma"; }
+html[lang="en"] body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .ordersPanel tbody td:nth-child(7):not(.emptyState)::before { content: "Reduce only"; }
 
   /* İşlem geçmişi */
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .historyPanel tbody td:nth-child(2) { grid-column: 1 !important; grid-row: 1 !important; font-size: 15px !important; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .historyPanel tbody td:nth-child(10) { grid-column: 2 !important; grid-row: 1 !important; align-items: flex-end !important; justify-content: center !important; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .historyPanel tbody td:nth-child(1):not(.emptyState)::before { content: "Tarih"; }
+html[lang="en"] body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .historyPanel tbody td:nth-child(1):not(.emptyState)::before { content: "Date"; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .historyPanel tbody td:nth-child(3):not(.emptyState)::before { content: "Yön"; }
+html[lang="en"] body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .historyPanel tbody td:nth-child(3):not(.emptyState)::before { content: "Side"; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .historyPanel tbody td:nth-child(4):not(.emptyState)::before { content: "Giriş"; }
+html[lang="en"] body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .historyPanel tbody td:nth-child(4):not(.emptyState)::before { content: "Entry"; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .historyPanel tbody td:nth-child(5):not(.emptyState)::before { content: "Çıkış"; }
+html[lang="en"] body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .historyPanel tbody td:nth-child(5):not(.emptyState)::before { content: "Exit"; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .historyPanel tbody td:nth-child(6):not(.emptyState)::before { content: "K/Z"; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .historyPanel tbody td:nth-child(7):not(.emptyState)::before { content: "K/Z %"; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .historyPanel tbody td:nth-child(8):not(.emptyState)::before { content: "Süre"; }
+html[lang="en"] body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .historyPanel tbody td:nth-child(8):not(.emptyState)::before { content: "Duration"; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .historyPanel tbody td:nth-child(9):not(.emptyState)::before { content: "Kaynak"; }
+html[lang="en"] body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .historyPanel tbody td:nth-child(9):not(.emptyState)::before { content: "Source"; }
 
   /* Performans özeti */
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .performanceMetrics { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; margin: 0 !important; }
@@ -7806,6 +7825,7 @@ body:has(#root .liveTradingPanel.liveUx),
   html body main.adminShell.adminShell .adminIncidentTable .adminDataRow > span:nth-child(3) small { display: block !important; font-size: 12px !important; line-height: 1.45 !important; color: #a9b8c1 !important; overflow-wrap: anywhere !important; word-break: break-word !important; }
   html body main.adminShell.adminShell .adminIncidentTable .adminDataRow > span:nth-child(4) { grid-area: count !important; justify-self: start !important; font-size: 12px !important; color: #8da0aa !important; }
   html body main.adminShell.adminShell .adminIncidentTable .adminDataRow > span:nth-child(4)::before { content: "Tekrar: "; }
+html[lang="en"] body main.adminShell.adminShell .adminIncidentTable .adminDataRow > span:nth-child(4)::before { content: "Repeats: "; }
   html body main.adminShell.adminShell .adminIncidentTable .adminDataRow > button { grid-area: act !important; justify-self: end !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; min-height: 34px !important; margin: 0 !important; padding: 0 12px !important; border-radius: 10px !important; background: rgba(100,227,161,.1) !important; color: #64e3a1 !important; font-size: 12px !important; }
   html body main.adminShell.adminShell .adminIncidentTable .adminDataRow > button svg { width: 14px !important; height: 14px !important; }
 
@@ -7817,7 +7837,9 @@ body:has(#root .liveTradingPanel.liveUx),
   html body main.adminShell.adminShell .adminDataTable .subscriptionRow > .adminIdentity { grid-column: 1 / -1 !important; min-width: 0 !important; }
   html body main.adminShell.adminShell .adminDataTable .subscriptionRow > time { display: flex !important; flex-direction: column !important; gap: 2px !important; font-size: 12px !important; }
   html body main.adminShell.adminShell .adminDataTable .subscriptionRow > time:nth-of-type(1)::before { content: "Başlangıç"; font-size: 9.5px; letter-spacing: .08em; color: #8da0aa; text-transform: uppercase; }
+html[lang="en"] body main.adminShell.adminShell .adminDataTable .subscriptionRow > time:nth-of-type(1)::before { content: "Start"; }
   html body main.adminShell.adminShell .adminDataTable .subscriptionRow > time:nth-of-type(2)::before { content: "Bitiş"; font-size: 9.5px; letter-spacing: .08em; color: #8da0aa; text-transform: uppercase; }
+html[lang="en"] body main.adminShell.adminShell .adminDataTable .subscriptionRow > time:nth-of-type(2)::before { content: "End"; }
   html body main.adminShell.adminShell .adminDataTable .subscriptionRow > :is(.adminBadge, .adminStatus) { justify-self: start !important; align-self: center !important; }
   html body main.adminShell.adminShell .adminDataTable .subscriptionRow > .adminTextButton { grid-column: 1 / -1 !important; justify-content: center !important; min-height: 40px !important; border-radius: 10px !important; background: rgba(255,255,255,.05) !important; }
   html body main.adminShell.adminShell .adminIdentity { display: flex !important; align-items: center !important; gap: 10px !important; text-align: left !important; }
@@ -7840,11 +7862,17 @@ body:has(#root .liveTradingPanel.liveUx),
   html body main.adminShell.adminShell .adminAccountTableScroll td::before { display: block; font-size: 9.5px; font-weight: 600; letter-spacing: .08em; color: #8da0aa; text-transform: uppercase; }
   html body main.adminShell.adminShell .adminAccountTableScroll td:nth-child(1), html body main.adminShell.adminShell .adminAccountTableScroll td:nth-child(2), html body main.adminShell.adminShell .adminAccountTableScroll td:nth-child(7), html body main.adminShell.adminShell .adminAccountTableScroll td:nth-child(8) { grid-column: 1 / -1 !important; }
   html body main.adminShell.adminShell .adminAccountTableScroll td:nth-child(2)::before { content: "E-posta"; }
+html[lang="en"] body main.adminShell.adminShell .adminAccountTableScroll td:nth-child(2)::before { content: "Email"; }
   html body main.adminShell.adminShell .adminAccountTableScroll td:nth-child(3)::before { content: "Rol / giriş"; }
+html[lang="en"] body main.adminShell.adminShell .adminAccountTableScroll td:nth-child(3)::before { content: "Role / sign-in"; }
   html body main.adminShell.adminShell .adminAccountTableScroll td:nth-child(4)::before { content: "Üyelik"; }
+html[lang="en"] body main.adminShell.adminShell .adminAccountTableScroll td:nth-child(4)::before { content: "Membership"; }
   html body main.adminShell.adminShell .adminAccountTableScroll td:nth-child(5)::before { content: "Hesap"; }
+html[lang="en"] body main.adminShell.adminShell .adminAccountTableScroll td:nth-child(5)::before { content: "Account"; }
   html body main.adminShell.adminShell .adminAccountTableScroll td:nth-child(6)::before { content: "Güvenlik"; }
+html[lang="en"] body main.adminShell.adminShell .adminAccountTableScroll td:nth-child(6)::before { content: "Security"; }
   html body main.adminShell.adminShell .adminAccountTableScroll td:nth-child(7)::before { content: "Tarihler"; }
+html[lang="en"] body main.adminShell.adminShell .adminAccountTableScroll td:nth-child(7)::before { content: "Dates"; }
   html body main.adminShell.adminShell .adminAccountTableScroll td:nth-child(8) button { display: flex !important; align-items: center !important; justify-content: center !important; gap: 6px !important; width: 100% !important; min-height: 40px !important; border-radius: 10px !important; }
   html body main.adminShell.adminShell .adminAccountTableScroll small { display: flex !important; align-items: center !important; gap: 4px !important; font-size: 11.5px !important; }
   html body main.adminShell.adminShell .adminAccountTableScroll small svg { width: 13px !important; height: 13px !important; }
@@ -7883,10 +7911,15 @@ body:has(#root .liveTradingPanel.liveUx),
   html body main.adminShell.adminShell .adminTable td::before { display: block; margin-bottom: 2px; font-size: 9.5px; font-weight: 600; letter-spacing: .08em; color: #8da0aa; text-transform: uppercase; }
   html body main.adminShell.adminShell .adminTable td:nth-child(1), html body main.adminShell.adminShell .adminTable td:nth-child(4), html body main.adminShell.adminShell .adminTable td:nth-child(5) { grid-column: 1 / -1 !important; }
   html body main.adminShell.adminShell .adminTable td:nth-child(1)::before { content: "Zaman / kullanıcı"; }
+html[lang="en"] body main.adminShell.adminShell .adminTable td:nth-child(1)::before { content: "Time / user"; }
   html body main.adminShell.adminShell .adminTable td:nth-child(2)::before { content: "İşlem riski"; }
+html[lang="en"] body main.adminShell.adminShell .adminTable td:nth-child(2)::before { content: "Trade risk"; }
   html body main.adminShell.adminShell .adminTable td:nth-child(3)::before { content: "Günlük sınır"; }
+html[lang="en"] body main.adminShell.adminShell .adminTable td:nth-child(3)::before { content: "Daily limit"; }
   html body main.adminShell.adminShell .adminTable td:nth-child(4)::before { content: "Gösterilen uyarı"; }
+html[lang="en"] body main.adminShell.adminShell .adminTable td:nth-child(4)::before { content: "Warning shown"; }
   html body main.adminShell.adminShell .adminTable td:nth-child(5)::before { content: "Onay / bakiye"; }
+html[lang="en"] body main.adminShell.adminShell .adminTable td:nth-child(5)::before { content: "Consent / balance"; }
 }
 
 /* Telefon: Admin yan menüsü kaydırılabilir, öğeler sıkı ve hepsi ulaşılabilir. */
