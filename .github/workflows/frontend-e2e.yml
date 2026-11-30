@@ -22,7 +22,11 @@ concurrency:
 jobs:
   live-trading-ui:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     defaults:
       run:
         working-directory: frontend
@@ -42,7 +46,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm --prefix .. run build
       # İlk 3 hatada durur: tüm takımı 20 dk beklemek yerine hızlı ve okunur sonuç verir (eskiden süre dolunca "iptal" görünüyordu).
-      - run: npm run test:e2e -- --max-failures=3
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/8
       # Hata varsa sayfanın o andaki durumunu (erişilebilirlik ağacı) kayda geçirir; böylece neden log'dan okunur.
       - name: Hata ayrıntısı
         if: failure()
