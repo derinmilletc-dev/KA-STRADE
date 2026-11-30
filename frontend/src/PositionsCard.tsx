@@ -12,7 +12,7 @@ import {closeEstimate, netOfFees, TAKER_FEE_RATE, type QuoteMap} from './live-qu
 import {activeCloseTarget, netAtPrice, parseAmount, priceForNetProfit, type CloseTargetMode} from './close-target'
 import {
   formatPct, formatPrice, formatR, formatUsdt, num, positionInsights, positionMetrics, readRank, sortPositions, summarize,
-  type Ladder, type PositionMetrics, type PositionSort, type RawRecord,
+  type Ladder, type PositionMetrics, type PositionSort, type RawRecord, warningLabel
 } from './position-view'
 
 // Kapatma / düzenleme hedefleri LiveCockpit'teki türlerle birebir aynıdır (orada onay penceresi açılır; bu dosya emir göndermez).
@@ -116,8 +116,8 @@ function LadderView({ladder, metrics}: {ladder: Ladder; metrics: PositionMetrics
   return <div className="pvLadder" role="group" aria-label="Fiyat çubuğu" style={{'--rows': rows, '--e': `${ladder.entryPos}%`} as CSSProperties}>
     <div className="pvTrack" data-rev={!ladder.long || undefined} aria-hidden="true"/>
     {ladder.markers.map(marker => <span key={marker.key} className="pvMk" data-row={marker.row} data-key={marker.key} style={{left: `${marker.pos}%`}}><small>{marker.label}</small><b>{formatPrice(marker.price)}</b></span>)}
-    <i className="pvDot" data-level={metrics.level} style={{left: `${ladder.markPos}%`}} aria-hidden="true"/>
-    <span className="pvMk pvNow" data-level={metrics.level} style={{left: `${ladder.markPos}%`}}><b>{formatPrice(metrics.mark)}</b><small>şu an</small></span>
+    <i className="pvDot" data-level={metrics.stopLevel} style={{left: `${ladder.markPos}%`}} aria-hidden="true"/>
+    <span className="pvMk pvNow" data-level={metrics.stopLevel} style={{left: `${ladder.markPos}%`}}><b>{formatPrice(metrics.mark)}</b><small>şu an</small></span>
   </div>
 }
 
@@ -323,7 +323,7 @@ export default function PositionsCard(props: Props) {
         const scoreTime = score?.candle ? new Date(score.candle * 1000).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'}) : null
         const progress = external || metrics.toStopPct === null || tp1Left === null ? null
           : tp1Left <= 0 ? 100 : Math.max(0, Math.min(100, metrics.toStopPct / (metrics.toStopPct + tp1Left) * 100))
-        const status = dca ? 'DCA botu yönetiyor' : farmer ? 'KAIS FARMER yönetiyor' : external ? 'Dış pozisyon' : metrics.level === 'danger' ? 'Stopa çok yakın' : metrics.level === 'warn' ? 'Stopa yakın' : breakeven ? 'Stop girişte' : protectedStop ? 'Korumalı' : 'Koruma doğrulanamadı'
+        const status = dca ? 'DCA botu yönetiyor' : farmer ? 'KAIS FARMER yönetiyor' : external ? 'Dış pozisyon' : warningLabel(metrics) ?? (breakeven ? 'Stop girişte' : protectedStop ? 'Korumalı' : 'Koruma doğrulanamadı')
         const statusTone = external ? undefined : metrics.level === 'danger' ? 'down' : metrics.level === 'warn' || !protectedStop ? 'warn' : undefined
         return <article className="pvCard" key={key} data-pos-symbol={metrics.symbol.toUpperCase()} data-level={metrics.level} data-open={isOpen || undefined} data-external={external || undefined}>
           <button type="button" className="pvSlim" aria-expanded={isOpen} aria-label={`${metrics.coin || 'Pozisyon'} ${isOpen ? 'detayını gizle' : 'detayını göster'}`} onClick={toggle}>
@@ -336,7 +336,7 @@ export default function PositionsCard(props: Props) {
               <span className="pvSlimPnl"><b data-tone={tone(pnl)}>{pnl === null ? '—' : formatUsdt(pnl, true)}</b><small>{metrics.rMultiple !== null ? `USDT net · ${formatR(metrics.rMultiple)}` : 'USDT net'}{livePrice ? '' : ' · gecikmeli'}</small></span>
               <ChevronDown className="pvSlimChev" aria-hidden="true"/>
             </span>
-            {progress !== null && <span className="pvThin" data-level={metrics.level} aria-hidden="true"><i style={{width: `${progress}%`}}/><em style={{left: `${progress}%`}}/></span>}
+            {progress !== null && <span className="pvThin" data-level={metrics.stopLevel} aria-hidden="true"><i style={{width: `${progress}%`}}/><em style={{left: `${progress}%`}}/></span>}
             {!external && (metrics.toStopPct !== null || tp1Left !== null || score) && <span className="pvSlimFoot">
               <span>{metrics.toStopPct !== null ? (breakeven ? 'Stop girişte' : `Stop ${formatPct(metrics.toStopPct, 1)}`) : ''}</span>
               {score && <span className="pvSlimScore" data-tone={score.tone} title="Güncel güven puanı (son kapanmış 15 dk mum)">{score.mismatch
@@ -357,7 +357,7 @@ export default function PositionsCard(props: Props) {
             {closable && manual && props.onCloseTarget && <CloseTargetBox planId={planId} metrics={metrics} plan={plan} busy={busy} onSet={props.onCloseTarget}/>}
             <div className="pvStats">
             {!external && <div className="pvKeys">
-              <div data-tone={metrics.level === 'ok' ? 'down' : 'warn'}><small>Stopa kalan</small><b>{metrics.toStopPct !== null ? formatPct(metrics.toStopPct) : '—'}</b></div>
+              <div data-tone={metrics.stopLevel === 'ok' ? 'down' : 'warn'}><small>Stopa kalan</small><b>{metrics.toStopPct !== null ? formatPct(metrics.toStopPct) : '—'}</b></div>
               <div data-tone="up"><small>{breakeven ? 'Sonraki hedef' : 'TP1’e kalan'}</small><b>{metrics.toTp1Pct !== null && metrics.toTp1Pct > 0 && !breakeven ? formatPct(metrics.toTp1Pct) : '—'}</b></div>
               <div data-tone={metrics.toLiqPct !== null && metrics.toLiqPct < 15 ? 'warn' : undefined}><small>Likidasyon</small><b>{metrics.toLiqPct !== null ? formatPct(metrics.toLiqPct, 0) : '—'}</b></div>
             </div>}
@@ -411,7 +411,7 @@ export default function PositionsCard(props: Props) {
           <span role="cell">{metrics.quantity !== null ? `${metrics.quantity.toLocaleString('tr-TR', {maximumFractionDigits: 4})}${metrics.notional !== null ? ` · ${formatUsdt(metrics.notional).split(',')[0]} USDT` : ''}` : '—'}</span>
           <span role="cell">{formatPrice(num(position.entry_price))}</span>
           <span role="cell">{formatPrice(metrics.mark)}</span>
-          <span role="cell" data-tone={metrics.level === 'ok' ? undefined : 'warn'}>{formatPct(metrics.toStopPct)}</span>
+          <span role="cell" data-tone={metrics.stopLevel === 'ok' ? undefined : 'warn'}>{formatPct(metrics.toStopPct)}</span>
           <span role="cell">{metrics.toTp1Pct !== null && metrics.toTp1Pct > 0 ? formatPct(metrics.toTp1Pct) : '—'}</span>
           <b role="cell" data-tone={tone(metrics.pnl)}>{formatUsdt(metrics.pnl, true)}</b>
           <b role="cell" data-tone={tone(metrics.rMultiple)}>{metrics.rMultiple === null ? '—' : formatUsdt(metrics.rMultiple, true)}</b>

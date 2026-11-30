@@ -38,7 +38,10 @@ export type PositionMetrics = {
   toStopPct: number | null; toTp1Pct: number | null; toLiqPct: number | null
   openedMs: number | null
   ladder: Ladder | null
+  /** Kartın genel uyarı düzeyi: stop ve likidasyon uyarılarının ağır olanı. */
   level: PositionLevel
+  stopLevel: PositionLevel
+  liqLevel: PositionLevel
 }
 
 const MARKER_LABEL = {stop: 'Stop', entry: 'Giriş', tp1: 'TP1', tp2: 'TP2', tp3: 'TP3'} as const
@@ -100,13 +103,15 @@ export function positionMetrics(position: RawRecord, plan: RawRecord | undefined
   const opened = Date.parse(String(p.opened_at ?? p.created_at ?? ''))
   const openedMs = Number.isFinite(opened) && opened <= nowMs ? opened : null
   const ladder = buildLadder(long, mark, {stop, entry, tp1, tp2, tp3})
-  let level: PositionLevel = 'ok'
-  if ((toStopPct !== null && toStopPct < 0.8 && (riskAtStop ?? 1) > 0) || (toLiqPct !== null && toLiqPct < 8)) level = 'danger'
-  else if ((toStopPct !== null && toStopPct < 1.5 && (riskAtStop ?? 1) > 0) || (toLiqPct !== null && toLiqPct < 15)) level = 'warn'
+  // İki uyarı ayrı tutulur: ekran "stopa yakın" derken gerçekten stopu kastetmeli.
+  const stopAtRisk = toStopPct !== null && (riskAtStop ?? 1) > 0
+  const stopLevel: PositionLevel = stopAtRisk && toStopPct < 0.8 ? 'danger' : stopAtRisk && toStopPct < 1.5 ? 'warn' : 'ok'
+  const liqLevel: PositionLevel = toLiqPct !== null && toLiqPct < 8 ? 'danger' : toLiqPct !== null && toLiqPct < 15 ? 'warn' : 'ok'
+  const level: PositionLevel = stopLevel === 'danger' || liqLevel === 'danger' ? 'danger' : stopLevel === 'warn' || liqLevel === 'warn' ? 'warn' : 'ok'
   return {
     symbol, coin: symbol.replace(/USDT$/, ''), long, direction, entry, mark, stop, tp1, tp2, tp3, quantity, notional, leverage, marginType, margin, liquidation,
     pnl, pnlOnMarginPct: pnl !== null && margin !== null && margin > 0 ? pnl / margin * 100 : null, rMultiple,
-    riskAtStop, rewardAtTp1, toStopPct, toTp1Pct, toLiqPct, openedMs, ladder, level,
+    riskAtStop, rewardAtTp1, toStopPct, toTp1Pct, toLiqPct, openedMs, ladder, level, stopLevel, liqLevel,
   }
 }
 
@@ -179,4 +184,12 @@ export function summarize(items: Array<{metrics: PositionMetrics; protectedStop:
     exposurePct: notional !== null && exposureLimit !== null ? notional / exposureLimit * 100 : null,
     protectedCount: items.filter(item => item.protectedStop).length,
   }
+}
+
+/** Kart başlığındaki uyarı metni, gerçek nedeniyle. Önce ağır olan; eşit ağırlıkta stop önce gelir. Uyarı yoksa null. */
+export function warningLabel(metrics: Pick<PositionMetrics, 'stopLevel' | 'liqLevel'>): string | null {
+  if (metrics.stopLevel === 'danger') return 'Stopa çok yakın'
+  if (metrics.liqLevel === 'danger') return 'Likidasyon çok yakın'
+  if (metrics.stopLevel === 'warn') return 'Stopa yakın'
+  return metrics.liqLevel === 'warn' ? 'Likidasyon yakın' : null
 }
