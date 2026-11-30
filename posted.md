@@ -12,3 +12,4 @@
 | 2026-11-29 | AM | Trader psychology: revenge trading (signs, loss→anger→bigger trade→bigger loss loop, daily loss limit, walk away, fixed size, journal) | 18084912854363709 — https://www.instagram.com/p/DgUXEIECM8i/ |
 | 2026-11-29 | PM | Reel — Save-this checklist: 5 checks before opening a trade (stop, target 2x, 1% risk, size to stop, news/events) | 18207248575379561 — https://www.instagram.com/reel/DgVHFEhOjD1/ |
 | 2026-11-30 | AM | Week-ahead market: BTC near $60K map (62K resistance, 58.5–57K support, 55.7K low), ETH ~1.66–1.7K, Fear & Greed 19, US data Dec 1–4, Fed Dec 8–9 | 18085101143348533 — https://www.instagram.com/p/DgW74pZjfjB/ |
+| 2026-11-30 | PM | Reel — Smart Read: 6 timeframes in one read (bias, confidence, S/R in words, trap warnings, track record, ready stop & targets, never places orders) (Trial rejected: too few followers → normal Reel) | 18102591194410157 — https://www.instagram.com/reel/DgXr7y6ThjM/ |
