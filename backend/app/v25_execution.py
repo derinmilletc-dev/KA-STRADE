@@ -3308,8 +3308,8 @@ async def close_tracked_symbol(client: BinanceLiveClient, symbol: str, intent: s
         raise
 
 
-MANUAL_CLOSE_LIMIT_WAIT_SECONDS = 1.5
-MANUAL_CLOSE_LIMIT_POLL_SECONDS = 0.4
+MANUAL_CLOSE_LIMIT_WAIT_SECONDS = 0.5
+MANUAL_CLOSE_LIMIT_POLL_SECONDS = 0.2
 
 
 def _close_result(order: dict[str, Any], mode: str) -> dict[str, Any]:
