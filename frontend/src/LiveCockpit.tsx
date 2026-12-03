@@ -643,7 +643,7 @@ export default function LiveCockpit(props: Props) {
     }
     const clickedAt = Date.now()
     return perform('close-position', async () => {
-      // Ekranda görünen canlı fiyat gönderilir: sunucu önce bu fiyattan limit dener, 1,5 sn dolmazsa piyasadan kapatır.
+      // Sunucu doğrudan piyasa fiyatından kapatır (bekleme yok); görünen fiyat yalnız kayıt için gönderilir.
       const seen = closeLive?.exitPrice
       const limitPrice = typeof seen === 'number' && Number.isFinite(seen) && seen > 0 ? {limit_price: seen} : {}
       const result = await (target.planId.length >= 6
@@ -1882,7 +1882,7 @@ export default function LiveCockpit(props: Props) {
         </dl>
         {stopShown !== null && <div className="lcCl2Cmp"><div><small>Şimdi kapat</small><b data-tone={net < 0 ? 'bad' : 'good'}>{usdt(net, true)}</b></div><div><small>Stop çalışırsa</small><b data-tone={stopShown < 0 ? 'bad' : 'good'}>{usdt(stopShown, true)}</b></div></div>}
       </> : <p className="lcCl2Warn" data-tone="warn"><TriangleAlert aria-hidden="true"/><span><b>Canlı fiyat alınamadı.</b> Son bilinen sonuç {usdt(closeTarget.pnl, true)} ama 10–30 sn eski olabilir; gerçek sonuç çok farklı olabilir. Binance uygulamasından kontrol et.</span></p>}
-      <p className="lcCl2Warn" data-tone="warn"><TriangleAlert aria-hidden="true"/><span>{part < 100 ? 'Seçtiğin pay piyasa fiyatından kapanır; kalan kısım stopla korunur.' : <><b>Fiyat garantisi yok.</b> 1,5 sn içinde dolmazsa kalan piyasadan kapanır.</>}</span></p>
+      <p className="lcCl2Warn" data-tone="warn"><TriangleAlert aria-hidden="true"/><span>{part < 100 ? 'Seçtiğin pay piyasa fiyatından kapanır; kalan kısım stopla korunur.' : <><b>Hemen piyasa fiyatından kapanır.</b> Fiyat garantisi yok.</>}</span></p>
       <details className="lcCl2How"><summary>Nasıl kapanır?</summary><p>{part < 100
         ? 'Seçtiğin pay piyasa fiyatından reduce-only (yalnız küçültür) emirle kapanır. Kalan pozisyon stopla korunur; açık hedef emirleri kalana göre küçültülür.'
         : 'Önce gördüğün fiyattan kapatmayı dener. 1,5 saniyede dolmazsa kalanı piyasadan kapatır. Ters yönde yeni pozisyon açılmaz, diğer pozisyonlara dokunulmaz. Bota ait Stop/TP emirleri otomatik iptal edilir; birkaç saniye sürebilir.'}</p></details>

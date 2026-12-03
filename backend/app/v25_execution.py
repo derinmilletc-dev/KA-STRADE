@@ -3398,9 +3398,9 @@ async def close_symbol_limit_then_market(client: BinanceLiveClient, symbol: str,
 
 
 async def close_manual_symbol(client: BinanceLiveClient, symbol: str, intent: str, limit_price: float | None) -> dict[str, Any] | None:
-    if limit_price is None:
-        return await close_tracked_symbol(client, symbol, intent)
-    return await close_symbol_limit_then_market(client, symbol, intent, limit_price)
+    # Manuel kapatma her zaman doğrudan piyasa emriyle yapılır. Önce limit deneyip 1,5 sn beklemek, fiyat ters giderken
+    # limit dolmadığı için kapanışı geciktiriyor ve daha kötü fiyattan kapattırıyordu. limit_price yok sayılır.
+    return await close_tracked_symbol(client, symbol, intent)
 
 
 def _plan_symbol(state: dict[str, Any], plan_id: Any) -> str | None:

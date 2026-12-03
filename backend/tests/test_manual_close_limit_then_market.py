@@ -99,6 +99,13 @@ class ManualCloseLimitTests(unittest.TestCase):
         self.assertNotIn("close_mode", result)
         self.assertEqual([c[2]["type"] for c in client.calls if c[0] == "POST"], ["MARKET"])
 
+    def test_manual_close_ignores_limit_price_and_uses_market_immediately(self):
+        client = FakeClient()
+        result = asyncio.run(live.close_manual_symbol(client, "ABCUSDT", "t", 100.0))
+        self.assertNotIn("close_mode", result)
+        self.assertEqual([c[2]["type"] for c in client.calls if c[0] == "POST"], ["MARKET"])
+        self.assertFalse(any(c[0] == "DELETE" for c in client.calls))
+
 
 if __name__ == "__main__":
     unittest.main()
