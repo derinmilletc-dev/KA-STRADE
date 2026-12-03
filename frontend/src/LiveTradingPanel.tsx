@@ -1300,10 +1300,7 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
     if (Number(nextOrder.margin_usdt) < 5 || Number(nextOrder.margin_usdt) > 10000) {
       setNotice({kind: 'error', text: 'Marjin 5 ile 10.000 USDT arasında olmalıdır.'}); return
     }
-    const policyMargin = Number(status?.policy?.max_margin_per_trade)
-    if (Number.isFinite(policyMargin) && policyMargin > 0 && Number(nextOrder.margin_usdt) > policyMargin) {
-      setNotice({kind: 'error', text: `Marjin, risk ayarındaki üst sınırı (${policyMargin} USDT) aşıyor. Marjini düşür veya ayarı değiştir.`}); return
-    }
+    // Manuel emirde risk ayarındaki marjin üst sınırı uygulanmaz (sunucu da uygulamıyor); bakiyeyi borsa denetler.
     const policyLeverage = Number(status?.policy?.max_leverage)
     if (Number.isFinite(policyLeverage) && policyLeverage > 0 && Number(nextOrder.leverage) > policyLeverage) {
       setNotice({kind: 'error', text: `Kaldıraç, risk ayarındaki üst sınırı (${policyLeverage}x) aşıyor. Kaldıracı düşür veya ayarı değiştir.`}); return
