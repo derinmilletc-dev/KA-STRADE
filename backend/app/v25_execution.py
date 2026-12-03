@@ -9245,7 +9245,11 @@ async def v25_order_test(request: Request, body: LiveOrderRequest) -> dict[str, 
         # Manuel emirde izin listesi yok (gerçek gönderim de [] ile çalışır); dry-run aynı kuralı kullanmalı.
         spec = await build_live_spec(client, body, state["policy"], allowed_symbols=[], manual_targets=True)
         # Gerçek gönderimdeki tasfiye (likidasyon) güvenliği kuralı dry-run'da da çalışır: aksi halde dry-run geçer, gerçek emir 409 ile reddedilirdi.
-        spec["liquidation_guard"] = await live_liquidation_risk(client, spec, sanitize_execution_policy(state["policy"]))
+        # Stopsuz manuel emirde stop olmadığı için tampon hesaplanamaz; gerçek gönderimdeki gibi atlanır.
+        if spec.get("no_stop"):
+            spec["liquidation_guard"] = {"verified": False, "skipped": "NO_STOP"}
+        else:
+            spec["liquidation_guard"] = await live_liquidation_risk(client, spec, sanitize_execution_policy(state["policy"]))
         result = await submit_entry(client, spec, client_id_for("TEST", body.intent_id or uuid.uuid4().hex), test_only=True)
         add_event(state, "LIVE_ORDER_TEST", f"{spec['symbol']} imzalı /order/test doğrulandı; gerçek emir oluşmadı.", actor=user["id"], symbol=spec["symbol"])
         persist_state(state)
