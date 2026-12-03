@@ -123,3 +123,20 @@ class AddStopTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DryRunNoStopTests(unittest.TestCase):
+    def test_order_test_skips_liquidation_guard_for_no_stop(self):
+        spec = {"symbol": "BTCUSDT", "no_stop": True, "notional_usdt": 50.0, "estimated_stop_loss_usdt": 0.0}
+        request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(v25_execution={"policy": {}, "events": []})))
+        guard = AsyncMock(side_effect=AssertionError("stopsuz dry-run'da likidasyon kontrolü çalışmamalı"))
+        with patch.object(live, "execution_owner", return_value={"id": "u1"}), \
+             patch.object(live, "client_for", return_value=object()), \
+             patch.object(live, "build_live_spec", AsyncMock(return_value=spec)), \
+             patch.object(live, "live_liquidation_risk", guard), \
+             patch.object(live, "submit_entry", AsyncMock(return_value={})), \
+             patch.object(live, "add_event"), patch.object(live, "persist_state"):
+            result = asyncio.run(live.v25_order_test(request, order(no_stop=True)))
+        self.assertTrue(result["ok"])
+        self.assertEqual(spec["liquidation_guard"], {"verified": False, "skipped": "NO_STOP"})
+        guard.assert_not_called()
