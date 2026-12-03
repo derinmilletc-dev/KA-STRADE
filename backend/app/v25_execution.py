@@ -8114,7 +8114,16 @@ async def reconcile(application: Any, credentials: tuple[str, str] | None = None
                 symbol=str(symbol),
                 plan_id=plan.get("id"),
             )
-        if not live_plan_can_mutate(plan):
+        # Henüz dolmamış (borsada bekleyen) kendi LIMIT girişimiz: pozisyon olmaması normaldir, sahiplik pozisyon oluşunca
+        # doğrulanır. Bu plan kilit sebebi sayılmaz; aşağıdaki "pozisyon yok" yolu emrin durumunu borsadan okur.
+        awaiting_own_entry = (
+            position is None
+            and plan.get("status") == "DOLUM BEKLİYOR"
+            and plan.get("provenance_state") == "PROVISIONAL"
+            and plan.get("mutation_policy") != "READ_ONLY_EXTERNAL"
+            and bool(plan.get("entry_client_order_id"))
+        )
+        if not live_plan_can_mutate(plan) and not awaiting_own_entry:
             state["reconciliation_required"] = True
             lock_live_execution(state, "LIVE_PLAN_PROVENANCE_UNKNOWN", unknown=True, symbol=str(plan.get("symbol") or ""))
             add_event(

@@ -369,6 +369,31 @@ class PartialFillTests(unittest.TestCase):
             self.assertFalse(plan["entry_remainder_pending"])
             self.assertEqual(plan["entry_cancellation_state"], "CANCELLED")
 
+    def test_resting_limit_entry_without_position_does_not_lock_execution(self):
+        plan = make_plan(order_type="LIMIT", entry_order_status="NEW", source="MANUAL")
+        client = PartialFillClient(plan, "0")
+        state = execution.initial_state()
+        state["plans"] = {plan["id"]: plan}
+        with patch.object(execution, "cancel_owned_algos_for_symbol", AsyncMock(return_value=0)):
+            self.reconcile(client, state)
+        self.assertFalse(state.get("emergency", {}).get("active"))
+        self.assertFalse(state.get("reconciliation_required"))
+        self.assertNotIn("OWNERSHIP_UNCERTAIN", [e.get("kind") for e in state.get("events", [])])
+        self.assertEqual(plan["status"], "DOLUM BEKLİYOR")
+        self.assertEqual(plan["provenance_state"], "PROVISIONAL")
+
+    def test_cancelled_limit_entry_without_position_is_closed_without_lock(self):
+        plan = make_plan(order_type="LIMIT", entry_order_status="NEW", source="MANUAL",
+                         protection_cleanup_state="IDLE", protection_cleanup_pending_ids=[])
+        client = PartialFillClient(plan, "0")
+        client.order["status"] = "CANCELED"
+        state = execution.initial_state()
+        state["plans"] = {plan["id"]: plan}
+        with patch.object(execution, "settle_closed_plan", AsyncMock()):
+            self.reconcile(client, state)
+        self.assertFalse(state.get("emergency", {}).get("active"))
+        self.assertEqual(plan["status"], "İPTAL")
+
     def test_late_fill_after_empty_snapshot_is_protected_not_settled_as_closed(self):
         plan = make_plan(
             provenance_state="CONFIRMED", quantity="0.005", requested_quantity="0.010",
