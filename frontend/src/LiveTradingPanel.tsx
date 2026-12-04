@@ -935,7 +935,7 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
   const RISK_FIELDS = [
     {key: 'max_margin_per_trade', label: 'İşlem başı en fazla marjin', unit: 'USDT', min: 5, max: 300, int: false, hint: '5 – 300'},
     {key: 'max_loss_per_trade', label: 'İşlem başı en fazla kayıp (stopta)', unit: 'USDT', min: 0.5, max: 25, int: false, hint: '0,5 – 25'},
-    {key: 'daily_loss_limit', label: 'Günlük zarar limiti', unit: 'USDT', min: 5, max: 1000, int: false, hint: 'en az 5'},
+    {key: 'daily_loss_limit', label: 'Günlük zarar limiti', unit: 'USDT', min: 5, max: 1_000_000, int: false, hint: 'en az 5'},
     {key: 'max_leverage', label: 'En yüksek kaldıraç', unit: 'x', min: 1, max: 50, int: true, hint: '1 – 50'},
     {key: 'max_positions', label: 'Aynı anda en fazla pozisyon', unit: 'adet', min: 1, max: 5, int: true, hint: '1 – 5'},
   ] as const
@@ -951,16 +951,18 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
   const renderDayLimitCard = (onSuggest: () => void, onEdit: () => void, note?: string) => dayUsedPct >= 90
     ? <DayLimitCard used={dayUsedLoss} limit={dayLimitValue} suggested={suggestedDayLimit} onSuggest={onSuggest} onEdit={onEdit} note={note}/>
     : null
+  // Türkçe klavyede ondalık ayıracı virgül gelir (50,5); noktaya çevrilip okunur.
+  const riskNumber = (text: string) => Number(String(text ?? '').trim().replace(/\s/g, '').replace(',', '.'))
   const riskEditProblem = (form: Record<string, string>) => {
     for (const field of RISK_FIELDS) {
-      const value = Number(form[field.key])
+      const value = riskNumber(form[field.key])
       if (form[field.key].trim() === '' || !Number.isFinite(value) || value < field.min || value > field.max || (field.int && !Number.isInteger(value))) return `${field.label}: ${field.hint}${field.int ? ' arası tam sayı' : ' arası bir sayı'} olmalı.`
     }
     return ''
   }
   const saveRiskEdit = () => {
     if (!riskEdit || riskEditProblem(riskEdit)) return
-    const values = Object.fromEntries(RISK_FIELDS.map(field => [field.key, Number(riskEdit[field.key])]))
+    const values = Object.fromEntries(RISK_FIELDS.map(field => [field.key, riskNumber(riskEdit[field.key])]))
     setRiskEdit(null)
     setConfirm({
       title: 'Manuel işlem risk limitlerini kaydet',
@@ -1430,7 +1432,7 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
       <h2 id="mx-risk-edit-title">Manuel işlem risk limitleri</h2>
       <p>Manuel emir verirken geçerli üst sınırlar. Sunucu bu sınırları aşan emri reddeder.</p>
       <div className="mxRiskEditGrid">{RISK_FIELDS.map(field => <label key={field.key}>{field.label}
-        <span className="mxRiskEditField"><input type="number" inputMode="decimal" min={field.min} max={field.max} step={field.int ? 1 : 'any'} value={riskEdit[field.key]} onChange={event => setRiskEdit(current => current ? {...current, [field.key]: event.target.value} : current)}/><em>{field.unit}</em></span>
+        <span className="mxRiskEditField"><input type="text" inputMode={field.int ? 'numeric' : 'decimal'} value={riskEdit[field.key]} onChange={event => setRiskEdit(current => current ? {...current, [field.key]: event.target.value} : current)}/><em>{field.unit}</em></span>
         <small>{field.hint}</small></label>)}</div>
       {riskEditProblemText && <p className="mxRiskEditError" role="alert">{riskEditProblemText}</p>}
       <div className="liveConfirmBtns"><button type="button" className="liveConfirmNo" onClick={() => setRiskEdit(null)}>VAZGEÇ</button>

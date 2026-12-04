@@ -141,7 +141,7 @@ class SettingsUpdate(BaseModel):
     allow_short: bool | None = None
     max_loss_per_trade: float | None = Field(default=None, ge=0.5, le=25)
     max_margin_per_trade: float | None = Field(default=None, ge=5, le=100)
-    daily_loss_limit: float | None = Field(default=None, ge=5, le=250)
+    daily_loss_limit: float | None = Field(default=None, ge=5, le=1_000_000)
     daily_loss_limit_pct: float | None = Field(default=None, ge=20, le=20)
     daily_trade_limit: int | None = Field(default=None, ge=1, le=30)
     max_positions: int | None = Field(default=None, ge=1, le=3)
