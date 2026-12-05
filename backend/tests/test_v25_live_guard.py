@@ -1714,14 +1714,19 @@ class V25LiveGuardIntegrationContractTests(unittest.TestCase):
             async def request(self, *args, **kwargs):
                 return Response()
 
-        client = BinanceLiveClient(FakeHttp(), "TEST_KEY_PLACEHOLDER", "TEST_SECRET_PLACEHOLDER")
+        # Arka plan okuması %80 önleyici beklemeye uyar; kullanıcı (tarayıcı) isteği uymaz (yalnız gerçek 429 ve %95).
+        client = BinanceLiveClient(FakeHttp(), "TEST_KEY_PLACEHOLDER", "TEST_SECRET_PLACEHOLDER", background_session=True)
+        browser = BinanceLiveClient(FakeHttp(), "TEST_KEY_PLACEHOLDER", "TEST_SECRET_PLACEHOLDER")
         now = [1000.0]
         async def elapsed(seconds):
             now[0] += seconds
         with patch.object(binance_rate_limit, "time", SimpleNamespace(monotonic=lambda: now[0], time=lambda: now[0])), \
              patch.object(v25_execution, "BINANCE_RATE_LIMITER", binance_rate_limit.BinanceRateLimiter()), \
+             patch.object(v25_execution, "background_authorization_recent", AsyncMock(return_value=True)), \
              patch.object(v25_execution.asyncio, "sleep", new=AsyncMock(side_effect=elapsed)) as sleep:
             asyncio.run(client._request("GET", "/fapi/v1/openOrders", {}, signed=False))
+            asyncio.run(browser._request("GET", "/fapi/v1/openOrders", {}, signed=False))
+            sleep.assert_not_awaited()
             asyncio.run(client._request("GET", "/fapi/v1/openOrders", {}, signed=False))
         sleep.assert_awaited_once()
         self.assertAlmostEqual(sleep.await_args.args[0], 21.0, places=2)
