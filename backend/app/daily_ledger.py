@@ -38,7 +38,7 @@ def _day_of(start_ms: int) -> str:
     return datetime.fromtimestamp(start_ms / 1000, tz=timezone.utc).date().isoformat()
 
 
-async def fetch(client: Any, now: datetime | None = None) -> tuple[list[dict[str, Any]], int, int]:
+async def fetch(client: Any, now: datetime | None = None, *, since_ms: int | None = None) -> tuple[list[dict[str, Any]], int, int]:
     """Bugünün gelir satırları. Eksik/bozuk/çakışan veri → LedgerUnavailable (tahmin yapılmaz).
 
     Binance 2026-10-15'ten beri /fapi/v1/income için `page` parametresini DESTEKLEMİYOR (yok sayılıyor): eski sayfalı okuma,
@@ -48,7 +48,9 @@ async def fetch(client: Any, now: datetime | None = None) -> tuple[list[dict[str
     current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     start_ms, end_ms = day_start_ms(current), int(current.timestamp() * 1000)
     rows: list[dict[str, Any]] = []
-    pending: list[tuple[int, int]] = [(start_ms, end_ms)]
+    # since_ms verilirse yalnız [since_ms, şimdi] okunur (artımlı yenileme); dönen start_ms yine gün başıdır.
+    low_ms = start_ms if since_ms is None else min(end_ms, max(start_ms, int(since_ms)))
+    pending: list[tuple[int, int]] = [(low_ms, end_ms)]
     requests = 0
     while pending:
         low, high = pending.pop()
@@ -122,16 +124,65 @@ def cached(state: dict[str, Any], *, max_age: float = STALE_OK_SECONDS, now: flo
     return ledger
 
 
+# Artımlı okuma: defter 10-30 sn'de bir yenilenir. Her seferinde günün TAMAMINI okumak, çok işlemli günde (1000+ satır)
+# dakikada onlarca ağır /income isteğine (ağırlık 30) çıkıp IP ağırlık sınırını dolduruyor, emir/kapatma isteklerini dakika
+# sonuna kadar bekletiyordu. Artık son okumanın biraz öncesinden (OVERLAP) bugüne kadar okunur, satırlar tranId ile
+# birleştirilir. Geç düşen satırları kaçırmamak için FULL_RESYNC_SECONDS'ta bir ve gün dönünce tam okuma yapılır.
+INCREMENTAL_OVERLAP_MS = 5 * 60 * 1000
+FULL_RESYNC_SECONDS = 600.0
+_RAW: dict[int, dict[str, Any]] = {}
+
+
+def _row_key(row: Any) -> tuple[str, str] | None:
+    if not isinstance(row, dict) or "incomeType" not in row or "tranId" not in row:
+        return None
+    return (str(row["incomeType"]), str(row["tranId"]))
+
+
+async def _read_rows(client: Any, state: dict[str, Any]) -> tuple[list[dict[str, Any]], int, int]:
+    now = datetime.now(timezone.utc)
+    day = _day_of(day_start_ms(now))
+    cache = _RAW.get(id(state))
+    usable = (cache is not None and cache.get("state") is state and cache.get("day") == day
+              and time.monotonic() - float(cache.get("full_at") or 0.0) < FULL_RESYNC_SECONDS)
+    if usable:
+        new_rows, start_ms, end_ms = await fetch(client, now, since_ms=int(cache["until_ms"]) - INCREMENTAL_OVERLAP_MS)
+        merged = dict(cache["rows"])
+        for row in new_rows:
+            key = _row_key(row)
+            if key is None:
+                raise LedgerUnavailable("USDT günlük gelir satırı doğrulanamadı.")
+            merged[key] = row
+        full_at = float(cache["full_at"])
+    else:
+        rows, start_ms, end_ms = await fetch(client, now)
+        merged = {}
+        for index, row in enumerate(rows):
+            # Tam okumada çakışan satır build() içinde reddedilir; anahtarsız satır da orada reddedilir.
+            merged[_row_key(row) or ("__invalid__", str(index))] = row
+        if len(merged) != len(rows):
+            return rows, start_ms, end_ms  # build çakışmayı reddedecek; önbelleğe alma
+        full_at = time.monotonic()
+    if len(_RAW) > 1000:
+        _RAW.clear()
+    _RAW[id(state)] = {"state": state, "day": day, "rows": merged, "until_ms": end_ms, "full_at": full_at}
+    return list(merged.values()), start_ms, end_ms
+
+
 async def refresh(client: Any, state: dict[str, Any], *, max_age: float = FRESH_SECONDS,
                   stale_ok: float = STALE_OK_SECONDS) -> dict[str, Any]:
-    """Yeterince taze defter varsa onu, yoksa yeniden okur. Okuma başarısızsa stale_ok yaşına kadar son defteri döndürür
-    (stale=True), daha eskiyse LedgerUnavailable — çağıran kapı yeni girişi kapatır."""
+    """Yeterince taze defter varsa onu, yoksa yeniden okur (artımlı). Okuma başarısızsa stale_ok yaşına kadar son defteri
+    döndürür (stale=True), daha eskiyse LedgerUnavailable — çağıran kapı yeni girişi kapatır."""
     fresh = cached(state, max_age=max_age)
     if fresh is not None:
         return fresh
     try:
-        rows, start_ms, end_ms = await fetch(client)
-        return store(state, build(rows, start_ms, end_ms))
+        rows, start_ms, end_ms = await _read_rows(client, state)
+        try:
+            return store(state, build(rows, start_ms, end_ms))
+        except LedgerUnavailable:
+            _RAW.pop(id(state), None)  # bozuk birleşim önbellekte kalmasın; sonraki okuma tam okur
+            raise
     except LedgerUnavailable:
         fallback = cached(state, max_age=stale_ok)
         if fallback is not None:

@@ -102,6 +102,38 @@ class LedgerFetch(unittest.TestCase):
         with self.assertRaises(dl.LedgerUnavailable):
             asyncio.run(dl.refresh(FakeClient(fail=True), {}))
 
+    def test_busy_day_refresh_reads_only_recent_window_after_first_full_read(self):
+        # 2500 satırlık yoğun gün: ilk okuma tamdır (birkaç istek); sonraki yenilemeler yalnız son pencereyi tek istekle okur.
+        now_ms = int(time.time() * 1000)
+        start = dl.day_start_ms()
+        span = max(1, now_ms - start - 20 * 60 * 1000)
+        rows_in = [row("COMMISSION", -0.01, i, at=start + i * span // 2500) for i in range(2500)]
+        client = FakeClient(rows_in)
+        state = {}
+        first = asyncio.run(dl.refresh(client, state))
+        full_calls = len(client.calls)
+        self.assertGreater(full_calls, 2)
+        self.assertAlmostEqual(first["totals"]["net"], -25.0, places=6)
+        client.rows.append(row("REALIZED_PNL", -3, 99999, at=int(time.time() * 1000) - 1))
+        state[dl.KEY]["fetched_at"] -= 100
+        second = asyncio.run(dl.refresh(client, state))
+        self.assertEqual(len(client.calls), full_calls + 1)
+        self.assertGreater(client.calls[-1][2]["startTime"], start)
+        self.assertAlmostEqual(second["totals"]["net"], -28.0, places=6)              # eski satırlar kaybolmadı, yeni eklendi
+        self.assertEqual(len(second["rows"]), 2501)                                     # örtüşen pencere çift saymadı
+
+    def test_full_resync_after_interval_and_on_new_state(self):
+        client = FakeClient([row("REALIZED_PNL", -1, 1, at=int(time.time() * 1000) - 1)])
+        state = {}
+        asyncio.run(dl.refresh(client, state))
+        dl._RAW[id(state)]["full_at"] -= dl.FULL_RESYNC_SECONDS + 1
+        state[dl.KEY]["fetched_at"] -= 100
+        asyncio.run(dl.refresh(client, state))
+        self.assertEqual(client.calls[-1][2]["startTime"], dl.day_start_ms())          # süre dolunca tam okuma
+        other = {}
+        asyncio.run(dl.refresh(client, other))
+        self.assertEqual(client.calls[-1][2]["startTime"], dl.day_start_ms())          # başka üye: kendi tam okuması
+
     def test_yesterdays_ledger_is_never_reused(self):
         state = {dl.KEY: {"day": "2000-01-01", "fetched_at": time.time(), "totals": {"net": -99}}}
         self.assertIsNone(dl.cached(state))
