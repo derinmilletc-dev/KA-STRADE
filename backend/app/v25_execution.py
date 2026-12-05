@@ -2145,6 +2145,7 @@ class BinanceLiveClient:
                 priority=priority,
                 source=source,
                 egress_route=account_egress_route(),
+                urgent=priority or not self.background_session,
             ) as rate_limit:
                 if method == "POST" and path in {"/fapi/v1/order", "/fapi/v1/order/test"} and not _truthy(params.get("reduceOnly")) and not _truthy(params.get("closePosition")):
                     if account_rate_limit_active(self.diagnostic_state or {}):

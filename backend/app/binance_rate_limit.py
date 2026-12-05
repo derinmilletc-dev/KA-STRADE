@@ -25,6 +25,10 @@ RATE_LIMIT_AWARE_BACKOFF_ENABLED = os.getenv(
 ).strip().lower() not in {"0", "false", "no", "off"}
 BINANCE_REQUEST_WEIGHT_LIMIT_1M = int(os.getenv("BINANCE_REQUEST_WEIGHT_LIMIT_1M", "2400"))
 BINANCE_REQUEST_WEIGHT_THRESHOLD_RATIO = float(os.getenv("BINANCE_REQUEST_WEIGHT_THRESHOLD_RATIO", "0.8"))
+# Kullanıcının kendi işlemi (emir, kapatma, ekrandan hesap okuma) ve koruma isteği, %80 "önleyici" beklemesine takılmaz:
+# ağırlık IP başınadır ve aynı IP'deki piyasa verisi trafiği %80'i aşınca emirler dakika sonuna kadar (60 sn'ye kadar)
+# bekliyordu. Bu istekler yalnız gerçek 429/418 beklemesine ve bu daha yüksek eşiğe (%95) uyar.
+BINANCE_URGENT_WEIGHT_THRESHOLD_RATIO = float(os.getenv("BINANCE_URGENT_WEIGHT_THRESHOLD_RATIO", "0.95"))
 RATE_LIMIT_PROACTIVE_WAIT_SECONDS = float(os.getenv("BINANCE_RATE_LIMIT_PROACTIVE_WAIT_SECONDS", "1"))
 RATE_LIMIT_MAX_WAIT_SECONDS = max(1, int(os.getenv("BINANCE_RATE_LIMIT_MAX_WAIT_SECONDS", "60")))
 RATE_LIMIT_FALLBACK_SECONDS = min(
@@ -427,6 +431,7 @@ BINANCE_GLOBAL_BAN = BinanceGlobalBan()
 class _HostState:
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     cooldown_until: float = 0.0
+    hard_cooldown_until: float = 0.0  # yalnız gerçek 429/418/-1003 beklemesi (önleyici bekleme hariç)
     used_weight_1m: int | None = None
     counts: Counter[str] = field(default_factory=Counter)
     metrics_at: float = field(default_factory=time.monotonic)
@@ -472,8 +477,18 @@ class BinanceRateLimiter:
     def _state_for(self, host: str) -> _HostState:
         return self._states.setdefault(host, _HostState())
 
-    async def _wait(self, state: _HostState) -> None:
+    async def _wait(self, state: _HostState, urgent: bool = False) -> None:
         if not RATE_LIMIT_AWARE_BACKOFF_ENABLED:
+            return
+        if urgent and not (
+            state.used_weight_1m is not None
+            and state.used_weight_1m >= BINANCE_REQUEST_WEIGHT_LIMIT_1M * BINANCE_URGENT_WEIGHT_THRESHOLD_RATIO
+        ):
+            # Önleyici beklemeyi atla; gerçek borsa beklemesi sürüyorsa ona uy. Ortak beklemeyi temizleme (diğerleri için sürer).
+            remaining = state.hard_cooldown_until - time.monotonic()
+            while remaining > 0:
+                await asyncio.sleep(remaining)
+                remaining = state.hard_cooldown_until - time.monotonic()
             return
         remaining = state.cooldown_until - time.monotonic()
         while remaining > 0:
@@ -489,6 +504,7 @@ class BinanceRateLimiter:
         priority: bool = False,
         source: str = "other",
         egress_route: str = "unknown",
+        urgent: bool = False,
     ) -> AsyncIterator[RateLimitPermit]:
         state = self._state_for(host)
         async with state.condition:
@@ -498,7 +514,7 @@ class BinanceRateLimiter:
         admitted = False
         try:
             await BINANCE_GLOBAL_BAN.wait(egress_route)
-            await self._wait(state)
+            await self._wait(state, urgent)
             async with state.condition:
                 await state.condition.wait_for(lambda: state.active < BINANCE_MAX_CONCURRENT_REQUESTS_PER_HOST and ticket == min(state.pending))
                 state.active += 1
@@ -506,7 +522,7 @@ class BinanceRateLimiter:
                 state.pending.remove(ticket)
                 state.condition.notify_all()
             async with state.lock:
-                await self._wait(state)
+                await self._wait(state, urgent)
                 await BINANCE_GLOBAL_BAN.wait(egress_route)
             yield RateLimitPermit(self, host, state, source, egress_route)
         finally:
@@ -575,6 +591,7 @@ class BinanceRateLimiter:
         if rate_limited:
             delay = retry_after_seconds(response) or max(1, RATE_LIMIT_FALLBACK_SECONDS)
             state.cooldown_until = max(state.cooldown_until, time.monotonic() + delay)
+            state.hard_cooldown_until = max(state.hard_cooldown_until, time.monotonic() + delay)
         elif (
             state.used_weight_1m is not None
             and state.used_weight_1m >= BINANCE_REQUEST_WEIGHT_LIMIT_1M * BINANCE_REQUEST_WEIGHT_THRESHOLD_RATIO

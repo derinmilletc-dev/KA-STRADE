@@ -375,6 +375,45 @@ class BinanceRateLimitTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(state["used_weight_1m"], 1920)
         self.assertGreater(state["cooldown_until"], 100.0)
 
+    async def test_urgent_request_skips_proactive_weight_cooldown(self):
+        # Aynı IP'deki piyasa verisi %80'i aşınca kullanıcının emri dakika sonuna kadar beklememeli.
+        await self._request(Response(headers={"X-MBX-USED-WEIGHT-1M": "1950"}))
+        self.assertGreater(BINANCE_RATE_LIMITER.snapshot(self.HOST)["cooldown_until"], 0.0)
+        sleep = AsyncMock()
+        with patch("app.binance_rate_limit.asyncio.sleep", new=sleep):
+            async with BINANCE_RATE_LIMITER.slot(self.HOST, urgent=True):
+                pass
+        sleep.assert_not_awaited()
+        # Arka plan okuması önleyici beklemeye uymaya devam eder.
+        self.assertGreater(BINANCE_RATE_LIMITER.snapshot(self.HOST)["cooldown_until"], 0.0)
+
+    async def test_urgent_request_still_waits_near_hard_limit(self):
+        await self._request(Response(headers={"X-MBX-USED-WEIGHT-1M": "2300"}))
+        calls = []
+
+        async def elapsed(seconds):
+            calls.append(seconds)
+            BINANCE_RATE_LIMITER._state_for(self.HOST).cooldown_until = 0
+
+        with patch("app.binance_rate_limit.asyncio.sleep", new=elapsed):
+            async with BINANCE_RATE_LIMITER.slot(self.HOST, urgent=True):
+                pass
+        self.assertTrue(calls)
+
+    async def test_urgent_request_still_honors_real_429_cooldown(self):
+        await self._request(Response(429, {"Retry-After": "5"}))
+        calls = []
+
+        async def elapsed(seconds):
+            calls.append(seconds)
+            state = BINANCE_RATE_LIMITER._state_for(self.HOST)
+            state.cooldown_until = state.hard_cooldown_until = 0
+
+        with patch("app.binance_rate_limit.asyncio.sleep", new=elapsed):
+            async with BINANCE_RATE_LIMITER.slot(self.HOST, urgent=True):
+                pass
+        self.assertTrue(calls)
+
     async def test_second_request_waits_and_only_runs_after_cooldown(self):
         calls = []
         sleep_started = asyncio.Event()
