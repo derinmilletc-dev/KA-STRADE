@@ -1260,5 +1260,171 @@
     "code_sources": [
       "backend/app/nowpayments_payments.py"
     ]
+  },
+  {
+    "id": "price-alert",
+    "title": "How do I set a price alert?",
+    "keywords": [
+      "alert",
+      "price alert",
+      "notify me",
+      "bell",
+      "when price reaches",
+      "alarm"
+    ],
+    "content": "In Master Trade → Analysis, pick the alert (bell) tool in the left toolbar and click the price you want to be warned at. When the price gets there, a warning is shown. The direction is set from the price at the moment you create the alert (when it rises above or falls below). An alert only notifies you; it never opens an order. The site must be open for the warning to appear. Each member can only have a limited number of alerts. You can also ask Kais AI for an alert by giving a coin and a price.",
+    "code_sources": [
+      "ProfileSettings.tsx"
+    ]
+  },
+  {
+    "id": "two-factor",
+    "title": "Two-factor authentication and backup codes",
+    "keywords": [
+      "two-factor",
+      "two step",
+      "verification code",
+      "backup code",
+      "recovery code",
+      "authenticator",
+      "login code",
+      "lost phone",
+      "two-step verification"
+    ],
+    "content": "Two-factor authentication is required on KaisTrade. If your account has none, you are taken to the setup screen before you can use the site; during setup you enter the code from your authenticator app and are shown backup (recovery) codes. Keep them somewhere safe. After setup, every sign-in asks for the code from the app. If you cannot reach your phone, use a backup code. If you have no backup code either, send a request from Support. Kais AI never asks you for a verification code, password or API Secret.",
+    "code_sources": [
+      "ProfileSettings.tsx"
+    ]
+  },
+  {
+    "id": "close-account",
+    "title": "How do I close my account? What happens then?",
+    "keywords": [
+      "close account",
+      "delete account",
+      "remove account",
+      "cancel membership",
+      "my data",
+      "leave"
+    ],
+    "content": "In Profile → Settings, the Dangerous actions section has a Close account option. Once closed, your sign-in and access end. Your records are kept in the authorized admin panel. Open orders and positions on the exchange are not closed automatically, so close your open positions and orders on Binance yourself before closing the account. If you have a paid plan, or want a refund or data deletion, write to Support.",
+    "code_sources": [
+      "ProfileSettings.tsx"
+    ]
+  },
+  {
+    "id": "trend-card",
+    "title": "What does the Big trend / Short term card on the Analysis screen show?",
+    "keywords": [
+      "big trend",
+      "short term",
+      "agreement",
+      "pullback",
+      "bounce",
+      "with the trend",
+      "1h",
+      "4h",
+      "15m",
+      "trend card"
+    ],
+    "content": "The card reads direction in two parts. Big trend is the direction of the one-hour and four-hour charts; short term is the fifteen-minute chart. Agreement shows how many of the three timeframes point the same way. Labels: With the trend up or down (big trend and short term agree), Pullback in an uptrend (big trend up, short term down; not a SHORT signal by itself), Bounce in a downtrend (big trend down, short term up; not a LONG signal by itself), Waiting (short term unclear), Mixed (one-hour and four-hour disagree). The state only updates after two consecutive fifteen-minute slots confirm it, so it does not flip on brief noise. The card is informational, never opens an order, and is not a profit guarantee. Use its Ask Kais button to have me explain the situation simply.",
+    "code_sources": [
+      "MasterTradeContextStrip.tsx",
+      "master-trade-context.ts",
+      "backend/app/price_alerts_routes.py",
+      "backend/app/required_two_factor.py",
+      "ProfileSettings.tsx",
+      "ActiveSessionsCard.tsx",
+      "AuthGate.tsx"
+    ]
+  },
+  {
+    "id": "technical-score",
+    "title": "What is the technical score? Why is a high score not a guarantee?",
+    "keywords": [
+      "technical score",
+      "score",
+      "points",
+      "percent",
+      "why short",
+      "why long",
+      "confidence score",
+      "analysis score"
+    ],
+    "content": "The technical score on the Analysis screen summarizes the current state from technical indicators (moving averages, MACD, RSI, Bollinger, ADX, volume) read across the fifteen-minute, one-hour and four-hour timeframes. It describes what the market looks like right now; it does not predict future price and is not a win probability. A short-term drop alone does not mean SHORT; if the big trend is up it may only be a pullback, so check the Big trend / Short term card. Do not use the score alone as a trade decision; weigh direction, risk and stop distance together.",
+    "code_sources": [
+      "ProfileSettings.tsx"
+    ]
+  },
+  {
+    "id": "expected-results",
+    "title": "How much will I earn? What is the success rate? Is profit guaranteed?",
+    "keywords": [
+      "how much will i earn",
+      "profit",
+      "success rate",
+      "guarantee",
+      "monthly return",
+      "win rate",
+      "will i lose",
+      "returns"
+    ],
+    "content": "Profit is not guaranteed and I cannot tell you in advance how much you will earn or what the success rate will be; I will not invent such a number. With leveraged trading you can lose part or all of your capital. You can follow your own real results in the Performance section (profit, win rate, drawdown). Try Demo first, then start with a small risk, and set the margin mode and daily loss limit to suit you. The decision and responsibility stay with you.",
+    "code_sources": [
+      "ProfileSettings.tsx"
+    ]
+  },
+  {
+    "id": "exchanges",
+    "title": "Which exchanges are supported? Does KaisTrade hold my money?",
+    "keywords": [
+      "which exchange",
+      "exchange",
+      "binance",
+      "coinbase",
+      "bybit",
+      "okx",
+      "kucoin",
+      "deposit",
+      "withdraw",
+      "my money",
+      "balance"
+    ],
+    "content": "Automated and bot trading run on Binance Futures (Demo/Testnet and Live). Coinbase supports manual trading only. Other exchanges such as Bybit, OKX or KuCoin are not supported. KaisTrade does not hold money: your funds stay in your own exchange account, you deposit and withdraw there, and KaisTrade cannot withdraw on your behalf. You connect with an API key you create on your exchange; do not enable withdrawal permission on it.",
+    "code_sources": [
+      "ProfileSettings.tsx"
+    ]
+  },
+  {
+    "id": "google-login",
+    "title": "Sign in with Google",
+    "keywords": [
+      "google",
+      "sign in with google",
+      "gmail",
+      "google account",
+      "quick login"
+    ],
+    "content": "The sign-in screen has a Continue with Google option. The first time, you are asked to accept the terms and privacy notice. The site's security rules still apply when you sign in with Google. If you have a problem with this sign-in, send a request from Support.",
+    "code_sources": [
+      "ProfileSettings.tsx"
+    ]
+  },
+  {
+    "id": "sessions",
+    "title": "Active sessions: sign out of other devices",
+    "keywords": [
+      "session",
+      "device",
+      "other device",
+      "sign out",
+      "close sessions",
+      "someone logged in",
+      "active sessions"
+    ],
+    "content": "In Profile → Settings, the Active sessions card lists the devices and browsers signed in to your account. Use the Sign out button next to a session you do not recognize or no longer use; your own current session cannot be closed there. If you suspect unauthorized access, change your password first, then write to Support.",
+    "code_sources": [
+      "ProfileSettings.tsx"
+    ]
   }
 ]

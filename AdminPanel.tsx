@@ -51,6 +51,7 @@ import AdminAccountUsers from './AdminAccountUsers'
 import AdminApprovals from './AdminApprovals'
 import AdminBinancePayments from './AdminBinancePayments'
 import AdminNowPayments from './AdminNowPayments'
+import AdminAiSpend from './AdminAiSpend'
 import TrialLiveUsage from './TrialLiveUsage'
 import AdminFounding from './AdminFounding'
 import AdminOriginalRisk from './AdminOriginalRisk'
@@ -176,7 +177,7 @@ export default function AdminPanel({token,onBack}:{token:string;onBack:()=>void}
         {section === 'subscriptions' && <SubscriptionsSection users={customers} onSelect={setSelected} onPlan={user => void mutate(user,'plan')} />}
         {section === 'activity' && <ActivitySection items={overview?.audit || []} />}
         {section === 'security' && <SecuritySection users={customers} audit={overview?.audit || []} />}
-        {section === 'system' && <MonitoringSystemSection health={health} onCheck={checkHealth} busy={healthBusy} maintenance={maintenance} maintenanceBusy={maintenanceBusy} confirmMode={confirmMode} onSelectMode={mode => { if (maintenance?.mode === mode) return; setConfirmMode(mode) }} onCancelConfirm={() => setConfirmMode(null)} onConfirmMode={mode => void applyMaintenanceMode(mode)} onSchedule={scheduleMaintenance} onCancelSchedule={cancelMaintenanceSchedule} onScheduleDue={() => void refreshMaintenance()} />}
+        {section === 'system' && <><AdminAiSpend/><MonitoringSystemSection health={health} onCheck={checkHealth} busy={healthBusy} maintenance={maintenance} maintenanceBusy={maintenanceBusy} confirmMode={confirmMode} onSelectMode={mode => { if (maintenance?.mode === mode) return; setConfirmMode(mode) }} onCancelConfirm={() => setConfirmMode(null)} onConfirmMode={mode => void applyMaintenanceMode(mode)} onSchedule={scheduleMaintenance} onCancelSchedule={cancelMaintenanceSchedule} onScheduleDue={() => void refreshMaintenance()} /></>}
         {section === 'incidents' && <IncidentsSection health={health} />}
         {section === 'trading' && <div className="adminContent"><AdminOriginalRisk token={token}/></div>}
         {section === 'approvals' && <AdminApprovals/>}

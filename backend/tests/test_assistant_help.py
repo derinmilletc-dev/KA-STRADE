@@ -32,6 +32,7 @@ class AssistantHelpTests(unittest.TestCase):
             "plan-compare", "trial", "payment", "ai-limits",
             "payment-troubleshoot", "payment-safety", "payment-which-coin",
             "dca-bot", "grid-bot", "farmer", "studio-quick", "coinbase", "profit-protection", "language-notify", "maintenance", "iphone-fullscreen",
+            "price-alert", "two-factor", "close-account", "trend-card", "technical-score", "expected-results", "exchanges", "google-login", "sessions",
         }
         self.assertEqual({row.id for row in tr}, expected)
         root = Path(__file__).resolve().parents[2]

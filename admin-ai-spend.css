@@ -1,0 +1,16 @@
+.adminAiSpend{margin:0 0 18px;padding:16px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.03)}
+.adminAiSpend header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.adminAiSpend h2{margin:2px 0 4px;font-size:18px}
+.adminAiSpend small{letter-spacing:.08em;opacity:.65}
+.adminAiSpend p{margin:0;opacity:.8;font-size:13px}
+.adminAiSpend button{display:inline-flex;gap:6px;align-items:center;padding:7px 11px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:transparent;color:inherit;cursor:pointer}
+.adminAiSpendBar{height:10px;margin:14px 0 8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.adminAiSpendBar i{display:block;height:100%;border-radius:99px;background:#2fbf71}
+.adminAiSpendBar[data-tone=wait] i{background:#e0a526}
+.adminAiSpendBar[data-tone=bad] i{background:#e0524d}
+.adminAiSpendLine{margin-bottom:12px!important;font-size:14px!important;opacity:1!important}
+.adminAiSpendStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.adminAiSpendStats div{padding:10px;border-radius:10px;background:rgba(255,255,255,.04)}
+.adminAiSpendStats span{display:block;font-size:12px;opacity:.65}
+.adminAiSpendStats strong{font-size:15px;word-break:break-word}
+.adminAiSpendError{color:#ff8b86}

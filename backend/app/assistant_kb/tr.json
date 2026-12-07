@@ -1297,5 +1297,179 @@
     "code_sources": [
       "backend/app/nowpayments_payments.py"
     ]
+  },
+  {
+    "id": "price-alert",
+    "title": "Fiyat alarmı nasıl kurulur?",
+    "keywords": [
+      "alarm",
+      "fiyat alarmı",
+      "uyar",
+      "haber ver",
+      "bildir",
+      "fiyat gelince",
+      "çan",
+      "price alert"
+    ],
+    "content": "Master Trade → Analiz grafiğinde sol araç çubuğundaki alarm (çan) aracını seç, uyarılmak istediğin fiyata tıkla. Fiyat oraya gelince sana uyarı gösterilir. Alarm yönü kurduğun andaki fiyata göre belirlenir (üstüne çıkınca veya altına inince). Alarm yalnız bildirim verir, emir açmaz. Uyarı için sitenin açık olması gerekir. Her üyenin kurabileceği alarm sayısının bir üst sınırı vardır. Kais AI'dan da bir coin ve fiyat söyleyerek alarm isteyebilirsin.",
+    "code_sources": [
+      "ProfileSettings.tsx"
+    ]
+  },
+  {
+    "id": "two-factor",
+    "title": "İki aşamalı doğrulama ve yedek kodlar",
+    "keywords": [
+      "iki aşamalı",
+      "iki adımlı",
+      "doğrulama kodu",
+      "yedek kod",
+      "kurtarma kodu",
+      "authenticator",
+      "giriş kodu",
+      "telefon kayboldu",
+      "iki aşamalı doğrulama"
+    ],
+    "content": "KaisTrade'de iki aşamalı doğrulama zorunludur. Hesabında iki aşamalı doğrulama yoksa siteyi kullanmadan önce kurulum ekranına yönlendirilirsin; kurulumda doğrulama uygulamasındaki kodu girersin ve sana yedek (kurtarma) kodlar gösterilir. Bu kodları güvenli bir yere kaydet. Kurulumdan sonra her girişte uygulamadaki kod sorulur. Telefonuna erişemezsen yedek kodunu kullanabilirsin. Yedek kodun da yoksa Destek bölümünden talep gönder. Kais AI senden hiçbir zaman doğrulama kodu, parola veya API Secret istemez.",
+    "code_sources": [
+      "ProfileSettings.tsx"
+    ]
+  },
+  {
+    "id": "close-account",
+    "title": "Hesabımı nasıl kapatırım? Kapatınca ne olur?",
+    "keywords": [
+      "hesabı kapat",
+      "hesap sil",
+      "hesabımı sil",
+      "üyelik kapat",
+      "hesap kapatma",
+      "çıkmak istiyorum",
+      "verilerim"
+    ],
+    "content": "Profil → Ayarlar sayfasındaki Tehlikeli işlemler bölümünde Hesabı kapat seçeneği vardır. Kapatınca girişin ve erişim hakkın sona erer. Kayıtların yetkili yönetici panelinde saklanmaya devam eder. Borsadaki açık emirler ve pozisyonlar otomatik kapatılmaz; hesabı kapatmadan önce Binance'te açık pozisyonu ve emirleri sen kapat. Ücretli planın varsa iptal, iade ve veri silme taleplerin için Destek bölümüne yaz.",
+    "code_sources": [
+      "ProfileSettings.tsx"
+    ]
+  },
+  {
+    "id": "trend-card",
+    "title": "Analiz ekranındaki Büyük trend / Kısa vade kartı ne anlatıyor?",
+    "keywords": [
+      "büyük trend",
+      "kısa vade",
+      "uyum",
+      "geri çekilme",
+      "tepki yükselişi",
+      "yükselişte",
+      "düşüşte",
+      "1s",
+      "4s",
+      "15 dk",
+      "trend kartı",
+      "kısa vadeli düşüş"
+    ],
+    "content": "Kart yönü iki parçada okur. Büyük trend bir saatlik ve dört saatlik grafiğin yönüdür, kısa vade on beş dakikalık grafiğin yönüdür. Uyum bilgisi, üç zaman diliminden kaçının aynı yönde olduğunu gösterir. Sonuç etiketleri: Yükseliş yönünde ve Düşüş yönünde (büyük trend ve kısa vade aynı yönde), Yükselişte geri çekilme (büyük trend yukarı, kısa vade düşüyor; tek başına SHORT işareti değildir), Düşüşte tepki yükselişi (büyük trend aşağı, kısa vade yükseliyor; tek başına LONG işareti değildir), Bekleme (kısa vade net değil), Karışık (bir saatlik ve dört saatlik yön farklı). Durum, kısa süreli dalgalanmayla sürekli değişmesin diye iki ardışık on beş dakikalık dilimde doğrulanınca güncellenir. Kart yalnız bilgi verir, emir açmaz ve kâr garantisi değildir. Karttaki Kais'e sor düğmesiyle durumu bana sade anlattırabilirsin.",
+    "code_sources": [
+      "MasterTradeContextStrip.tsx",
+      "master-trade-context.ts",
+      "backend/app/price_alerts_routes.py",
+      "backend/app/required_two_factor.py",
+      "ProfileSettings.tsx",
+      "ActiveSessionsCard.tsx",
+      "AuthGate.tsx"
+    ]
+  },
+  {
+    "id": "technical-score",
+    "title": "Teknik skor nedir? Neden yüksek skor garanti değil?",
+    "keywords": [
+      "teknik skor",
+      "skor",
+      "puan",
+      "yüzde",
+      "neden short diyor",
+      "neden long diyor",
+      "güven skoru",
+      "analiz puanı",
+      "% skor"
+    ],
+    "content": "Analiz ekranındaki teknik skor, o anki teknik göstergelerin (ortalamalar, MACD, RSI, Bollinger, ADX, hacim gibi) ve on beş dakika, bir saat ve dört saat zaman dilimlerinin birlikte okunmasıyla çıkan durum özetidir. Piyasanın şu an ne halde olduğunu anlatır; gelecekteki fiyatı tahmin etmez ve kazanma olasılığı değildir. Kısa vadeli bir düşüş tek başına SHORT anlamına gelmez; büyük trend yukarıysa bu geri çekilme olabilir, bunun için Büyük trend / Kısa vade kartına bak. Skoru tek başına işlem kararı için kullanma; yönü, riski ve stop mesafesini birlikte değerlendir.",
+    "code_sources": [
+      "ProfileSettings.tsx"
+    ]
+  },
+  {
+    "id": "expected-results",
+    "title": "Ne kadar kazanırım? Başarı oranı nedir? Kâr garantisi var mı?",
+    "keywords": [
+      "ne kadar kazanırım",
+      "kazanç",
+      "başarı oranı",
+      "garanti",
+      "zengin",
+      "aylık kâr",
+      "kaç para",
+      "getiri",
+      "kâr garantisi",
+      "kaybeder miyim"
+    ],
+    "content": "Kâr garantisi yoktur ve kaç para kazanacağını veya başarı oranını önceden söyleyemem; böyle bir rakam uydurmam. Kaldıraçlı işlemlerde sermayenin bir kısmını veya tamamını kaybetmek mümkündür. Kendi sonuçlarını Performans bölümünden (kâr, kazanma oranı, düşüş) gerçek verilerinle izleyebilirsin. Önce Demo ile dene, sonra küçük bir riskle başla, teminat modunu ve günlük kayıp sınırını kendine göre ayarla. Karar ve sorumluluk sende kalır.",
+    "code_sources": [
+      "ProfileSettings.tsx"
+    ]
+  },
+  {
+    "id": "exchanges",
+    "title": "Hangi borsalar destekleniyor? Paramı KaisTrade mi tutuyor?",
+    "keywords": [
+      "hangi borsa",
+      "borsa",
+      "binance",
+      "coinbase",
+      "bybit",
+      "okx",
+      "kucoin",
+      "para yatır",
+      "para çek",
+      "paramı",
+      "bakiye"
+    ],
+    "content": "Otomatik ve bot işlemleri Binance Futures üzerindedir (Demo/Testnet ve Canlı). Coinbase'de yalnız elle işlem desteklenir. Bybit, OKX, KuCoin gibi başka borsalar için destek yok. KaisTrade para tutmaz: paran her zaman kendi borsa hesabında durur, sen yatırır ve çekersin; KaisTrade senin adına para çekemez. Bağlantı için borsandan oluşturduğun API anahtarını kullanırsın; anahtarda çekim izni açma.",
+    "code_sources": [
+      "ProfileSettings.tsx"
+    ]
+  },
+  {
+    "id": "google-login",
+    "title": "Google ile giriş",
+    "keywords": [
+      "google",
+      "google ile giriş",
+      "gmail",
+      "google hesabı",
+      "hızlı giriş"
+    ],
+    "content": "Giriş ekranında Google ile devam seçeneği vardır. İlk kez kullanırken kullanım koşulları ve gizlilik onayı istenir. Google ile girsen de sitenin güvenlik kuralları geçerlidir. Bu girişle ilgili sorun yaşarsan Destek bölümünden talep gönder.",
+    "code_sources": [
+      "ProfileSettings.tsx"
+    ]
+  },
+  {
+    "id": "sessions",
+    "title": "Aktif oturumlar: başka cihazdan çıkış yapma",
+    "keywords": [
+      "oturum",
+      "cihaz",
+      "başka cihaz",
+      "çıkış yap",
+      "oturumları kapat",
+      "hesabıma biri girdi",
+      "aktif oturum"
+    ],
+    "content": "Profil → Ayarlar sayfasındaki Aktif oturumlar kartında hesabına açık cihazları ve tarayıcıları görürsün. Tanımadığın veya artık kullanmadığın bir oturumun yanındaki Çıkış düğmesiyle onu kapatabilirsin; kendi oturumun kapatılamaz. Hesabına izinsiz girildiğinden şüphelenirsen önce parolanı değiştir, sonra Destek bölümüne yaz.",
+    "code_sources": [
+      "ProfileSettings.tsx"
+    ]
   }
 ]
