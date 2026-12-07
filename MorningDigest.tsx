@@ -1,6 +1,8 @@
 import {useCallback, useEffect, useRef, useState} from 'react'
 import {Sunrise} from 'lucide-react'
 import {currentLang} from './i18n'
+import {loadNotifyPrefs} from './notification-prefs'
+import {enablePush, pushState, type PushState} from './push-client'
 import {DIGEST_HOURS, DIGEST_MAX, deviceZone, digestSummary, digestSymbols, fetchDigest, hourLabel, sameList, saveDigest, testDigest, type DigestSettings} from './morning-digest'
 import './morning-digest.css'
 
@@ -15,13 +17,16 @@ export default function MorningDigest({favorites, signedIn}: {favorites: string[
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<Notice>(null)
   const loaded = useRef(false)
+  const [push, setPush] = useState<PushState | null>(null)
+  const [retry, setRetry] = useState(0)
+  useEffect(() => { if (signedIn) void pushState().then(setPush) }, [signedIn])
 
   useEffect(() => {
     if (!signedIn) return
     let alive = true
     void fetchDigest().then(result => { if (alive) { setState(result); loaded.current = true } })
     return () => { alive = false }
-  }, [signedIn])
+  }, [signedIn, retry])
 
   const settings = state && state !== 'denied' ? state : null
   const save = useCallback(async (next: DigestSettings, okText?: string) => {
@@ -48,6 +53,12 @@ export default function MorningDigest({favorites, signedIn}: {favorites: string[
     if (busy || !settings) return
     if (!enabled && wanted.length === 0) { setNotice({tone: 'error', text: L('Önce takip listene en az bir coin ekle (yıldız).', 'First add at least one coin to your watchlist (star).')}); return }
     await save({...base, enabled: !enabled}, enabled ? L('Sabah özeti kapatıldı.', 'Morning summary turned off.') : L('Sabah özeti açıldı. “Şimdi dene” ile örneğini görebilirsin.', 'Morning summary on. Tap “Try now” to see a sample.'))
+  }
+  async function allowPush() {
+    setBusy(true)
+    const error = await enablePush(loadNotifyPrefs())
+    setPush(await pushState()); setBusy(false)
+    setNotice(error ? {tone: 'error', text: error} : {tone: 'ok', text: L('Telefon bildirimi açıldı.', 'Phone notifications turned on.')})
   }
   async function pickHour(next: number) { if (!busy && settings) await save({...base, hour: next}) }
   async function tryNow() {
@@ -77,6 +88,15 @@ export default function MorningDigest({favorites, signedIn}: {favorites: string[
       </div>
       <p className="morningHelp">{L(`İlk ${DIGEST_MAX} coinin 24 saatlik değişimi, RSI’ı ve gün içindeki önemli haberler. Saat, telefonunun saat dilimine göre.`, `24h change and RSI of your first ${DIGEST_MAX} coins plus key events today. Time follows your device time zone.`)}</p>
       <button type="button" className="morningTry" disabled={busy} onClick={() => void tryNow()}>{busy ? L('Bekle…', 'Wait…') : L('Şimdi dene', 'Try now')}</button>
+    </div>}
+    {state === null && <p className="morningNote" data-tone="error" role="status">{L('Sabah özeti şu an yüklenemedi. Sunucu güncelleniyor olabilir.', 'Could not load the morning summary. The server may be updating.')} <button type="button" className="morningLink" onClick={() => { setState(null); setRetry(count => count + 1) }}>{L('Tekrar dene', 'Retry')}</button></p>}
+    {settings && push && push !== 'on' && <div className="morningWarn" role="status">
+      <p>{push === 'denied' ? L('Bildirimler bu site için engellenmiş. Tarayıcı ya da telefon ayarlarından izin ver, yoksa özet gelmez.', 'Notifications are blocked for this site. Allow them in browser or phone settings, or the summary will not arrive.')
+        : push === 'ios-install' ? L('iPhone’da önce siteyi Ana Ekrana ekle (Paylaş → Ana Ekrana Ekle), sonra oradan aç.', 'On iPhone, first add the site to the Home Screen, then open it from there.')
+        : push === 'unsupported' ? L('Bu tarayıcı telefon bildirimini desteklemiyor.', 'This browser does not support phone notifications.')
+        : push === 'not-ready' ? L('Telefon bildirimi sunucuda henüz hazır değil.', 'Phone notifications are not ready on the server yet.')
+        : L('Özetin gelmesi için bu cihazda telefon bildirimini aç.', 'Turn on phone notifications on this device so the summary can arrive.')}</p>
+      {push === 'off' && <button type="button" className="morningTry" disabled={busy} onClick={() => void allowPush()}>{L('Bildirimi aç', 'Turn on notifications')}</button>}
     </div>}
     {notice && <p className="morningNote" data-tone={notice.tone} role="status">{notice.text}</p>}
     <small className="morningFoot">{L('Bilgi amaçlıdır; işlem sinyali değildir, emir göndermez. Bildirim izni gerekir.', 'For information only; not a trade signal and sends no orders. Needs notification permission.')}</small>
