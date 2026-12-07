@@ -57,3 +57,16 @@ html body #root #notify-settings button.nsSwitch.on:active i { transform: transl
 #root #notify-settings .nsHelp small { display: block; opacity: .8; }
 
 .nsReload { margin-top: 10px; min-height: 40px; padding: 0 16px; border-radius: 12px; border: 1px solid rgba(45,212,191,.5); background: rgba(45,212,191,.14); color: inherit; font-weight: 700; cursor: pointer; }
+
+#root #notify-settings .nsGroup { display: grid; gap: 8px; }
+#root #notify-settings .nsGroupTitle { margin: 6px 0 0; color: #9aa9ba; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+#root #notify-settings .nsSub { display: grid; gap: 10px; padding: 4px 16px 6px; }
+#root #notify-settings .nsHours { display: flex; flex-wrap: wrap; gap: 6px; }
+#root #notify-settings .nsHours button { min-height: 36px; padding: 0 12px; border-radius: 999px; background: rgba(255, 255, 255, .07) !important; color: #dbe5f0; font: inherit; font-size: 12.5px; cursor: pointer; }
+#root #notify-settings .nsHours button[aria-pressed="true"] { background: rgba(52, 211, 153, .2) !important; color: #d8fff0; font-weight: 700; }
+#root #notify-settings .nsAlertList { display: grid; gap: 6px; margin: 0; padding: 0 0 0 4px; list-style: none; }
+#root #notify-settings .nsAlertList li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 12px; background: rgba(255, 255, 255, .05); font-size: 13px; min-width: 0; }
+#root #notify-settings .nsAlertList li span { min-width: 0; overflow-wrap: anywhere; }
+#root #notify-settings .nsAlertList button { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px; background: transparent; color: #f0a49f; cursor: pointer; }
+#root #notify-settings .nsAlertList button svg { width: 16px; height: 16px; }
+#root #notify-settings .nsWarn[data-tone="ok"] { background: rgba(52, 211, 153, .14) !important; color: #7ef0bd; }
