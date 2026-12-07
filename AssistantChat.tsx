@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import {KAIS_ASK_EVENT, KAIS_VOICE_EVENT, kaisAskMessage} from './kais-ask'
 import { createPortal } from 'react-dom'
-import { Check, Copy, LockKeyhole, MoreHorizontal, Send, Trash2, X } from 'lucide-react'
+import { BarChart3, BellRing, BookOpen, Check, Copy, Gauge, KeyRound, LockKeyhole, MoreHorizontal, Send, ShieldCheck, Sparkles, Trash2, Wallet, X, type LucideIcon } from 'lucide-react'
+import { quickAsks, viewLabel, type QuickAskIcon } from './kais-quick-asks'
+import { textBlocks } from './assistant-text'
 import { useVoice, type VoiceAnswer } from './assistant-voice'
 import { useKaisWake, useWakeEnabled, wakeSupported } from './useKaisWake'
 import { takeVoiceLaunch } from './kais-wake-text'
@@ -30,6 +32,7 @@ import { API_BASE, USER_SESSION_KEY } from './api'
 import { useMemberAccess } from './premium-access'
 import { assistantCopy } from './ui-copy'
 import './assistant.css'
+import './assistant-modern.css'
 
 type Language = 'tr' | 'en'
 
@@ -176,9 +179,19 @@ function analysisText(payload: Record<string, unknown>, language: Language): str
   ].join('\n')
 }
 
-function PlainText({content}: {content: string}) {
-  return <>{content.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
+const ASK_ICONS: Record<QuickAskIcon, LucideIcon> = {chart: BarChart3, wallet: Wallet, bell: BellRing, key: KeyRound, shield: ShieldCheck, book: BookOpen, sparkles: Sparkles, gauge: Gauge}
+
+function Inline({text}: {text: string}) {
+  return <>{text.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
     part.startsWith('**') && part.endsWith('**') ? <strong key={index}>{part.slice(2, -2)}</strong> : part)}</>
+}
+
+function PlainText({content}: {content: string}) {
+  return <>{textBlocks(content).map((block, index) => block.type === 'p'
+    ? <p key={index}>{block.lines.map((line, i) => <span key={i}>{i > 0 && <br/>}<Inline text={line}/></span>)}</p>
+    : block.type === 'ul'
+      ? <ul key={index}>{block.items.map((item, i) => <li key={i}><Inline text={item}/></li>)}</ul>
+      : <ol key={index}>{block.items.map((item, i) => <li key={i}><Inline text={item}/></li>)}</ol>)}</>
 }
 
 function AssistantSession({userId, pageContext, language, launcherTarget, onNavigate}: {userId: string; pageContext: string; language: Language; launcherTarget?: HTMLElement | null; onNavigate?: (view: AgentView) => void}) {
@@ -953,11 +966,19 @@ function AssistantSession({userId, pageContext, language, launcherTarget, onNavi
         </div>
         <p className="assistantSubtitle">{copy.subtitle}</p>
         <div className="assistantMessageList">
-          {!messages.length && <div className="assistantEmpty"><h3>{copy.welcome}</h3><p>{copy.empty}</p><small>{copy.eyePrivacy}</small></div>}
+          {!messages.length && <div className="assistantEmpty">
+            <div className="assistantHero"><KaisEye size={56} state="idle"/><h3>{copy.welcome}</h3>
+              {viewLabel(pageContext, language) && <span className="assistantContextChip">{language === 'en' ? 'You are on: ' : 'Şu an: '}{viewLabel(pageContext, language)}</span>}
+              <p>{copy.empty}</p></div>
+            <div className="assistantAsks" role="group" aria-label={language === 'tr' ? 'Hazır sorular' : 'Suggested questions'}>
+              {quickAsks(pageContext, language).map(ask => { const Icon = ASK_ICONS[ask.icon]
+                return <button key={ask.text} type="button" disabled={busy || !usage || expired} onClick={() => void sendMessage(ask.text)}><Icon aria-hidden="true"/><span>{ask.text}</span></button> })}
+            </div>
+            <small>{copy.eyePrivacy}</small></div>}
           {messages.map(message => <article key={message.id} className={`assistantMessage ${message.role}`} lang={message.language}>
             {message.role === 'assistant' && <KaisEye size={24} state="idle"/>}
             <div className="assistantBubble">
-            <small className="assistantMessageRole">{message.role === 'assistant' ? copy.title : copy.you}</small>
+            <small className={`assistantMessageRole${message.role === 'assistant' ? ' assistantSrOnly' : ''}`}>{message.role === 'assistant' ? copy.title : copy.you}</small>
             {message.proactive && <small className="assistantCheckinLabel">{copy.proactiveLabel}</small>}
             <div className="assistantText"><PlainText content={message.content}/></div>
             {message.confirmation && <div className="assistantConfirmation">
@@ -983,9 +1004,7 @@ function AssistantSession({userId, pageContext, language, launcherTarget, onNavi
             ? <button type="button" disabled={preferenceBusy} onClick={() => setProactiveReload(previous => previous + 1)}>{copy.retry}</button>
             : usageIssue && !issue && <button type="button" onClick={() => void refreshUsage()}>{copy.retry}</button>}
         </div>}
-        {!messages.length && <div className="assistantSuggestions" aria-label={language === 'tr' ? 'Hazır sorular' : 'Suggested questions'}>
-          {copy.questions.map(question => <button key={question} type="button" disabled={busy || !usage || expired} onClick={() => void sendMessage(question)}>{question}</button>)}
-        </div>}
+
         </div>
         <form className="assistantComposer" onSubmit={submit}>
           <label className="assistantInputLabel" htmlFor="assistant-input">{copy.input}</label>
