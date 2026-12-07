@@ -1,3 +1,4 @@
+import SmartAlerts from './SmartAlerts'
 import TradePlanPanel from './TradePlanPanel'
 import MultiWatch from './MultiWatch'
 import {defaultPlan, type Plan} from './trade-plan'
@@ -923,6 +924,7 @@ export default function MasterTradeReference(props: Props) {
             <button type="button" className="refPlanBtn" aria-pressed={plan !== null} onClick={() => setPlan(current => current ? null : defaultPlan(livePrice ?? Number.NaN, decision.direction === 'SHORT' ? 'SHORT' : 'LONG'))} disabled={!(typeof livePrice === 'number' && livePrice > 0)}>Plan önizleme</button>
             {aiLevels.length > 0 && <button type="button" className="refPlanBtn" aria-pressed={aiLevelsOn} onClick={() => setAiLevelsOn(value => !value)}>{aiLevelsOn ? 'AI seviyelerini gizle' : `AI seviyelerini çiz (${aiLevels.length})`}</button>}
           </div>
+          <SmartAlerts symbol={props.symbol}/>
           {aiLevelsOn && aiLevels.length > 0 && <p className="refPlanHint" role="status">AI notundaki seviyeler yalnız bilgi amaçlı çizildi; doğrulanmış destek/direnç değildir.</p>}
           {plan && <TradePlanPanel symbol={props.symbol} plan={plan} onChange={setPlan} onClose={() => setPlan(null)}/>}
           <button type="button" className="refTradeCta" onClick={openTrade}><Zap aria-hidden="true"/> {props.symbol} ile işlem aç</button>
