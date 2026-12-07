@@ -50,17 +50,31 @@ export default function MorningDigest({favorites, signedIn}: {favorites: string[
   const base: DigestSettings = {enabled, hour, tz: deviceZone(), symbols: wanted}
 
   async function toggle() {
-    if (busy || !settings) return
-    if (!enabled && wanted.length === 0) { setNotice({tone: 'error', text: L('Önce takip listene en az bir coin ekle (yıldız).', 'First add at least one coin to your watchlist (star).')}); return }
-    if (!enabled && push !== 'on') {
-      // Tarayıcı izin penceresi için bu dokunuşun içinde hemen sorulur.
-      setBusy(true); setNotice(null)
+    if (busy) return
+    setNotice(null)
+    if (enabled) { await save({...base, enabled: false}, L('Sabah özeti kapatıldı.', 'Morning summary turned off.')); return }
+    if (wanted.length === 0) { setNotice({tone: 'error', text: L('Önce takip listene en az bir coin ekle (yıldız).', 'First add at least one coin to your watchlist (star).')}); return }
+    setBusy(true)
+    // İzin penceresi, bu dokunuşun hemen içinde istenir (tarayıcı başka türlü göstermez).
+    if (push !== 'on') {
       const error = await enablePush(loadNotifyPrefs())
       const next = await pushState()
-      setPush(next); setBusy(false)
-      if (error || next !== 'on') { setNotice({tone: 'error', text: error || L('Telefon bildirimi açılamadı. Biraz sonra tekrar dene.', 'Could not turn on phone notifications. Try again shortly.')}); return }
+      setPush(next)
+      if (error || next !== 'on') { setBusy(false); setNotice({tone: 'error', text: error || L('Telefon bildirimi açılamadı. Biraz sonra tekrar dene.', 'Could not turn on phone notifications. Try again shortly.')}); return }
     }
-    await save({...base, enabled: !enabled}, enabled ? L('Sabah özeti kapatıldı.', 'Morning summary turned off.') : L('Sabah özeti açıldı. “Şimdi dene” ile örneğini görebilirsin.', 'Morning summary on. Tap “Try now” to see a sample.'))
+    setBusy(false)
+    await save({...base, enabled: true}, L('Sabah özeti açıldı. “Şimdi dene” ile örneğini görebilirsin.', 'Morning summary on. Tap “Try now” to see a sample.'))
+  }
+  async function pickHour(next: number) { if (!busy) await save({...base, hour: next}) }
+  async function tryNow() {
+    if (busy) return
+    setBusy(true); setNotice(null)
+    const saved = await saveDigest({...base, enabled: true})
+    if (!saved.ok) { setBusy(false); setNotice({tone: 'error', text: saved.message || L('Kaydedilemedi.', 'Could not save.')}); return }
+    setState(saved.settings)
+    const result = await testDigest()
+    setBusy(false)
+    setNotice({tone: result.ok ? 'ok' : 'error', text: result.message || (result.ok ? L('Özet gönderildi.', 'Summary sent.') : L('Gönderilemedi. Biraz sonra dene.', 'Could not send. Try again shortly.'))})
   }
   async function allowPush() {
     setBusy(true)
@@ -68,25 +82,12 @@ export default function MorningDigest({favorites, signedIn}: {favorites: string[
     setPush(await pushState()); setBusy(false)
     setNotice(error ? {tone: 'error', text: error} : {tone: 'ok', text: L('Telefon bildirimi açıldı.', 'Phone notifications turned on.')})
   }
-  async function pickHour(next: number) { if (!busy && settings) await save({...base, hour: next}) }
-  async function tryNow() {
-    if (busy || !settings) return
-    setBusy(true); setNotice(null)
-    if (!sameList(settings.symbols, wanted) || settings.tz !== base.tz) {
-      const saved = await saveDigest({...base, enabled: true})
-      if (!saved.ok) { setBusy(false); setNotice({tone: 'error', text: saved.message || L('Kaydedilemedi.', 'Could not save.')}); return }
-      setState(saved.settings)
-    }
-    const result = await testDigest()
-    setBusy(false)
-    setNotice({tone: result.ok ? 'ok' : 'error', text: result.message || (result.ok ? L('Özet gönderildi.', 'Summary sent.') : L('Gönderilemedi. Biraz sonra dene.', 'Could not send. Try again shortly.'))})
-  }
 
   return <section className="morningDigest" aria-label={L('Sabah özeti', 'Morning summary')}>
     <div className="morningHead">
       <span className="morningIcon" aria-hidden="true"><Sunrise/></span>
-      <div className="morningText"><strong>{L('Sabah özeti', 'Morning summary')}</strong><small>{settings ? digestSummary(settings, settings.symbols.length || wanted.length, lang) : L('Yükleniyor…', 'Loading…')}</small></div>
-      <button type="button" role="switch" aria-checked={enabled} aria-label={L('Sabah özetini aç/kapat', 'Turn morning summary on/off')} className="morningSwitch" disabled={busy || !settings} onClick={() => void toggle()}><i/></button>
+      <div className="morningText"><strong>{L('Sabah özeti', 'Morning summary')}</strong><small>{digestSummary({enabled, hour}, settings?.symbols.length || wanted.length, lang)}</small></div>
+      <button type="button" role="switch" aria-checked={enabled} aria-label={L('Sabah özetini aç/kapat', 'Turn morning summary on/off')} className="morningSwitch" disabled={busy} onClick={() => void toggle()}><i/></button>
     </div>
     {enabled && <div className="morningBody">
       <div className="morningRow"><span>{L('Saat', 'Time')}</span>
