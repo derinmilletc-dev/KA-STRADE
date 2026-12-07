@@ -1,0 +1,54 @@
+/* Analist geliştirmeleri: karne, karşılaştırma, kayıtlı filtreler. Telefon önce; geniş ekranda rahat boşluk. */
+.scoreCard { display: grid; gap: 8px; margin: 10px 0 0; padding: 12px 14px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 14px; background: rgba(255, 255, 255, .03); min-width: 0; }
+.scoreCard.compact { margin: 0 0 10px; padding: 10px 12px; background: rgba(0, 228, 164, .04); }
+.scoreCard header { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.scoreCard header b { font-size: 13px; } .scoreCard header span { color: #8fa8aa; font-size: 11px; }
+.scoreBar { display: flex; height: 10px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, .06); }
+.scoreBar i { display: block; height: 100%; transition: width .4s ease; }
+.scoreBar i[data-kind="hit"], .scoreLegend li[data-kind="hit"] i { background: #00e4a4; }
+.scoreBar i[data-kind="stop"], .scoreLegend li[data-kind="stop"] i { background: #ec5962; }
+.scoreBar i[data-kind="other"], .scoreLegend li[data-kind="other"] i { background: #5b6c70; }
+.scoreLegend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: #b7c8ca; }
+.scoreLegend li { display: inline-flex; align-items: center; gap: 6px; }
+.scoreLegend li i { width: 8px; height: 8px; border-radius: 50%; } .scoreLegend b { color: #fff; }
+.scoreText { margin: 0; font-size: 13px; line-height: 1.5; }
+.scoreNote { color: #8fa8aa; font-size: 11px; line-height: 1.45; }
+.scoreNote[data-thin] { color: #e7c34f; }
+.scoreCard[data-state="none"] p { margin: 0; color: #8fa8aa; font-size: 12.5px; }
+
+.cmpWrap { margin: 14px 0; min-width: 0; }
+.cmpToggle { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px; border: 1px solid rgba(35, 203, 189, .4); border-radius: 999px; background: rgba(35, 203, 189, .08); color: #d4fbf5; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.cmpToggle svg { width: 17px; height: 17px; } .cmpToggle:disabled { opacity: .45; cursor: not-allowed; }
+.cmpToggle[aria-expanded="true"] { background: rgba(35, 203, 189, .18); border-color: #23cbbd; }
+.cmpPanel { display: grid; gap: 10px; margin-top: 10px; padding: 14px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 16px; background: linear-gradient(160deg, rgba(255, 255, 255, .04), rgba(255, 255, 255, .015)); min-width: 0; }
+.cmpHint, .cmpEmpty { margin: 0; color: #8fa8aa; font-size: 12px; line-height: 1.5; }
+.cmpChips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.cmpChips button { flex: 0 0 auto; min-height: 36px; padding: 0 13px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
+.cmpChips button[aria-pressed="true"] { border-color: #23cbbd; background: rgba(35, 203, 189, .18); color: #fff; font-weight: 700; }
+.cmpScroll { overflow-x: auto; border-radius: 12px; }
+.cmpTable { width: 100%; min-width: 0; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 13px; }
+.cmpTable th, .cmpTable td { padding: 10px 8px; text-align: center; border-bottom: 1px solid rgba(255, 255, 255, .07); overflow-wrap: anywhere; }
+.cmpTable thead th button { max-width: 100%; padding: 4px 10px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 999px; background: rgba(255, 255, 255, .05); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.cmpTable tbody th { width: 30%; text-align: left; color: #8fa8aa; font-size: 12px; font-weight: 500; }
+.cmpTable td { font-weight: 600; }
+.cmpTable td[data-best] { color: #00e4a4; background: rgba(0, 228, 164, .08); }
+.cmpTable td svg { width: 12px; height: 12px; margin-right: 4px; vertical-align: -1px; color: #e7c34f; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.svfRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.svfChip { display: inline-flex; align-items: center; border: 1px solid rgba(255, 255, 255, .16); border-radius: 999px; background: rgba(255, 255, 255, .04); overflow: hidden; }
+.svfApply, .svfDel, .svfSave { border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.svfApply { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 8px 0 12px; font-size: 12.5px; }
+.svfApply svg { width: 14px; height: 14px; color: #e7c34f; }
+.svfApply em { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: rgba(35, 203, 189, .2); color: #bff7ef; font-size: 11px; font-style: normal; font-weight: 700; text-align: center; }
+.svfDel { display: grid; place-items: center; width: 34px; min-height: 36px; color: #8fa8aa; } .svfDel svg { width: 14px; height: 14px; }
+.svfApply:hover, .svfDel:hover { background: rgba(255, 255, 255, .08); }
+.svfSave { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px dashed rgba(35, 203, 189, .55); border-radius: 999px; color: #bff7ef; font-size: 12.5px; font-weight: 600; }
+.svfSave svg { width: 15px; height: 15px; }
+.cdpPlan { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; width: 100%; margin-bottom: 8px; border: 1px solid rgba(231, 195, 79, .5); border-radius: 12px; background: rgba(231, 195, 79, .08); color: #f7e6a8; font: inherit; font-weight: 600; cursor: pointer; }
+.cdpPlan svg { width: 16px; height: 16px; }
+@media (min-width: 900px) {
+  .scoreCard { padding: 16px 18px; } .cmpPanel { padding: 18px 20px; } .cmpTable { font-size: 14px; } .cmpTable th, .cmpTable td { padding: 12px 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .scoreBar i { transition: none; } }
+.topOpportunityGrid .sectionHint { display: block; margin-top: 2px; color: #8fa8aa; font-size: 11.5px; line-height: 1.4; font-weight: 400; }
