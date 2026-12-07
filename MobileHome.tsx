@@ -1,3 +1,4 @@
+import MarketCalendarStrip from './MarketCalendarStrip'
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { BarChart3, ChevronRight, Sparkles, Wallet } from 'lucide-react'
 import { API_BASE } from './api'
@@ -188,6 +189,7 @@ export default function MobileHome({markets, onNavigate}: {markets: Market[]; on
 
   return <section className="mobileHome" aria-label={t.home} data-i18n-skip="">
     <p className="mhHello">{t.greet(new Date().getHours())}{name ? <>, <b>{name}</b></> : null}</p>
+    <MarketCalendarStrip onOpen={() => onNavigate('analyst')}/>
 
     {!settled ? <div className="mhCard mhSkel" aria-busy="true" aria-hidden="true"><i className="w40"/><i className="big"/><i className="w60"/></div>
     : !liveReady && !demoReady && !coinbaseReady ? <div className="mhCard mhSetup">

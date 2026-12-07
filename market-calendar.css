@@ -1,0 +1,23 @@
+.marketCalendar { display: grid; gap: 12px; margin: 12px 0; padding: 14px; border: 1px solid rgba(120, 160, 255, .25); border-radius: 16px; background: linear-gradient(135deg, rgba(90, 140, 255, .08), rgba(66, 229, 166, .04)); min-width: 0; max-width: 100%; box-sizing: border-box; }
+.marketCalendar header { display: flex; align-items: center; gap: 12px; }
+.marketCalendar header div { display: grid; gap: 2px; min-width: 0; }
+.marketCalendar header strong { font-size: 15px; }
+.marketCalendar header small, .mcFoot { color: #8fa3a8; font-size: 12px; line-height: 1.45; }
+.mcIcon { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 12px; background: rgba(120, 160, 255, .16); color: #8fb4ff; }
+.mcIcon svg { width: 20px; height: 20px; }
+.mcEmpty { margin: 0; color: #9fb4b8; font-size: 13px; }
+.mcList { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.mcList li { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); border-left: 3px solid rgba(255, 255, 255, .14); }
+.mcList li[data-urgency="soon"] { border-left-color: #f5c451; }
+.mcList li[data-urgency="now"] { border-left-color: #ec5962; background: rgba(236, 89, 98, .09); }
+.mcWhen { display: grid; gap: 2px; } .mcWhen b { font-size: 13px; } .mcWhen span { color: #9fb4b8; font-size: 12px; font-variant-numeric: tabular-nums; }
+.mcBody { display: grid; gap: 3px; min-width: 0; } .mcBody b { font-size: 13.5px; } .mcBody small { color: #9fb4b8; font-size: 12px; line-height: 1.45; }
+.mcList em { font-style: normal; color: #cfe0e3; font-size: 12px; text-align: right; white-space: nowrap; }
+.mcList li[data-urgency="now"] em { color: #ffb4b1; font-weight: 700; } .mcList li[data-urgency="soon"] em { color: #f5dc9a; }
+.mcStrip { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; min-height: 44px; margin: 10px 0; padding: 8px 12px; border: 1px solid rgba(245, 196, 81, .4); border-radius: 14px; background: rgba(245, 196, 81, .09); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mcStrip[data-urgency="now"] { border-color: rgba(236, 89, 98, .6); background: rgba(236, 89, 98, .11); }
+.mcStrip[data-urgency="later"] { border-color: rgba(120, 160, 255, .35); background: rgba(120, 160, 255, .08); }
+.mcStrip svg { width: 18px; height: 18px; flex: 0 0 18px; }
+.mcStrip span { flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+.mcStrip small { color: #9fb4b8; font-size: 11.5px; } .mcStrip > svg:last-child { opacity: .6; }
+@media (max-width: 480px) { .mcList li { grid-template-columns: 62px minmax(0, 1fr); } .mcList em { grid-column: 2; text-align: left; } }

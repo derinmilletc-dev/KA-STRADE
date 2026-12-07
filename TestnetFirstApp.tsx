@@ -26,6 +26,7 @@ import './cws-mobile-minimal.css'
 import './notification-panel-modern.css'
 import LiveConnectionCard from './LiveConnectionCard'
 import NotificationSettings from './NotificationSettings'
+import MarketCalendarStrip from './MarketCalendarStrip'
 import ActiveSessionsCard from './ActiveSessionsCard'
 import SupportCenter from './SupportCenter'
 import LivePerformance from './LivePerformance'
@@ -1125,6 +1126,7 @@ export default function TestnetFirstApp() {
     {view === 'dashboard' && phoneLayout && <MobileHome markets={markets} onNavigate={target => navigate(target)}/>}
     {view === 'dashboard' && !phoneLayout && <section className="v26Dashboard" aria-labelledby="dashboard-title">
       <header className="v26DashboardHero"><div><h1 id="dashboard-title"><span className="dashboardTitlePlain">İşlem</span>{' '}<span className="dashboardTitleGradient">Terminali</span></h1><p>Bir çalışma alanı seçin.</p></div><Greeting/></header>
+      <MarketCalendarStrip onOpen={() => navigate('analyst')}/>
       <section className="v26DashboardWorkspaces" aria-label="Çalışma alanları">
         <div className="v26DashboardChoices">
           <button type="button" onClick={() => navigate('trading')}><Activity/><span><b>DEMO İŞLEM</b><small>Demo işlem açın ve yönetin</small></span><em>→</em></button>
