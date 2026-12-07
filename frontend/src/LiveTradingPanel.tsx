@@ -707,7 +707,10 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
     if (connectionAction) setConnectionNotice({kind: 'info', text: 'Binance bağlantısı doğrulanıyor; hiçbir emir gönderilmiyor.'})
     try {
       await action()
-      if (!await refresh()) throw new Error('İşlem sonrasında LIVE durumu doğrulanamadı; tekrar göndermeden önce durumu kontrol edin.')
+      // Durum okuması bir kez takılırsa işlem başarılı olsa bile hata göstermeyelim: kısa bekleyip bir kez daha oku (kullanıcı tekrar basmak zorunda kalmasın).
+      let verified = await refresh()
+      if (!verified) { await new Promise(resolve => window.setTimeout(resolve, 900)); verified = await refresh() }
+      if (!verified) throw new Error('İşlem sonrasında LIVE durumu doğrulanamadı; tekrar göndermeden önce durumu kontrol edin.')
       if (success) setNotice({kind: 'ok', text: success})
       if (success && !connectionAction) showToast({body: success, tone: 'ok'})
       if (connectionAction) setConnectionNotice({kind: 'ok', text: success})
@@ -1127,13 +1130,29 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
     if (freeTrial) { setNotice({kind: 'error', text: 'LIVE işlem MASTER MODE ile açılır'}); return false }
     setPermError('')
     if (permissionBlocked) { setPermError(authorizationReasonText); return false }      // izin zaten geçerli; yeniden vermek engeli kaldırmaz, ARM'ı sıfırlar
+    // Kullanıcı bastığında arka planda başka bir işlem (ör. otomatik izin) sürüyorsa dokunuş sessizce yutulmasın: bitmesini bekle, sonra devam et.
+    if (!silent && actionInFlight.current) {
+      setNotice({kind: 'info', text: 'Önceki işlem bitiyor; izin hemen verilecek…'})
+      for (let waited = 0; actionInFlight.current && waited < 12_000; waited += 200) await new Promise(resolve => window.setTimeout(resolve, 200))
+      if (actionInFlight.current) { setNotice({kind: 'error', text: 'Önceki işlem hâlâ sürüyor; birkaç saniye sonra tekrar dene.'}); return false }
+    }
     const ok = await run('permission', async () => {
       try {
         if (!authorizationValid) await call(V25, '/consent', {method: 'POST', body: JSON.stringify({understood: true})})
         // "İzni ver" düğmesine bilerek basıldıysa (silent değil) mevcut risk limitlerinin onayı da verilir; ARM bunsuz açılmaz.
         // Otomatik/sessiz izinde limit onayı verilmez: limitler değişince onay bilerek yeniden istenir.
         if (!silent && status?.policy_acknowledged !== true) await call(V25, '/policy/acknowledge', {method: 'POST', body: JSON.stringify({understood: true})})
-        await call(V25, '/arm', {method: 'POST', body: JSON.stringify({understood: true})})
+        // Sunucunun hazırlık kapıları (akış, uzlaştırma…) saniyeler içinde açılabilir: "bekleniyor" cevabında kullanıcıdan yeniden basmasını istemek yerine kısa süre kendimiz tekrar deneriz.
+        // Acil durdurma / belirsiz uzlaştırma gibi gerçek engeller "bekleniyor" demez; onlar hemen hata olarak gösterilir. Sunucu kapıları aynen geçerlidir.
+        for (let attempt = 0; ; attempt += 1) {
+          try { await call(V25, '/arm', {method: 'POST', body: JSON.stringify({understood: true})}); break }
+          catch (error) {
+            const waiting = error instanceof Error && /GATE BLOCKED/.test(error.message) && /bekleniyor/.test(error.message)
+            if (silent || !waiting || attempt >= 5) throw error
+            setNotice({kind: 'info', text: 'Güvenlik kapıları hazırlanıyor; birkaç saniye bekleniyor…'})
+            await new Promise(resolve => window.setTimeout(resolve, 1500))
+          }
+        }
       } catch (error) {
         setPermError(error instanceof Error ? error.message : 'İzin verilemedi.')
         throw error
