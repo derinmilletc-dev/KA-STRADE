@@ -1,3 +1,4 @@
+import InfoTip from './InfoTip'
 import { Children, cloneElement, createContext, isValidElement, type ReactElement, type ReactNode, useContext, useState } from 'react'
 import { Activity, Cable, Check, ChevronDown, ListChecks, LockKeyhole, Minus, Power, Send, Settings2, ShieldCheck, Wallet, X } from 'lucide-react'
 import { PremiumWorkspace } from './premium-access'
@@ -26,7 +27,7 @@ export function masterTradeTone(value?: string | number | null): 'positive' | 'n
 
 export function MasterTradeMetricTile({label, value, tone = 'neutral', status, children}: {label: string; value: ReactNode; tone?: 'positive' | 'negative' | 'neutral'; status?: ReactNode; children?: ReactNode}) {
   return <article className="masterTradeMetricTile" data-tone={tone}>
-    <small>{label}</small><strong title={typeof value === 'string' ? value : undefined}><MasterTradeValue>{value}</MasterTradeValue></strong>
+    <small>{label}<InfoTip label={label}/></small><strong title={typeof value === 'string' ? value : undefined}><MasterTradeValue>{value}</MasterTradeValue></strong>
     <div className="masterTradeMetricVisual">{children}</div>
     <small className="masterTradeMetricStatus" title={typeof status === 'string' ? status : undefined}>{status ?? (tone === 'positive' ? <Check aria-hidden="true"/> : tone === 'negative' ? <X aria-hidden="true"/> : <Minus aria-hidden="true"/>)}</small>
   </article>

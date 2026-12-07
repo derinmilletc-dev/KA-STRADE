@@ -1,0 +1,41 @@
+.coinSnapshot { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .1); background: linear-gradient(135deg, rgba(0, 228, 164, .07), rgba(255, 255, 255, .02)); animation: snapIn 220ms ease-out; }
+.coinSnapshot[data-state="WITH_TREND"] { border-color: rgba(0, 228, 164, .35); }
+.coinSnapshot[data-state="PULLBACK"] { border-color: rgba(231, 195, 79, .4); }
+.coinSnapshot header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.coinSnapshotTitle { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8fa8aa; }
+.coinSnapshotTitle svg { width: 14px; height: 14px; color: #00e4a4; }
+.coinSnapshotStar { border: 0; background: transparent; color: #8fa8aa; cursor: pointer; padding: 4px; border-radius: 8px; transition: color 160ms ease, transform 160ms ease; }
+.coinSnapshotStar svg { width: 18px; height: 18px; }
+.coinSnapshotStar[aria-pressed="true"] { color: #e7c34f; }
+.coinSnapshotStar:hover { transform: scale(1.12); }
+.coinSnapshotStar:focus-visible, .coinSnapshotAsk:focus-visible, .watchlistPick:focus-visible, .watchlistRemove:focus-visible { outline: 2px solid #00e4a4; outline-offset: 2px; }
+.coinSnapshotText { margin: 8px 0 10px; font-size: 13px; line-height: 1.5; color: #dbe7e8; }
+.coinSnapshotChips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; padding: 0; list-style: none; }
+.coinSnapshotChips li { padding: 6px 10px; border-radius: 10px; background: rgba(255, 255, 255, .05); min-width: 84px; }
+.coinSnapshotChips small { display: block; font-size: 10px; color: #8fa8aa; }
+.coinSnapshotChips b { font-size: 12px; }
+.coinSnapshotChips li[data-tone="positive"] b { color: #00e4a4; }
+.coinSnapshotChips li[data-tone="negative"] b { color: #ec5962; }
+.coinSnapshotAsk { padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(52, 211, 153, .45); background: rgba(52, 211, 153, .08); color: #34d399; font-size: 11px; cursor: pointer; }
+.watchlist { margin: 14px 0; padding: 14px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .025); }
+.watchlist header { display: flex; justify-content: space-between; align-items: flex-start; }
+.watchlist header span { font-size: 10px; letter-spacing: .1em; color: #8fa8aa; }
+.watchlist h3 { margin: 2px 0 8px; font-size: 16px; }
+.watchlistEmpty { display: flex; gap: 8px; align-items: center; margin: 4px 0; font-size: 13px; color: #8fa8aa; }
+.watchlistEmpty svg { width: 16px; height: 16px; color: #e7c34f; flex: none; }
+.watchlistScroll { overflow-x: auto; }
+.watchlist table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.watchlist th { text-align: left; font-weight: 500; font-size: 10px; letter-spacing: .06em; color: #8fa8aa; padding: 4px 8px; white-space: nowrap; }
+.watchlist td { padding: 8px; border-top: 1px solid rgba(255, 255, 255, .06); white-space: nowrap; }
+.watchlist tr[data-selected] td { background: rgba(0, 228, 164, .06); }
+.watchlist td[data-tone="positive"] { color: #00e4a4; }
+.watchlist td[data-tone="negative"] { color: #ec5962; }
+.watchlistPick { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; padding: 2px 4px; border-radius: 6px; }
+.watchlistPick:hover { background: rgba(255, 255, 255, .08); }
+.watchlistRemove { border: 0; background: transparent; color: #e7c34f; cursor: pointer; padding: 2px; }
+.watchlistRemove svg { width: 15px; height: 15px; }
+.watchlistNote { margin: 8px 0 0; font-size: 11px; color: #8fa8aa; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@keyframes snapIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .coinSnapshot { animation: none; } }
+@media (max-width: 480px) { .coinSnapshotChips li { flex: 1 1 calc(50% - 8px); } }

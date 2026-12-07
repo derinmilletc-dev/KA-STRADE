@@ -1311,7 +1311,7 @@
       "çan",
       "price alert"
     ],
-    "content": "Master Trade → Analiz grafiğinde sol araç çubuğundaki alarm (çan) aracını seç, uyarılmak istediğin fiyata tıkla. Fiyat oraya gelince sana uyarı gösterilir. Alarm yönü kurduğun andaki fiyata göre belirlenir (üstüne çıkınca veya altına inince). Alarm yalnız bildirim verir, emir açmaz. Uyarı için sitenin açık olması gerekir. Her üyenin kurabileceği alarm sayısının bir üst sınırı vardır. Kais AI'dan da bir coin ve fiyat söyleyerek alarm isteyebilirsin.",
+    "content": "Master Trade → Analiz grafiğinde sol araç çubuğundaki alarm (çan) aracını seç, uyarılmak istediğin fiyata tıkla. Fiyat oraya gelince sana uyarı gösterilir. Alarm yönü kurduğun andaki fiyata göre belirlenir (üstüne çıkınca veya altına inince). Alarm yalnız bildirim verir, emir açmaz. Telefon bildirimini açtıysan grafikten kurduğun alarm site kapalıyken de haber verebilir; açmadıysan uyarıyı yalnız site açıkken görürsün. Kais AI sohbetinden kurulan alarm yalnız site açıkken çalışır. Her üyenin kurabileceği alarm sayısının bir üst sınırı vardır. Kais AI'dan da bir coin ve fiyat söyleyerek alarm isteyebilirsin.",
     "code_sources": [
       "ProfileSettings.tsx"
     ]
@@ -1470,6 +1470,32 @@
     "content": "Profil → Ayarlar sayfasındaki Aktif oturumlar kartında hesabına açık cihazları ve tarayıcıları görürsün. Tanımadığın veya artık kullanmadığın bir oturumun yanındaki Çıkış düğmesiyle onu kapatabilirsin; kendi oturumun kapatılamaz. Hesabına izinsiz girildiğinden şüphelenirsen önce parolanı değiştir, sonra Destek bölümüne yaz.",
     "code_sources": [
       "ProfileSettings.tsx"
+    ]
+  },
+  {
+    "id": "analysis-tools",
+    "title": "Analiz araçları: Kais özeti, takip listesi, plan önizleme, çoklu bakış, işlem günlüğü",
+    "keywords": [
+      "takip listesi",
+      "favori",
+      "yıldız",
+      "plan önizleme",
+      "çoklu bakış",
+      "yan yana grafik",
+      "işlem günlüğü",
+      "günlük",
+      "ai seviyeleri",
+      "kais özeti",
+      "soru işareti",
+      "açıklama"
+    ],
+    "content": "Analist bölümünde bir coin seçince en üstte Kais özeti çıkar: büyük trend, RSI, hacim ve analist puanı tek bakışta; yıldıza basarak coini takip listene eklersin ve Takip listem tablosunda hepsinin durumunu birlikte görürsün (aynı liste Master Trade piyasa listesinde de görünür). Master Trade Analiz grafiğinde Plan önizleme düğmesi giriş, stop ve hedef çizgilerini koyar; çizgileri sürükleyerek ya da yazarak risk/ödülü, olası kârı ve zararı görürsün. Bu yalnız önizlemedir, emir göndermez; emri Studio'dan açarsın. Çoklu bakış paneli iki ya da dört coini yan yana küçük grafiklerle gösterir. Grafik AI bir yanıt verdiyse AI seviyelerini çiz düğmesi yanıttaki destek ve direnç fiyatlarını grafiğe bilgi amaçlı ekler; bunlar doğrulanmış seviye değildir. Pozisyonlar sekmesindeki İşlem günlüğüm, Studio'dan açtığın işlemlerin planını ve borsadaki gerçek sonucunu yan yana gösterir; not ekleyebilirsin, kayıtlar yalnız bu tarayıcıda tutulur. Skorların yanındaki soru işareti, o skorun ne anlama geldiğini ve tahmin olmadığını tek cümleyle açıklar.",
+    "code_sources": [
+      "CoinSnapshot.tsx",
+      "WatchlistTable.tsx",
+      "TradePlanPanel.tsx",
+      "MultiWatch.tsx",
+      "JournalCard.tsx"
     ]
   }
 ]

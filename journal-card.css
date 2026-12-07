@@ -1,0 +1,27 @@
+.journalCard h3 { display: inline-flex; align-items: center; gap: 8px; }
+.journalCard h3 svg { width: 16px; height: 16px; color: #00e4a4; }
+.jcEmpty, .jcFine, .jcInsight { font-size: 12px; color: #8fa8aa; margin: 8px 0; line-height: 1.5; }
+.jcInsight { padding: 8px 10px; border-radius: 10px; background: rgba(231, 195, 79, .08); border: 1px solid rgba(231, 195, 79, .3); color: #e8d9a3; }
+.jcStats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 12px; }
+.jcStats div { padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .04); }
+.jcStats dt { font-size: 10px; color: #8fa8aa; }
+.jcStats dd { margin: 2px 0 0; font-size: 15px; font-weight: 700; }
+.jcList { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.jcRow { padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .08); border-left-width: 3px; background: rgba(255, 255, 255, .025); transition: background-color 160ms ease; }
+.jcRow:hover { background: rgba(255, 255, 255, .05); }
+.jcRow[data-outcome="WIN"] { border-left-color: #00e4a4; }
+.jcRow[data-outcome="LOSS"] { border-left-color: #ec5962; }
+.jcRow[data-outcome="PENDING"], .jcRow[data-outcome="FLAT"] { border-left-color: rgba(143, 168, 170, .5); }
+.jcTop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
+.jcTag, .jcAcc { padding: 1px 7px; border-radius: 999px; font-size: 10px; background: rgba(255, 255, 255, .08); }
+.jcAcc[data-demo] { background: rgba(231, 195, 79, .15); color: #e7c34f; }
+.jcTop time { color: #8fa8aa; }
+.jcResult { margin-left: auto; font-weight: 700; }
+.jcRow[data-outcome="WIN"] .jcResult { color: #00e4a4; }
+.jcRow[data-outcome="LOSS"] .jcResult { color: #ec5962; }
+.jcRow[data-outcome="PENDING"] .jcResult { color: #8fa8aa; font-weight: 500; }
+.jcPlan, .jcReason { margin: 6px 0 0; font-size: 12px; color: #b9cbcd; }
+.jcNote { width: 100%; margin-top: 8px; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(0, 0, 0, .2); color: inherit; font: inherit; font-size: 12px; resize: vertical; }
+.jcNote:focus-visible, .jcMore:focus-visible { outline: 2px solid #00e4a4; outline-offset: 2px; }
+.jcMore { margin-top: 10px; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .18); background: transparent; color: inherit; cursor: pointer; font-size: 12px; }
+@media (max-width: 480px) { .jcResult { margin-left: 0; width: 100%; } }

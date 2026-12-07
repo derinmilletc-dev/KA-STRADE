@@ -1,3 +1,4 @@
+import JournalCard from './JournalCard'
 import { useLiveEventNotifications } from './notification-prefs'
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefCallback } from 'react'
 import {useCoinbaseVisible} from './frontend/src/useCoinbaseVisible'
@@ -1323,6 +1324,8 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
               </table>
             </div>
           </section>
+
+          {layoutTab === 'pozisyonlar' && <JournalCard history={history}/>}
 
           <section className="masterTradePanel performancePanel compactPanel" hidden={layoutTab !== 'pozisyonlar'}>
             <div className="panelHeader">

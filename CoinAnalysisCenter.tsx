@@ -1,3 +1,7 @@
+import CoinSnapshot from './CoinSnapshot'
+import WatchlistTable from './WatchlistTable'
+import {useFavorites} from './use-favorites'
+import InfoTip from './InfoTip'
 import { type CSSProperties, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { BarChart3, Check, ChevronDown, ChevronUp, Filter, LockKeyhole, RefreshCw, Search, X } from 'lucide-react'
 import { API_BASE } from './api'
@@ -61,7 +65,7 @@ const AnalystV2Panel = ({v2}:{v2:AnalystV2}) => {
         <strong>{waiting ? 'Belirgin yön yok' : `${v2.analyst_direction} eğilimi`}</strong>
         <span>{waiting ? `Hafif ${lean} tarafında, yön için yeterli değil` : `${v2.analyst_strength === 'GÜÇLÜ' ? 'Güçlü' : 'Orta'} sinyal, önümüzdeki 1 saat için`}{v2.as_of ? ` · ${timeTr(v2.as_of)} verisi` : ''}</span>
       </div>
-      <div className="av2Score" aria-label={`Analist puanı ${score} / 100`}><b>{score}</b><small>/100</small></div>
+      <div className="av2Score" aria-label={`Analist puanı ${score} / 100`}><b>{score}</b><small>/100</small><InfoTip label="ANALİST PUANI"/></div>
     </div>
     <div className="av2Scale" role="img" aria-label={`Eğilim terazisi: ${waiting ? 'BEKLE' : v2.analyst_direction}, puan ${score}`}>
       <div className="av2Track"><i className="av2Zone"/><i className="av2Needle" style={{left:`${position}%`}}/></div>
@@ -159,7 +163,7 @@ const pricePlan = (row:Row) => {
   return points.map(point => ({...point,left:6 + (((point.value as number) - min) / (max - min)) * 88}))
 }
 const filterCount = (filters:FilterState) => Object.entries(filters).filter(([key,value]) => value !== emptyFilters[key as keyof FilterState] && value !== false).length
-function Metric({label,value,tone}:{label:string;value:ReactNode;tone?:string}) { return <span className={tone}><small>{label}</small><b>{value}</b></span> }
+function Metric({label,value,tone}:{label:string;value:ReactNode;tone?:string}) { return <span className={tone}><small>{label}<InfoTip label={label}/></small><b>{value}</b></span> }
 // Premium olmayan üyede sunucu giriş/stop/TP/R/R alanlarını göndermez; boş çizgi yerine kilit gösterilir.
 const Locked = () => <span className="analystLocked"><LockKeyhole aria-hidden="true"/>Master</span>
 const heatClass = (change:number) => !Number.isFinite(change) || Math.abs(change) < 0.05 ? 'heatFlat' : change > 0 ? 'heatUp' : 'heatDown'
@@ -169,6 +173,7 @@ type CommandTab = 'quick'|'technical'|'decision'
 export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOpenTrade}:{interval:string;onIntervalChange:(value:string)=>void;onOpenTrade?:(symbol:string)=>void;chart:(symbol:string,interval:string,showLevels:boolean,showEma:boolean)=>ReactNode}) {
   const {premium, userId, openUpgrade} = useMemberAccess()
   const credits = useAnalystCredits()
+  const {favorites, toggle: toggleFavorite} = useFavorites(userId)
   const [detail, setDetail] = useState<{userId: string | null; row: Row; timeframe: string; expiresAt: number; cached: boolean} | null>(null)
   const [purchasing, setPurchasing] = useState(false)
   const analysisController = useRef<AbortController | null>(null)
@@ -492,6 +497,7 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
           <section className="analystLegacyResultWorkspace" aria-live="polite" data-tone={active ? tone(activeV2 ? activeV2.analyst_direction : active.direction) : 'neutral'}>
             <header><div><span>{analystCopy.analysisResult}</span><h3>{active?.display || analystCopy.waiting}</h3></div><strong className={active ? tone(activeV2 ? activeV2.analyst_direction : active.direction) : 'neutral'}>{activeV2 ? activeV2.analyst_direction : active?.direction || analystCopy.waitingResult}</strong></header>
             {loading ? <div className="analystLoadingState" aria-label={analystCopy.loading}><i/><i/><i/><i/></div> : error ? <div className="analystDataError" role="alert"><strong>{analystCopy.dataUnavailable}</strong><p>{analystCopy.dataUnavailableHint}</p><button type="button" onClick={() => void load()}>{analystCopy.retry}</button></div> : active ? <>
+              <CoinSnapshot input={{symbol:active.symbol,display:active.display,price:active.price,change:active.change,rsi:active.rsi,volume_ratio:active.volume_ratio,mtf_timeframes:active.mtf_timeframes ?? [],analystScore:activeV2?.analyst_score ?? null,analystDirection:activeV2?.analyst_direction ?? null}} favorite={favorites.includes(active.symbol)} canFavorite={Boolean(userId)} onToggleFavorite={() => toggleFavorite(active.symbol)}/>
               {activeV2 ? <>
               <div id="kaisAv2">
               <AnalystV2Panel v2={activeV2}/>
@@ -531,6 +537,7 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
     <div className="marketPulse"><span className="marketPulseLabel">{marketCopy.overview}</span><div className="marketPulseCards"><article><b>{hasMarketData ? rows.length : '—'}</b><small>{marketCopy.assets}</small></article><article className="positive"><b>{hasMarketData ? summary.long : '—'}</b><small>LONG</small></article><article className="negative"><b>{hasMarketData ? summary.short : '—'}</b><small>SHORT</small></article><article className="neutral"><b>{hasMarketData ? summary.watch : '—'}</b><small>{analystCopy.watch}</small></article><article className={hasMarketData ? (summary.long >= summary.short ? 'regimeCard positive' : 'regimeCard negative') : 'regimeCard neutral'}><b>{hasMarketData ? (summary.long >= summary.short ? 'YÜKSELİŞ' : 'DÜŞÜŞ') : '—'}</b><small>PİYASA GENİŞLİĞİ</small></article></div></div>
     <div className="coinIntervals">{intervals.map(item => <button type="button" key={item} className={interval === item ? 'active' : ''} onClick={() => onIntervalChange(item)}>{item.toUpperCase()}</button>)}</div>
     {error && <div className="coinAnalysisError">{error}<button type="button" onClick={() => void load()}>RETRY</button></div>}
+    <WatchlistTable rows={rows.map(row => ({symbol:row.symbol,display:row.display,price:row.price,change:row.change,rsi:row.rsi,volume_ratio:row.volume_ratio,mtf_timeframes:row.mtf_timeframes ?? [],analystScore:analystV2Of(row)?.analyst_score ?? null,analystDirection:analystV2Of(row)?.analyst_direction ?? null}))} favorites={favorites} selected={selected} signedIn={Boolean(userId)} onSelect={selectAnalystCoin} onRemove={toggleFavorite}/>
     <section className="topOpportunityGrid"><article><header><span>LONG SETUPS</span><h3>TOP LONG</h3></header>{topLong.length ? topLong.map(row => <button type="button" key={row.symbol} className={row.symbol === selected ? 'selectedRow' : ''} onClick={() => { setSelected(row.symbol); setDetailsOpen(true) }}><b>{row.display}</b><span className="rowBadges"><strong className="positive">LONG</strong><em>{fmt(row.smart_score)}</em></span><small>{fmt(row.price)} · RSI {fmt(row.rsi)}{rrText(row)} · MTF {row.mtf_direction}</small></button>) : <p className="emptyHint">{loading ? 'Scanning opportunities…' : 'No LONG setups yet.'}</p>}</article><article><header><span>SHORT SETUPS</span><h3>TOP SHORT</h3></header>{topShort.length ? topShort.map(row => <button type="button" key={row.symbol} className={row.symbol === selected ? 'selectedRow' : ''} onClick={() => { setSelected(row.symbol); setDetailsOpen(true) }}><b>{row.display}</b><span className="rowBadges"><strong className="negative">SHORT</strong><em>{fmt(row.smart_score)}</em></span><small>{fmt(row.price)} · RSI {fmt(row.rsi)}{rrText(row)} · MTF {row.mtf_direction}</small></button>) : <p className="emptyHint">{loading ? 'Scanning opportunities…' : 'No SHORT setups yet.'}</p>}</article></section>
     <section className="marketSignalsRow"><article className="anomalyPanel"><header><div><span>MARKET EVENTS</span><h3>Anomalies</h3></div><small>{anomalies.length ? `${anomalies.length} önemli olay` : 'No anomalies detected.'}</small></header>{anomalies.map(row => <button type="button" key={row.symbol} onClick={() => { setSelected(row.symbol); setDetailsOpen(true) }}><b>{row.display}</b><span>{row.anomaly?.label}</span><em>{row.anomaly?.strength}</em></button>)}</article><article className="heatmapPanel"><header><div><span>MARKET OVERVIEW</span><h3>Market Heatmap</h3></div><small>Volume-weighted scanner view</small></header><div className="heatmapGrid">{[...rows].sort((left,right) => right.change - left.change).map(row => <button type="button" key={row.symbol} className={heatClass(row.change)} style={{'--heat':heatLevel(row.change).toFixed(2)} as CSSProperties} title={`${row.display} · ${row.direction}`} onClick={() => { setSelected(row.symbol); setDetailsOpen(true) }}><b>{row.display.replace('/USDT','')}</b><small>{pctTr(row.change,true)}</small></button>)}</div></article></section>
     <section className="featuredOpportunities"><header><div><span>HIGH-CONVICTION TECHNICAL SETUPS</span><h3>Öne Çıkan Fırsatlar</h3></div><small>Technical Signal Score · not a probability</small></header><div className="featuredList">{featured.map(row => <button type="button" key={row.symbol} className="featuredCard" style={{'--fscore':`${Math.max(0,Math.min(100,Number(row.smart_score) || 0))}%`} as CSSProperties} onClick={() => { setSelected(row.symbol); setDetailsOpen(true) }}>

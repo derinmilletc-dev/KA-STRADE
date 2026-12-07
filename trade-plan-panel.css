@@ -1,0 +1,27 @@
+.tradePlan { margin: 10px 0; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(231, 195, 79, .35); background: linear-gradient(135deg, rgba(231, 195, 79, .07), rgba(255, 255, 255, .02)); animation: tpIn 200ms ease-out; }
+.tradePlan header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.tradePlan header span { display: inline-flex; align-items: center; gap: 6px; }
+.tradePlan header svg { width: 15px; height: 15px; color: #e7c34f; }
+.tpClose, .tpAsk, .tpSide button { padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .18); background: transparent; color: inherit; font-size: 11px; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
+.tpSide { display: flex; gap: 6px; margin-bottom: 10px; }
+.tpSide button[aria-pressed="true"][data-side="LONG"] { background: rgba(0, 228, 164, .15); border-color: #00e4a4; color: #00e4a4; }
+.tpSide button[aria-pressed="true"][data-side="SHORT"] { background: rgba(236, 89, 98, .15); border-color: #ec5962; color: #ec5962; }
+.tpFields { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.tpField { display: grid; gap: 3px; font-size: 10px; color: #8fa8aa; }
+.tpField input { width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(0, 0, 0, .25); color: #eaf2f2; font: inherit; font-size: 13px; }
+.tpField[data-kind="stop"] input { border-color: rgba(236, 89, 98, .5); }
+.tpField[data-kind="target"] input { border-color: rgba(0, 228, 164, .5); }
+.tpField[data-kind="entry"] input { border-color: rgba(231, 195, 79, .5); }
+.tpResult { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 10px 0 0; }
+.tpResult div { padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .05); }
+.tpResult dt { font-size: 10px; color: #8fa8aa; }
+.tpResult dd { margin: 2px 0 0; font-size: 14px; font-weight: 700; }
+.tpResult small { font-weight: 400; color: #8fa8aa; font-size: 11px; }
+.tpResult [data-tone="negative"] dd { color: #ec5962; } .tpResult [data-tone="positive"] dd { color: #00e4a4; }
+.tpIssues { margin: 10px 0 0; padding: 8px 10px 8px 26px; border-radius: 10px; background: rgba(236, 89, 98, .1); color: #ff9aa0; font-size: 12px; }
+.tpNote { margin: 10px 0 8px; font-size: 11px; color: #8fa8aa; line-height: 1.5; }
+.tpAsk { border-color: rgba(52, 211, 153, .45); color: #34d399; background: rgba(52, 211, 153, .08); }
+.tpAsk:disabled { opacity: .45; cursor: not-allowed; }
+.tradePlan :is(button, input):focus-visible { outline: 2px solid #00e4a4; outline-offset: 2px; }
+@keyframes tpIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tradePlan { animation: none; } }
