@@ -50,6 +50,9 @@ export default function MorningDigest({favorites, signedIn}: {favorites: string[
   const base: DigestSettings = {enabled, hour, tz: deviceZone(), symbols: wanted}
 
   async function toggle() {
+    try { await toggleInner() } catch { setBusy(false); setNotice({tone: 'error', text: L('Bir hata oldu. Sayfayı yenileyip tekrar dene.', 'Something went wrong. Reload the page and try again.')}) }
+  }
+  async function toggleInner() {
     if (busy) return
     setNotice(null)
     if (enabled) { await save({...base, enabled: false}, L('Sabah özeti kapatıldı.', 'Morning summary turned off.')); return }
@@ -60,7 +63,7 @@ export default function MorningDigest({favorites, signedIn}: {favorites: string[
       const error = await enablePush(loadNotifyPrefs())
       const next = await pushState()
       setPush(next)
-      if (error || next !== 'on') { setBusy(false); setNotice({tone: 'error', text: error || L('Telefon bildirimi açılamadı. Biraz sonra tekrar dene.', 'Could not turn on phone notifications. Try again shortly.')}); return }
+      if (error || next !== 'on') { setBusy(false); setNotice({tone: 'error', text: next === 'ios-install' || next === 'unsupported' ? L('Önce yukarıdaki sarı kutudaki adımı yap.', 'First do the step in the yellow box above.') : error || L('Telefon bildirimi açılamadı. Biraz sonra tekrar dene.', 'Could not turn on phone notifications. Try again shortly.')}); return }
     }
     setBusy(false)
     await save({...base, enabled: true}, L('Sabah özeti açıldı. “Şimdi dene” ile örneğini görebilirsin.', 'Morning summary on. Tap “Try now” to see a sample.'))
@@ -99,9 +102,9 @@ export default function MorningDigest({favorites, signedIn}: {favorites: string[
       <button type="button" className="morningTry" disabled={busy} onClick={() => void tryNow()}>{busy ? L('Bekle…', 'Wait…') : L('Şimdi dene', 'Try now')}</button>
     </div>}
     {state === null && <p className="morningNote" data-tone="error" role="status">{L('Sabah özeti şu an yüklenemedi. Sunucu güncelleniyor olabilir.', 'Could not load the morning summary. The server may be updating.')} <button type="button" className="morningLink" onClick={() => { setState(null); setRetry(count => count + 1) }}>{L('Tekrar dene', 'Retry')}</button></p>}
-    {settings && push && push !== 'on' && <div className="morningWarn" role="status">
+    {push && push !== 'on' && <div className="morningWarn" role="status">
       <p>{push === 'denied' ? L('Bildirimler bu site için engellenmiş. Tarayıcı ya da telefon ayarlarından izin ver, yoksa özet gelmez.', 'Notifications are blocked for this site. Allow them in browser or phone settings, or the summary will not arrive.')
-        : push === 'ios-install' ? L('iPhone’da önce siteyi Ana Ekrana ekle (Paylaş → Ana Ekrana Ekle), sonra oradan aç.', 'On iPhone, first add the site to the Home Screen, then open it from there.')
+        : push === 'ios-install' ? L('iPhone’da bildirim, siteyi Ana Ekrana ekleyince çalışır: Safari’de alttaki Paylaş düğmesi → “Ana Ekrana Ekle”. Sonra KaisTrade’i Ana Ekrandaki simgesinden aç ve burada tekrar dene.', 'On iPhone, notifications only work after adding the site to the Home Screen: tap Share in Safari → “Add to Home Screen”. Then open KaisTrade from that icon and try again here.')
         : push === 'unsupported' ? L('Bu tarayıcı telefon bildirimini desteklemiyor.', 'This browser does not support phone notifications.')
         : push === 'not-ready' ? L('Telefon bildirimi sunucuda henüz hazır değil.', 'Phone notifications are not ready on the server yet.')
         : L('Özetin gelmesi için bu cihazda telefon bildirimini aç.', 'Turn on phone notifications on this device so the summary can arrive.')}</p>
