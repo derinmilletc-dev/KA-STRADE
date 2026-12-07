@@ -2,6 +2,7 @@ import {useEffect, useState} from 'react'
 import {Bell, BellRing, Info, Smartphone, Volume2} from 'lucide-react'
 import {NOTIFY_KINDS, browserNotificationState, fireNotification, loadNotifyPrefs, saveNotifyPrefs, type NotifyKind, type NotifyPrefs} from './notification-prefs'
 import {disablePush, enablePush, pushState, sendTestPush, syncPushKinds, type PushState} from './push-client'
+import AnalysisNotifications from './AnalysisNotifications'
 import './notify-settings.css'
 import {currentLang} from './i18n'
 
@@ -43,8 +44,9 @@ export default function NotificationSettings() {
   const sendTest = () => fireNotification('Test bildirimi', 'Bildirimler bu cihazda çalışıyor.', 'ok', prefs, 'test')
   const activeCount = NOTIFY_KINDS.filter(item => prefs.enabled[item.id]).length
   return <section className="accountCard nsCard" id="notify-settings">
-    <h2>Bildirimler</h2>
-    <p className="nsLead">Önemli canlı işlem olaylarını Master Trade sayfası açıkken ekranda ve tarayıcı bildirimi olarak görürsün. Telefona bildirimi açarsan site kapalıyken de haber gelir; hangi olayların geleceğini aşağıdaki anahtarlar belirler.</p>
+    <h2>Bildirim merkezi</h2>
+    <p className="nsLead">Sabah özeti, akıllı alarmlar ve canlı işlem olayları tek yerden yönetilir. Telefona bildirimi açarsan site kapalıyken de haber gelir; hangi bildirimlerin geleceğini aşağıdaki anahtarlar belirler.</p>
+    <AnalysisNotifications phone={phone} onPhoneChange={setPhone}/>
     <div className="nsList">
       {NOTIFY_KINDS.map(item => <div className="nsRow" key={item.id}>
         <span><b>{item.title}</b><small>{item.hint}</small></span>
