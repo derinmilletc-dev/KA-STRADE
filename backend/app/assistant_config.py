@@ -24,10 +24,10 @@ class AssistantConfig(BaseSettings):
         repr=False,
         exclude=True,
     )
-    max_input_chars: int = Field(default=500, gt=0)
+    max_input_chars: int = Field(default=2000, gt=0)
     # Sesli girişte tanınan cümleler daha uzun olabilir; yalnızca voice=true isteklerinde geçerli.
-    voice_max_input_chars: int = Field(default=800, gt=0)
-    history_messages: int = Field(default=8, ge=0)
+    voice_max_input_chars: int = Field(default=3000, gt=0)
+    history_messages: int = Field(default=20, ge=0)
     history_message_max_chars: int = Field(default=2000, gt=0)
     page_context_max_chars: int = Field(default=600, gt=0)
     request_timeout_seconds: int = Field(default=30, gt=0)
@@ -45,7 +45,7 @@ class AssistantConfig(BaseSettings):
     # Premium olmayan üyeye asistanda piyasa özeti ("en iyi coin/long/short") günde en fazla bu kadar, her seferinde analiz kredisi düşerek. 0 = yalnız premium.
     free_market_daily_limit: int = Field(default=3, ge=0)
     monthly_budget_usd: Decimal = Field(default=Decimal(50), ge=0, allow_inf_nan=False)
-    max_output_tokens: int = Field(default=1200, gt=0)
+    max_output_tokens: int = Field(default=2400, gt=0)
     # Analiz/karşılaştırma gibi derin akıl yürütme isteyen sorularda kullanılan model ve düşünme seviyesi;
     # diğer sorular `model` ile "low" seviyede kalır. deep_model boş bırakılırsa her soru `model` ile cevaplanır.
     deep_model: str = Field(default="claude-opus-5-5")
@@ -57,8 +57,8 @@ class AssistantConfig(BaseSettings):
     deep_cache_write_price_usd_per_million: Decimal = Field(default=Decimal("5"), ge=0, allow_inf_nan=False)
     deep_cache_read_price_usd_per_million: Decimal = Field(default=Decimal("0.20"), ge=0, allow_inf_nan=False)
     max_llm_calls_per_message: int = Field(default=3, gt=0, le=3)
-    max_total_input_tokens_per_message: int = Field(default=40000, gt=0)
-    max_total_output_tokens_per_message: int = Field(default=3600, gt=0)
+    max_total_input_tokens_per_message: int = Field(default=60000, gt=0)
+    max_total_output_tokens_per_message: int = Field(default=7200, gt=0)
     input_price_usd_per_million: Decimal = Field(default=Decimal("2"), ge=0, allow_inf_nan=False)
     output_price_usd_per_million: Decimal = Field(default=Decimal("10"), ge=0, allow_inf_nan=False)
     cache_write_price_usd_per_million: Decimal = Field(default=Decimal("2.50"), ge=0, allow_inf_nan=False)

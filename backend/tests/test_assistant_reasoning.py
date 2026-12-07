@@ -14,14 +14,14 @@ from app.assistant_prompt import system_prompt
 
 
 class ConfigDefaultsTests(unittest.TestCase):
-    def test_budget_and_quota_limits_are_unchanged_and_history_is_eight(self):
+    def test_budget_and_quota_limits_are_unchanged_and_history_is_twenty(self):
         config = AssistantConfig()
-        self.assertEqual(config.history_messages, 8)
+        self.assertEqual(config.history_messages, 20)
         self.assertEqual(config.daily_limit, 40)
         self.assertEqual(config.monthly_budget_usd, 50)
         self.assertEqual(config.model, "claude-sonnet-5-5")
-        self.assertEqual(config.voice_max_input_chars, 800)
-        self.assertEqual(config.max_input_chars, 500)
+        self.assertEqual(config.voice_max_input_chars, 3000)
+        self.assertEqual(config.max_input_chars, 2000)
 
 
 class FollowupRoutingTests(unittest.IsolatedAsyncioTestCase):
@@ -158,3 +158,23 @@ class VoiceAndPromptTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GeneralAssistantTests(unittest.TestCase):
+    def test_prompt_allows_general_questions_but_keeps_the_safety_rules(self):
+        for language in ("tr", "en"):
+            text = system_prompt(language)
+            self.assertNotIn("site dışı konular kapsam dışıdır", text)
+            self.assertNotIn("off-platform topics", text)
+        tr = system_prompt("tr")
+        self.assertIn("genel sorulara da cevap ver", tr)
+        self.assertIn("uydurma", tr)
+        self.assertIn("yatırım tavsiyesi", tr)
+        self.assertIn("Admin paneli", tr)
+        self.assertIn("answer general questions", system_prompt("en"))
+
+    def test_general_questions_get_medium_thinking_and_greetings_stay_fast(self):
+        config = AssistantConfig()
+        self.assertEqual(build_request(config, "tr", ChatInput(message="merhaba")).effort, "low")
+        self.assertEqual(build_request(config, "tr", ChatInput(message="Ethereum ile Bitcoin arasındaki fark ne")).effort, "medium")
+        self.assertEqual(build_request(config, "tr", ChatInput(message="Ethereum ile Bitcoin arasındaki fark ne", voice=True)).effort, "low")
