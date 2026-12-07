@@ -30,6 +30,7 @@ TABLE = "kaistrade_morning_digest"
 INTERVAL_SECONDS = 300
 LATE_WINDOW_HOURS = 6
 MAX_SYMBOLS = 8
+DEFAULT_SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT"]   # takip listesi boşsa özet bunlarla başlar
 BODY_LIMIT = 230            # web_push gövdeyi 240 karaktere keser; kırpılmasın diye pay bırakılır
 TEST_COOLDOWN_SECONDS = 60
 SYMBOL = re.compile(r"^[A-Z0-9]{2,30}USDT$")
@@ -45,6 +46,11 @@ def clean_symbols(values: Any) -> list[str]:
         if SYMBOL.match(symbol) and symbol not in out:
             out.append(symbol)
     return out[:MAX_SYMBOLS]
+
+
+def effective_symbols(symbols: list[str]) -> list[str]:
+    """Kullanıcının listesi boşsa büyük coinler; özet hiçbir zaman boş kalmaz."""
+    return symbols or list(DEFAULT_SYMBOLS)
 
 
 def zone(name: str) -> ZoneInfo | None:
@@ -193,7 +199,7 @@ async def _push(pool: Any, user_id: str, title: str, body: str) -> int:
 
 
 async def send_digest(app: Any, pool: Any, user_id: str, settings: dict[str, Any], now_utc: datetime) -> int:
-    rows = await fetch_snapshot(app, settings["symbols"]) if settings["symbols"] else []
+    rows = await fetch_snapshot(app, effective_symbols(settings["symbols"]))
     title, body = build_digest(rows, todays_events(now_utc, settings["tz"]))
     return await _push(pool, user_id, title, body)
 
@@ -208,7 +214,7 @@ async def run_once(app: Any, now_utc: datetime | None = None) -> int:
     sent = 0
     for row in rows:
         settings = _settings(row)
-        if not settings["symbols"] or not is_due(now_utc, settings["tz"], settings["hour"], row["last_sent_date"]):
+        if not is_due(now_utc, settings["tz"], settings["hour"], row["last_sent_date"]):
             continue
         local_date = now_utc.astimezone(zone(settings["tz"]) or timezone.utc).date().isoformat()
         if not await _claim(pool, str(row["user_id"]), local_date):
@@ -264,8 +270,6 @@ async def put_route(payload: DigestInput, request: Request) -> Any:
     if zone(payload.tz) is None:
         raise HTTPException(422, "Saat dilimi geçersiz.")
     symbols = clean_symbols(payload.symbols)
-    if payload.enabled and not symbols:
-        raise HTTPException(422, "Önce takip listene en az bir coin ekle.")
     await save_settings(pool, str(user["id"]), payload.enabled, payload.hour, payload.tz, symbols)
     return await load_settings(pool, str(user["id"]))
 
@@ -282,8 +286,6 @@ async def test_route(request: Request) -> Any:
     if time.monotonic() - last.get(user_id, -1e9) < TEST_COOLDOWN_SECONDS:
         raise HTTPException(429, "Biraz bekle; özet dakikada en çok bir kez denenebilir.")
     settings = await load_settings(pool, user_id)
-    if not settings["symbols"]:
-        raise HTTPException(422, "Önce takip listene en az bir coin ekle ve kaydet.")
     last[user_id] = time.monotonic()
     try:
         delivered = await send_digest(request.app, pool, user_id, settings, datetime.now(timezone.utc))

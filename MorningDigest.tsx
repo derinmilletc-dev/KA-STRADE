@@ -56,7 +56,6 @@ export default function MorningDigest({favorites, signedIn}: {favorites: string[
     if (busy) return
     setNotice(null)
     if (enabled) { await save({...base, enabled: false}, L('Sabah özeti kapatıldı.', 'Morning summary turned off.')); return }
-    if (wanted.length === 0) { setNotice({tone: 'error', text: L('Önce takip listene en az bir coin ekle (yıldız).', 'First add at least one coin to your watchlist (star).')}); return }
     setBusy(true)
     // İzin penceresi, bu dokunuşun hemen içinde istenir (tarayıcı başka türlü göstermez).
     if (push !== 'on') {
@@ -89,7 +88,7 @@ export default function MorningDigest({favorites, signedIn}: {favorites: string[
   return <section className="morningDigest" aria-label={L('Sabah özeti', 'Morning summary')}>
     <div className="morningHead">
       <span className="morningIcon" aria-hidden="true"><Sunrise/></span>
-      <div className="morningText"><strong>{L('Sabah özeti', 'Morning summary')}</strong><small>{digestSummary({enabled, hour}, settings?.symbols.length || wanted.length, lang)}</small></div>
+      <div className="morningText"><strong>{L('Sabah özeti', 'Morning summary')}</strong><small>{digestSummary({enabled, hour}, wanted.length, lang)}</small></div>
       <button type="button" role="switch" aria-checked={enabled} aria-label={L('Sabah özetini aç/kapat', 'Turn morning summary on/off')} className="morningSwitch" disabled={busy} onClick={() => void toggle()}><i/></button>
     </div>
     {enabled && <div className="morningBody">
@@ -102,9 +101,7 @@ export default function MorningDigest({favorites, signedIn}: {favorites: string[
       <button type="button" className="morningTry" disabled={busy} onClick={() => void tryNow()}>{busy ? L('Bekle…', 'Wait…') : L('Şimdi dene', 'Try now')}</button>
     </div>}
     {state === null && <p className="morningNote" data-tone="error" role="status">{L('Sabah özeti şu an yüklenemedi. Sunucu güncelleniyor olabilir.', 'Could not load the morning summary. The server may be updating.')} <button type="button" className="morningLink" onClick={() => { setState(null); setRetry(count => count + 1) }}>{L('Tekrar dene', 'Retry')}</button></p>}
-    {wanted.length === 0 && <div className="morningWarn" data-strong="true" role="alert">
-      <p><strong>{L('Önce takip listene coin ekle', 'First add a coin to your watchlist')}</strong><br/>{L('Aşağıdaki coin listelerinde bir coini aç ve yıldız ⭐ simgesine bas. Özet bu coinleri anlatır.', 'Open a coin in the lists below and tap the star ⭐. The summary covers these coins.')}</p>
-    </div>}
+    {wanted.length === 0 && <p className="morningHint">{L('Takip listen boş: şimdilik BTC, ETH ve SOL özetlenir. Bir coinde yıldıza basarsan kendi coinlerin gelir.', 'Your watchlist is empty: BTC, ETH and SOL are summarised for now. Star a coin to get your own.')}</p>}
     {push && push !== 'on' && <div className="morningWarn" role="status">
       <p>{push === 'denied' ? L('Bildirimler bu site için engellenmiş. Tarayıcı ya da telefon ayarlarından izin ver, yoksa özet gelmez.', 'Notifications are blocked for this site. Allow them in browser or phone settings, or the summary will not arrive.')
         : push === 'ios-install' ? L('iPhone’da bildirim, siteyi Ana Ekrana ekleyince çalışır: Safari’de alttaki Paylaş düğmesi → “Ana Ekrana Ekle”. Sonra KaisTrade’i Ana Ekrandaki simgesinden aç ve burada tekrar dene.', 'On iPhone, notifications only work after adding the site to the Home Screen: tap Share in Safari → “Add to Home Screen”. Then open KaisTrade from that icon and try again here.')
