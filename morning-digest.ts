@@ -2,6 +2,7 @@
 export type DigestSettings = {enabled: boolean; hour: number; tz: string; symbols: string[]}
 export const DIGEST_HOURS = [7, 8, 9, 10, 12, 18]
 export const DIGEST_MAX = 8
+export const DEFAULT_COINS = ['BTC', 'ETH', 'SOL']
 const BASE = '/api/v22/morning-digest'
 
 export const hourLabel = (hour: number) => `${String(hour).padStart(2, '0')}:00`
@@ -26,6 +27,7 @@ export const sameList = (a: readonly string[], b: readonly string[]) => a.length
 export function digestSummary(settings: Pick<DigestSettings, 'enabled' | 'hour'>, count: number, lang: 'tr' | 'en'): string {
   if (!settings.enabled) return lang === 'en' ? 'Off. Turn on to get a short watchlist summary each morning.' : 'Kapalı. Açarsan her sabah takip listenin kısa özeti telefona gelir.'
   const time = hourLabel(settings.hour)
+  if (count === 0) return lang === 'en' ? `Every day at ${time} · ${DEFAULT_COINS.join(', ')}` : `Her gün ${time} · ${DEFAULT_COINS.join(', ')}`
   return lang === 'en' ? `Every day at ${time} · ${count} coin${count === 1 ? '' : 's'}` : `Her gün ${time} · ${count} coin`
 }
 

@@ -12,6 +12,9 @@ test('saat ve özet cümlesi', () => {
   assert.match(digestSummary({enabled: false, hour: 9}, 3, 'tr'), /Kapalı/)
   assert.match(digestSummary({enabled: true, hour: 9}, 1, 'en'), /09:00.*1 coin$/)
 })
+test('boş listede varsayılan coinler yazılır', () => {
+  assert.match(digestSummary({enabled: true, hour: 8}, 0, 'tr'), /BTC, ETH, SOL/)
+})
 test('listeler karşılaştırılır', () => {
   assert.ok(sameList(['A'], ['A'])); assert.ok(!sameList(['A'], ['B'])); assert.ok(!sameList(['A'], ['A', 'B']))
 })

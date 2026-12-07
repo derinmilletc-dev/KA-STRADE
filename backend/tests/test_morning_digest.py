@@ -90,8 +90,12 @@ class RunTests(unittest.TestCase):
         n, send = self.run_once([self.row()]); self.assertEqual(n, 1); send.assert_awaited_once()
 
     def test_skips_when_sent_empty_or_claimed(self):
-        for rows, claim in (([self.row("2026-12-07")], True), ([self.row(symbols="[]")], True), ([self.row()], False)):
+        for rows, claim in (([self.row("2026-12-07")], True), ([self.row()], False)):
             n, send = self.run_once(rows, claim); self.assertEqual(n, 0); send.assert_not_awaited()
+
+    def test_empty_list_still_sends_with_defaults(self):
+        n, send = self.run_once([self.row(symbols="[]")]); self.assertEqual(n, 1); send.assert_awaited_once()
+        self.assertEqual(md.effective_symbols([]), md.DEFAULT_SYMBOLS); self.assertEqual(md.effective_symbols(["XRPUSDT"]), ["XRPUSDT"])
 
     def test_one_failure_does_not_stop_others(self):
         send = AsyncMock(side_effect=[RuntimeError("x"), 1])
