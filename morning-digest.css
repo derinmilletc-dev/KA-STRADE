@@ -23,3 +23,7 @@
 .morningNote[data-tone="ok"] { color: #7ef0bd; } .morningNote[data-tone="error"] { color: #f0a49f; }
 .morningFoot { color: #8fa3a8; font-size: 11px; line-height: 1.45; }
 @media (max-width: 480px) { .morningRow { grid-template-columns: 1fr; gap: 4px; } .morningHours button { flex: 1 1 28%; } }
+
+.morningWarn { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid rgba(245, 196, 81, .45); border-radius: 12px; background: rgba(245, 196, 81, .09); }
+.morningWarn p { margin: 0; font-size: 12.5px; line-height: 1.45; color: #f5dc9a; }
+.morningLink { padding: 0; border: 0; background: none; color: #7ef0bd; font: inherit; text-decoration: underline; cursor: pointer; }
