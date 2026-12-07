@@ -39,3 +39,17 @@
 @keyframes snapIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .coinSnapshot { animation: none; } }
 @media (max-width: 480px) { .coinSnapshotChips li { flex: 1 1 calc(50% - 8px); } }
+.coinSnapshotShare { margin-left: auto; border: 0; background: transparent; color: #8fa8aa; cursor: pointer; padding: 4px; border-radius: 8px; }
+.coinSnapshotShare svg { width: 18px; height: 18px; }
+.coinSnapshotShare:hover:not(:disabled) { color: #00e4a4; }
+.coinSnapshotShare:disabled { opacity: .5; cursor: progress; }
+.coinSnapshotShare:focus-visible { outline: 2px solid #00e4a4; outline-offset: 2px; }
+.coinSnapshotShareNote { margin: 4px 0 0; font-size: 12px; }
+.coinSnapshotShareNote[data-tone="done"] { color: #7ef0bd; } .coinSnapshotShareNote[data-tone="failed"] { color: #f0a49f; }
+@media (pointer: coarse) { .coinSnapshotShare, .coinSnapshotStar { min-width: 40px; min-height: 40px; display: grid; place-items: center; } }
+.coinSnapshot, .watchlist { min-width: 0; max-width: 100%; box-sizing: border-box; }
+@media (max-width: 520px) {
+  .coinSnapshotChips { display: grid; grid-template-columns: 1fr 1fr; }
+  .coinSnapshotChips li { min-width: 0; }
+  .coinSnapshotChips b { overflow-wrap: anywhere; }
+}

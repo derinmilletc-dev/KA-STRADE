@@ -1,0 +1,30 @@
+.smartAlerts { margin: 8px 0; }
+.smartToggle { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 1px solid rgba(66, 229, 166, .35); border-radius: 999px; background: rgba(66, 229, 166, .07); color: #c9f7e4; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.smartToggle svg { width: 16px; height: 16px; }
+.smartToggle[aria-expanded="true"] { background: rgba(66, 229, 166, .16); border-color: #42e5a6; }
+.smartToggle i { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #42e5a6; color: #04282b; font-size: 11px; font-style: normal; font-weight: 700; }
+.smartPanel { position: relative; display: grid; gap: 10px; margin-top: 8px; padding: 14px; border: 1px solid rgba(66, 229, 166, .28); border-radius: 16px; background: linear-gradient(150deg, rgba(66, 229, 166, .07), rgba(255, 255, 255, .02)); }
+.smartLead { margin: 0 34px 0 0; font-size: 13px; font-weight: 600; }
+.smartHelp { margin: 0; color: #9fb4b8; font-size: 12px; line-height: 1.5; }
+.smartKinds, .smartChips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.smartKinds button, .smartChips button { min-height: 36px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
+.smartKinds button[aria-pressed="true"], .smartChips button[aria-pressed="true"] { border-color: #42e5a6; background: rgba(66, 229, 166, .16); color: #d8fff0; font-weight: 600; }
+.smartRow { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; align-items: center; }
+.smartRow > span { color: #9fb4b8; font-size: 12px; }
+.smartChips input { width: 72px; min-height: 36px; box-sizing: border-box; padding: 0 10px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 10px; background: rgba(0, 0, 0, .25); color: inherit; font: inherit; font-size: 16px; text-align: center; }
+.smartChips input[aria-invalid="true"] { border-color: #ec5962; }
+.smartSubmit { min-height: 44px; border: 0; border-radius: 12px; background: #42e5a6; color: #04282b; font: inherit; font-weight: 700; cursor: pointer; }
+.smartSubmit:disabled { background: rgba(255, 255, 255, .1); color: #8fa3a8; cursor: not-allowed; }
+.smartNote { margin: 0; font-size: 12.5px; line-height: 1.45; }
+.smartNote[data-tone="ok"] { color: #7ef0bd; } .smartNote[data-tone="error"] { color: #f0a49f; }
+.smartList { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.smartList li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); font-size: 12.5px; }
+.smartList button, .smartClose { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 36px; border: 0; border-radius: 10px; background: transparent; color: #9fb4b8; cursor: pointer; }
+.smartList button svg, .smartClose svg { width: 16px; height: 16px; }
+.smartClose { position: absolute; top: 8px; right: 8px; }
+.smartFired { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid rgba(245, 196, 81, .45); border-radius: 12px; background: rgba(245, 196, 81, .09); font-size: 12.5px; }
+.smartFired p { margin: 0; }
+.smartFired button { justify-self: start; min-height: 32px; padding: 0 12px; border: 1px solid rgba(245, 196, 81, .5); border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.smartFoot { color: #8fa3a8; font-size: 11px; line-height: 1.45; }
+@media (max-width: 480px) { .smartRow { grid-template-columns: 1fr; gap: 4px; } }
+.smartAlerts, .smartPanel { min-width: 0; max-width: 100%; box-sizing: border-box; }
