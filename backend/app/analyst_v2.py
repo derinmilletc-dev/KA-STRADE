@@ -28,6 +28,10 @@ FEATURES_15M = ["c_e20", "e20_e50", "e50_e200", "e20_slope", "e50_slope", "since
                 "atr_rel", "atr_pct", "bb_pct", "expansion", "shock"]
 PREF_BARS = 400
 M15 = 900
+# Model SHORT olasılığına sabit ~0.0125 fazla veriyor (LONG-SHORT farkının ortalaması 2024/2025/2026 örneklerinde -0.010..-0.015,
+# yayılım ~0.02). Gerçekte iki yön eşit sıklıkta oluşuyor; bu yüzden eğilimin ~%75'i SHORT çıkıyordu. Yön kararı bu sabit
+# kayma çıkarılarak verilir; gösterilen olasılıklar değişmez. Bu kâr getirmez, yalnız LONG/SHORT dağılımını dengeler.
+STRENGTH_OFFSET = -0.0125
 DIRECTION_MIN_SCORE = 60       # bunun altında yön gösterilmez (BEKLE); geçmişte isabet rastgeleye yakın
 STRONG_SCORE = 80
 GROUP_LABELS = {"trend": "Trend", "momentum": "Momentum", "yapi": "Piyasa yapısı", "hacim": "Hacim", "volatilite": "Volatilite"}
@@ -402,7 +406,7 @@ def evaluate(candles: list[dict], now: float | None = None, model: dict | None =
     raw = _softmax(_matvec(model["coef"], z, model["intercept"]))
     prob = _softmax(_matvec(model["cal_coef"], [math.log(max(p, 1e-12)) for p in raw], model["cal_intercept"]))
     p_long, p_short, p_wait = prob
-    strength = p_long - p_short
+    strength = p_long - p_short - STRENGTH_OFFSET
     score = _percentile(model["strength_quantiles"], abs(strength))
     move_pct = _percentile(model["move_quantiles"], 1 - p_wait)
     lean = "LONG" if strength > 0 else "SHORT"
