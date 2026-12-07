@@ -13,6 +13,7 @@ export type ContextRead = {
   text: string
   agree: number | null
   total: number
+  frames: {m15: DecisionDirection | null; h1: DecisionDirection | null; h4: DecisionDirection | null}
 }
 type Lang = 'tr' | 'en'
 
@@ -49,14 +50,66 @@ export function buildContextRead(rows: MtfRow[], lang: Lang = 'tr'): ContextRead
   const h1 = direction(rows, '1h')
   const h4 = direction(rows, '4h')
   const m15 = direction(rows, '15m')
-  const unavailable: ContextRead = {state: 'UNAVAILABLE', bigTrend: null, shortTerm: m15, title: copy.na[0], text: copy.na[1], agree: null, total: 3}
+  const unavailable: ContextRead = {state: 'UNAVAILABLE', bigTrend: null, shortTerm: m15, title: copy.na[0], text: copy.na[1], agree: null, total: 3, frames: {m15, h1, h4}}
   if (h1 === null || h4 === null || m15 === null) return unavailable
   const bigTrend: DecisionDirection | 'MIXED' = h1 === h4 && h1 !== 'NEUTRAL' ? h1 : 'MIXED'
   const votes = [m15, h1, h4].filter(item => item !== 'NEUTRAL')
   const longs = votes.filter(item => item === 'LONG').length
   const agree = Math.max(longs, votes.length - longs)
-  const make = (state: ContextState, pair: readonly [string, string]): ContextRead => ({state, bigTrend, shortTerm: m15, title: pair[0], text: pair[1], agree, total: 3})
+  const make = (state: ContextState, pair: readonly [string, string]): ContextRead => ({state, bigTrend, shortTerm: m15, title: pair[0], text: pair[1], agree, total: 3, frames: {m15, h1, h4}})
   if (bigTrend === 'MIXED') return make('MIXED', copy.mixed)
   if (bigTrend === 'LONG') return m15 === 'LONG' ? make('WITH_TREND', copy.upWith) : m15 === 'SHORT' ? make('PULLBACK', copy.upPull) : make('WAITING', copy.upWait)
   return m15 === 'SHORT' ? make('WITH_TREND', copy.downWith) : m15 === 'LONG' ? make('PULLBACK', copy.downPull) : make('WAITING', copy.downWait)
+}
+
+// ---- Titremeyi kesme: yeni durum, 15 dakikalık en az iki farklı dilimde görülmeden ekrana geçmez.
+export type StableContext = {
+  shown: ContextRead
+  shownKey: string
+  since: number            // ms: bu durumun ekranda ilk göründüğü an (bu oturumda)
+  candidateKey: string | null
+  candidateSlots: number
+  lastSlot: number | null
+  pending: boolean
+}
+export const SLOT_MS = 15 * 60 * 1000
+export const slotOf = (nowMs: number) => Math.floor(nowMs / SLOT_MS)
+const keyOf = (read: ContextRead) => read.state === 'UNAVAILABLE' ? 'NA' : `${read.state}|${read.bigTrend}`
+const fresh = (read: ContextRead, now: number): StableContext => ({shown: read, shownKey: keyOf(read), since: now, candidateKey: null, candidateSlots: 0, lastSlot: null, pending: false})
+
+export function stabilizeContext(prev: StableContext | null, read: ContextRead, nowMs: number): StableContext {
+  const key = keyOf(read)
+  if (!prev || key === 'NA' || prev.shownKey === 'NA') return key === prev?.shownKey && prev ? {...prev, shown: read} : fresh(read, nowMs)
+  if (key === prev.shownKey) return {...prev, shown: read, candidateKey: null, candidateSlots: 0, lastSlot: null, pending: false}
+  const slot = slotOf(nowMs)
+  const same = prev.candidateKey === key
+  const slots = same ? prev.candidateSlots + (prev.lastSlot !== null && slot !== prev.lastSlot ? 1 : 0) : 1
+  if (slots >= 2) return fresh(read, nowMs)
+  return {...prev, candidateKey: key, candidateSlots: slots, lastSlot: same ? prev.lastSlot : slot, pending: true}
+}
+
+export function durationLabel(sinceMs: number, nowMs: number, lang: Lang = 'tr'): string {
+  const minutes = Math.floor(Math.max(0, nowMs - sinceMs) / 60000)
+  if (minutes < 1) return ''
+  const text = minutes < 60 ? `${minutes} ${lang === 'en' ? 'min' : 'dk'}` : `${Math.floor(minutes / 60)} ${lang === 'en' ? 'h' : 'sa'} ${minutes % 60} ${lang === 'en' ? 'min' : 'dk'}`
+  return lang === 'en' ? `Unchanged for ${text}` : `${text}'dır aynı`
+}
+
+// Yakın seviye: yükseliş yönündeyse destek, düşüş yönündeyse direnç (analiz çıktısındaki son ~20 saatlik dip/tepe).
+export function contextLevel(read: ContextRead, support: number | undefined, resistance: number | undefined, lang: Lang = 'tr') {
+  if (read.state === 'UNAVAILABLE' || read.state === 'MIXED' || read.bigTrend === null || read.bigTrend === 'MIXED' || read.bigTrend === 'NEUTRAL') return null
+  const wantsSupport = read.bigTrend === 'LONG'
+  const value = wantsSupport ? support : resistance
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return null
+  return {value, label: wantsSupport ? (lang === 'en' ? 'Nearby support' : 'Yakın destek') : (lang === 'en' ? 'Nearby resistance' : 'Yakın direnç')}
+}
+
+const arrow = (value: DecisionDirection | 'MIXED' | null) => value === 'LONG' ? 'yukarı' : value === 'SHORT' ? 'aşağı' : value === 'MIXED' ? 'karışık' : 'belirsiz'
+const arrowEn = (value: DecisionDirection | 'MIXED' | null) => value === 'LONG' ? 'up' : value === 'SHORT' ? 'down' : value === 'MIXED' ? 'mixed' : 'unclear'
+// Kais AI'ya hazır soru. Yatırım tavsiyesi istemez; durumu sade anlatmasını ister.
+export function kaisContextQuestion(symbol: string, read: ContextRead, lang: Lang = 'tr'): string {
+  const word = lang === 'en' ? arrowEn : arrow
+  return lang === 'en'
+    ? `${symbol}: big trend (1h+4h) is ${word(read.bigTrend)}, short term (15m) is ${word(read.shortTerm)}. Status: ${read.title}. Explain this simply and what I should watch.`
+    : `${symbol}: büyük trend (1s+4s) ${word(read.bigTrend)}, kısa vade (15 dk) ${word(read.shortTerm)}. Durum: ${read.title}. Bunu sade anlat, neye dikkat etmeliyim?`
 }
