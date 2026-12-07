@@ -6,6 +6,7 @@ import {validHandoff, writeHandoff} from './plan-handoff'
 import CoinSnapshot from './CoinSnapshot'
 import WatchlistTable from './WatchlistTable'
 import MorningDigest from './MorningDigest'
+import MarketCalendar from './MarketCalendar'
 import {useFavorites} from './use-favorites'
 import InfoTip from './InfoTip'
 import { type CSSProperties, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -559,6 +560,7 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
     <div className="marketPulse"><span className="marketPulseLabel">{marketCopy.overview}</span><div className="marketPulseCards"><article><b>{hasMarketData ? rows.length : '—'}</b><small>{marketCopy.assets}</small></article><article className="positive"><b>{hasMarketData ? summary.long : '—'}</b><small>LONG</small></article><article className="negative"><b>{hasMarketData ? summary.short : '—'}</b><small>SHORT</small></article><article className="neutral"><b>{hasMarketData ? summary.watch : '—'}</b><small>{analystCopy.watch}</small></article><article className={hasMarketData ? (summary.long >= summary.short ? 'regimeCard positive' : 'regimeCard negative') : 'regimeCard neutral'}><b>{hasMarketData ? (summary.long >= summary.short ? 'YÜKSELİŞ' : 'DÜŞÜŞ') : '—'}</b><small>PİYASA GENİŞLİĞİ</small></article></div></div>
     <div className="coinIntervals">{intervals.map(item => <button type="button" key={item} className={interval === item ? 'active' : ''} onClick={() => onIntervalChange(item)}>{item.toUpperCase()}</button>)}</div>
     {error && <div className="coinAnalysisError">{error}<button type="button" onClick={() => void load()}>RETRY</button></div>}
+    <MarketCalendar/>
     <WatchlistTable rows={rows.map(row => ({symbol:row.symbol,display:row.display,price:row.price,change:row.change,rsi:row.rsi,volume_ratio:row.volume_ratio,mtf_timeframes:row.mtf_timeframes ?? [],analystScore:analystV2Of(row)?.analyst_score ?? null,analystDirection:analystV2Of(row)?.analyst_direction ?? null}))} favorites={favorites} selected={selected} signedIn={Boolean(userId)} onSelect={selectAnalystCoin} onRemove={toggleFavorite}/>
     <MorningDigest favorites={favorites} signedIn={Boolean(userId)}/>
     <CoinCompare selected={selected} onOpen={symbol => { setSelected(symbol); setDetailsOpen(true) }} rows={rows.map(row => ({symbol:row.symbol,display:row.display,price:row.price,change:row.change,rsi:row.rsi,volume_ratio:row.volume_ratio,mtf_timeframes:row.mtf_timeframes ?? [],analystScore:analystV2Of(row)?.analyst_score ?? null,analystDirection:analystV2Of(row)?.analyst_direction ?? null,score:row.smart_score,rr:row.risk_reward ?? null}))}/>

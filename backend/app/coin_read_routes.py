@@ -47,6 +47,15 @@ async def coin_read_events(request: Request) -> Any:
     return market_events.upcoming(datetime.now(timezone.utc))
 
 
+@router.get("/market-calendar")
+async def market_calendar(request: Request, days: int = 21) -> Any:
+    """Önümüzdeki haftaların makro takvimi (FOMC, enflasyon, istihdam). Yalnız bilgi: işlem sinyali değildir."""
+    await authenticated_user_async(request)
+    from datetime import datetime, timezone
+    from . import market_events
+    return market_events.calendar(datetime.now(timezone.utc), days=days)
+
+
 @router.get("/coin-read/{symbol}")
 async def coin_read_get(symbol: str, request: Request, interval: str = Query("15m"), side: str | None = Query(None), entry: float | None = Query(None, gt=0)) -> Any:
     await authenticated_user_async(request)

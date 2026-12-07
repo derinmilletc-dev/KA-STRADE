@@ -81,3 +81,15 @@ def upcoming(now: datetime, *, funding_at: datetime | None = None, funding_pct: 
                       "text": f"Fonlama {_span(fmin)} sonra.{extra} Kalabalık tarafın pozisyon kapattığı anlarda kısa süreli oynama olabilir."})
     items.sort(key=lambda i: i["minutes"])
     return {"covered": calendar_covers(now), "items": items[:4], "next_funding": fund.isoformat()}
+
+
+def calendar(now: datetime, *, days: int = 21) -> dict[str, Any]:
+    """Önümüzdeki `days` günün makro takvimi (yalnız bilgi). Her öğe: kind, name, at (UTC ISO), minutes (kaç dk sonra)."""
+    now = now.astimezone(timezone.utc)
+    days = max(1, min(int(days), 60))
+    items = []
+    for at, kind, name in EVENTS:
+        minutes = (at - now).total_seconds() / 60
+        if -30 <= minutes <= days * 1440:
+            items.append({"kind": kind, "name": name, "at": at.isoformat(), "minutes": round(minutes)})
+    return {"covered": calendar_covers(now), "items": items[:12], "next_funding": next_funding(now).isoformat()}
