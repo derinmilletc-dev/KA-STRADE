@@ -18,3 +18,7 @@ test('boş listede varsayılan coinler yazılır', () => {
 test('listeler karşılaştırılır', () => {
   assert.ok(sameList(['A'], ['A'])); assert.ok(!sameList(['A'], ['B'])); assert.ok(!sameList(['A'], ['A', 'B']))
 })
+test('akşam ve haftalık saat seçenekleri makul', async () => {
+  const {EVENING_HOURS, WEEKLY_HOURS} = await import('../morning-digest.ts')
+  assert.ok(EVENING_HOURS.every(hour => hour >= 17 && hour <= 23)); assert.ok(WEEKLY_HOURS.every(hour => hour >= 8 && hour <= 22))
+})

@@ -1,4 +1,4 @@
-"""Sabah özeti: kullanıcının takip listesindeki coinlerin kısa durumu, seçtiği saatte telefona bildirim (SALT OKUNUR: emir göndermez).
+"""Sabah, akşam ve haftalık özet: kullanıcının takip listesindeki coinlerin kısa durumu, seçtiği saatte telefona bildirim (SALT OKUNUR: emir göndermez).
 
 Kullanıcı özeti kendisi açar; coin listesi, saat ve saat dilimi sunucuya kaydedilir (takip listesi tarayıcıda durduğu için).
 Ayrı hafif bir döngü ~5 dk'da bir bakar: kullanıcının yerel saati seçtiği saati geçmişse ve bugün henüz gönderilmediyse BİR kez gönderir
@@ -33,6 +33,10 @@ MAX_SYMBOLS = 8
 DEFAULT_SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT"]   # takip listesi boşsa özet bunlarla başlar
 BODY_LIMIT = 230            # web_push gövdeyi 240 karaktere keser; kırpılmasın diye pay bırakılır
 TEST_COOLDOWN_SECONDS = 60
+KINDS = ("morning", "evening", "weekly")
+WEEKLY_WEEKDAY = 6          # pazar (Monday=0)
+# tür -> (açık sütunu, saat sütunu, son gönderim sütunu)
+COLUMNS = {"morning": ("enabled", "hour", "last_sent_date"), "evening": ("evening_enabled", "evening_hour", "last_evening_date"), "weekly": ("weekly_enabled", "weekly_hour", "last_weekly_date")}
 SYMBOL = re.compile(r"^[A-Z0-9]{2,30}USDT$")
 _SCHEMA_DONE: set[int] = set()
 router = APIRouter(prefix="/api/v22/morning-digest", tags=["Morning digest"])
@@ -60,12 +64,14 @@ def zone(name: str) -> ZoneInfo | None:
         return None
 
 
-def is_due(now_utc: datetime, tz_name: str, hour: int, last_sent: str | None) -> bool:
-    """Yerel saat seçilen saati geçti, geç kalma penceresi dolmadı ve bugün henüz gönderilmedi."""
+def is_due(now_utc: datetime, tz_name: str, hour: int, last_sent: str | None, weekday: int | None = None) -> bool:
+    """Yerel saat seçilen saati geçti, geç kalma penceresi dolmadı ve bugün henüz gönderilmedi. `weekday` verilirse yalnız o gün."""
     tz = zone(tz_name)
     if tz is None or not 0 <= int(hour) <= 23:
         return False
     local = now_utc.astimezone(tz)
+    if weekday is not None and local.weekday() != weekday:
+        return False
     if (last_sent or "") == local.date().isoformat():
         return False
     target = local.replace(hour=int(hour), minute=0, second=0, microsecond=0)
@@ -86,19 +92,19 @@ def todays_events(now_utc: datetime, tz_name: str) -> list[str]:
     return out[:2]
 
 
-def build_digest(rows: list[dict[str, Any]], events: list[str]) -> tuple[str, str]:
-    """rows: [{symbol, change, rsi}]. Bildirim gövdesi sınırı aşarsa sondaki coinler '+N coin' olarak kısaltılır."""
-    title = "☀️ Günaydın · takip listen"
-    if not rows:
-        return title, "Takip listende izlenecek coin yok."
+def _lines(rows: list[dict[str, Any]], with_rsi: bool) -> list[str]:
     parts = []
     for row in rows:
         name = str(row["symbol"]).removesuffix("USDT")
-        rsi_text = f" · RSI {row['rsi']:.0f}" if isinstance(row.get("rsi"), (int, float)) else ""
+        rsi_text = f" · RSI {row['rsi']:.0f}" if with_rsi and isinstance(row.get("rsi"), (int, float)) else ""
         change = float(row["change"])
         mark = "🟢" if change > 0.05 else "🔴" if change < -0.05 else "⚪"
         parts.append(f"{mark} {name} {_pct(change)}{rsi_text}")
-    tail = f"\n\n📅 Bugün: {', '.join(events)}" if events else ""
+    return parts
+
+
+def _fit(title: str, parts: list[str], tail: str) -> tuple[str, str]:
+    """Gövde sınırı aşarsa sondaki coinler '+N coin daha' olarak kısaltılır."""
     shown = len(parts)
     while shown > 1:
         body = "\n".join(parts[:shown]) + (f"\n+{len(parts) - shown} coin daha" if shown < len(parts) else "") + tail
@@ -107,6 +113,32 @@ def build_digest(rows: list[dict[str, Any]], events: list[str]) -> tuple[str, st
         shown -= 1
     body = parts[0] + (f"\n+{len(parts) - 1} coin daha" if len(parts) > 1 else "") + tail
     return title, body[:BODY_LIMIT]
+
+
+def extremes(rows: list[dict[str, Any]]) -> str:
+    """İki ya da daha çok coin varsa 'en çok yükselen / en çok düşen' satırı."""
+    if len(rows) < 2:
+        return ""
+    best, worst = max(rows, key=lambda r: float(r["change"])), min(rows, key=lambda r: float(r["change"]))
+    if best is worst or float(best["change"]) == float(worst["change"]):
+        return ""
+    name = lambda r: str(r["symbol"]).removesuffix("USDT")  # noqa: E731
+    return f"⬆ {name(best)} {_pct(float(best['change']))} · ⬇ {name(worst)} {_pct(float(worst['change']))}"
+
+
+def build_digest(rows: list[dict[str, Any]], events: list[str], kind: str = "morning") -> tuple[str, str]:
+    """rows: [{symbol, change, rsi}]. kind: morning | evening | weekly."""
+    title = {"morning": "☀️ Günaydın · takip listen", "evening": "🌙 Gün sonu · takip listen", "weekly": "📆 Haftalık özet · takip listen"}.get(kind, "☀️ Günaydın · takip listen")
+    if not rows:
+        return title, "Takip listende izlenecek coin yok."
+    parts = _lines(rows, with_rsi=kind == "morning")
+    tail = ""
+    if kind != "morning":
+        extra = extremes(rows)
+        tail += f"\n\n{extra}" if extra else ""
+    if events and kind != "weekly":
+        tail += f"\n\n📅 {'Bugün' if kind == 'morning' else 'Yakında'}: {', '.join(events)}"
+    return _fit(title, parts, tail)
 
 
 # ---------- Veritabanı ----------
@@ -126,6 +158,9 @@ async def ensure_schema(pool: Any) -> None:
         )
         """
     )
+    for column in ("evening_enabled BOOLEAN NOT NULL DEFAULT FALSE", "evening_hour INTEGER NOT NULL DEFAULT 20", "weekly_enabled BOOLEAN NOT NULL DEFAULT FALSE",
+                   "weekly_hour INTEGER NOT NULL DEFAULT 18", "last_evening_date TEXT", "last_weekly_date TEXT"):
+        await pool.execute(f"ALTER TABLE {TABLE} ADD COLUMN IF NOT EXISTS {column}")
     _SCHEMA_DONE.add(id(pool))
 
 
@@ -133,61 +168,98 @@ def reset_schema_cache() -> None:
     _SCHEMA_DONE.clear()
 
 
+def _get(row: Any, key: str, default: Any) -> Any:
+    try:
+        value = row[key]
+    except (KeyError, IndexError):
+        return default
+    return default if value is None else value
+
+
 def _settings(row: Any) -> dict[str, Any]:
     try:
         symbols = clean_symbols(json.loads(str(row["symbols"])))
     except (ValueError, TypeError):
         symbols = []
-    return {"enabled": bool(row["enabled"]), "hour": int(row["hour"]), "tz": str(row["tz"]), "symbols": symbols}
+    return {"enabled": bool(row["enabled"]), "hour": int(row["hour"]), "tz": str(row["tz"]), "symbols": symbols,
+            "evening_enabled": bool(_get(row, "evening_enabled", False)), "evening_hour": int(_get(row, "evening_hour", 20)),
+            "weekly_enabled": bool(_get(row, "weekly_enabled", False)), "weekly_hour": int(_get(row, "weekly_hour", 18))}
+
+
+DEFAULTS = {"enabled": False, "hour": 8, "tz": "UTC", "symbols": [], "evening_enabled": False, "evening_hour": 20, "weekly_enabled": False, "weekly_hour": 18}
+SELECT = "enabled, hour, tz, symbols, evening_enabled, evening_hour, weekly_enabled, weekly_hour"
 
 
 async def load_settings(pool: Any, user_id: str) -> dict[str, Any]:
-    row = await pool.fetchrow(f"SELECT enabled, hour, tz, symbols FROM {TABLE} WHERE user_id = $1", user_id)
-    return _settings(row) if row else {"enabled": False, "hour": 8, "tz": "UTC", "symbols": []}
+    row = await pool.fetchrow(f"SELECT {SELECT} FROM {TABLE} WHERE user_id = $1", user_id)
+    return _settings(row) if row else dict(DEFAULTS)
 
 
-async def save_settings(pool: Any, user_id: str, enabled: bool, hour: int, tz: str, symbols: list[str]) -> None:
+async def save_settings(pool: Any, user_id: str, values: dict[str, Any]) -> None:
     await pool.execute(
         f"""
-        INSERT INTO {TABLE} (user_id, enabled, hour, tz, symbols, updated_at) VALUES ($1, $2, $3, $4, $5, NOW())
-        ON CONFLICT (user_id) DO UPDATE SET enabled = $2, hour = $3, tz = $4, symbols = $5, updated_at = NOW()
+        INSERT INTO {TABLE} (user_id, enabled, hour, tz, symbols, evening_enabled, evening_hour, weekly_enabled, weekly_hour, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
+        ON CONFLICT (user_id) DO UPDATE SET enabled = $2, hour = $3, tz = $4, symbols = $5,
+          evening_enabled = $6, evening_hour = $7, weekly_enabled = $8, weekly_hour = $9, updated_at = NOW()
         """,
-        user_id, enabled, hour, tz, json.dumps(symbols))
+        user_id, values["enabled"], values["hour"], values["tz"], json.dumps(values["symbols"]),
+        values["evening_enabled"], values["evening_hour"], values["weekly_enabled"], values["weekly_hour"])
 
 
-async def _claim(pool: Any, user_id: str, local_date: str) -> bool:
-    """Atomik: bugün için yalnız ilk çağıran true alır; özet aynı gün iki kez gitmez."""
+async def _claim(pool: Any, user_id: str, local_date: str, kind: str = "morning") -> bool:
+    """Atomik: bugün için yalnız ilk çağıran true alır; aynı özet aynı gün iki kez gitmez."""
+    enabled_col, _hour_col, last_col = COLUMNS[kind]
     row = await pool.fetchrow(
-        f"UPDATE {TABLE} SET last_sent_date = $2 WHERE user_id = $1 AND enabled AND COALESCE(last_sent_date, '') <> $2 RETURNING user_id", user_id, local_date)
+        f"UPDATE {TABLE} SET {last_col} = $2 WHERE user_id = $1 AND {enabled_col} AND COALESCE({last_col}, '') <> $2 RETURNING user_id", user_id, local_date)
     return row is not None
 
 
 # ---------- Veri ve gönderim ----------
-async def fetch_snapshot(app: Any, symbols: list[str]) -> list[dict[str, Any]]:
-    """Her coin için 24 saatlik değişim ve 1 saatlik RSI. Veri alınamayan coin atlanır."""
+async def fetch_snapshot(app: Any, symbols: list[str], kind: str = "morning") -> list[dict[str, Any]]:
+    """morning: 24 saatlik değişim + 1 saatlik RSI. evening: 24 saatlik değişim. weekly: 7 günlük değişim. Veri alınamayan coin atlanır."""
     from .main import market_data_request   # geç içe aktarma: main bu modülü başlangıçta yükler
-    response = await market_data_request(app, "/fapi/v1/ticker/24hr", {})
-    response.raise_for_status()
-    tickers = {str(row.get("symbol")): row for row in response.json() if isinstance(row, dict)}
+    tickers: dict[str, Any] = {}
+    if kind != "weekly":
+        response = await market_data_request(app, "/fapi/v1/ticker/24hr", {})
+        response.raise_for_status()
+        tickers = {str(row.get("symbol")): row for row in response.json() if isinstance(row, dict)}
     out: list[dict[str, Any]] = []
     for symbol in symbols:
-        ticker = tickers.get(symbol)
-        if not ticker:
-            continue
-        try:
-            change = float(ticker["priceChangePercent"])
-        except (KeyError, TypeError, ValueError):
-            continue
+        change: float | None = None
         rsi_value: float | None = None
-        try:
-            klines = await market_data_request(app, "/fapi/v1/klines", {"symbol": symbol, "interval": "1h", "limit": 60})
-            klines.raise_for_status()
-            closes = [float(row[4]) for row in klines.json() if isinstance(row, list) and len(row) > 4]
-            rsi_value = compute_rsi(closes) if len(closes) >= 30 else None
-        except Exception:  # noqa: BLE001 - RSI yoksa özet yine gider
-            rsi_value = None
-        out.append({"symbol": symbol, "change": change, "rsi": rsi_value})
+        if kind == "weekly":
+            try:
+                klines = await market_data_request(app, "/fapi/v1/klines", {"symbol": symbol, "interval": "1d", "limit": 8})
+                klines.raise_for_status()
+                closes = [float(row[4]) for row in klines.json() if isinstance(row, list) and len(row) > 4]
+                change = week_change(closes)
+            except Exception:  # noqa: BLE001
+                change = None
+        else:
+            ticker = tickers.get(symbol)
+            try:
+                change = float(ticker["priceChangePercent"]) if ticker else None
+            except (KeyError, TypeError, ValueError):
+                change = None
+            if change is not None and kind == "morning":
+                try:
+                    klines = await market_data_request(app, "/fapi/v1/klines", {"symbol": symbol, "interval": "1h", "limit": 60})
+                    klines.raise_for_status()
+                    closes = [float(row[4]) for row in klines.json() if isinstance(row, list) and len(row) > 4]
+                    rsi_value = compute_rsi(closes) if len(closes) >= 30 else None
+                except Exception:  # noqa: BLE001 - RSI yoksa özet yine gider
+                    rsi_value = None
+        if change is not None:
+            out.append({"symbol": symbol, "change": change, "rsi": rsi_value})
     return out
+
+
+def week_change(closes: list[float]) -> float | None:
+    """Son kapanışın 7 gün öncekine göre yüzde değişimi (en az 8 günlük kapanış gerekir)."""
+    if len(closes) < 8 or closes[-8] <= 0:
+        return None
+    return (closes[-1] / closes[-8] - 1) * 100
 
 
 async def _push(pool: Any, user_id: str, title: str, body: str) -> int:
@@ -198,14 +270,14 @@ async def _push(pool: Any, user_id: str, title: str, body: str) -> int:
     return int(await send_to_user(pool, user_id, "price", title, body, force=True, url="/analyst"))
 
 
-async def send_digest(app: Any, pool: Any, user_id: str, settings: dict[str, Any], now_utc: datetime) -> int:
+async def send_digest(app: Any, pool: Any, user_id: str, settings: dict[str, Any], now_utc: datetime, kind: str = "morning") -> int:
     from .watchlist import load as load_watchlist   # hesaptaki güncel takip listesi öncelikli
     try:
         mine = (await load_watchlist(pool, user_id))["symbols"][:MAX_SYMBOLS]
     except Exception:  # noqa: BLE001 - tablo okunamazsa kayıtlı listeye düşer
         mine = []
-    rows = await fetch_snapshot(app, effective_symbols(mine or settings["symbols"]))
-    title, body = build_digest(rows, todays_events(now_utc, settings["tz"]))
+    rows = await fetch_snapshot(app, effective_symbols(mine or settings["symbols"]), kind)
+    title, body = build_digest(rows, todays_events(now_utc, settings["tz"]), kind)
     return await _push(pool, user_id, title, body)
 
 
@@ -215,20 +287,26 @@ async def run_once(app: Any, now_utc: datetime | None = None) -> int:
         return 0
     await ensure_schema(pool)
     now_utc = now_utc or datetime.now(timezone.utc)
-    rows = await pool.fetch(f"SELECT user_id, enabled, hour, tz, symbols, last_sent_date FROM {TABLE} WHERE enabled")
+    rows = await pool.fetch(
+        f"SELECT user_id, {SELECT}, last_sent_date, last_evening_date, last_weekly_date FROM {TABLE} WHERE enabled OR evening_enabled OR weekly_enabled")
     sent = 0
     for row in rows:
         settings = _settings(row)
-        if not is_due(now_utc, settings["tz"], settings["hour"], row["last_sent_date"]):
-            continue
         local_date = now_utc.astimezone(zone(settings["tz"]) or timezone.utc).date().isoformat()
-        if not await _claim(pool, str(row["user_id"]), local_date):
-            continue
-        try:
-            await send_digest(app, pool, str(row["user_id"]), settings, now_utc)
-            sent += 1
-        except Exception:  # noqa: BLE001 - bir kullanıcı diğerlerini durdurmaz
-            logger.exception("Sabah özeti gönderilemedi")
+        for kind in KINDS:
+            enabled_col, hour_col, last_col = COLUMNS[kind]
+            if not settings[enabled_col]:
+                continue
+            weekday = WEEKLY_WEEKDAY if kind == "weekly" else None
+            if not is_due(now_utc, settings["tz"], settings[hour_col], _get(row, last_col, None), weekday):
+                continue
+            if not await _claim(pool, str(row["user_id"]), local_date, kind):
+                continue
+            try:
+                await send_digest(app, pool, str(row["user_id"]), settings, now_utc, kind)
+                sent += 1
+            except Exception:  # noqa: BLE001 - bir özet diğerlerini durdurmaz
+                logger.exception("Özet gönderilemedi (%s)", kind)
     return sent
 
 
@@ -250,6 +328,11 @@ class DigestInput(BaseModel):
     hour: int = Field(ge=0, le=23)
     tz: str = Field(min_length=1, max_length=64)
     symbols: list[str] = Field(default_factory=list, max_length=40)
+    # Yoksa mevcut değer korunur (eski ekranlar akşam/haftalık ayarı sıfırlamasın).
+    evening_enabled: bool | None = None
+    evening_hour: int | None = Field(default=None, ge=0, le=23)
+    weekly_enabled: bool | None = None
+    weekly_hour: int | None = Field(default=None, ge=0, le=23)
 
 
 def _pool(request: Request) -> Any:
@@ -274,14 +357,21 @@ async def put_route(payload: DigestInput, request: Request) -> Any:
     await ensure_schema(pool)
     if zone(payload.tz) is None:
         raise HTTPException(422, "Saat dilimi geçersiz.")
-    symbols = clean_symbols(payload.symbols)
-    await save_settings(pool, str(user["id"]), payload.enabled, payload.hour, payload.tz, symbols)
-    return await load_settings(pool, str(user["id"]))
+    user_id = str(user["id"])
+    current = await load_settings(pool, user_id)
+    values = {"enabled": payload.enabled, "hour": payload.hour, "tz": payload.tz, "symbols": clean_symbols(payload.symbols)}
+    for key in ("evening_enabled", "evening_hour", "weekly_enabled", "weekly_hour"):
+        given = getattr(payload, key)
+        values[key] = current[key] if given is None else given
+    await save_settings(pool, user_id, values)
+    return await load_settings(pool, user_id)
 
 
 @router.post("/test")
-async def test_route(request: Request) -> Any:
-    """Özeti şimdi gönderir (denemek için). Dakikada en çok bir kez."""
+async def test_route(request: Request, kind: str = "morning") -> Any:
+    """Özeti şimdi gönderir (denemek için). Dakikada en çok bir kez. kind: morning | evening | weekly."""
+    if kind not in KINDS:
+        raise HTTPException(422, "Özet türü geçersiz.")
     user = await authenticated_user_async(request)
     pool, user_id = _pool(request), str(user["id"])
     await ensure_schema(pool)
@@ -293,7 +383,7 @@ async def test_route(request: Request) -> Any:
     settings = await load_settings(pool, user_id)
     last[user_id] = time.monotonic()
     try:
-        delivered = await send_digest(request.app, pool, user_id, settings, datetime.now(timezone.utc))
+        delivered = await send_digest(request.app, pool, user_id, settings, datetime.now(timezone.utc), kind)
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(502, "Piyasa verisi şu an alınamadı; biraz sonra dene.") from exc
     return {"delivered": delivered, "message": "Özet gönderildi." if delivered else "Özet hazırlandı ama telefona gidemedi: telefon bildirimi açık mı?"}

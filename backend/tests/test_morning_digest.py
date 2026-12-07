@@ -105,5 +105,68 @@ class RunTests(unittest.TestCase):
         self.assertEqual(n, 1)
 
 
+class EveningWeeklyTests(unittest.TestCase):
+    ROWS = [{"symbol": "BTCUSDT", "change": 1.2, "rsi": 60}, {"symbol": "ETHUSDT", "change": -2.5, "rsi": 40}, {"symbol": "SOLUSDT", "change": 4.1, "rsi": 70}]
+
+    def test_weekly_only_on_sunday(self):
+        sunday, monday = utc(2026, 12, 6, 16, 30), utc(2026, 12, 7, 16, 30)   # 16:30 UTC = 18:30 Johannesburg
+        self.assertEqual(sunday.weekday(), 6)
+        self.assertTrue(md.is_due(sunday, "Africa/Johannesburg", 18, None, md.WEEKLY_WEEKDAY))
+        self.assertFalse(md.is_due(monday, "Africa/Johannesburg", 18, None, md.WEEKLY_WEEKDAY))
+        self.assertTrue(md.is_due(monday, "Africa/Johannesburg", 18, None))
+
+    def test_week_change(self):
+        self.assertAlmostEqual(md.week_change([100, 0, 0, 0, 0, 0, 0, 110]), 10.0)
+        self.assertIsNone(md.week_change([100, 110]))
+        self.assertIsNone(md.week_change([0, 1, 1, 1, 1, 1, 1, 1]))
+
+    def test_evening_text_has_extremes_and_no_rsi(self):
+        title, body = md.build_digest(self.ROWS, [], "evening")
+        self.assertIn("🌙", title); self.assertNotIn("RSI", body)
+        self.assertIn("⬆ SOL +4,1%", body); self.assertIn("⬇ ETH -2,5%", body)
+
+    def test_weekly_text_and_limits(self):
+        title, body = md.build_digest(self.ROWS, ["FOMC 21:00"], "weekly")
+        self.assertIn("📆", title); self.assertNotIn("FOMC", body); self.assertLessEqual(len(body), md.BODY_LIMIT)
+        _t, b = md.build_digest(self.ROWS, ["FOMC faiz kararı 21:00"], "evening"); self.assertIn("📅 Yakında: FOMC", b)
+
+    def test_extremes_needs_difference(self):
+        self.assertEqual(md.extremes([self.ROWS[0]]), "")
+        self.assertEqual(md.extremes([{"symbol": "AUSDT", "change": 1}, {"symbol": "BUSDT", "change": 1}]), "")
+
+
+class KindRunTests(unittest.TestCase):
+    Pool = RunTests.Pool
+    App = RunTests.App
+
+    def row(self, **extra):
+        base = {"user_id": "u", "enabled": False, "hour": 8, "tz": "Africa/Johannesburg", "symbols": "[]", "last_sent_date": None,
+                "evening_enabled": False, "evening_hour": 20, "weekly_enabled": False, "weekly_hour": 18, "last_evening_date": None, "last_weekly_date": None}
+        return {**base, **extra}
+
+    def run_once(self, rows, now):
+        send = AsyncMock(return_value=1)
+        with patch.object(md, "_claim", AsyncMock(return_value=True)), patch.object(md, "send_digest", send):
+            n = asyncio.run(md.run_once(self.App(self.Pool(rows)), now))
+        return n, send
+
+    def test_evening_sends_at_its_hour(self):
+        n, send = self.run_once([self.row(evening_enabled=True)], utc(2026, 12, 7, 18, 30))   # 20:30 yerel
+        self.assertEqual(n, 1); self.assertEqual(send.await_args.args[-1], "evening")
+
+    def test_disabled_kinds_stay_quiet(self):
+        n, send = self.run_once([self.row()], utc(2026, 12, 7, 18, 30)); self.assertEqual(n, 0); send.assert_not_awaited()
+
+    def test_all_three_can_fire_independently(self):
+        # Pazar 18:30 yerel: haftalık hazır; sabah/akşam saati değil
+        n, send = self.run_once([self.row(enabled=True, weekly_enabled=True, evening_enabled=True)], utc(2026, 12, 6, 16, 30))
+        self.assertEqual([c.args[-1] for c in send.await_args_list], ["weekly"])
+
+    def test_settings_defaults_for_old_rows(self):
+        old = {"enabled": True, "hour": 8, "tz": "UTC", "symbols": "[]"}
+        got = md._settings(old)
+        self.assertFalse(got["evening_enabled"]); self.assertEqual(got["evening_hour"], 20); self.assertEqual(got["weekly_hour"], 18)
+
+
 if __name__ == "__main__":
     unittest.main()
