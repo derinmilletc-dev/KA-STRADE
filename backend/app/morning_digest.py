@@ -199,7 +199,12 @@ async def _push(pool: Any, user_id: str, title: str, body: str) -> int:
 
 
 async def send_digest(app: Any, pool: Any, user_id: str, settings: dict[str, Any], now_utc: datetime) -> int:
-    rows = await fetch_snapshot(app, effective_symbols(settings["symbols"]))
+    from .watchlist import load as load_watchlist   # hesaptaki güncel takip listesi öncelikli
+    try:
+        mine = (await load_watchlist(pool, user_id))["symbols"][:MAX_SYMBOLS]
+    except Exception:  # noqa: BLE001 - tablo okunamazsa kayıtlı listeye düşer
+        mine = []
+    rows = await fetch_snapshot(app, effective_symbols(mine or settings["symbols"]))
     title, body = build_digest(rows, todays_events(now_utc, settings["tz"]))
     return await _push(pool, user_id, title, body)
 
