@@ -52,6 +52,14 @@ export default function MorningDigest({favorites, signedIn}: {favorites: string[
   async function toggle() {
     if (busy || !settings) return
     if (!enabled && wanted.length === 0) { setNotice({tone: 'error', text: L('Önce takip listene en az bir coin ekle (yıldız).', 'First add at least one coin to your watchlist (star).')}); return }
+    if (!enabled && push !== 'on') {
+      // Tarayıcı izin penceresi için bu dokunuşun içinde hemen sorulur.
+      setBusy(true); setNotice(null)
+      const error = await enablePush(loadNotifyPrefs())
+      const next = await pushState()
+      setPush(next); setBusy(false)
+      if (error || next !== 'on') { setNotice({tone: 'error', text: error || L('Telefon bildirimi açılamadı. Biraz sonra tekrar dene.', 'Could not turn on phone notifications. Try again shortly.')}); return }
+    }
     await save({...base, enabled: !enabled}, enabled ? L('Sabah özeti kapatıldı.', 'Morning summary turned off.') : L('Sabah özeti açıldı. “Şimdi dene” ile örneğini görebilirsin.', 'Morning summary on. Tap “Try now” to see a sample.'))
   }
   async function allowPush() {
