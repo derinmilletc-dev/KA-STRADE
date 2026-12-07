@@ -95,3 +95,8 @@ def test_model_file_matches_code():
 def test_live_module_has_no_numpy_or_pandas_dependency():
     source = Path(live.__file__).read_text(encoding="utf-8")
     assert "import numpy" not in source and "import pandas" not in source
+
+
+def test_strength_offset_is_small_and_centres_long_short_gap():
+    # Ölçülen ortalama (pL-pS) -0.010..-0.015; ofset bu kaymayı sıfırlayacak yönde ve küçük olmalı.
+    assert -0.02 < live.STRENGTH_OFFSET < 0
