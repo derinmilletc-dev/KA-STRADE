@@ -102,6 +102,9 @@ export default function MorningDigest({favorites, signedIn}: {favorites: string[
       <button type="button" className="morningTry" disabled={busy} onClick={() => void tryNow()}>{busy ? L('Bekle…', 'Wait…') : L('Şimdi dene', 'Try now')}</button>
     </div>}
     {state === null && <p className="morningNote" data-tone="error" role="status">{L('Sabah özeti şu an yüklenemedi. Sunucu güncelleniyor olabilir.', 'Could not load the morning summary. The server may be updating.')} <button type="button" className="morningLink" onClick={() => { setState(null); setRetry(count => count + 1) }}>{L('Tekrar dene', 'Retry')}</button></p>}
+    {wanted.length === 0 && <div className="morningWarn" data-strong="true" role="alert">
+      <p><strong>{L('Önce takip listene coin ekle', 'First add a coin to your watchlist')}</strong><br/>{L('Aşağıdaki coin listelerinde bir coini aç ve yıldız ⭐ simgesine bas. Özet bu coinleri anlatır.', 'Open a coin in the lists below and tap the star ⭐. The summary covers these coins.')}</p>
+    </div>}
     {push && push !== 'on' && <div className="morningWarn" role="status">
       <p>{push === 'denied' ? L('Bildirimler bu site için engellenmiş. Tarayıcı ya da telefon ayarlarından izin ver, yoksa özet gelmez.', 'Notifications are blocked for this site. Allow them in browser or phone settings, or the summary will not arrive.')
         : push === 'ios-install' ? L('iPhone’da bildirim, siteyi Ana Ekrana ekleyince çalışır: Safari’de alttaki Paylaş düğmesi → “Ana Ekrana Ekle”. Sonra KaisTrade’i Ana Ekrandaki simgesinden aç ve burada tekrar dene.', 'On iPhone, notifications only work after adding the site to the Home Screen: tap Share in Safari → “Add to Home Screen”. Then open KaisTrade from that icon and try again here.')
@@ -110,7 +113,7 @@ export default function MorningDigest({favorites, signedIn}: {favorites: string[
         : L('Özetin gelmesi için bu cihazda telefon bildirimini aç.', 'Turn on phone notifications on this device so the summary can arrive.')}</p>
       {push === 'off' && <button type="button" className="morningTry" disabled={busy} onClick={() => void allowPush()}>{L('Bildirimi aç', 'Turn on notifications')}</button>}
     </div>}
-    {notice && <p className="morningNote" data-tone={notice.tone} role="status">{notice.text}</p>}
+    {notice && <p className="morningNote" data-tone={notice.tone} role={notice.tone === 'error' ? 'alert' : 'status'}>{notice.text}</p>}
     <small className="morningFoot">{L('Bilgi amaçlıdır; işlem sinyali değildir, emir göndermez. Bildirim izni gerekir.', 'For information only; not a trade signal and sends no orders. Needs notification permission.')}</small>
   </section>
 }
