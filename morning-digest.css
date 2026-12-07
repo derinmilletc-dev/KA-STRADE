@@ -27,3 +27,7 @@
 .morningWarn { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid rgba(245, 196, 81, .45); border-radius: 12px; background: rgba(245, 196, 81, .09); }
 .morningWarn p { margin: 0; font-size: 12.5px; line-height: 1.45; color: #f5dc9a; }
 .morningLink { padding: 0; border: 0; background: none; color: #7ef0bd; font: inherit; text-decoration: underline; cursor: pointer; }
+
+.morningWarn[data-strong="true"] { border: 2px solid #f5c451; background: rgba(245, 196, 81, .16); }
+.morningWarn[data-strong="true"] p { color: #fff0c4; font-size: 14px; }
+.morningNote[data-tone="error"] { padding: 10px 12px; border: 1px solid rgba(236, 89, 98, .6); border-radius: 12px; background: rgba(236, 89, 98, .13); color: #ffc9c6; font-size: 13.5px; font-weight: 600; }
