@@ -185,7 +185,7 @@ async def send_to_user(pool: Any, user_id: str, category: str | None, title: str
         # Bildirim, hesabın seçili diliyle gider (çeviri yoksa Türkçe kalır; bildirim asla düşmez).
         language = await account_language(pool, user_id)
         title, body = localize(title, language), localize(body, language)
-    message = json.dumps({"title": title[:80], "body": body[:160], "tag": f"kais-{category or 'test'}", "url": url}, ensure_ascii=False)
+    message = json.dumps({"title": title[:80], "body": body[:240], "tag": f"kais-{category or 'test'}", "url": url}, ensure_ascii=False)
     sent = 0
     for row in rows:
         if not force and category not in (row["kinds"] or []):

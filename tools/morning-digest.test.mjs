@@ -1,0 +1,17 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {digestSymbols, digestSummary, sameList, hourLabel, DIGEST_MAX} from '../morning-digest.ts'
+
+test('coin listesi temizlenir, tekrarsız ve en çok 8', () => {
+  assert.deepEqual(digestSymbols(['btcusdt', 'BTCUSDT', 'ETHUSDT', 'x;drop', 'abc']), ['BTCUSDT', 'ETHUSDT'])
+  assert.equal(digestSymbols(Array.from({length: 20}, (_, i) => `A${i}BCUSDT`)).length, DIGEST_MAX)
+})
+test('saat ve özet cümlesi', () => {
+  assert.equal(hourLabel(8), '08:00')
+  assert.match(digestSummary({enabled: true, hour: 9}, 3, 'tr'), /09:00.*3 coin/)
+  assert.match(digestSummary({enabled: false, hour: 9}, 3, 'tr'), /Kapalı/)
+  assert.match(digestSummary({enabled: true, hour: 9}, 1, 'en'), /09:00.*1 coin$/)
+})
+test('listeler karşılaştırılır', () => {
+  assert.ok(sameList(['A'], ['A'])); assert.ok(!sameList(['A'], ['B'])); assert.ok(!sameList(['A'], ['A', 'B']))
+})

@@ -51,7 +51,12 @@ export function buildTourSteps(premium: boolean, phone = false): TourStep[] {
       view: 'dashboard', targets: phone ? [`${NAV} button:first-child`] : [CARDS]},
     {id: 'analysis', kicker: 'ANALİST VE TARAMA', title: 'Coini sen seç, Kais sadeleştirsin',
       body: `Analist, seçtiğin coin için yönü, güven puanını ve olası hedefleri sade bir dille gösterir. Tarama, piyasadaki fırsatları senin yerine süzer. ${phone ? 'İkisini de alttaki Menü tuşundan açarsın.' : 'İkisi de ana sayfadaki kartlarda.'}`,
-      bullets: ['Kais’e “BTC mi ETH mi?” diye sorup iki coini karşılaştırabilirsin.', 'Skorlar analiz çıktısıdır; kazanç garantisi değildir.'], view: 'analyst'},
+      feats: [{icon: '✦', text: 'Kais özeti: büyük trend, RSI, hacim ve analist puanı tek bakışta'}, {icon: '★', text: 'Yıldıza bas, coin takip listene girsin'}, {icon: '✔', text: 'Sinyal karnesi: bu coinde geçmiş sinyallerin kaçı tuttu'}, {icon: '⇄', text: '“Coinleri karşılaştır”: en çok üç coin yan yana'}, {icon: '?', text: 'Skorların yanındaki soru işareti ne demek olduğunu anlatır', wide: true}],
+      note: 'Skorlar analiz çıktısıdır; kazanç garantisi değildir.', view: 'analyst', targets: ['.coinSnapshot', '.coinAnalysisToolbar']},
+    {id: 'alerts-digest', kicker: 'TAKİP VE ALARM', title: 'Sen bakmasan da Kais izlesin',
+      body: 'Takip listene eklediğin coinleri her sabah özetleyebilir, istediğin RSI ya da hacim koşulunda da haber verebilir. Telefon bildirimini açtıysan bunlar site kapalıyken de gelir.',
+      feats: [{icon: '☀', text: 'Sabah özeti: takip listendeki coinlerin kısa durumu, seçtiğin saatte'}, {icon: '🔔', text: 'Akıllı alarm: “RSI 70’i geçince” ya da “hacim 3 katına çıkınca” (Master Trade grafiğinde)'}, {icon: '📲', text: 'Bildirim izni açıksa telefona düşer', wide: true}],
+      note: 'Bunlar işlem sinyali değildir; yalnız bilgi verir ve emir göndermez.', view: 'analyst', targets: ['.watchlist', '.coinAnalysisToolbar']},
   ]
   if (premium) {
     steps.push(
@@ -72,6 +77,11 @@ export function buildTourSteps(premium: boolean, phone = false): TourStep[] {
         hero: 'trade',
         feats: [{icon: '🛡', text: 'Dry-run, ARM kilidi ve yazı onayı aynı'}, {icon: '📈', text: 'Emir sonrası grafikte canlı takip'}, {icon: '💹', text: 'Açık pozisyonda giriş, stop ve hedef çizgileri ile anlık kâr/zarar kartı görünür. Kart yalnız gösterir; pozisyonu kapatmaz.', wide: true}],
         view: 'master-trade', targets: phone ? ['.refTradeCta'] : ['.refTradeBtn'], need: 'analiz'},
+      {id: 'plan-preview', pin: 'plan önizleme', kicker: 'MASTER TRADE', title: 'Planı önce kâğıtta dene',
+        body: 'Grafiğin altındaki “Plan önizleme” giriş, stop ve hedef çizgilerini koyar. Çizgileri sürükle ya da yaz; risk/ödül, olası kâr ve zarar anında görünür. Emir göndermez.',
+        feats: [{icon: '🎯', text: 'Çizgileri sürükleyerek riski ayarla'}, {icon: '🧠', text: '“AI seviyelerini çiz”: Kais’in söylediği destek ve dirençler'}, {icon: '▦', text: 'Çoklu bakış: 2 ya da 4 coin yan yana'}, {icon: '➜', text: 'Analizden “Planı Master Trade’e taşı” ile hazır gelir'}],
+        note: 'Önizleme yalnız hesap yapar; işlemi sen ayrıca onaylarsın.',
+        view: 'master-trade', targets: ['.refPlanBtn'], need: 'analiz'},
       {id: 'master-press', pin: 'Canlı İşlem', kicker: 'MASTER TRADE', title: 'Canlı İşlem sekmesine dokun',
         body: 'Master Trade, canlı işlem alanındır. Parlayan “Canlı İşlem” sekmesine dokunarak devam edelim; sen dokunana kadar bekliyorum.',
         view: 'master-trade', targets: TAB_CANLI, press: 'canli'},

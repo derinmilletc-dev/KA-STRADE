@@ -1,0 +1,25 @@
+.morningDigest { display: grid; gap: 10px; margin: 12px 0; padding: 14px; border: 1px solid rgba(245, 196, 81, .3); border-radius: 16px; background: linear-gradient(135deg, rgba(245, 196, 81, .09), rgba(66, 229, 166, .05)); min-width: 0; max-width: 100%; box-sizing: border-box; }
+.morningHead { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.morningIcon { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 12px; background: rgba(245, 196, 81, .16); color: #f5c451; }
+.morningIcon svg { width: 20px; height: 20px; }
+.morningText { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.morningText strong { font-size: 14px; }
+.morningText small { color: #9fb4b8; font-size: 12px; line-height: 1.4; }
+.morningSwitch { position: relative; width: 52px; height: 30px; flex: 0 0 52px; padding: 0; border: 1px solid rgba(255, 255, 255, .2); border-radius: 999px; background: rgba(255, 255, 255, .1); cursor: pointer; transition: background .2s; }
+.morningSwitch i { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #dfe9ea; transition: transform .2s; }
+.morningSwitch[aria-checked="true"] { background: #42e5a6; border-color: #42e5a6; }
+.morningSwitch[aria-checked="true"] i { transform: translateX(22px); background: #04282b; }
+.morningSwitch:disabled { opacity: .55; cursor: wait; }
+.morningBody { display: grid; gap: 10px; }
+.morningRow { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; align-items: center; }
+.morningRow > span { color: #9fb4b8; font-size: 12px; }
+.morningHours { display: flex; flex-wrap: wrap; gap: 6px; }
+.morningHours button { min-height: 36px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
+.morningHours button[aria-pressed="true"] { border-color: #f5c451; background: rgba(245, 196, 81, .16); color: #fff0c4; font-weight: 700; }
+.morningHelp { margin: 0; color: #9fb4b8; font-size: 12px; line-height: 1.5; }
+.morningTry { justify-self: start; min-height: 40px; padding: 0 18px; border: 1px solid rgba(66, 229, 166, .5); border-radius: 12px; background: rgba(66, 229, 166, .12); color: #d8fff0; font: inherit; font-weight: 700; cursor: pointer; }
+.morningTry:disabled { opacity: .55; cursor: wait; }
+.morningNote { margin: 0; font-size: 12.5px; line-height: 1.45; }
+.morningNote[data-tone="ok"] { color: #7ef0bd; } .morningNote[data-tone="error"] { color: #f0a49f; }
+.morningFoot { color: #8fa3a8; font-size: 11px; line-height: 1.45; }
+@media (max-width: 480px) { .morningRow { grid-template-columns: 1fr; gap: 4px; } .morningHours button { flex: 1 1 28%; } }
