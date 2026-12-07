@@ -1272,7 +1272,7 @@
       "when price reaches",
       "alarm"
     ],
-    "content": "In Master Trade → Analysis, pick the alert (bell) tool in the left toolbar and click the price you want to be warned at. When the price gets there, a warning is shown. The direction is set from the price at the moment you create the alert (when it rises above or falls below). An alert only notifies you; it never opens an order. The site must be open for the warning to appear. Each member can only have a limited number of alerts. You can also ask Kais AI for an alert by giving a coin and a price.",
+    "content": "In Master Trade → Analysis, pick the alert (bell) tool in the left toolbar and click the price you want to be warned at. When the price gets there, a warning is shown. The direction is set from the price at the moment you create the alert (when it rises above or falls below). An alert only notifies you; it never opens an order. If you turned on phone notifications, an alert set from the chart can notify you even when the site is closed; otherwise you only see it while the site is open. An alert set through the Kais AI chat works only while the site is open. Each member can only have a limited number of alerts. You can also ask Kais AI for an alert by giving a coin and a price.",
     "code_sources": [
       "ProfileSettings.tsx"
     ]
@@ -1425,6 +1425,32 @@
     "content": "In Profile → Settings, the Active sessions card lists the devices and browsers signed in to your account. Use the Sign out button next to a session you do not recognize or no longer use; your own current session cannot be closed there. If you suspect unauthorized access, change your password first, then write to Support.",
     "code_sources": [
       "ProfileSettings.tsx"
+    ]
+  },
+  {
+    "id": "analysis-tools",
+    "title": "Analysis tools: Kais summary, watchlist, plan preview, multi-view, trade journal",
+    "keywords": [
+      "watchlist",
+      "favorite",
+      "star",
+      "plan preview",
+      "multi view",
+      "side by side charts",
+      "trade journal",
+      "journal",
+      "ai levels",
+      "kais summary",
+      "question mark",
+      "explanation"
+    ],
+    "content": "In the Analyst section, picking a coin shows a Kais summary at the top: big trend, RSI, volume and the analyst score at a glance. Tap the star to add the coin to your watchlist and see them all together in the My watchlist table (the same list shows in the Master Trade market list). On the Master Trade Analysis chart, the Plan preview button places entry, stop and target lines; drag them or type values to see risk/reward and the possible gain and loss. It is a preview only and sends no order; you place the order from the Studio. The Multi-view panel shows two or four coins side by side in small charts. After Chart AI answers, the Draw AI levels button adds the support and resistance prices from the answer to the chart for information only; they are not verified levels. My trade journal in the Positions tab shows the plan of the trades you opened from the Studio next to their real result on the exchange; you can add notes, and entries are kept in this browser only. The question mark beside a score explains in one sentence what it means and that it is not a prediction.",
+    "code_sources": [
+      "CoinSnapshot.tsx",
+      "WatchlistTable.tsx",
+      "TradePlanPanel.tsx",
+      "MultiWatch.tsx",
+      "JournalCard.tsx"
     ]
   }
 ]

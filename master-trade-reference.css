@@ -574,3 +574,10 @@ html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReference
 .masterReferenceAnalysis .refContextStrip[data-state="WITH_TREND"] .refContextTitle { color: #34d399; }
 .masterReferenceAnalysis .refContextStrip[data-state="PULLBACK"] .refContextTitle { color: #fbbf24; }
 .masterReferenceAnalysis .refContextStrip[data-state="MIXED"] .refContextTitle { color: #a1a1aa; }
+
+.masterReferenceAnalysis .refPlanBar { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.masterReferenceAnalysis .refPlanBtn { padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .18); background: transparent; color: inherit; font-size: 11px; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease; }
+.masterReferenceAnalysis .refPlanBtn[aria-pressed="true"] { background: rgba(231, 195, 79, .14); border-color: #e7c34f; color: #e7c34f; }
+.masterReferenceAnalysis .refPlanBtn:disabled { opacity: .45; cursor: not-allowed; }
+.masterReferenceAnalysis .refPlanBtn:focus-visible { outline: 2px solid var(--ref-green); outline-offset: 2px; }
+.masterReferenceAnalysis .refPlanHint { margin: 0 0 8px; font-size: 11px; color: var(--ref-muted); }

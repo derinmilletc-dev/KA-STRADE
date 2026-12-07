@@ -1,0 +1,28 @@
+.multiWatch { margin: 10px 0; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .025); }
+.multiWatch > summary { display: flex; align-items: center; gap: 8px; padding: 10px 14px; cursor: pointer; list-style: none; }
+.multiWatch > summary::-webkit-details-marker { display: none; }
+.multiWatch > summary svg { width: 16px; height: 16px; color: #00e4a4; }
+.multiWatch > summary small { color: #8fa8aa; font-size: 11px; margin-left: auto; }
+.multiWatch > summary:focus-visible { outline: 2px solid #00e4a4; outline-offset: 2px; border-radius: 14px; }
+.mwBar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; padding: 0 14px 10px; }
+.mwBar > div { display: inline-flex; gap: 4px; }
+.mwBar button, .mwOpen { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .16); background: transparent; color: inherit; font-size: 11px; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
+.mwBar button[aria-pressed="true"] { background: rgba(0, 228, 164, .14); border-color: #00e4a4; color: #00e4a4; }
+.mwBar button:focus-visible, .mwOpen:focus-visible, .mwSlot select:focus-visible { outline: 2px solid #00e4a4; outline-offset: 2px; }
+.mwGrid { display: grid; gap: 10px; padding: 0 14px 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mwSlot { padding: 10px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .08); background: rgba(0, 0, 0, .18); animation: mwIn 200ms ease-out; }
+.mwSlot header { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+.mwSlot select { background: transparent; color: inherit; border: 1px solid rgba(255, 255, 255, .14); border-radius: 8px; padding: 2px 6px; font-weight: 700; }
+.mwSlot svg { width: 100%; height: 56px; display: block; }
+.mwLine { fill: none; stroke: #8fa8aa; stroke-width: 1.6; }
+.mwFill { fill: rgba(143, 168, 170, .12); stroke: none; }
+.mwSlot[data-tone="up"] .mwLine { stroke: #00e4a4; } .mwSlot[data-tone="up"] .mwFill { fill: rgba(0, 228, 164, .12); }
+.mwSlot[data-tone="down"] .mwLine { stroke: #ec5962; } .mwSlot[data-tone="down"] .mwFill { fill: rgba(236, 89, 98, .12); }
+.mwSlot footer { display: flex; justify-content: space-between; font-size: 13px; margin-top: 4px; }
+.mwSlot[data-tone="up"] footer span { color: #00e4a4; } .mwSlot[data-tone="down"] footer span { color: #ec5962; }
+.mwSkeleton { height: 56px; border-radius: 8px; background: linear-gradient(90deg, rgba(255,255,255,.04), rgba(255,255,255,.1), rgba(255,255,255,.04)); background-size: 200% 100%; animation: mwShimmer 1.2s linear infinite; }
+.mwError { font-size: 12px; color: #ec5962; margin: 10px 0; }
+@keyframes mwIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes mwShimmer { to { background-position: -200% 0; } }
+@media (max-width: 520px) { .mwGrid { grid-template-columns: 1fr; } .multiWatch > summary small { display: none; } }
+@media (prefers-reduced-motion: reduce) { .mwSlot, .mwSkeleton { animation: none; } }

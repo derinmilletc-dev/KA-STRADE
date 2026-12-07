@@ -1,5 +1,12 @@
+import TradePlanPanel from './TradePlanPanel'
+import MultiWatch from './MultiWatch'
+import {defaultPlan, type Plan} from './trade-plan'
+import {extractLevels} from './ai-levels'
+import {useFavorites} from './use-favorites'
+import InfoTip from './InfoTip'
 import {currentLang} from './i18n'
-import {useEffect, useLayoutEffect, useMemo, useRef, useState, type RefCallback, type ReactNode} from 'react'
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefCallback, type ReactNode} from 'react'
+import {readAiNote, subscribeAiNote} from './studio-insights'
 import {Activity, Zap, BarChart3, Cable, Camera, Check, ChevronDown, Crosshair, Eraser, LockKeyhole, Minimize2, Minus, PanelRight, Trash2, TrendingUp, Bell, Power, RefreshCw, Settings2, SlidersHorizontal, Wallet, X, ZoomIn, ZoomOut, RotateCcw, TriangleAlert, WifiOff, Grid3X3} from 'lucide-react'
 import {type DecisionAnalysis, type TradeDecision, type TriggerMonitor} from './masterTradeDecision'
 import {MasterTradeMetricTile, MasterTradeMetricVisual} from './MasterTradeLayout'
@@ -509,6 +516,26 @@ export default function MasterTradeReference(props: Props) {
   const [drawMode, setDrawMode] = useState<DrawMode>('none')
   const [gridLines, setGridLines] = useState<GridChartLine[]>([])
   const [chartTools, setChartTools] = useState<ChartTools>({})
+  const {favorites: watchFavorites} = useFavorites(userId)
+  const [plan, setPlan] = useState<Plan | null>(null)
+  const [aiLevelsOn, setAiLevelsOn] = useState(false)
+  const [aiTick, setAiTick] = useState(0)
+  useEffect(() => subscribeAiNote(() => setAiTick(value => value + 1)), [])
+  useEffect(() => { setPlan(null); setAiLevelsOn(false) }, [props.symbol])
+  const livePrice = liveChart.price ?? props.price
+  const aiLevels = useMemo(() => {
+    const note = readAiNote(`${props.symbol}:${props.interval}`)
+    return note && typeof livePrice === 'number' ? extractLevels(note.text, livePrice) : []
+  }, [props.symbol, props.interval, livePrice, aiTick])
+  const planLines = useMemo<GridChartLine[]>(() => plan ? [
+    {price: plan.entry, kind: 'entry', label: 'PLAN GİRİŞ', id: 'plan-entry', draggable: true},
+    {price: plan.stop, kind: 'stop', label: 'PLAN STOP', id: 'plan-stop', draggable: true},
+    {price: plan.target, kind: 'target', label: 'PLAN HEDEF', id: 'plan-target', draggable: true},
+  ] : [], [plan])
+  const aiLines = useMemo<GridChartLine[]>(() => aiLevelsOn ? aiLevels.map(level => ({price: level.price, kind: 'bound', label: `AI ${level.kind === 'support' ? 'destek' : 'direnç'}`})) : [], [aiLevelsOn, aiLevels])
+  const chartLines = useMemo(() => [...gridLines, ...planLines, ...aiLines], [gridLines, planLines, aiLines])
+  const planDrop = useCallback((id: string, value: number) => setPlan(current => current && id.startsWith('plan-') ? {...current, [id.slice(5)]: value} as Plan : current), [])
+  const chartToolsAll = useMemo<ChartTools>(() => plan ? {...chartTools, onLineDrop: (id, value) => id.startsWith('plan-') ? planDrop(id, value) : chartTools.onLineDrop?.(id, value)} : chartTools, [chartTools, plan, planDrop])
   const [drawings, setDrawings] = useState<{symbol: string; list: Drawing[]}>(() => ({symbol: props.symbol, list: readDrawings(props.symbol)}))
   const symbolDrawings = drawings.symbol === props.symbol ? drawings.list : readDrawings(props.symbol)
   // Geri al / yinele: yalnız çizim listesinin tarayıcıdaki anlık görüntüleri; emir veya veri akışıyla ilgisi yok.
@@ -822,7 +849,7 @@ export default function MasterTradeReference(props: Props) {
         <article className="refCard"><small>PİYASA FİYATI</small><CandleTimer time={liveChart.candles[liveChart.candles.length - 1]?.time} interval={props.interval}/><strong>{analysisPrice(cardPrice)} <em data-tone={typeof cardChange === 'number' && cardChange < 0 ? 'negative' : 'positive'}>{typeof cardChange === 'number' ? `${cardChange >= 0 ? '+' : ''}${numeric(cardChange, '%', 2)}` : '—'}</em></strong><span>{props.symbol} · <span aria-label="24 saat hacim" title={`${numeric(props.volume, ' USDT', 2)} · 24h`}>{typeof props.volume === 'number' ? `${props.volume.toLocaleString('en-US', {notation: 'compact', maximumFractionDigits: 2})} USDT` : '—'}</span></span></article>
         <article className="refCard"><small>SİNYAL / DURUM</small><UpdatedAgo at={props.analysisUpdatedAt}/><strong className="refSignal" data-tone={directionTone(decision.direction)}>{available ? trLabel(decision.status) : 'Analiz yok'}</strong><span>{trLabel(analysis?.trend)}</span></article>
         <article className="refCard"><small>MTF / YÖN</small><strong><b className="refPill" data-tone={directionTone(decision.direction)}>{available ? decision.direction : '—'}</b></strong><span>{decision.mtfScore === null ? '—' : `${decision.mtfConfirmed} / ${decision.mtfTotal} teyit`}</span></article>
-        <article className="refCard" title="Göstergelerin o anki durumunu özetler; olasılık ya da tahmin değildir."><small>TEKNİK SKOR</small><strong><b className="refPill">{numeric(decision.confidenceScore, '%')}</b></strong><span>{trLabel(decision.signalStrength)}</span></article>
+        <article className="refCard"><small>TEKNİK SKOR<InfoTip label="TEKNİK SKOR"/></small><strong><b className="refPill">{numeric(decision.confidenceScore, '%')}</b></strong><span>{trLabel(decision.signalStrength)}</span></article>
         <article className="refCard"><small>RİSK / ÖDÜL</small><strong>{decision.riskReward === null ? '—' : `1 : ${numeric(decision.riskReward, '', 2)}`}</strong><span>{trLabel(decision.entryQuality)}{demo ? ' · Hedef R/Ö; işlem demo hesapta açılır.' : " · Hedef R/Ö; canlıda TP1'de %60, kalanı TP3'te."}</span></article>
       </section>
       <section className="refCenter">
@@ -872,7 +899,7 @@ export default function MasterTradeReference(props: Props) {
               hasDrawings={symbolDrawings.length > 0} hidden={drawingsHidden} onToggleHidden={() => setDrawingsHidden(value => !value)}
               canUndo={ownHistory.past.length > 0} canRedo={ownHistory.future.length > 0} onUndo={undoDrawing} onRedo={redoDrawing} onClear={clearDrawings}/>}
             <div className="refSplit" data-on={prefs.split && !replayActive ? 'true' : 'false'}>
-            <ReferenceChart {...props} compare={compareOn && compareData.candles.length ? {symbol: prefs.compare, candles: compareData.candles} : null} gridLines={gridLines} tools={chartTools} position={livePosition} ohlcExtra={terminal ? <><StudioQuickBar chartType={prefs.chartType} onChartType={chartType => updatePrefs({chartType})} indicators={prefs.indicators} onRemove={toggleIndicator} onAdd={() => { const menu = document.querySelector<HTMLDetailsElement>('.masterReferenceAnalysis .refIndicators'); if (menu) { menu.open = true } }} replayActive={replayActive} replayEnabled={canReplay(liveChart.candles.length)} onReplay={() => setReplay(current => current ? null : {index: replayStart(liveChart.candles.length), playing: false, speed: 1})}/><StudioPositionTabs positions={props.positions ?? []} symbol={props.symbol} price={liveChart.price ?? props.price} book={liveBook} onSelect={selectOpenPosition}/></> : undefined} candles={shownCandles} price={shownPrice ?? liveChart.price ?? props.price} live={liveChart.live && !replayActive} premium={premium} prefs={prefs}
+            <ReferenceChart {...props} compare={compareOn && compareData.candles.length ? {symbol: prefs.compare, candles: compareData.candles} : null} gridLines={chartLines} tools={chartToolsAll} position={livePosition} ohlcExtra={terminal ? <><StudioQuickBar chartType={prefs.chartType} onChartType={chartType => updatePrefs({chartType})} indicators={prefs.indicators} onRemove={toggleIndicator} onAdd={() => { const menu = document.querySelector<HTMLDetailsElement>('.masterReferenceAnalysis .refIndicators'); if (menu) { menu.open = true } }} replayActive={replayActive} replayEnabled={canReplay(liveChart.candles.length)} onReplay={() => setReplay(current => current ? null : {index: replayStart(liveChart.candles.length), playing: false, speed: 1})}/><StudioPositionTabs positions={props.positions ?? []} symbol={props.symbol} price={liveChart.price ?? props.price} book={liveBook} onSelect={selectOpenPosition}/></> : undefined} candles={shownCandles} price={shownPrice ?? liveChart.price ?? props.price} live={liveChart.live && !replayActive} premium={premium} prefs={prefs}
               drawings={drawingsHidden || prefs.chartType === 'renko' ? [] : symbolDrawings} drawMode={drawMode} onDraw={drawing => changeDrawings([...symbolDrawings, drawing])}
               recoverSymbol={previousSymbol !== props.symbol ? previousSymbol : null} onRecover={() => { if (previousSymbol) props.onMarket(previousSymbol) }}
               onErase={id => { const next = symbolDrawings.filter(item => item.id !== id); changeDrawings(next); if (!next.length) setDrawMode('none') }}
@@ -892,6 +919,12 @@ export default function MasterTradeReference(props: Props) {
               positions={props.positions ?? []} onSelect={selectOpenPosition} drawerOpen={drawerOpen} candles={liveChart.candles} onGridLines={setGridLines} onChartTools={setChartTools} dataReady={available && liveChart.candles.length >= 2 && !props.dataIssue && !props.refreshing}/>}
           </div>
           {livePosition && !terminal && <PositionLiveCard position={livePosition} price={liveChart.price ?? props.price}/>}
+          <div className="refPlanBar">
+            <button type="button" className="refPlanBtn" aria-pressed={plan !== null} onClick={() => setPlan(current => current ? null : defaultPlan(livePrice ?? Number.NaN, decision.direction === 'SHORT' ? 'SHORT' : 'LONG'))} disabled={!(typeof livePrice === 'number' && livePrice > 0)}>Plan önizleme</button>
+            {aiLevels.length > 0 && <button type="button" className="refPlanBtn" aria-pressed={aiLevelsOn} onClick={() => setAiLevelsOn(value => !value)}>{aiLevelsOn ? 'AI seviyelerini gizle' : `AI seviyelerini çiz (${aiLevels.length})`}</button>}
+          </div>
+          {aiLevelsOn && aiLevels.length > 0 && <p className="refPlanHint" role="status">AI notundaki seviyeler yalnız bilgi amaçlı çizildi; doğrulanmış destek/direnç değildir.</p>}
+          {plan && <TradePlanPanel symbol={props.symbol} plan={plan} onChange={setPlan} onClose={() => setPlan(null)}/>}
           <button type="button" className="refTradeCta" onClick={openTrade}><Zap aria-hidden="true"/> {props.symbol} ile işlem aç</button>
           {available && <div className="refGridCard"><i className="refGridIc" aria-hidden="true"><Grid3X3/></i><span><b>Grid planı önerisi</b><small>{gridSide} · aralık %5 · 5 kademe{gridSpan ? ` · ${gridSpan}` : ''}</small></span><button type="button" className="refGridBtn" onClick={() => launchManual({mode: 'grid', pct: 5})}>Grid ile aç →</button></div>}
           {labOpen && <StudioLab symbol={props.symbol} interval={props.interval} symbols={props.marketFeed.rows.filter(row => !row.test).slice().sort((a, b) => (b.volume ?? 0) - (a.volume ?? 0)).map(row => row.symbol).slice(0, 40)} onPick={symbol => props.onMarket(symbol)} onClose={() => setLabOpen(false)} onTrade={() => {setLabOpen(false); orderTab()}}/>}
@@ -901,6 +934,7 @@ export default function MasterTradeReference(props: Props) {
         <div className="refIndicatorGrid" aria-label="Market indicators">
           <IndicatorTiles analysis={analysis} decision={decision} candles={liveChart.candles}/>
         </div>
+        <MultiWatch favorites={watchFavorites} volumeRank={props.marketFeed.rows.filter(row => !row.test).slice().sort((a, b) => (b.volume ?? 0) - (a.volume ?? 0)).map(row => row.symbol)} current={props.symbol} onOpen={symbol => props.onMarket(symbol)}/>
         <div className="refMtfStrip"><span>MTF TEYİDİ {decision.mtfScore === null ? '—' : `${decision.mtfConfirmed} / ${decision.mtfTotal}`}</span><div className="refMtfPills">{MASTER_MTF_INTERVALS.map(timeframe => {const row = decision.mtfRows.find(row => row.timeframe === timeframe); return <span key={timeframe} data-tone={directionTone(row?.direction ?? 'NEUTRAL')}>{timeframe} <b>{row?.available ? row.direction : '—'}</b></span>})}</div></div>
         <MasterTradeContextStrip symbol={props.symbol} rows={decision.mtfRows} analysis={analysis}/>
       </section>

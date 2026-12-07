@@ -1,3 +1,4 @@
+import InfoTip from './InfoTip'
 import {useRef} from 'react'
 import {currentLang} from './i18n'
 import type {DecisionAnalysis, MtfRow} from './masterTradeDecision'
@@ -22,8 +23,8 @@ export function MasterTradeContextStrip({symbol, rows, analysis}: {symbol: strin
   return (
     <div className="refContextStrip" data-state={read.state} role="status">
       <div className="refContextHead">
-        <span className="refContextTitle">{read.title}</span>
-        {read.agree !== null && <span className="refContextAgree">{lang === 'en' ? 'Agreement' : 'Uyum'} {read.agree}/{read.total}</span>}
+        <span className="refContextTitle">{read.title}<InfoTip label="BÜYÜK TREND"/></span>
+        {read.agree !== null && <span className="refContextAgree">{lang === 'en' ? 'Agreement' : 'Uyum'} {read.agree}/{read.total}<InfoTip label="UYUM"/></span>}
         {read.state !== 'UNAVAILABLE' && <button type="button" className="refContextAsk" onClick={() => askKais(kaisContextQuestion(symbol, read, lang))}>{lang === 'en' ? 'Ask Kais' : "Kais'e sor"}</button>}
       </div>
       <div className="refContextFrames" aria-label={lang === 'en' ? 'Timeframe directions' : 'Zaman dilimi yönleri'}>
