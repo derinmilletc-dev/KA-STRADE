@@ -40,7 +40,7 @@ class AssistantApiTests(unittest.IsolatedAsyncioTestCase):
         state["users"] = [
             {"id": user, "role": "CUSTOMER", "active": True, "email_verified": True}
             for user in ("a", "b", "premium")
-        ]
+        ] + [{"id": "boss", "role": "OWNER", "active": True, "email_verified": True}]
         state["subscriptions"] = [{
             "user_id": "premium", "plan": "MASTER_MODE", "status": "ACTIVE",
             "current_period_end": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat(),
@@ -48,6 +48,7 @@ class AssistantApiTests(unittest.IsolatedAsyncioTestCase):
         signing_key = b"assistant-tests-only-signing-key"
         self.application.state.v22_commercial = {"state": state, "secret": signing_key, "lock": asyncio.Lock()}
         self.tokens = {user: issue_token(user, "CUSTOMER", signing_key, kind="USER") for user in ("a", "b", "premium")}
+        self.tokens["boss"] = issue_token("boss", "OWNER", signing_key, kind="USER")
         self.now = datetime(2026, 1, 15, 12, tzinfo=timezone.utc).timestamp()
         self.config = AssistantConfig(ANTHROPIC_API_KEY="assistant-api-test-key-not-real")
         # Bu testlerdeki maliyet/bütçe beklentileri (ör. 100 girdi + 20 çıktı = 0.0002 USD) bu sabit test fiyatlarıyla yazıldı.
@@ -94,6 +95,19 @@ class AssistantApiTests(unittest.IsolatedAsyncioTestCase):
         self.assistant = AssistantService(self.store, provider=self.provider, token_counter=AsyncMock(return_value=100), clock=lambda: self.now)
         self.application.state.assistant_service = self.assistant
         self.addAsyncCleanup(self.assistant.close)
+
+    async def test_admin_spend_is_owner_only_and_reports_month(self):
+        self.assertEqual((await self.client.get("/api/assistant/admin/spend")).status_code, 401)
+        self.assertEqual((await self.client.get("/api/assistant/admin/spend", headers=self.headers("a"))).status_code, 403)
+        empty = (await self.client.get("/api/assistant/admin/spend", headers=self.headers("boss"))).json()
+        self.assertEqual((empty["month"], empty["calls"], empty["spent_usd"]), ("2026-01", 0, "0"))
+        self.assertEqual(empty["previous"]["month"], "2025-12")
+        self.assertEqual((await self.chat("a")).status_code, 200)
+        body = (await self.client.get("/api/assistant/admin/spend", headers=self.headers("boss"))).json()
+        self.assertEqual((body["calls"], body["users"], body["input_tokens"], body["output_tokens"]), (1, 1, 100, 20))
+        self.assertEqual(Decimal(body["spent_usd"]), Decimal("0.0002"))
+        self.assertEqual(body["budget_usd"], "50")
+        self.assertIn("used_percent", body)
 
     async def test_membership_required_and_owner_preview_is_not_authentication(self):
         self.assertEqual((await self.client.get("/api/assistant/usage")).status_code, 401)

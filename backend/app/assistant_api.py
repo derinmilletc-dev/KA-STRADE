@@ -446,6 +446,46 @@ async def usage_snapshot(assistant: AssistantService, user_id: str, config: Assi
     }
 
 
+def month_before(month: str) -> str:
+    year, number = (int(part) for part in month.split("-"))
+    return f"{year - 1}-12" if number == 1 else f"{year}-{number - 1:02d}"
+
+
+async def month_spend(transaction: CreditTransaction, month: str) -> dict[str, Any]:
+    ledger = await transaction.row("SELECT spent_usd,accounting_blocked FROM assistant_monthly_spend WHERE month_key=$1", month)
+    calls = await transaction.row(
+        "SELECT COUNT(*) AS calls, COUNT(DISTINCT user_id) AS users, COALESCE(SUM(input_tokens),0) AS input_tokens, "
+        "COALESCE(SUM(output_tokens),0) AS output_tokens FROM assistant_calls WHERE month_key=$1", month,
+    ) or {}
+    spent = Decimal(ledger["spent_usd"]) if ledger else Decimal(0)
+    return {"month": month, "spent_usd": str(spent), "calls": int(calls.get("calls") or 0), "users": int(calls.get("users") or 0),
+            "input_tokens": int(calls.get("input_tokens") or 0), "output_tokens": int(calls.get("output_tokens") or 0),
+            "blocked": bool(ledger and ledger["accounting_blocked"])}
+
+
+@router.get("/admin/spend")
+async def assistant_admin_spend(request: Request) -> JSONResponse:
+    """Yalnız OWNER: bu ayın ve geçen ayın Kais AI (Anthropic) harcaması, bütçeye oranı ve çağrı sayısı."""
+    authenticated_user(request, owner=True)
+    try:
+        config = load_assistant_config()
+        assistant = service(request)
+        now = assistant.clock()
+        month = month_key(now)
+        async with assistant.store.connection(config.request_timeout_seconds) as transaction:
+            current = await month_spend(transaction, month)
+            previous = await month_spend(transaction, month_before(month))
+        budget = config.monthly_budget_usd
+        spent = Decimal(current["spent_usd"])
+        used = float(spent / budget * 100) if budget > 0 else 0.0
+        days = datetime.fromtimestamp(now, timezone.utc).day
+        forecast = spent / days * 31 if days else spent
+        return JSONResponse({**current, "budget_usd": str(budget), "used_percent": round(used, 1), "forecast_usd": str(forecast.quantize(Decimal("0.01"))),
+                             "model": config.model, "previous": previous})
+    except (ValidationError, AssistantStorageError, asyncpg.PostgresError, asyncpg.InterfaceError, sqlite3.Error, OSError, TimeoutError):
+        return JSONResponse({"detail": "Kais AI harcama bilgisi alınamadı."}, status_code=503)
+
+
 @router.get("/usage")
 async def assistant_usage(request: Request) -> JSONResponse:
     user = authenticated_user(request)
