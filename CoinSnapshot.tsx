@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useState, type ReactNode} from 'react'
 import {Share2, Sparkles, Star} from 'lucide-react'
 import {buildCardModel, shareCard} from './share-card'
 import {currentLang} from './i18n'
@@ -8,7 +8,7 @@ import InfoTip from './InfoTip'
 import './coin-snapshot.css'
 
 /** Analist sonucunun en üstünde tek bakışlık özet: büyük trend, RSI, hacim, analist puanı + takip yıldızı + Kais'e sor. */
-export default function CoinSnapshot({input, favorite, canFavorite, onToggleFavorite}: {input: SnapshotInput; favorite: boolean; canFavorite: boolean; onToggleFavorite: () => void}) {
+export default function CoinSnapshot({input, favorite, canFavorite, onToggleFavorite, extra}: {input: SnapshotInput; favorite: boolean; canFavorite: boolean; onToggleFavorite: () => void; extra?: ReactNode}) {
   const lang = currentLang()
   const snapshot = buildSnapshot(input, lang)
   const unavailable = snapshot.context.state === 'UNAVAILABLE'
@@ -34,6 +34,7 @@ export default function CoinSnapshot({input, favorite, canFavorite, onToggleFavo
     <ul className="coinSnapshotChips">
       {snapshot.chips.map(chip => <li key={chip.label} data-tone={chip.tone}><small>{chip.label}{chip.label === 'RSI' && <InfoTip label="RSI"/>}{chip.label === 'Analist' && <InfoTip label="ANALİST PUANI"/>}</small><b>{chip.value}</b></li>)}
     </ul>
+    {extra}
     {!unavailable && <button type="button" className="coinSnapshotAsk" onClick={() => askKais(snapshotQuestion(snapshot, input.display, lang))}>{lang === 'en' ? 'Ask Kais' : "Kais'e sor"}</button>}
   </section>
 }

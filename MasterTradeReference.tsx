@@ -1,4 +1,5 @@
 import SmartAlerts from './SmartAlerts'
+import {takeHandoff} from './plan-handoff'
 import TradePlanPanel from './TradePlanPanel'
 import MultiWatch from './MultiWatch'
 import {defaultPlan, type Plan} from './trade-plan'
@@ -519,6 +520,11 @@ export default function MasterTradeReference(props: Props) {
   const [chartTools, setChartTools] = useState<ChartTools>({})
   const {favorites: watchFavorites} = useFavorites(userId)
   const [plan, setPlan] = useState<Plan | null>(null)
+  // Analiz ekranından "planı Master Trade'e taşı" ile gelindiyse giriş/stop/hedef çizgileriyle plan önizlemesi açılır (emir göndermez).
+  useEffect(() => {
+    const handoff = takeHandoff(props.symbol)
+    if (handoff) setPlan({side: handoff.side, entry: handoff.entry, stop: handoff.stop, target: handoff.target, riskUsdt: 10})
+  }, [props.symbol])
   const [aiLevelsOn, setAiLevelsOn] = useState(false)
   const [aiTick, setAiTick] = useState(0)
   useEffect(() => subscribeAiNote(() => setAiTick(value => value + 1)), [])

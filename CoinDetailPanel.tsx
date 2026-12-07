@@ -1,5 +1,7 @@
 import {type ReactNode, useState} from 'react'
-import {ArrowRight, Check, LockKeyhole, X} from 'lucide-react'
+import {ArrowRight, Check, Crosshair, LockKeyhole, X} from 'lucide-react'
+import {currentLang} from './i18n'
+import './analyst-upgrades.css'
 import './coin-detail-panel.css'
 
 // Analist ekranında coine basınca açılan teknik görünüm. Yalnız gösterim: veriyi CoinAnalysisCenter verir, burada istek yok.
@@ -13,7 +15,7 @@ export type DetailData = {
   mtf: {timeframe: string; direction: string}[]
   reasons: string[]; verdict: string
 }
-type Props = {data: DetailData; premium: boolean; chart: ReactNode; insight: ReactNode; showLevels: boolean; showEma: boolean; onLevels: (on: boolean) => void; onEma: (on: boolean) => void; onClose: () => void; onTrade?: () => void}
+type Props = {data: DetailData; premium: boolean; chart: ReactNode; insight: ReactNode; showLevels: boolean; showEma: boolean; onLevels: (on: boolean) => void; onEma: (on: boolean) => void; onClose: () => void; onTrade?: () => void; onPlan?: () => void}
 
 const ok = (value?: number): value is number => value !== undefined && Number.isFinite(value)
 const num = (value?: number) => !ok(value) ? '—' : value.toLocaleString('tr-TR', {maximumFractionDigits: value >= 100 ? 2 : value >= 1 ? 4 : 6})
@@ -21,7 +23,7 @@ const pct = (value: number, signed = false) => `${value < 0 ? '−' : signed && 
 const tone = (dir: string) => dir === 'LONG' ? 'up' : dir === 'SHORT' ? 'down' : 'flat'
 const Lock = () => <span className="cdpLock"><LockKeyhole aria-hidden="true"/>Master</span>
 
-export default function CoinDetailPanel({data, premium, chart, insight, showLevels, showEma, onLevels, onEma, onClose, onTrade}: Props) {
+export default function CoinDetailPanel({data, premium, chart, insight, showLevels, showEma, onLevels, onEma, onClose, onTrade, onPlan}: Props) {
   const [allReasons, setAllReasons] = useState(false)
   const value = (v: number | undefined, render: (n: number) => string) => ok(v) ? render(v) : premium ? '—' : <Lock/>
   const away = (v?: number) => ok(v) && ok(data.entry) && data.entry > 0 ? pct((v - data.entry) / data.entry * 100, true) : ''
@@ -91,6 +93,6 @@ export default function CoinDetailPanel({data, premium, chart, insight, showLeve
       {data.reasons.length > 3 && <button type="button" className="cdpMore" aria-expanded={allReasons} onClick={() => setAllReasons(open => !open)}>{allReasons ? 'Daha az göster' : `Diğer ${data.reasons.length - 3} nedeni göster`}</button>}
     </section>
 
-    {onTrade && <footer className="cdpCta"><button type="button" className="cdpGo" onClick={onTrade}>{data.display} için işlem ekranı<ArrowRight aria-hidden="true"/></button></footer>}
+    {onTrade && <footer className="cdpCta">{onPlan && <button type="button" className="cdpPlan" onClick={onPlan}><Crosshair aria-hidden="true"/>{currentLang() === 'en' ? 'Move this plan to Master Trade' : 'Bu planı Master Trade\'e taşı'}</button>}<button type="button" className="cdpGo" onClick={onTrade}>{data.display} için işlem ekranı<ArrowRight aria-hidden="true"/></button></footer>}
   </div>
 }
