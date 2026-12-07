@@ -554,3 +554,11 @@ html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReference
 @media (max-width: 767px) { html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refChart > .refGridCard > .refGridIc { display: none !important; } }
 /* Uzun dillerde (EN) grid öneri satırı "..." ile kesilmesin, alt satıra insin */
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refChart > .refGridCard small { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }
+
+/* Büyük trend / kısa vade okuması: yalnız gösterim, karara etkisi yok */
+.masterReferenceAnalysis .refContextStrip { display: grid; gap: 2px; margin-top: 6px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--ref-border, rgba(255,255,255,.08)); background: rgba(255,255,255,.03); font-size: 11px; color: var(--ref-muted); }
+.masterReferenceAnalysis .refContextStrip .refContextTitle { font-size: 12px; font-weight: 700; color: var(--ref-text, #fff); }
+.masterReferenceAnalysis .refContextStrip small { font-size: 11px; line-height: 1.4; }
+.masterReferenceAnalysis .refContextStrip[data-state="WITH_TREND"] .refContextTitle { color: #34d399; }
+.masterReferenceAnalysis .refContextStrip[data-state="PULLBACK"] .refContextTitle { color: #fbbf24; }
+.masterReferenceAnalysis .refContextStrip[data-state="MIXED"] .refContextTitle { color: #a1a1aa; }

@@ -5,6 +5,7 @@ import {type DecisionAnalysis, type TradeDecision, type TriggerMonitor} from './
 import {MasterTradeMetricTile, MasterTradeMetricVisual} from './MasterTradeLayout'
 import {PremiumBoundary, useMemberAccess} from './premium-access'
 import {trLabel} from './master-trade-labels'
+import {buildContextRead} from './master-trade-context'
 import {analysisChartLabels, analysisChartRange, analysisPrice, analysisValue, autoTradePresentation, triggerPresentation, MASTER_MTF_INTERVALS} from './master-trade-presentation'
 import {liveBlockerMessage, type SharedLiveStatus} from './frontend/src/LiveTradingPanel'
 import {CoinIcon} from './src/components/CoinIcon'
@@ -901,6 +902,7 @@ export default function MasterTradeReference(props: Props) {
           <IndicatorTiles analysis={analysis} decision={decision} candles={liveChart.candles}/>
         </div>
         <div className="refMtfStrip"><span>MTF TEYİDİ {decision.mtfScore === null ? '—' : `${decision.mtfConfirmed} / ${decision.mtfTotal}`}</span><div className="refMtfPills">{MASTER_MTF_INTERVALS.map(timeframe => {const row = decision.mtfRows.find(row => row.timeframe === timeframe); return <span key={timeframe} data-tone={directionTone(row?.direction ?? 'NEUTRAL')}>{timeframe} <b>{row?.available ? row.direction : '—'}</b></span>})}</div></div>
+        {(() => {const read = buildContextRead(decision.mtfRows, currentLang() === 'en' ? 'en' : 'tr'); const dirWord = (value: string | null) => value === 'LONG' ? '↑' : value === 'SHORT' ? '↓' : value === 'MIXED' ? '↕' : '—'; return <div className="refContextStrip" data-state={read.state} role="status"><span className="refContextTitle">{read.title}</span><span className="refContextMeta">{currentLang() === 'en' ? 'Big trend' : 'Büyük trend'} {dirWord(read.bigTrend)} · {currentLang() === 'en' ? 'Short term' : 'Kısa vade'} {dirWord(read.shortTerm)}{read.agree === null ? '' : ` · ${currentLang() === 'en' ? 'Agreement' : 'Uyum'} ${read.agree}/${read.total}`}</span><small>{read.text}</small></div>})()}
       </section>
       <aside className="refRight" aria-label="Analysis decision panel">
         <section className="refCard refReport" aria-label="Trade decision analysis">
