@@ -1,6 +1,9 @@
 // Sabah özeti: takip listendeki coinlerin kısa durumu, seçtiğin saatte telefona gelir. Bilgi amaçlıdır; emir göndermez.
-export type DigestSettings = {enabled: boolean; hour: number; tz: string; symbols: string[]}
+export type DigestKind = 'morning' | 'evening' | 'weekly'
+export type DigestSettings = {enabled: boolean; hour: number; tz: string; symbols: string[]; evening_enabled?: boolean; evening_hour?: number; weekly_enabled?: boolean; weekly_hour?: number}
 export const DIGEST_HOURS = [7, 8, 9, 10, 12, 18]
+export const EVENING_HOURS = [18, 20, 21, 22]
+export const WEEKLY_HOURS = [10, 14, 18, 20]
 export const DIGEST_MAX = 8
 export const DEFAULT_COINS = ['BTC', 'ETH', 'SOL']
 const BASE = '/api/v22/morning-digest'
@@ -45,6 +48,10 @@ const parse = (body: Record<string, unknown>): DigestSettings => ({
   hour: typeof body.hour === 'number' ? body.hour : 8,
   tz: typeof body.tz === 'string' ? body.tz : 'UTC',
   symbols: Array.isArray(body.symbols) ? digestSymbols(body.symbols as string[]) : [],
+  evening_enabled: body.evening_enabled === true,
+  evening_hour: typeof body.evening_hour === 'number' ? body.evening_hour : 20,
+  weekly_enabled: body.weekly_enabled === true,
+  weekly_hour: typeof body.weekly_hour === 'number' ? body.weekly_hour : 18,
 })
 
 export async function fetchDigest(): Promise<DigestSettings | 'denied' | null> {
@@ -61,8 +68,8 @@ export async function saveDigest(input: DigestSettings): Promise<{ok: true; sett
   return {ok: false, message: typeof result.body.detail === 'string' ? result.body.detail : ''}
 }
 
-export async function testDigest(): Promise<{ok: boolean; message: string}> {
-  const result = await call('/test', {method: 'POST'})
+export async function testDigest(kind: DigestKind = 'morning'): Promise<{ok: boolean; message: string}> {
+  const result = await call(`/test?kind=${kind}`, {method: 'POST'})
   if (!result) return {ok: false, message: ''}
   if (result.status === 200) return {ok: true, message: typeof result.body.message === 'string' ? result.body.message : ''}
   return {ok: false, message: typeof result.body.detail === 'string' ? result.body.detail : ''}

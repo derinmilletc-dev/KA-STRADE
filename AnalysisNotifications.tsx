@@ -1,7 +1,7 @@
-import {useCallback, useEffect, useState} from 'react'
-import {BellRing, Sunrise, Trash2} from 'lucide-react'
+import {useCallback, useEffect, useState, type ReactElement} from 'react'
+import {BellRing, CalendarDays, Moon, Sunrise, Trash2} from 'lucide-react'
 import {currentLang} from './i18n'
-import {DIGEST_HOURS, deviceZone, fetchDigest, hourLabel, saveDigest, testDigest, type DigestSettings} from './morning-digest'
+import {DIGEST_HOURS, EVENING_HOURS, WEEKLY_HOURS, deviceZone, fetchDigest, hourLabel, saveDigest, testDigest, type DigestKind, type DigestSettings} from './morning-digest'
 import {deleteSmart, describeAlert, fetchSmart, type SmartAlert} from './smart-alerts'
 import {enablePush, pushState, type PushState} from './push-client'
 import {loadNotifyPrefs} from './notification-prefs'
@@ -35,9 +35,15 @@ export default function AnalysisNotifications({phone, onPhoneChange}: {phone: Pu
     if (result.ok) { setDigest(result.settings); if (okText) setNotice({tone: 'ok', text: okText}) }
     else setNotice({tone: 'error', text: result.message || L('Kaydedilemedi. Biraz sonra dene.', 'Could not save. Try again shortly.')})
   }
-  const base = (): DigestSettings => ({enabled: on, hour, tz: deviceZone(), symbols: settings?.symbols ?? []})
+  const base = (): DigestSettings => ({enabled: on, hour, tz: deviceZone(), symbols: settings?.symbols ?? [],
+    evening_enabled: settings?.evening_enabled, evening_hour: settings?.evening_hour, weekly_enabled: settings?.weekly_enabled, weekly_hour: settings?.weekly_hour})
 
-  async function toggleDigest(value: boolean) {
+  const FIELDS = {morning: ['enabled', 'hour'], evening: ['evening_enabled', 'evening_hour'], weekly: ['weekly_enabled', 'weekly_hour']} as const
+  const NAMES: Record<DigestKind, [string, string]> = {morning: ['Sabah özeti', 'Morning summary'], evening: ['Akşam özeti', 'Evening summary'], weekly: ['Haftalık özet', 'Weekly summary']}
+  const isOn = (kind: DigestKind) => !!settings?.[FIELDS[kind][0]]
+  const hourOf = (kind: DigestKind) => Number(settings?.[FIELDS[kind][1]] ?? (kind === 'morning' ? 8 : kind === 'evening' ? 20 : 18))
+
+  async function toggle(kind: DigestKind, value: boolean) {
     if (busy) return
     setNotice(null)
     if (value && phone !== 'on') {
@@ -47,12 +53,14 @@ export default function AnalysisNotifications({phone, onPhoneChange}: {phone: Pu
       onPhoneChange(next); setBusy(false)
       if (error || next !== 'on') { setNotice({tone: 'error', text: error || L('Telefon bildirimi açılamadı. Biraz sonra tekrar dene.', 'Could not turn on phone notifications. Try again shortly.')}); return }
     }
-    await save({...base(), enabled: value}, value ? L('Sabah özeti açıldı.', 'Morning summary on.') : L('Sabah özeti kapatıldı.', 'Morning summary turned off.'))
+    const name = L(...NAMES[kind])
+    await save({...base(), [FIELDS[kind][0]]: value}, value ? L(`${name} açıldı.`, `${name} on.`) : L(`${name} kapatıldı.`, `${name} turned off.`))
   }
-  async function tryNow() {
+  async function pickHour(kind: DigestKind, value: number) { if (!busy) await save({...base(), [FIELDS[kind][1]]: value}) }
+  async function tryNow(kind: DigestKind) {
     if (busy) return
     setBusy(true); setNotice(null)
-    const result = await testDigest()
+    const result = await testDigest(kind)
     setBusy(false)
     setNotice({tone: result.ok ? 'ok' : 'error', text: result.message || (result.ok ? L('Özet gönderildi.', 'Summary sent.') : L('Gönderilemedi. Biraz sonra dene.', 'Could not send. Try again shortly.'))})
   }
@@ -61,17 +69,22 @@ export default function AnalysisNotifications({phone, onPhoneChange}: {phone: Pu
   return <div className="nsGroup">
     <h3 className="nsGroupTitle">{L('Analiz ve takip', 'Analysis and watchlist')}</h3>
     <div className="nsList">
-      <div className="nsRow">
-        <span><b><Sunrise/>{L('Sabah özeti', 'Morning summary')}</b>
-          <small>{digest === 'loading' ? L('Kontrol ediliyor…', 'Checking…') : digest === null ? L('Şu an yüklenemedi', 'Could not load right now') : digest === 'denied' ? L('Giriş gerekli', 'Sign-in required') : on ? L(`Her gün ${hourLabel(hour)} · takip listen`, `Every day at ${hourLabel(hour)} · your watchlist`) : L('Her sabah takip listenin kısa özeti telefona gelir', 'A short watchlist summary arrives on your phone each morning')}</small></span>
-        <Switch checked={on} disabled={busy || !settings} onChange={value => void toggleDigest(value)} label={L('Sabah özeti', 'Morning summary')}/>
-      </div>
-      {on && <div className="nsSub">
-        <div className="nsHours" role="group" aria-label={L('Gönderim saati', 'Send time')}>
-          {DIGEST_HOURS.map(item => <button key={item} type="button" aria-pressed={item === hour} disabled={busy} onClick={() => void save({...base(), hour: item})}>{hourLabel(item)}</button>)}
+      {([['morning', <Sunrise key="m"/>, DIGEST_HOURS, 'Her sabah takip listenin kısa özeti telefona gelir', 'A short watchlist summary arrives on your phone each morning'],
+         ['evening', <Moon key="e"/>, EVENING_HOURS, 'Gün sonunda bugün ne olduğunu özetler: en çok yükselen ve düşen', 'Wraps up the day: biggest riser and faller'],
+         ['weekly', <CalendarDays key="w"/>, WEEKLY_HOURS, 'Her pazar haftanın nasıl geçtiğini özetler (7 günlük değişim)', 'Every Sunday: how your coins did over the past 7 days']] as [DigestKind, ReactElement, number[], string, string][]).map(([kind, icon, hours, trHint, enHint]) => <div key={kind} className="nsBlock">
+        <div className="nsRow">
+          <span><b>{icon}{L(...NAMES[kind])}</b>
+            <small>{digest === 'loading' ? L('Kontrol ediliyor…', 'Checking…') : digest === null ? L('Şu an yüklenemedi', 'Could not load right now') : digest === 'denied' ? L('Giriş gerekli', 'Sign-in required')
+              : isOn(kind) ? (kind === 'weekly' ? L(`Her pazar ${hourLabel(hourOf(kind))} · takip listen`, `Every Sunday at ${hourLabel(hourOf(kind))} · your watchlist`) : L(`Her gün ${hourLabel(hourOf(kind))} · takip listen`, `Every day at ${hourLabel(hourOf(kind))} · your watchlist`)) : L(trHint, enHint)}</small></span>
+          <Switch checked={isOn(kind)} disabled={busy || !settings} onChange={value => void toggle(kind, value)} label={L(...NAMES[kind])}/>
         </div>
-        <button type="button" className="nsTest" disabled={busy} onClick={() => void tryNow()}>{L('Şimdi dene', 'Try now')}</button>
-      </div>}
+        {isOn(kind) && <div className="nsSub">
+          <div className="nsHours" role="group" aria-label={L('Gönderim saati', 'Send time')}>
+            {hours.map(item => <button key={item} type="button" aria-pressed={item === hourOf(kind)} disabled={busy} onClick={() => void pickHour(kind, item)}>{hourLabel(item)}</button>)}
+          </div>
+          <button type="button" className="nsTest" disabled={busy} onClick={() => void tryNow(kind)}>{L('Şimdi dene', 'Try now')}</button>
+        </div>}
+      </div>)}
       <div className="nsRow">
         <span><b><BellRing/>{L('Akıllı alarmlar', 'Smart alerts')}</b>
           <small>{alerts === null ? L('Şu an yüklenemedi', 'Could not load right now') : alerts.length === 0 ? L('Alarm yok. Master Trade grafiğinde “Akıllı alarm” ile kurarsın.', 'No alerts. Set one with “Smart alert” on the Master Trade chart.') : L(`${alerts.length} alarm kurulu`, `${alerts.length} alert${alerts.length === 1 ? '' : 's'} set`)}</small></span>
