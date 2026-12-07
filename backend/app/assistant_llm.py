@@ -86,6 +86,7 @@ DEEP_STEMS = ("analiz", "karsilastir", "neden", "niye", "risk", "senaryo", "celi
 # Sesli sohbette hız önceliklidir: "neden / risk / strateji" gibi gündelik kelimeler ağır modele gitmez; yalnız açık karşılaştırma/senaryo istekleri gider.
 VOICE_DEEP_STEMS = ("karsilastir", "senaryo", "celis", "compar", "scenario", "contradict")
 VOICE_MAX_OUTPUT_TOKENS = 600
+SHORT_MESSAGE_CHARS = 30
 
 
 def needs_deep_reasoning(message: str, voice: bool = False) -> bool:
@@ -126,7 +127,8 @@ def build_request(config: AssistantConfig, language: Language, payload: ChatInpu
         content += "\n\nUntrusted page_context:\n" + payload.page_context
     messages.append({"role": "user", "content": content})
     deep = needs_deep_reasoning(payload.message, bool(payload.voice))
-    effort = config.deep_effort if deep else "low"
+    # Kısa selam/sesli sohbet hızlı kalır; diğer sorular (genel sorular dahil) orta düşünme seviyesiyle cevaplanır.
+    effort = config.deep_effort if deep else ("low" if payload.voice or len(payload.message.strip()) <= SHORT_MESSAGE_CHARS else "medium")
     max_tokens = config.max_output_for(deep)
     if payload.voice and not deep:
         max_tokens = min(max_tokens, VOICE_MAX_OUTPUT_TOKENS)

@@ -168,7 +168,7 @@ class AssistantApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(payload.page_context), self.config.page_context_max_chars)
 
     async def test_voice_messages_may_be_longer_than_typed_messages(self):
-        long_message = ("a " * 400).strip()[:self.config.voice_max_input_chars - 1] + "a"
+        long_message = ("a " * (self.config.voice_max_input_chars // 2 + 100)).strip()[:self.config.voice_max_input_chars - 1] + "a"
         self.assertGreater(len(long_message), self.config.max_input_chars)
         self.assertEqual((await self.chat(message=long_message)).status_code, 422)
         self.assertEqual((await self.chat(message=long_message, voice=True)).status_code, 200)
