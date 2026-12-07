@@ -508,7 +508,7 @@ test('Unavailable data explicitly shows no analysis without fictitious report bu
   await expect(root(page).locator('.refChartEmpty')).toContainText('Bu sembol için yeterli veri yok')
   await expect(root(page).locator('.refChartCanvas svg[aria-label]')).toHaveCount(0)
   await expect(root(page).locator('.refReasons')).toHaveText('—')
-  for (const label of ['GÜVEN', 'FIRSAT']) {
+  for (const label of ['TEKNİK SKOR', 'FIRSAT']) {
     const tile = root(page).locator('.masterTradeMetricTile').filter({hasText: label})
     await expect(tile.locator('strong')).toHaveText('—')
     await expect(tile.locator('.masterTradeMetricVisual')).toHaveText('—')

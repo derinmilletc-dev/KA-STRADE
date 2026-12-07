@@ -554,3 +554,23 @@ html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReference
 @media (max-width: 767px) { html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refChart > .refGridCard > .refGridIc { display: none !important; } }
 /* Uzun dillerde (EN) grid öneri satırı "..." ile kesilmesin, alt satıra insin */
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refChart > .refGridCard small { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; }
+
+/* Büyük trend / kısa vade okuması: yalnız gösterim, karara etkisi yok */
+.masterReferenceAnalysis .refContextStrip { display: grid; gap: 6px; margin-top: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.035); backdrop-filter: blur(10px); font-size: 11px; color: var(--ref-muted); }
+.masterReferenceAnalysis .refContextHead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.masterReferenceAnalysis .refContextTitle { font-size: 13px; font-weight: 700; color: #fff; margin-right: auto; }
+.masterReferenceAnalysis .refContextAgree { padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.07); font-size: 10px; }
+.masterReferenceAnalysis .refContextAsk { padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(52,211,153,.45); background: rgba(52,211,153,.08); color: #34d399; font-size: 10px; cursor: pointer; }
+.masterReferenceAnalysis .refContextFrames { display: flex; gap: 6px; }
+.masterReferenceAnalysis .refContextFrames span { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 8px; background: rgba(255,255,255,.05); }
+.masterReferenceAnalysis .refContextFrames b { font-weight: 600; color: var(--ref-muted); }
+.masterReferenceAnalysis .refContextFrames i { font-style: normal; font-weight: 800; }
+.masterReferenceAnalysis .refContextFrames [data-dir="LONG"] i { color: #34d399; }
+.masterReferenceAnalysis .refContextFrames [data-dir="SHORT"] i { color: #f87171; }
+.masterReferenceAnalysis .refContextFrames [data-dir="NEUTRAL"] i, .masterReferenceAnalysis .refContextFrames [data-dir="NA"] i { color: #a1a1aa; }
+.masterReferenceAnalysis .refContextStrip small { font-size: 11px; line-height: 1.45; }
+.masterReferenceAnalysis .refContextFoot { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 10px; color: #8b8b94; }
+.masterReferenceAnalysis .refContextPending { color: #fbbf24; }
+.masterReferenceAnalysis .refContextStrip[data-state="WITH_TREND"] .refContextTitle { color: #34d399; }
+.masterReferenceAnalysis .refContextStrip[data-state="PULLBACK"] .refContextTitle { color: #fbbf24; }
+.masterReferenceAnalysis .refContextStrip[data-state="MIXED"] .refContextTitle { color: #a1a1aa; }
