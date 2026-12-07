@@ -30,7 +30,7 @@ TABLE = "kaistrade_morning_digest"
 INTERVAL_SECONDS = 300
 LATE_WINDOW_HOURS = 6
 MAX_SYMBOLS = 8
-BODY_LIMIT = 150            # web_push gövdeyi 160 karaktere keser; kırpılmasın diye pay bırakılır
+BODY_LIMIT = 230            # web_push gövdeyi 240 karaktere keser; kırpılmasın diye pay bırakılır
 TEST_COOLDOWN_SECONDS = 60
 SYMBOL = re.compile(r"^[A-Z0-9]{2,30}USDT$")
 _SCHEMA_DONE: set[int] = set()
@@ -82,15 +82,17 @@ def todays_events(now_utc: datetime, tz_name: str) -> list[str]:
 
 def build_digest(rows: list[dict[str, Any]], events: list[str]) -> tuple[str, str]:
     """rows: [{symbol, change, rsi}]. Bildirim gövdesi sınırı aşarsa sondaki coinler '+N coin' olarak kısaltılır."""
-    title = "Günaydın, takip listen"
+    title = "☀️ Günaydın · takip listen"
     if not rows:
         return title, "Takip listende izlenecek coin yok."
     parts = []
     for row in rows:
         name = str(row["symbol"]).removesuffix("USDT")
         rsi_text = f" · RSI {row['rsi']:.0f}" if isinstance(row.get("rsi"), (int, float)) else ""
-        parts.append(f"{name} {_pct(float(row['change']))}{rsi_text}")
-    tail = f"\nBugün: {', '.join(events)}" if events else ""
+        change = float(row["change"])
+        mark = "🟢" if change > 0.05 else "🔴" if change < -0.05 else "⚪"
+        parts.append(f"{mark} {name} {_pct(change)}{rsi_text}")
+    tail = f"\n\n📅 Bugün: {', '.join(events)}" if events else ""
     shown = len(parts)
     while shown > 1:
         body = "\n".join(parts[:shown]) + (f"\n+{len(parts) - shown} coin daha" if shown < len(parts) else "") + tail

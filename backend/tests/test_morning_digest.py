@@ -43,14 +43,14 @@ class SymbolTests(unittest.TestCase):
 
 class TextTests(unittest.TestCase):
     def test_body_fits_and_is_plain(self):
-        rows = [{"symbol": f"COIN{i}USDT", "change": i - 3.2, "rsi": 40 + i} for i in range(8)]
+        rows = [{"symbol": f"LONGCOINNAME{i}USDT", "change": i - 3.2, "rsi": 40 + i} for i in range(8)]
         title, body = md.build_digest(rows, ["FOMC faiz kararı 21:00"])
-        self.assertLessEqual(len(body), md.BODY_LIMIT); self.assertIn("coin daha", body); self.assertIn("Bugün: FOMC", body)
+        self.assertLessEqual(len(body), md.BODY_LIMIT); self.assertIn("coin daha", body); self.assertIn("📅 Bugün: FOMC", body)
         self.assertIn("RSI", body); self.assertLessEqual(len(title), 80)
 
     def test_small_list_shows_everything_and_missing_rsi_ok(self):
         title, body = md.build_digest([{"symbol": "BTCUSDT", "change": 1.234, "rsi": 62.4}, {"symbol": "ETHUSDT", "change": -2.4, "rsi": None}], [])
-        self.assertIn("BTC +1,2% · RSI 62", body); self.assertIn("ETH -2,4%", body); self.assertNotIn("coin daha", body)
+        self.assertIn("🟢 BTC +1,2% · RSI 62", body); self.assertIn("🔴 ETH -2,4%", body); self.assertNotIn("coin daha", body)
 
     def test_empty_and_advice_free(self):
         self.assertIn("coin yok", md.build_digest([], [])[1])

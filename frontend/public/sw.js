@@ -9,7 +9,10 @@ self.addEventListener('push', event => {
     body: data.body || '',
     tag: data.tag || 'kaistrade',
     icon: '/icon-192.png',
-    badge: '/icon-192.png',
+    badge: '/badge-96.png',
+    timestamp: Date.now(),
+    vibrate: [120, 60, 120],
+    actions: [{action: 'open', title: 'Aç'}],
     data: {url: typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/'},
   }))
 })
