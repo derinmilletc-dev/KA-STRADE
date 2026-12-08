@@ -73,7 +73,7 @@ def contains_private_fields(value: Any, *, free: bool) -> bool:
 
 
 _OWN_LEVEL_KEYS = frozenset({"entry_price", "mark_price", "stop_loss", "targets", "temp_stop_price", "exit_price"})
-OWN_LEVEL_TOOLS = ("get_my_position_details", "get_my_trades")
+OWN_LEVEL_TOOLS = ("get_my_position_details", "get_my_trades", "review_my_position")
 
 
 def own_levels(results: dict[str, Any]) -> frozenset[float]:
@@ -99,6 +99,8 @@ def own_levels(results: dict[str, Any]) -> frozenset[float]:
         result = results.get(name)
         if isinstance(result, dict) and not result.get("stale"):
             walk(result.get("data"))
+            for position in (result.get("data") or {}).get("positions") or []:
+                walk(position)
     return frozenset(found)
 
 
@@ -108,14 +110,18 @@ READ_TOOL = "read_coin"
 def read_levels(results: dict[str, Any]) -> frozenset[float]:
     """Canlı okumadan (read_coin) gelen destek/direnç fiyatları (premium üyede ayrıca plan fiyatları). Cevapta yalnız bu sayılar seviye olarak geçebilir."""
     result = results.get(READ_TOOL)
-    if not isinstance(result, dict) or result.get("stale"):
-        return frozenset()
-    data = result.get("data") or {}
+    data = (result.get("data") or {}) if isinstance(result, dict) and not result.get("stale") else {}
     found: set[float] = set()
     for side in ("support", "resistance"):
         for level in (data.get("levels") or {}).get(side, []):
             price = level.get("price") if isinstance(level, dict) else None
             if isinstance(price, (int, float)) and not isinstance(price, bool) and price > 0:
+                found.add(float(price))
+    for position in (results.get("review_my_position") or {}).get("data", {}).get("positions") or []:
+        live = position.get("live") if isinstance(position, dict) else None
+        for zone in ("guard_zone", "target_zone"):
+            price = ((live or {}).get(zone) or {}).get("price")
+            if isinstance(price, (int, float)) and not isinstance(price, bool) and price > 0 and not (results.get("review_my_position") or {}).get("stale"):
                 found.add(float(price))
     plan = data.get("plan")
     if isinstance(plan, dict):
@@ -130,7 +136,11 @@ def read_levels(results: dict[str, Any]) -> frozenset[float]:
 
 def grounded_on_live_read(results: dict[str, Any]) -> bool:
     result = results.get(READ_TOOL)
-    return isinstance(result, dict) and not result.get("stale") and bool((result.get("data") or {}).get("live"))
+    if isinstance(result, dict) and not result.get("stale") and bool((result.get("data") or {}).get("live")):
+        return True
+    review = results.get("review_my_position")
+    return isinstance(review, dict) and not review.get("stale") and any(
+        isinstance(p, dict) and isinstance((p.get("live") or {}).get("price"), (int, float)) for p in (review.get("data") or {}).get("positions") or [])
 
 
 def _candidates(text: str) -> set[float]:
