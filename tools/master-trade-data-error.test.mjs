@@ -35,7 +35,8 @@ test('Invalid responses and network errors remain failures without success-shape
   assert.equal(error.kind, 'backend')
   assert.match(error.message, /geçersiz yanıt/)
   assert.equal(marketDataFailure(new DOMException('Timeout', 'TimeoutError')).kind, 'frontend')
-  assert.equal(marketDataFailure(new TypeError('Failed to fetch')).kind, 'backend')
+  assert.equal(marketDataFailure(new TypeError('Failed to fetch')).kind, 'frontend') // ağ kopması: kullanıcının bağlantısı, backend değil
+  assert.equal(marketDataFailure(new Error('boom')).kind, 'backend')
   const original = new MarketDataFailure('history', 'No candle history')
   assert.equal(marketDataFailure(original), original)
 })

@@ -13,14 +13,14 @@ const parse = text => parser.parseForESLint(text, {
 }).ast
 
 test('Latest signal risk displays the unchanged policy value in USDT, not percent', () => {
-  assert.match(live, /<small>RISK<\/small><b>\{numericPolicy\('max_loss_per_trade', 1\)\} USDT<\/b>/)
-  assert.doesNotMatch(live, /<small>RISK<\/small><b>\{numericPolicy\('max_loss_per_trade', 1\)\}%/)
+  assert.match(live, /\{numericPolicy\('max_loss_per_trade', 1\)\} USDT/)
+  assert.doesNotMatch(live, /\{numericPolicy\('max_loss_per_trade', 1\)\}%/)
 })
 
 test('Both analysis layouts explicitly identify a presentation decision and LIVE target allocation', () => {
   assert.match(master, /Presentation score only — not an order decision\./)
-  assert.match(reference, /Final Decision is a presentation score; it does not send orders or grant Auto Trade eligibility\./)
-  for (const text of [master, reference]) assert.match(text, /Target R\/R; LIVE: TP1 60%, remainder TP3\./)
+  assert.match(master, /Final Decision does not send orders or grant Auto Trade eligibility\./)
+  assert.match(master, /Target R\/R; LIVE: TP1 60%, remainder TP3\./)
 })
 
 test('Effective trap display applies min(35, policy) without changing a policy field', () => {

@@ -8,14 +8,14 @@ for (const entry of ['../index.html', '../frontend/index.html']) {
     const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1]
     assert.ok(head)
     assert.match(html, /<html lang="tr">/)
-    const title = 'KaisTrade | AI-Powered Crypto Trading Platform'
+    const title = 'KaisTrade | Kripto Analiz ve İşlem Platformu'
     assert.ok(head.includes(`<title>${title}</title>`))
     const metas = Array.from(head.matchAll(/<meta\b[^>]*>/gi), match =>
       Object.fromEntries(Array.from(match[0].matchAll(/([\w-]+)="([^"]*)"/g), attr => [attr[1], attr[2]])))
     for (const [attribute, value] of [['name', 'application-name'], ['property', 'og:site_name']]) {
       assert.equal(metas.find(meta => meta[attribute] === value)?.content, 'KaisTrade')
     }
-    const description = "Explore KaisTrade's AI-powered crypto analysis, market scanning and trading tools, with demo trading and risk controls for informed market decisions."
+    const description = 'KaisTrade ile kripto piyasalarını izleyin, yapay zekâ analizlerini inceleyin ve demo işlemlerle stratejilerinizi değerlendirin.'
     const expected = [
       ['name', 'description', description],
       ['property', 'og:title', title],

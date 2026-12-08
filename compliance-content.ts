@@ -40,6 +40,18 @@ export const PUBLIC_POLICIES = {
       '9. Sorumluluk: Platform üzerinden alınan kararların sonuçlarından kullanıcı sorumludur. Gerekirse bağımsız bir mali danışmana başvur.',
     ],
   },
+  'hesap-silme': {
+    title: 'Hesap ve Veri Silme',
+    paragraphs: [
+      'Son güncelleme: 8 Aralık 2026. Bu sayfa, KaisTrade hesabını ve verilerini nasıl sildirebileceğini anlatır. İletişim: privacykais@gmail.com.',
+      '1. Uygulamadan silme: KaisTrade\'e giriş yap, Hesabım > Ayarlar bölümünde "Tehlikeli işlemler" altındaki "Hesabımı sil" düğmesine bas. Parolanı (ve açıksa iki aşamalı doğrulama kodunu) gir, onay kutusuna HESABIMI SIL yaz.',
+      '2. Önce açık pozisyonlarını kapat: Borsada açık pozisyonun veya emrin varsa silme başlamaz. Önce bunları kapat, sonra silmeyi yeniden dene. Silme işlemi borsadaki pozisyonları kendiliğinden kapatmaz.',
+      '3. Giriş yapamıyorsan: privacykais@gmail.com adresine, hesabına kayıtlı e-posta adresinden "Hesabımı silin" başlıklı bir ileti gönder. Kimliğini doğruladıktan sonra silme talebini işleme alırız.',
+      '4. Neler silinir: Profilin, oturumların, bildirim ve kişisel ayarların, takip listen, kayıtlı analizlerin ve borsa bağlantı anahtarların kalıcı olarak silinir. Bu işlem geri alınamaz.',
+      '5. Neler saklanabilir: Ödeme ve işlem kayıtları gibi yasal ya da mali yükümlülük gereği tutulması gereken kayıtlar, seni tanıtmayacak şekilde kimliksizleştirilerek saklanabilir. Yedekler ve üçüncü taraf kayıtları için ayrı saklama süreleri olabilir; ayrıntılar Gizlilik Politikası\'ndadır.',
+      '6. Hesabı kapatmak ile silmek farklıdır: "Hesabı kapat" girişini ve erişimini sonlandırır ama kayıtlar yönetici panelinde kalır. Verilerinin silinmesini istiyorsan "Hesabımı sil" seçeneğini kullan.',
+    ],
+  },
 } as const
 
 export type PublicPolicy = keyof typeof PUBLIC_POLICIES
@@ -49,6 +61,7 @@ export function publicPolicyForPath(pathname:string):PublicPolicy|null {
     case '/privacy': return 'privacy'
     case '/terms': return 'terms'
     case '/risk': return 'risk'
+    case '/hesap-silme': return 'hesap-silme'
     default: return null
   }
 }
