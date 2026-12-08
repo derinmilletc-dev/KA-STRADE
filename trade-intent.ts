@@ -79,12 +79,29 @@ export function takeIntentForOpen(): boolean {
 // Analysis Studio'yu (tam ekran grafik) açma isteği. Analiz ekranı henüz yüklenmemişse istek kısa süre saklanır;
 // ekran açılınca tüketilir. Bayat istek (5 sn'den eski) yok sayılır, böylece sonradan kendiliğinden açılmaz.
 export const OPEN_STUDIO_EVENT = 'kt:open-studio'
-const STUDIO_REQUEST_TTL_MS = 5000
+const STUDIO_REQUEST_TTL_MS = 15000
 let studioRequestAt = 0
 export function consumeStudioRequest(now = Date.now()): boolean {
   const pending = studioRequestAt > 0 && now - studioRequestAt <= STUDIO_REQUEST_TTL_MS
   studioRequestAt = 0
   return pending
+}
+
+// Başka sayfadan (Analist) açılırken coin, Master Trade yüklenince bir kez alınır.
+let studioSymbol: {symbol: string; at: number} | null = null
+export function takeStudioSymbol(now = Date.now()): string | null {
+  const value = studioSymbol
+  studioSymbol = null
+  return value && now - value.at <= STUDIO_REQUEST_TTL_MS ? value.symbol : null
+}
+
+/** Analist'ten: Master Trade'e geçer ve Analiz Stüdyosu'nu bu coinle açar. */
+export function openStudioFromElsewhere(symbol: string) {
+  const clean = String(symbol || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+  if (!clean) return
+  studioRequestAt = Date.now()
+  studioSymbol = {symbol: clean, at: Date.now()}
+  window.dispatchEvent(new CustomEvent('protrebot-navigate', {detail: 'master-trade'}))
 }
 
 /** Emir sonrası "Grafikte canlı takip et": paneli kapatır, analiz stüdyosunu bu coinle açar. */
