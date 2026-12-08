@@ -1,3 +1,4 @@
+import {createPortal} from 'react-dom'
 import {useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode} from 'react'
 import {Activity, X} from 'lucide-react'
 import {createLandscapeController, type LandscapeController, type LandscapeSnapshot} from './master-trade-fullscreen'
@@ -62,7 +63,7 @@ export function useExitTransition(visible: boolean, ms = 220) {
 export function RotateOverlay({onCancel, canAutoRotate, studio = false, leaving = false}: {onCancel: () => void; canAutoRotate: boolean; studio?: boolean; leaving?: boolean}) {
   const cancel = useRef<HTMLButtonElement>(null)
   useEffect(() => { cancel.current?.focus() }, [])
-  return <div className="kfsOverlay" data-leaving={leaving ? 'true' : undefined} aria-hidden={leaving || undefined} role="dialog" aria-modal="true" aria-labelledby="kfsRotateTitle" aria-describedby="kfsRotateText">
+  const overlay = <div className="kfsOverlay" data-leaving={leaving ? 'true' : undefined} aria-hidden={leaving || undefined} role="dialog" aria-modal="true" aria-labelledby="kfsRotateTitle" aria-describedby="kfsRotateText">
     <div className="kfsOverlayCard">
       <span className="kfsBrand"><BrandLogo height={24}/></span>
       <div className="kfsPhoneStage" aria-hidden="true"><div className="kfsPhone"><i/></div></div>
@@ -72,6 +73,8 @@ export function RotateOverlay({onCancel, canAutoRotate, studio = false, leaving 
       <button ref={cancel} type="button" className="kfsCancel" onClick={onCancel}>Cancel</button>
     </div>
   </div>
+  // Sayfanın dışına (body) çizilir: uzun sayfa, kaydırma ya da üst kutuların etkisi uyarının tam ekranı kaplamasını bozamaz.
+  return typeof document === 'undefined' ? overlay : createPortal(overlay, document.body)
 }
 
 /** Sağdan açılan analiz paneli. Hep monte kalır (geçiş animasyonu için); kapalıyken `inert` olur. */
