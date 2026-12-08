@@ -263,7 +263,7 @@ function apiErrorMessage(detail:unknown):string {
         if (field === 'leverage') return 'Kaldıraç AUTO, 1x-50x aralığında tam sayı veya CUSTOM olabilir.'
       if (['limit_price','stop_loss','tp1','tp2','tp3'].includes(field)) return `${fieldNames[field]} boş bırakılamaz ve 0’dan büyük olmalı.`
       const message = typeof row.msg === 'string' ? row.msg : 'Geçersiz değer'
-      return `${fieldNames[field] || field || 'Alan'}: ${message}`
+      return `${fieldNames[field] || field || 'Girilen alan'}: ${message}`
     }).filter(Boolean)
     if (messages.length) return [...new Set(messages)].join(' · ')
   }
