@@ -1,6 +1,7 @@
 import MarketCalendarStrip from './MarketCalendarStrip'
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
-import { BarChart3, ChevronRight, Sparkles, Wallet } from 'lucide-react'
+import { BarChart3, CandlestickChart, ChevronRight, Sparkles, Wallet } from 'lucide-react'
+import { openStudioFromElsewhere } from './trade-intent'
 import { API_BASE } from './api'
 import { useMemberAccess } from './premium-access'
 import { currentLang } from './i18n'
@@ -75,7 +76,7 @@ async function getJson<T>(path: string, signal: AbortSignal): Promise<T | null> 
 }
 
 export default function MobileHome({markets, onNavigate}: {markets: Market[]; onNavigate: (target: Target) => void}) {
-  const {premium, freeTrial, ready} = useMemberAccess()
+  const {premium, freeTrial, ready, openUpgrade} = useMemberAccess()
   const t = COPY[currentLang() === 'en' ? 'en' : 'tr']
   const [name, setName] = useState('')
   const [subscription, setSubscription] = useState<Subscription | null>(null)
@@ -241,7 +242,9 @@ export default function MobileHome({markets, onNavigate}: {markets: Market[]; on
     </button>}
 
     <div className="mhMarket">
-      <div className="mhMarketHead"><h2>{t.market}</h2>{direction && <span>{t.direction}: <b className={direction === t.down ? 'down' : direction === t.up ? 'up' : ''}>{direction}</b></span>}</div>
+      <div className="mhMarketHead"><h2>{t.market}</h2>
+        <button type="button" className="mhStudioBtn" aria-label={currentLang() === 'en' ? 'Open Analysis Studio' : "Analiz Stüdyosu'nu aç"} onClick={() => { if (!premium) { openUpgrade('Analiz Stüdyosu'); return } openStudioFromElsewhere(watch[0]?.symbol || 'BTCUSDT') }}><CandlestickChart aria-hidden="true"/><span>{currentLang() === 'en' ? 'Studio' : 'Stüdyo'}</span></button>
+        {direction && <span>{t.direction}: <b className={direction === t.down ? 'down' : direction === t.up ? 'up' : ''}>{direction}</b></span>}</div>
       {watch.length ? watch.map(item => <div className="mhRow" key={item.symbol}>
         <Coin symbol={item.symbol}/>
         <b>{item.symbol.replace(/USDT$/, '')}<small>{NAMES[item.symbol] || item.display}</small></b>
