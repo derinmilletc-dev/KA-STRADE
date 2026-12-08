@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useState, type ReactElement} from 'react'
-import {BellRing, CalendarClock, CalendarDays, Moon, Repeat2, Sunrise, Trash2} from 'lucide-react'
+import {BellRing, CalendarClock, CalendarDays, Moon, MoonStar, Repeat2, Sunrise, Trash2} from 'lucide-react'
 import {currentLang} from './i18n'
-import {DIGEST_HOURS, EVENING_HOURS, WEEKLY_HOURS, deviceZone, fetchDigest, hourLabel, saveDigest, testDigest, type DigestKind, type DigestSettings} from './morning-digest'
+import {DIGEST_HOURS, EVENING_HOURS, WEEKLY_HOURS, deviceZone, fetchDigest, hourLabel, quietSummary, saveDigest, testDigest, type DigestKind, type DigestSettings} from './morning-digest'
 import {deleteSmart, describeAlert, fetchSmart, type SmartAlert} from './smart-alerts'
 import {enablePush, pushState, type PushState} from './push-client'
 import {loadNotifyPrefs} from './notification-prefs'
@@ -37,7 +37,8 @@ export default function AnalysisNotifications({phone, onPhoneChange}: {phone: Pu
   }
   const base = (): DigestSettings => ({enabled: on, hour, tz: deviceZone(), symbols: settings?.symbols ?? [],
     evening_enabled: settings?.evening_enabled, evening_hour: settings?.evening_hour, weekly_enabled: settings?.weekly_enabled, weekly_hour: settings?.weekly_hour,
-    event_alert: settings?.event_alert, signal_alert: settings?.signal_alert})
+    event_alert: settings?.event_alert, signal_alert: settings?.signal_alert,
+    quiet_enabled: settings?.quiet_enabled, quiet_start: settings?.quiet_start, quiet_end: settings?.quiet_end})
 
   const FIELDS = {morning: ['enabled', 'hour'], evening: ['evening_enabled', 'evening_hour'], weekly: ['weekly_enabled', 'weekly_hour']} as const
   const NAMES: Record<DigestKind, [string, string]> = {morning: ['Sabah özeti', 'Morning summary'], evening: ['Akşam özeti', 'Evening summary'], weekly: ['Haftalık özet', 'Weekly summary']}
@@ -69,6 +70,10 @@ export default function AnalysisNotifications({phone, onPhoneChange}: {phone: Pu
     }
     await save({...base(), [field]: value}, value ? L(`${name} açıldı.`, `${name} on.`) : L(`${name} kapatıldı.`, `${name} turned off.`))
   }
+  async function toggleQuiet(value: boolean) {
+    if (!busy) await save({...base(), quiet_enabled: value}, value ? L('Sessiz saatler açıldı.', 'Quiet hours on.') : L('Sessiz saatler kapatıldı.', 'Quiet hours off.'))
+  }
+  async function pickQuiet(field: 'quiet_start' | 'quiet_end', value: number) { if (!busy) await save({...base(), [field]: value}) }
   async function pickHour(kind: DigestKind, value: number) { if (!busy) await save({...base(), [FIELDS[kind][1]]: value}) }
   async function tryNow(kind: DigestKind) {
     if (busy) return
@@ -106,6 +111,23 @@ export default function AnalysisNotifications({phone, onPhoneChange}: {phone: Pu
           <Switch checked={!!settings?.[field]} disabled={busy || !settings} onChange={value => void toggleFlag(field, value, L(...names))} label={L(...names)}/>
         </div>
       </div>)}
+      <div className="nsBlock">
+        <div className="nsRow">
+          <span><b><MoonStar/>{L('Sessiz saatler', 'Quiet hours')}</b>
+            <small>{digest === 'loading' ? L('Kontrol ediliyor…', 'Checking…') : digest === null ? L('Şu an yüklenemedi', 'Could not load right now') : digest === 'denied' ? L('Giriş gerekli', 'Sign-in required')
+              : settings?.quiet_enabled ? quietSummary(settings.quiet_start ?? 23, settings.quiet_end ?? 7, currentLang() === 'en' ? 'en' : 'tr') : L('Gece ani bildirimler (sinyal, haber) gelmesin', 'No sudden alerts (signals, news) at night')}</small></span>
+          <Switch checked={!!settings?.quiet_enabled} disabled={busy || !settings} onChange={value => void toggleQuiet(value)} label={L('Sessiz saatler', 'Quiet hours')}/>
+        </div>
+        {settings?.quiet_enabled && <div className="nsSub">
+          <div className="nsQuiet">
+            <label>{L('Başla', 'From')}<select value={settings.quiet_start ?? 23} disabled={busy} onChange={event => void pickQuiet('quiet_start', Number(event.target.value))}>
+              {Array.from({length: 24}, (_, hour) => <option key={hour} value={hour}>{hourLabel(hour)}</option>)}</select></label>
+            <label>{L('Bitir', 'Until')}<select value={settings.quiet_end ?? 7} disabled={busy} onChange={event => void pickQuiet('quiet_end', Number(event.target.value))}>
+              {Array.from({length: 24}, (_, hour) => <option key={hour} value={hour}>{hourLabel(hour)}</option>)}</select></label>
+          </div>
+          <small className="nsQuietNote">{L('Seçtiğin saatte gelen özetler, kurduğun akıllı alarmlar ve canlı işlem uyarıları sessize alınmaz.', 'Summaries at your chosen time, your smart alerts and live trading warnings are not silenced.')}</small>
+        </div>}
+      </div>
       <div className="nsRow">
         <span><b><BellRing/>{L('Akıllı alarmlar', 'Smart alerts')}</b>
           <small>{alerts === null ? L('Şu an yüklenemedi', 'Could not load right now') : alerts.length === 0 ? L('Alarm yok. Master Trade grafiğinde “Akıllı alarm” ile kurarsın.', 'No alerts. Set one with “Smart alert” on the Master Trade chart.') : L(`${alerts.length} alarm kurulu`, `${alerts.length} alert${alerts.length === 1 ? '' : 's'} set`)}</small></span>

@@ -22,3 +22,11 @@ test('akşam ve haftalık saat seçenekleri makul', async () => {
   const {EVENING_HOURS, WEEKLY_HOURS} = await import('../morning-digest.ts')
   assert.ok(EVENING_HOURS.every(hour => hour >= 17 && hour <= 23)); assert.ok(WEEKLY_HOURS.every(hour => hour >= 8 && hour <= 22))
 })
+
+test('quiet hours summary describes overnight windows and an empty window', async () => {
+  const {quietSummary} = await import('../morning-digest.ts')
+  assert.equal(quietSummary(23, 7), '23:00 – 07:00 · 8 saat sessiz')
+  assert.equal(quietSummary(23, 7, 'en'), '23:00 – 07:00 · 8 hours quiet')
+  assert.equal(quietSummary(12, 14), '12:00 – 14:00 · 2 saat sessiz')
+  assert.match(quietSummary(5, 5), /Etkin değil/)
+})
