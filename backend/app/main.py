@@ -1791,6 +1791,8 @@ from .indicator_alerts import router as indicator_alerts_router
 app.include_router(indicator_alerts_router)
 from .morning_digest import router as morning_digest_router
 app.include_router(morning_digest_router)
+from .market_card import router as market_card_router
+app.include_router(market_card_router)
 from .watchlist import router as watchlist_router
 app.include_router(watchlist_router)
 from .studio_drawings import router as studio_drawings_router
