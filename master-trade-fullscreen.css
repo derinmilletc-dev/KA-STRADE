@@ -102,8 +102,8 @@ html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReference
 
 /* ---------- Yatay terminal ---------- */
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] {
-  position: fixed !important; inset: 0 !important; z-index: 2147483000 !important; margin: 0 !important;
-  width: auto !important; height: auto !important; min-height: 0 !important; max-height: none !important;
+  position: fixed !important; inset: 0 auto auto 0 !important; z-index: 2147483000 !important; margin: 0 !important;
+  width: var(--kfs-w, 100%) !important; height: var(--kfs-h, 100dvh) !important; min-height: 0 !important; max-height: none !important;
   display: flex !important; flex-direction: column !important; overflow: hidden !important;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) !important;
   border: 0 !important; border-radius: 0 !important; background: #0a1013 !important; overscroll-behavior: contain !important;

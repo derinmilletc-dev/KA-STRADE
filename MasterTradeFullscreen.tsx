@@ -19,6 +19,30 @@ export function useLandscapeFullscreen(escapeGuard: () => boolean) {
     return () => controller.dispose()
   }, [controller])
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, () => SERVER_SNAPSHOT)
+  // iPhone Safari döndürme sonrası ilk anda eski (dik) yüksekliği bildirir; ekran önce yanlış boyda açılıp sonra düzelir.
+  // Gerçek ölçüyü döndürme sırasında ve hemen sonrasında birkaç kez okuyup CSS değişkenine yazarız.
+  useEffect(() => {
+    if (!state.open) return
+    const root = document.documentElement
+    const measure = () => {
+      const vv = window.visualViewport
+      root.style.setProperty('--kfs-h', `${Math.round(vv?.height ?? window.innerHeight)}px`)
+      root.style.setProperty('--kfs-w', `${Math.round(vv?.width ?? window.innerWidth)}px`)
+    }
+    measure()
+    const timers = [60, 150, 300, 600, 1000, 1800].map(ms => window.setTimeout(measure, ms))
+    window.addEventListener('resize', measure)
+    window.addEventListener('orientationchange', measure)
+    window.visualViewport?.addEventListener('resize', measure)
+    return () => {
+      timers.forEach(window.clearTimeout)
+      window.removeEventListener('resize', measure)
+      window.removeEventListener('orientationchange', measure)
+      window.visualViewport?.removeEventListener('resize', measure)
+      root.style.removeProperty('--kfs-h')
+      root.style.removeProperty('--kfs-w')
+    }
+  }, [state.open])
   return {state, open: () => void controller.open(), close: controller.close}
 }
 
