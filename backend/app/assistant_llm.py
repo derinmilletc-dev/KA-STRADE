@@ -116,6 +116,8 @@ TOOL_PURPOSES = {
                           "support below / resistance above, PnL %. Use for 'how is my position', 'should I hold/reduce/move my stop', 'is my trade OK'.",
     "my_watchlist_brief": "Live short brief of every coin in the member's watchlist (direction, confidence, nearest support/resistance, notes). "
                           "Use for 'what is moving in my list', 'my coins today', 'anything worth watching'.",
+    "my_digest": "Morning / evening / weekly digest of the member's watchlist, built live right now (24h or 7d change, RSI, upcoming macro events) "
+                 "plus whether their digest notification is on and at what hour. Use for 'morning summary', 'how was my day', 'weekly recap', 'what did I miss'.",
     "read_track_record": "How often the live-read engine's past views were later confirmed (direction accuracy, by confidence, optionally one coin). "
                          "Use for 'how reliable is this', 'how often is it right', 'has this setup worked before'. It is direction accuracy, not profit.",
     "get_farmer_status": "The member's own KAIS FARMER strategy (Kais Koç for FARMER): state, their profit/loss/cap/leverage settings, "

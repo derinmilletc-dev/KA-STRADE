@@ -159,6 +159,27 @@ class WatchlistAndTrackRecordTests(unittest.IsolatedAsyncioTestCase):
         broken = make(False); broken.request.app.state = SimpleNamespace(db_pool=None)
         self.assertTrue((await broken.my_watchlist_brief("u"))["stale"])
 
+    async def test_digest_is_live_reports_push_state_and_survives_failure(self):
+        from app import morning_digest, watchlist
+        rows = [{"symbol": "BTCUSDT", "change": 2.1, "rsi": 55.0}, {"symbol": "ETHUSDT", "change": -0.4, "rsi": 48.0}]
+        settings = {"enabled": False, "hour": 8, "tz": "Africa/Johannesburg"}
+        with patch.object(watchlist, "load", AsyncMock(return_value={"symbols": ["BTCUSDT", "ETHUSDT"], "rev": 1})), \
+             patch.object(morning_digest, "load_settings", AsyncMock(return_value=settings)), \
+             patch.object(morning_digest, "fetch_snapshot", AsyncMock(return_value=rows)) as snapshot:
+            out = await self.tools().my_digest("u", "evening")
+        snapshot.assert_awaited_once()
+        self.assertEqual(snapshot.await_args.args[2], "evening")
+        data = out["data"]
+        self.assertEqual((data["kind"], data["push_enabled"], data["using_default_coins"]), ("evening", False, False))
+        self.assertIn("Kais", data["digest"])
+        self.assertFalse(out.get("stale"))
+        with patch.object(watchlist, "load", AsyncMock(return_value={"symbols": [], "rev": 0})), \
+             patch.object(morning_digest, "load_settings", AsyncMock(return_value=settings)), \
+             patch.object(morning_digest, "fetch_snapshot", AsyncMock(side_effect=RuntimeError("down"))):
+            broken = await self.tools().my_digest("u")
+        self.assertTrue(broken["stale"])
+        self.assertEqual(broken["data"]["reason"], "DIGEST_UNAVAILABLE")
+
     async def test_track_record_reports_only_rates_and_survives_failure(self):
         from app import read_log
         raw = {"days": 30, "overall": {"n": 40, "hit": 24, "miss": 12, "flat": 4, "rate": 67}, "by_confidence": {"Yüksek": {"n": 10, "hit": 8, "miss": 2, "flat": 0, "rate": 80}},

@@ -218,7 +218,7 @@ class AssistantContractsTests(AssistantToolsTestCase):
         expected = {"get_plans", "get_my_access", "get_my_credits", "search_help",
                     "get_analysis", "get_my_positions", "get_protection_status",
                     # İncelenmiş salt-okunur eklemeler: yalnızca readonly_demo_service üzerinden okur (aşağıdaki sınır testi).
-                    "get_demo_positions", "get_market_overview", "compare_coins", "read_coin", "review_my_position", "my_watchlist_brief", "read_track_record",
+                    "get_demo_positions", "get_market_overview", "compare_coins", "read_coin", "review_my_position", "my_watchlist_brief", "my_digest", "read_track_record",
                     # Kais Original V2 canlı strateji özeti: yalnız public_config okur, canlı oturum sahibine.
                     "get_live_strategy", "get_farmer_status",
                     # Üyenin kendi hesabı (salt okunur, profil izni + canlı oturum sahibi): bakiye, ayarlar, işlemler, olaylar, pozisyon ayrıntısı.
