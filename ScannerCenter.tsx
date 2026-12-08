@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Activity, BarChart3, LockKeyhole, RefreshCw, SlidersHorizontal, Target, TrendingDown, TrendingUp, Volume2 } from 'lucide-react'
+import { Activity, BarChart3, LockKeyhole, RefreshCw, SlidersHorizontal, Target, TrendingDown, TrendingUp, Volume2, type LucideIcon } from 'lucide-react'
 import { API_BASE } from './api'
 import ScannerInfo from './ScannerInfo'
 import './scanner-locked.css'
@@ -170,7 +170,7 @@ export default function ScannerCenter({active,markets,symbol,onSymbolChange,anal
     </section>
 
     <section className="scannerSummary" aria-label="Market Summary">
-      {[[TrendingUp,'STRONG LONG',strongLong], [TrendingDown,'STRONG SHORT',strongShort], [BarChart3,'BREAKOUT',breakout], [Volume2,'HIGH VOLUME',highVolume]].map(([Icon,label,value]) => <article key={String(label)}><Icon/><span><small>{label}</small><b>{loading ? '—' : locked ? '•••' : value}</b></span></article>)}
+      {([[TrendingUp,'STRONG LONG',strongLong], [TrendingDown,'STRONG SHORT',strongShort], [BarChart3,'BREAKOUT',breakout], [Volume2,'HIGH VOLUME',highVolume]] as [LucideIcon, string, number][]).map(([Icon,label,value]) => <article key={String(label)}><Icon/><span><small>{label}</small><b>{loading ? '—' : locked ? '•••' : value}</b></span></article>)}
     </section>
 
     {error && <section className="scannerState scannerError" role="alert"><strong>MARKET DATA UNAVAILABLE</strong><span>{errorMessage}</span><button type="button" onClick={() => void loadSummary(true)}>RETRY</button></section>}

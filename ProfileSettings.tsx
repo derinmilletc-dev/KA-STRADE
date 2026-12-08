@@ -254,7 +254,7 @@ export default function ProfileSettings({onLogout, onSessionEnded, onEnrollmentC
           {dialog === 'delete' && <><div className="accountWarning" role="note"><b>Bu işlem geri alınamaz.</b><ul><li>Profiliniz, oturumlarınız, bildirim ve kişisel ayarlarınız silinir.</li><li>Açık borsa pozisyonu veya emri varsa silme başlamaz; önce kapatın.</li><li>Finansal ve işlem kayıtları kimliksizleştirilerek saklanabilir.</li></ul></div><label>Onay için HESABIMI SIL yazın<input required pattern="HESABIMI SIL" autoComplete="off" value={confirmation} onChange={event => setConfirmation(event.target.value)}/></label></>}
           {dialog === 'close' && <><p>Hesabınız kapatılacak; verileriniz yönetici panelinde kalacaktır.</p><label>Onay için HESABI KAPAT yazın<input required pattern="HESABI KAPAT" value={confirmation} onChange={event => setConfirmation(event.target.value)}/></label></>}
           {dialog !== 'profile' && proofFields()}
-          <button className="accountPrimary" disabled={busy}>{busy ? <LoaderCircle className="spin"/> : <Check/>}{dialog === 'close' ? 'Hesabı kapat' : dialog === 'delete' ? 'Kalıcı olarak sil' : dialog === 'email' ? 'Doğrulama gönder' : 'Kaydet'}</button>
+          <button className="accountPrimary" disabled={busy}>{busy ? <LoaderCircle className="spin"/> : <Check/>}{dialog === 'close' ? 'Hesabı kapat' : dialog === 'delete' ? 'Kalıcı olarak sil' : 'Kaydet'}</button>
         </form>}
     </SettingsDialog>}
   </main>
