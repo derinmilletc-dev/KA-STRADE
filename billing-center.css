@@ -884,3 +884,6 @@ html body #root .ktBill .ktBillPlan::before { content: ""; position: absolute; i
 /* Ödeme penceresi: içerik pencere yüksekliğinden uzunsa (bilgisayar) kutular ezilmesin, panel kaysın */
 html body #root .ktBill .ktCheckoutPanel > * { flex-shrink: 0; }
 html body #root .ktBill .ktCheckoutAsk.ktCheckoutAsk.ktCheckoutAsk { height: auto; min-height: 72px; overflow: visible; }
+
+/* Hata kutusu: üstteki genel "p { padding: 0 }" kuralı iç boşluğu siliyordu, yazı kenara yapışıyordu. */
+html body #root .ktBill.ktBill .ktBillAlert.ktBillAlert { padding: 10px 14px !important; }

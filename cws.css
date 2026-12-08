@@ -89,3 +89,8 @@
 #root #connection-ws .cwsEmbed h2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 !important; font-size: 20px !important; letter-spacing: -.01em; color: var(--c-ink) !important; }
 #root #connection-ws .cwsEmbed h2 button { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border-radius: 12px !important; background: var(--c-raised) !important; color: var(--c-ink) !important; }
 @media (max-width: 520px) { #root #connection-ws .cwsEmbed > section { padding: 18px !important; border-radius: 20px !important; } }
+
+/* Bilgisayar: Ayarlar içeriği, üstteki sayfa başlığıyla aynı sol kenardan başlasın (önceden içerik ortalanıp başlık solda kalıyordu). */
+@media (min-width: 1025px) {
+  #root main.v26App #connection-ws.cws { margin-left: 0 !important; margin-right: auto !important; padding-left: 0 !important; }
+}
