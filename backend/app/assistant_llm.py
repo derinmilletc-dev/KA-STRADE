@@ -83,7 +83,7 @@ DEEP_STEMS = ("analiz", "karsilastir", "neden", "niye", "risk", "senaryo", "celi
               "analy", "compar", "why", "scenario", "contradict", "interpret", "evaluate", "strateg",
               # Coin görüşü soruları: canlı okuma + derin yorum ister.
               "sence", "alinir", "almali", "satmali", "girmeli", "girilir", "bekle", "ihtimal", "tahmin", "yorum", "destek", "direnc",
-              "kirilim", "long", "short", "dip", "tepe", "ne olur", "ne yapmali", "should i", "outlook", "worth", "opinion", "think")
+              "kirilim", "long", "short", "dip", "tepe", "pozisyonum", "tutay", "azalt", "stopu", "listem", "guven", "isabet", "ne olur", "ne yapmali", "should i", "outlook", "worth", "opinion", "think")
 
 
 # Sesli sohbette hız önceliklidir: "neden / risk / strateji" gibi gündelik kelimeler ağır modele gitmez; yalnız açık karşılaştırma/senaryo istekleri gider.
@@ -111,6 +111,12 @@ TOOL_PURPOSES = {
                  "breakout/trap events, candle patterns, support and resistance zones, funding/open interest, order book, liquidations, "
                  "upcoming macro events, and (Master only) a stop/target plan. Use it for EVERY question about a coin's outlook, "
                  "analysis, entry timing, long/short chances, or 'should I buy/wait'. Call it for each coin the user asks about.",
+    "review_my_position": "The member's OWN open position(s) reviewed against a LIVE read: fit with the live view, adverse/favourable events, "
+                          "support below / resistance above, PnL %. Use for 'how is my position', 'should I hold/reduce/move my stop', 'is my trade OK'.",
+    "my_watchlist_brief": "Live short brief of every coin in the member's watchlist (direction, confidence, nearest support/resistance, notes). "
+                          "Use for 'what is moving in my list', 'my coins today', 'anything worth watching'.",
+    "read_track_record": "How often the live-read engine's past views were later confirmed (direction accuracy, by confidence, optionally one coin). "
+                         "Use for 'how reliable is this', 'how often is it right', 'has this setup worked before'. It is direction accuracy, not profit.",
     "get_farmer_status": "The member's own KAIS FARMER strategy (Kais Koç for FARMER): state, their profit/loss/cap/leverage settings, "
                          "open FARMER positions with estimated net, why no new position, scanner counts, today's verified net. Use for "
                          "any KAIS FARMER / Farmer question.",

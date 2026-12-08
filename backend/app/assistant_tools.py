@@ -98,6 +98,31 @@ class ReadCoinArguments(NoArguments):
         return symbol
 
 
+class ReviewPositionArguments(NoArguments):
+    """Üyenin KENDİ açık pozisyonunu canlı okumayla birlikte yorumlar. symbol verilmezse tüm açık pozisyonlar (en fazla 5)."""
+    symbol: str | None = Field(default=None, max_length=30)
+
+    @field_validator("symbol")
+    @classmethod
+    def normalize_symbol(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        symbol = re.sub(r"[^A-Z0-9]", "", str(value).upper())
+        symbol = symbol if symbol.endswith("USDT") else f"{symbol}USDT"
+        if not re.fullmatch(r"[A-Z0-9]{2,25}USDT", symbol):
+            raise ValueError("invalid symbol")
+        return symbol
+
+
+class TrackRecordArguments(NoArguments):
+    symbol: str | None = Field(default=None, max_length=30)
+
+    @field_validator("symbol")
+    @classmethod
+    def normalize_symbol(cls, value: str | None) -> str | None:
+        return ReviewPositionArguments.normalize_symbol(value)
+
+
 class ConfirmAnalysis(AnalysisArguments):
     confirm: StrictBool
     confirmation_token: str = Field(min_length=1)
@@ -114,6 +139,9 @@ ARGUMENT_MODELS: dict[str, type[BaseModel]] = {
     "get_market_overview": NoArguments,
     "compare_coins": CompareArguments,
     "read_coin": ReadCoinArguments,
+    "review_my_position": ReviewPositionArguments,
+    "my_watchlist_brief": NoArguments,
+    "read_track_record": TrackRecordArguments,
     "get_protection_status": ProtectionArguments,
     "get_live_strategy": NoArguments,
     "get_farmer_status": NoArguments,
@@ -813,6 +841,94 @@ class AssistantTools:
         if premium and raw.get("plan"):
             data["plan"] = raw["plan"]
         return self.result({key: value for key, value in data.items() if value is not None})
+
+    async def review_my_position(self, user_id: str, symbol: str | None = None) -> dict[str, Any]:
+        """Üyenin KENDİ açık pozisyonu + canlı okuma: yorum pozisyonla uyumlu mu, aleyhine olay var mı, altındaki destek / üstündeki direnç,
+        kâr yüzdesi. Hesap izni ve canlı oturum sahibi şartı get_my_position_details ile aynıdır; emir vermez, ayar değiştirmez."""
+        from . import coin_read, coin_read_service
+        base = await self.get_my_position_details(user_id)
+        data = base.get("data") or {}
+        if data.get("reason") or not data.get("positions"):
+            return base
+        premium = self.premium(user_id)
+        rows = [row for row in data["positions"] if not symbol or row.get("symbol") == symbol][:5]
+        if not rows:
+            return self.result({"positions": [], "reason": "NO_MATCHING_POSITION", "data_age_seconds": data.get("data_age_seconds")}, stale=False)
+
+        async def one(row: dict[str, Any]) -> dict[str, Any]:
+            item: dict[str, Any] = {key: row.get(key) for key in ("symbol", "direction", "quantity", "unrealized_pnl", "managed_by_bot", "tp1_done")}
+            if premium:
+                item.update({key: row.get(key) for key in ("entry_price", "mark_price", "stop_loss", "targets", "smart_protection") if row.get(key) is not None})
+            try:
+                live = await asyncio.wait_for(coin_read_service.read(self.request.app, str(row.get("symbol")), history_tf="1h"), timeout=12.0)
+                price = float(live.get("price") or 0)
+                if price <= 0:
+                    raise ValueError("no price")
+                side = str(row.get("direction") or "").upper()
+                reads = {frame["tf"]: frame for frame in live.get("timeframes") or []}
+                fit = coin_read.position_fit(live["summary"], live["levels"], price, side, self.number(row.get("entry_price")))
+                events = coin_read.position_events(reads, live["summary"], side, min_tf="5m", mode="all")
+                item["live"] = {
+                    "price": price, "lean": live["summary"].get("lean"), "confidence": live["summary"].get("confidence"),
+                    "fit": fit.get("fit"), "fit_text": fit.get("text"), "pnl_pct": fit.get("pnl_pct"),
+                    "guard_zone": fit.get("guard"), "target_zone": fit.get("target"),
+                    "events": [event.get("text") for event in events.values()],
+                    "summary_text": live["summary"].get("text"), "data_age_seconds": 0,
+                }
+            except Exception:  # noqa: BLE001 - canlı okuma yoksa pozisyon verisi yine döner, yorum uydurulmaz
+                item["live"] = {"reason": "LIVE_DATA_UNAVAILABLE"}
+            return item
+
+        positions = await asyncio.gather(*(one(row) for row in rows))
+        return self.result({"positions": list(positions), "data_age_seconds": data.get("data_age_seconds")}, stale=bool(base.get("stale")))
+
+    async def my_watchlist_brief(self, user_id: str) -> dict[str, Any]:
+        """Üyenin takip listesindeki coinlerin canlı kısa özeti (en fazla 8): yön, güven, en yakın destek/direnç, dikkat çeken olaylar."""
+        from . import coin_read_service, watchlist
+        pool = getattr(self.request.app.state, "db_pool", None)
+        if pool is None:
+            return self.result({"reason": "WATCHLIST_UNAVAILABLE"}, stale=True)
+        try:
+            symbols = (await watchlist.load(pool, user_id)).get("symbols") or []
+        except Exception:  # noqa: BLE001
+            return self.result({"reason": "WATCHLIST_UNAVAILABLE"}, stale=True)
+        if not symbols:
+            return self.result({"coins": [], "reason": "WATCHLIST_EMPTY"})
+
+        async def brief(symbol: str) -> dict[str, Any]:
+            try:
+                live = await asyncio.wait_for(coin_read_service.read(self.request.app, symbol, with_futures=False), timeout=12.0)
+                summary = live["summary"]
+                levels = live.get("levels") or {}
+                near = lambda side: (levels.get(side) or [{}])[0]  # noqa: E731
+                return {"symbol": symbol, "price": live.get("price"), "lean": summary.get("lean"), "confidence": summary.get("confidence"),
+                        "regime": summary.get("regime"), "next_support": {k: near("support").get(k) for k in ("price", "dist_pct")},
+                        "next_resistance": {k: near("resistance").get(k) for k in ("price", "dist_pct")},
+                        "notes": [flag.get("text") for flag in summary.get("flags") or []][:2]}
+            except Exception:  # noqa: BLE001
+                return {"symbol": symbol, "live": "unavailable"}
+
+        coins = await asyncio.gather(*(brief(symbol) for symbol in symbols[:8]))
+        return self.result({"coins": list(coins), "total_in_list": len(symbols)})
+
+    async def read_track_record(self, user_id: str, symbol: str | None = None) -> dict[str, Any]:
+        """Yorum motorunun geçmiş isabeti (son günlerde kaydedilen yorumların sonradan doğrulanan oranı). Kâr/zarar değil, yön isabetidir."""
+        from . import read_log
+        pool = getattr(self.request.app.state, "db_pool", None)
+        if pool is None:
+            return self.result({"reason": "TRACK_RECORD_UNAVAILABLE"}, stale=True)
+        try:
+            raw = await read_log.stats(pool, symbol)
+        except Exception:  # noqa: BLE001
+            return self.result({"reason": "TRACK_RECORD_UNAVAILABLE"}, stale=True)
+        pick = lambda t: {k: t.get(k) for k in ("n", "hit", "miss", "flat", "rate") if k in t}  # noqa: E731
+        data = {"days": raw.get("days"), "overall": pick(raw.get("overall") or {}),
+                "by_confidence": {name: pick(value) for name, value in (raw.get("by_confidence") or {}).items()},
+                "horizon_4h": pick((raw.get("calibration") or {}).get("horizon_4h") or {}),
+                "confidence_ordered": (raw.get("calibration") or {}).get("confidence_ordered")}
+        if raw.get("symbol"):
+            data["symbol"] = pick(raw["symbol"]) | {"symbol": raw["symbol"].get("symbol")}
+        return self.result(data)
 
     async def get_my_position_details(self, user_id: str) -> dict[str, Any]:
         """Açık pozisyonların giriş, anlık fiyat, stop, TP seviyeleri ve akıllı koruma durumu (kendi hesabı)."""

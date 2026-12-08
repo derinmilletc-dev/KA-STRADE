@@ -140,7 +140,7 @@ class AssistantToolsTests(AssistantToolsTestCase):
             "get_plans", "get_my_access", "get_my_credits", "search_help",
             "get_analysis", "get_my_positions", "get_protection_status",
             # #63/#64 ile eklenen, readonly_demo_service üzerinden okuyan salt-okunur araçlar (sözleşme testiyle aynı liste).
-            "get_demo_positions", "get_market_overview", "compare_coins", "read_coin",
+            "get_demo_positions", "get_market_overview", "compare_coins", "read_coin", "review_my_position", "my_watchlist_brief", "read_track_record",
             "get_live_strategy", "get_farmer_status",  # canlı strateji özeti (salt okunur, yalnız oturum sahibine)
             "get_my_account_summary", "get_my_settings", "get_my_trades", "get_my_events", "get_my_position_details",
         })
@@ -161,7 +161,7 @@ class AssistantToolsTests(AssistantToolsTestCase):
                 self.assertIsInstance(result["stale"], bool)
                 self.assertEqual(result["sources"], [name])
                 # Premium üye KENDİ açık pozisyonunun/işleminin seviyelerini görebilir (profil izniyle); ücretsiz üye göremez.
-                own_levels = user == "premium" and name in ("get_my_position_details", "get_my_trades")
+                own_levels = user == "premium" and name in ("get_my_position_details", "get_my_trades", "review_my_position")
                 for private in (("private strategy", "private long case") if own_levels else ("987654.321", "123456.789", "private strategy", "private long case")):
                     self.assertNotIn(private, response.text)
 

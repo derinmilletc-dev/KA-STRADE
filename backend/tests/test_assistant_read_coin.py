@@ -101,5 +101,75 @@ class ReplyFilterTests(unittest.TestCase):
         self.assertTrue(RISK_NOTE_PRESENT.search("Yatırım tavsiyesi değildir, bu sadece analizlerimin sonucudur."))
 
 
+POSITIONS = {"data": {"positions": [{"symbol": "BTCUSDT", "direction": "LONG", "quantity": 0.01, "entry_price": 89000.0, "mark_price": 90123.4,
+                                      "unrealized_pnl": 11.2, "managed_by_bot": True, "stop_loss": 88000.0, "targets": [91200.0], "tp1_done": False,
+                                      "smart_protection": None}], "data_age_seconds": 3}, "fetched_at": "x", "stale": False}
+
+
+def with_positions(premium, base=POSITIONS):
+    tools = make(premium)
+    tools.number = lambda v: float(v) if isinstance(v, (int, float)) else None
+    tools.get_my_position_details = AsyncMock(return_value=base)
+    return tools
+
+
+class OwnPositionReviewTests(unittest.IsolatedAsyncioTestCase):
+    async def test_review_combines_own_position_with_live_read_and_hides_levels_from_free(self):
+        real = {**RAW, "summary": {**RAW["summary"], "bias": 1.2}, "timeframes": [{"tf": "15m", "label": "15 dk", "event": None, "divergence": None}]}
+        with patch.object(coin_read_service, "read", AsyncMock(return_value=real)):
+            paid = await with_positions(True).review_my_position("u")
+            free = await with_positions(False).review_my_position("u")
+        live = paid["data"]["positions"][0]["live"]
+        self.assertEqual(live["fit"], "uyumlu")
+        self.assertEqual(live["guard_zone"]["price"], 89500.0)
+        self.assertEqual(paid["data"]["positions"][0]["stop_loss"], 88000.0)
+        self.assertNotIn("stop_loss", free["data"]["positions"][0])      # kendi giriş/stop yalnız ücretli üyeye
+        self.assertNotIn("entry_price", free["data"]["positions"][0])
+        self.assertEqual(free["data"]["positions"][0]["live"]["fit"], "uyumlu")
+        self.assertIn(89500.0, read_levels({"review_my_position": paid}))
+
+    async def test_review_passes_through_account_reasons_and_never_invents_live_data(self):
+        off = {"data": {"reason": "ACCOUNT_ACCESS_OFF"}, "fetched_at": "x", "stale": True}
+        self.assertEqual((await with_positions(True, off).review_my_position("u")), off)
+        with patch.object(coin_read_service, "read", AsyncMock(side_effect=RuntimeError("x"))):
+            out = await with_positions(True).review_my_position("u", "BTCUSDT")
+        self.assertEqual(out["data"]["positions"][0]["live"], {"reason": "LIVE_DATA_UNAVAILABLE"})
+        with patch.object(coin_read_service, "read", AsyncMock(return_value=RAW)):
+            none = await with_positions(True).review_my_position("u", "ETHUSDT")
+        self.assertEqual(none["data"]["reason"], "NO_MATCHING_POSITION")
+
+
+class WatchlistAndTrackRecordTests(unittest.IsolatedAsyncioTestCase):
+    def tools(self, premium=False):
+        tools = make(premium)
+        tools.request.app.state = SimpleNamespace(db_pool=object())
+        return tools
+
+    async def test_watchlist_brief_is_live_and_limited_to_eight(self):
+        from app import watchlist
+        symbols = [f"C{i}USDT" for i in range(10)]
+        with patch.object(watchlist, "load", AsyncMock(return_value={"symbols": symbols, "rev": 1})), \
+             patch.object(coin_read_service, "read", AsyncMock(return_value=RAW)):
+            out = await self.tools().my_watchlist_brief("u")
+        self.assertEqual(len(out["data"]["coins"]), 8)
+        self.assertEqual(out["data"]["total_in_list"], 10)
+        self.assertEqual(out["data"]["coins"][0]["next_resistance"]["price"], 91200.0)
+        with patch.object(watchlist, "load", AsyncMock(return_value={"symbols": [], "rev": 0})):
+            self.assertEqual((await self.tools().my_watchlist_brief("u"))["data"]["reason"], "WATCHLIST_EMPTY")
+        broken = make(False); broken.request.app.state = SimpleNamespace(db_pool=None)
+        self.assertTrue((await broken.my_watchlist_brief("u"))["stale"])
+
+    async def test_track_record_reports_only_rates_and_survives_failure(self):
+        from app import read_log
+        raw = {"days": 30, "overall": {"n": 40, "hit": 24, "miss": 12, "flat": 4, "rate": 67}, "by_confidence": {"Yüksek": {"n": 10, "hit": 8, "miss": 2, "flat": 0, "rate": 80}},
+               "calibration": {"horizon_4h": {"n": 5, "rate": None}, "confidence_ordered": True}, "symbol": {"symbol": "BTCUSDT", "n": 12, "hit": 8, "miss": 4, "flat": 0, "rate": 67}}
+        with patch.object(read_log, "stats", AsyncMock(return_value=raw)):
+            out = await self.tools().read_track_record("u", "BTCUSDT")
+        self.assertEqual(out["data"]["overall"]["rate"], 67)
+        self.assertEqual(out["data"]["symbol"]["symbol"], "BTCUSDT")
+        with patch.object(read_log, "stats", AsyncMock(side_effect=RuntimeError("db"))):
+            self.assertEqual((await self.tools().read_track_record("u"))["data"]["reason"], "TRACK_RECORD_UNAVAILABLE")
+
+
 if __name__ == "__main__":
     unittest.main()
