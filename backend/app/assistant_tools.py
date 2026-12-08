@@ -83,6 +83,21 @@ class CompareArguments(NoArguments):
         return out
 
 
+class ReadCoinArguments(NoArguments):
+    """Canlı derin okuma: tek coin, isteğe bağlı vurgulanan zaman dilimi (cevap tüm zaman dilimlerini içerir)."""
+    symbol: str = Field(min_length=2, max_length=30)
+    timeframe: Literal["5m", "15m", "1h", "4h", "1d"] = "1h"
+
+    @field_validator("symbol")
+    @classmethod
+    def normalize_symbol(cls, value: str) -> str:
+        symbol = re.sub(r"[^A-Z0-9]", "", str(value).upper())
+        symbol = symbol if symbol.endswith("USDT") else f"{symbol}USDT"
+        if not re.fullmatch(r"[A-Z0-9]{2,25}USDT", symbol):
+            raise ValueError("invalid symbol")
+        return symbol
+
+
 class ConfirmAnalysis(AnalysisArguments):
     confirm: StrictBool
     confirmation_token: str = Field(min_length=1)
@@ -98,6 +113,7 @@ ARGUMENT_MODELS: dict[str, type[BaseModel]] = {
     "get_demo_positions": NoArguments,
     "get_market_overview": NoArguments,
     "compare_coins": CompareArguments,
+    "read_coin": ReadCoinArguments,
     "get_protection_status": ProtectionArguments,
     "get_live_strategy": NoArguments,
     "get_farmer_status": NoArguments,
@@ -230,7 +246,8 @@ class AssistantTools:
         }
         if not self.premium(user_id):
             data = public_projection(data)
-        return self.result(data, stale=age is None or age >= self.credits().config.cache_minutes * 60)
+        # Önbellekteki analiz zaten önbellek penceresi içindedir; zaman damgası yoksa "bayat" diye damgalanmaz.
+        return self.result(data, stale=age is not None and age >= self.credits().config.cache_minutes * 60)
 
     async def get_analysis(self, user_id: str, symbol: str, timeframe: str) -> dict[str, Any]:
         premium = self.analyst_access(user_id)[0]
@@ -757,6 +774,45 @@ class AssistantTools:
                  "message": str(row.get("message") or "")[:200]}
                 for row in events if row.get("recipient_user_id") in (None, member_id)][:limit]
         return self.result({"events": rows})
+
+    async def read_coin(self, user_id: str, symbol: str, timeframe: str = "1h") -> dict[str, Any]:
+        """Canlı derin coin okuması (salt okunur, kredi harcamaz): mumlar ve futures verisi şu an çekilir (en fazla ~20 sn önbellek).
+        Çok zaman dilimli yön, RSI/EMA/VWAP/hacim, tuzak/kırılım, mum formasyonu, destek-direnç, funding/OI, emir defteri, likidasyon.
+        Stop/hedef planı (plan) yalnız Master/premium üyeye verilir."""
+        from . import coin_read, coin_read_service
+        premium = self.premium(user_id)
+        try:
+            raw = await asyncio.wait_for(
+                coin_read_service.read(self.request.app, symbol, history_tf=timeframe if timeframe in coin_read.TFS else None),
+                timeout=max(float(getattr(self.config, "request_timeout_seconds", 10) or 10), 12.0),
+            )
+        except (asyncio.TimeoutError, Exception):  # noqa: BLE001 - veri alınamazsa model uydurmasın
+            return self.result({"reason": "LIVE_DATA_UNAVAILABLE", "symbol": symbol}, stale=True)
+        if not raw or not raw.get("price"):
+            return self.result({"reason": "LIVE_DATA_UNAVAILABLE", "symbol": symbol}, stale=True)
+        summary = raw.get("summary") or {}
+        keep = ("tf", "label", "trend", "net_pct", "rsi", "rsi_state", "ema", "event", "volume_spike", "rel_volume", "divergence",
+                "squeeze", "pullback", "regime", "vol_state", "vwap_dist_pct", "patterns", "head", "text", "ref_high", "ref_low")
+        frames = [{key: row.get(key) for key in keep if row.get(key) not in (None, [], "")} for row in raw.get("timeframes") or []]
+        levels = {side: [{"price": lv.get("price"), "dist_pct": lv.get("dist_pct"), "touches": lv.get("touches")} for lv in (raw.get("levels") or {}).get(side, [])]
+                  for side in ("support", "resistance")}
+        futures = raw.get("futures") or None
+        if futures:
+            futures = {key: futures.get(key) for key in ("funding_pct", "oi_change_pct", "taker_ratio", "crowd_ratio")} | {
+                "notes": [note.get("text") for note in futures.get("notes") or []]}
+        context = raw.get("context") or None
+        history = raw.get("history") or None
+        data: dict[str, Any] = {
+            "symbol": symbol, "focus_timeframe": timeframe, "price": raw.get("price"), "data_age_seconds": 0, "live": True,
+            "summary": {key: summary.get(key) for key in ("lean", "confidence", "title", "text", "conflict", "alignment", "regime", "volatility", "bias")}
+                       | {"flags": [flag.get("text") for flag in summary.get("flags") or []]},
+            "timeframes": frames, "levels": levels, "futures": futures, "atr_1h": raw.get("atr"),
+            "context": context, "book": raw.get("book"), "liquidations": raw.get("liquidations"), "events": raw.get("events"),
+            "history_text": (history or {}).get("text"),
+        }
+        if premium and raw.get("plan"):
+            data["plan"] = raw["plan"]
+        return self.result({key: value for key, value in data.items() if value is not None})
 
     async def get_my_position_details(self, user_id: str) -> dict[str, Any]:
         """Açık pozisyonların giriş, anlık fiyat, stop, TP seviyeleri ve akıllı koruma durumu (kendi hesabı)."""

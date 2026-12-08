@@ -35,7 +35,7 @@ from .assistant_models import (
     ToolCall,
 )
 from .assistant_prompt import RISK_NOTES, system_prompt
-from .assistant_response import LEVEL_REDIRECTS, own_levels, safe_response
+from .assistant_response import LEVEL_REDIRECTS, grounded_on_live_read, own_levels, read_levels, safe_response
 from . import assistant_timing
 from .assistant_tools import ARGUMENT_MODELS, TOOL_DEFINITIONS, AssistantTools
 
@@ -80,7 +80,10 @@ class LLMRequest:
 # Derin akıl yürütme gerektiren sorular: analiz, karşılaştırma, neden, risk, senaryo, çelişki. Diğerleri düşük seviyede kalır (maliyet/gecikme).
 # Hız öncelikli: "hangisi / mantıklı" gibi gündelik seçim soruları hızlı modelde kalır (piyasa sıralaması zaten hızlı yoldan gelir).
 DEEP_STEMS = ("analiz", "karsilastir", "neden", "niye", "risk", "senaryo", "celis", "yorumla", "degerlendir", "strateji",
-              "analy", "compar", "why", "scenario", "contradict", "interpret", "evaluate", "strateg")
+              "analy", "compar", "why", "scenario", "contradict", "interpret", "evaluate", "strateg",
+              # Coin görüşü soruları: canlı okuma + derin yorum ister.
+              "sence", "alinir", "almali", "satmali", "girmeli", "girilir", "bekle", "ihtimal", "tahmin", "yorum", "destek", "direnc",
+              "kirilim", "long", "short", "dip", "tepe", "ne olur", "ne yapmali", "should i", "outlook", "worth", "opinion", "think")
 
 
 # Sesli sohbette hız önceliklidir: "neden / risk / strateji" gibi gündelik kelimeler ağır modele gitmez; yalnız açık karşılaştırma/senaryo istekleri gider.
@@ -104,6 +107,10 @@ TOOL_PURPOSES = {
     "get_my_access": "The current member's own plan and status.",
     "get_my_credits": "The current member's remaining AI Analyst allowance (credits) and reset time.",
     "search_help": "Customer help articles about screens, menus, terms, payment, trial, plans and limits.",
+    "read_coin": "LIVE deep read of one coin, fetched right now (free, no credits): multi-timeframe trend, RSI/EMA/VWAP, volume, "
+                 "breakout/trap events, candle patterns, support and resistance zones, funding/open interest, order book, liquidations, "
+                 "upcoming macro events, and (Master only) a stop/target plan. Use it for EVERY question about a coin's outlook, "
+                 "analysis, entry timing, long/short chances, or 'should I buy/wait'. Call it for each coin the user asks about.",
     "get_farmer_status": "The member's own KAIS FARMER strategy (Kais Koç for FARMER): state, their profit/loss/cap/leverage settings, "
                          "open FARMER positions with estimated net, why no new position, scanner counts, today's verified net. Use for "
                          "any KAIS FARMER / Farmer question.",
@@ -251,10 +258,10 @@ def summary(name: str, result: dict[str, Any], language: Language) -> str:
                   "opportunity_score": "Opportunity", "mtf_alignment": "MTF"}
         values = [f"{label}: {data.get(key) if data.get(key) is not None else '?'}" for key, label in labels.items()]
         return f"{data.get('symbol') or ''} " + "; ".join(values) + (
-            ". Karar sana aittir; risk bilgisi doğrulanamadı. Final Decision emir izni değildir; Confidence kazanma olasılığı değildir."
+            ". Bunlar Analist skorlarıdır; emir izni veya kazanma olasılığı değildir. Canlı derin yorum için coinin adını yazman yeterli."
             if language == "tr" else
-            ". The decision is yours; risk information could not be verified. Final Decision is not order permission; Confidence is not a win probability."
-        ) + " " + LEVEL_REDIRECTS[language]
+            ". These are Analyst scores, not order permission or a win probability. For a live deep read just name the coin."
+        )
     if name == "get_my_credits":
         if data.get("unlimited"):
             return "Sınırsız analiz." if language == "tr" else "Unlimited analysis."
@@ -300,6 +307,12 @@ def stop_reply(stop: AssistantStopped, results: dict[str, dict[str, Any]], langu
     else:
         prefix = "Asistan geçici olarak kullanılamıyor; şu an doğrulayamadım." if language == "tr" else "The assistant is temporarily unavailable; I could not verify that right now."
     return AssistantReply(evidence_reply(prefix, results, language), language, tuple(results), stop.status, stop.retry_after, error_code=stop.reason)
+
+
+TRADE_DECISION_ASK = re.compile(
+    r"(?i)should i (?:buy|sell|long|short|enter|wait)|almal[ıi]|satmal[ıi]|girmeli|al[ıi]n[ıi]r m[ıi]|sat[ıi]l[ıi]r m[ıi]|girilir mi|"
+    r"\bal(?:ay[ıi]m|sam)\b|\bsatay[ıi]m\b|gireyim|long (?:mu|gir)|short (?:mu|gir)|işlem aç|islem ac")
+RISK_NOTE_PRESENT = re.compile(r"(?i)yatırım tavsiyesi değildir|not investment advice|garantisi yoktur|no profit is guaranteed")
 
 
 def has_old_data(results: dict[str, dict[str, Any]]) -> bool:
@@ -366,16 +379,15 @@ async def run_conversation(
                             reply += f" Veri {age} saniye önce alındı." if language == "tr" else f" Data was fetched {age} seconds ago."
                     else:
                         reply = summary("get_protection_status", protection, language)
-                elif "get_analysis" in results and (analyses or len(results) == 1):
-                    # Yalnızca analiz araç sonucuyla cevap: şablon. Başka araçlar da kullanıldıysa (ör. piyasa özeti) modelin cevabı korunur.
-                    reply = (" ".join(summary("get_analysis", result, language) for result in analyses) if analyses
-                             else ("Analizi şu an doğrulayamadım." if language == "tr" else "I could not verify the analysis right now."))
-                elif re.search(r"(?i)should i (buy|sell)|almalı|satmalı", payload.message):
-                    reply = "Analizi şu an doğrulayamadım; karar sana aittir." if language == "tr" else "I could not verify the analysis right now; the decision is yours."
-                reply = safe_response(reply, language, free=tools is None or not tools.premium(user_id), allowed_levels=own_levels(results))
-                if has_old_data(results):
+                elif "get_analysis" in results and not analyses and len(results) == 1:
+                    # Tek başına başarısız analiz aracı: modelin "analiz harika" gibi uydurma cevabı gösterilmez.
+                    reply = "Analizi şu an doğrulayamadım." if language == "tr" else "I could not verify the analysis right now."
+                reply = safe_response(reply, language, free=tools is None or not tools.premium(user_id),
+                                      allowed_levels=own_levels(results), public_levels=read_levels(results), grounded=grounded_on_live_read(results))
+                # Canlı okuma varsa eski bir araç sonucu cevabı "bayat" diye damgalamaz; yalnız gerçekten eski veriye dayanan cevap uyarılır.
+                if has_old_data(results) and not grounded_on_live_read(results):
                     reply = ("Bayat/doğrulanmamış veri. " if language == "tr" else "Stale/unverified data. ") + reply
-                if re.search(r"(?i)should i (buy|sell)|almalı|satmalı", payload.message):
+                if TRADE_DECISION_ASK.search(payload.message) and not RISK_NOTE_PRESENT.search(reply):
                     reply += "\n\n" + RISK_NOTES[language]
                 return AssistantReply(reply, language, tuple(results))
             if len(turn.tool_calls) > len(ARGUMENT_MODELS) or len({call.id for call in turn.tool_calls}) != len(turn.tool_calls):
