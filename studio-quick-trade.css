@@ -3,7 +3,7 @@
    oturur: sol çizim çubuğunun ve sağ Analysis panelinin altında/üstünde kalmaz, grafik fiyat eksenini kapatmaz. */
 
 .masterReferenceAnalysis .sqtLayer {
-  position: absolute; grid-column: 2; grid-row: 2; inset: 0; z-index: 5; pointer-events: none; overflow: hidden;
+  position: absolute; grid-column: 2 / 3; grid-row: 2 / 3; inset: 0; z-index: 5; pointer-events: none; overflow: hidden;
   --sqt-green: #3ee0a0; --sqt-red: #ff8d9a; --sqt-amber: #f2c46d; --sqt-line: rgba(255, 255, 255, .1);
   --sqt-bottom: 34px; /* zaman ekseni (26 px) üstünde */
   font-variant-numeric: tabular-nums;
@@ -614,3 +614,24 @@ html body .masterReferenceAnalysis .sqtSlideFoot button[data-on="true"] { color:
 
 .masterReferenceAnalysis .sqtFixLev { margin-left: 8px; min-height: 26px; padding: 0 10px; border-radius: 99px; border: 1px solid #3ddc97; background: #163f37; color: #d9fff0; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .masterReferenceAnalysis .sqtFixLev:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Alçak yatay ekran (telefon): AL / SAT çubuğu tek satır, daha ince; yazılar taşmaz, mumları az kapatır. */
+@media (max-height: 460px) {
+  .masterReferenceAnalysis .sqtDock { gap: 4px; padding: 3px; max-width: calc(100% - 12px); }
+  .masterReferenceAnalysis .sqtSide { height: 34px; min-width: 0; padding: 0 10px; gap: 6px; }
+  .masterReferenceAnalysis .sqtTx { flex-direction: row; align-items: baseline !important; gap: 6px; line-height: 1; white-space: nowrap; }
+  .masterReferenceAnalysis .sqtTx b { font-size: 12.5px; }
+  .masterReferenceAnalysis .sqtTx small { margin: 0; font-size: 10.5px; white-space: nowrap; }
+  .masterReferenceAnalysis .sqtMid { min-width: 0; padding: 0 8px; gap: 1px; }
+  .masterReferenceAnalysis .sqtMid b { font-size: 11.5px; }
+  .masterReferenceAnalysis .sqtPosBtn { padding-block: 0; }
+  /* Akıllı yorum rozeti yakınlaştırma düğmelerinin (solda) üstüne binmesin; sağdaki fiyat etiketlerine de değmesin. */
+  .masterReferenceAnalysis .sqtInsight { left: 84px; right: 112px; }
+  .masterReferenceAnalysis .sqtPosTx b { display: none; }
+  .masterReferenceAnalysis .sqtPosTx small { margin: 0; font-size: 11px; }
+  .masterReferenceAnalysis .sqtPosBtn { padding-right: 10px; }
+}
+
+/* AL / SAT çubuğu: düğmeler sıkışınca yazı alt satıra taşıp çubuktan dışarı çıkmasın (tablette panel açıkken görülüyordu). */
+.masterReferenceAnalysis .sqtDock > .sqtSide, .masterReferenceAnalysis .sqtDock > .sqtPosDock { flex: 0 0 auto; }
+.masterReferenceAnalysis .sqtSide .sqtTx small, .masterReferenceAnalysis .sqtPosTx small, .masterReferenceAnalysis .sqtPosTx b { white-space: nowrap; }
