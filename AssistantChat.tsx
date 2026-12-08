@@ -174,8 +174,9 @@ function analysisText(payload: Record<string, unknown>, language: Language): str
     `${data.symbol} · ${data.timeframe} · ${direction}`,
     `Final Decision: ${number(data.final_decision_score)} · Confidence: ${number(data.confidence)}`,
     `Opportunity Score: ${number(data.opportunity_score)} · MTF: ${number(data.mtf_alignment)}`,
-    integer(data.data_age_seconds) ? copy.age(data.data_age_seconds) : copy.ageUnknown,
-    ...(payload.stale ? [copy.stale] : []), copy.levels, '', copy.risk,
+    // Yaş bilinmiyorsa "doğrulanamadı/bayat" yazılmaz: önbellekteki analiz zaten taze pencerede. Yaş biliniyor ve eskiyse uyarılır.
+    ...(integer(data.data_age_seconds) ? [copy.age(data.data_age_seconds), ...(payload.stale ? [copy.stale] : [])] : []),
+    copy.levels, '', copy.risk,
   ].join('\n')
 }
 

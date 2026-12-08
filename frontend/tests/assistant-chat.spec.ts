@@ -790,7 +790,7 @@ for (const language of ['tr', 'en'] as const) {
     await expect(dialog.getByRole('heading', {name: 'Kais AI', exact: true})).toBeVisible()
     await expect(dialog.locator('.assistantEmpty')).toContainText(language === 'tr' ? 'Merhaba, ben Kais AI.' : 'Hi, I am Kais AI.')
     await expect(dialog.locator('.assistantEmpty')).toContainText(language === 'tr' ? 'API bağlantısı' : 'API connections')
-    await expect(dialog.locator('.assistantEmpty')).toContainText(language === 'tr' ? 'İşlem yapmam.' : 'I do not trade.')
+    await expect(dialog.locator('.assistantEmpty')).toContainText(language === 'tr' ? 'Emir açmam.' : 'I do not place orders.')
     const input = dialog.getByRole('textbox', {name: language === 'tr' ? 'Kais AI mesajın' : 'Your Kais AI message'})
     await expect(input).toHaveAttribute('placeholder', 'Kais AI')
     await expect(page.locator('body')).not.toContainText(/Müşteri Asistanı|Customer Assistant/i)

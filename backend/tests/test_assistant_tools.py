@@ -140,7 +140,7 @@ class AssistantToolsTests(AssistantToolsTestCase):
             "get_plans", "get_my_access", "get_my_credits", "search_help",
             "get_analysis", "get_my_positions", "get_protection_status",
             # #63/#64 ile eklenen, readonly_demo_service üzerinden okuyan salt-okunur araçlar (sözleşme testiyle aynı liste).
-            "get_demo_positions", "get_market_overview", "compare_coins",
+            "get_demo_positions", "get_market_overview", "compare_coins", "read_coin",
             "get_live_strategy", "get_farmer_status",  # canlı strateji özeti (salt okunur, yalnız oturum sahibine)
             "get_my_account_summary", "get_my_settings", "get_my_trades", "get_my_events", "get_my_position_details",
         })
@@ -149,7 +149,8 @@ class AssistantToolsTests(AssistantToolsTestCase):
         arguments = {"search_help": {"query": "premium", "language": "en"},
                      "get_analysis": {"symbol": "BTCUSDT", "timeframe": "15m"},
                      "get_protection_status": {"symbol": "BTCUSDT"},
-                     "compare_coins": {"symbols": ["BTC", "ETH"]}}
+                     "compare_coins": {"symbols": ["BTC", "ETH"]},
+                     "read_coin": {"symbol": "BTC", "timeframe": "1h"}}
         for user in ("a", "premium"):
             self.account(user)
             for name in ARGUMENT_MODELS:
@@ -300,7 +301,7 @@ class AssistantToolsTests(AssistantToolsTestCase):
         self.app.state.analyst_analysis.return_value = raw
         await self.confirm(await self.preview())
         cached = (await self.tool("get_analysis", symbol="BTCUSDT", timeframe="15m")).json()
-        self.assertTrue(cached["stale"])
+        self.assertFalse(cached["stale"])  # önbellek penceresindeki analiz, zaman damgası yok diye "bayat" sayılmaz
         self.assertIsNone(cached["data"]["data_age_seconds"])
         self.assertEqual(cached["data"]["data_age_reason"], "ANALYSIS_TIMESTAMP_UNAVAILABLE")
         self.now += self.credits.config.cache_minutes * 60

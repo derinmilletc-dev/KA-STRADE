@@ -318,8 +318,8 @@ class AssistantLlmTests(unittest.IsolatedAsyncioTestCase):
             ]
             response = await self.chat("Should I buy BTC?", user)
             self.assertEqual(response.status_code, 200)
-            self.assertIn("Final Decision", response.json()["reply"])
-            self.assertIn("not a win probability", response.json()["reply"])
+            self.assertIn("could not verify these analysis details", response.json()["reply"])  # uydurma seviye cevapta kalmaz
+            self.assertIn("not investment advice", response.json()["reply"])
             self.assertIn("capital loss", response.json()["reply"])
             for private in ("BUY NOW", "987654.321", "123456.789", "private reason"):
                 self.assertNotIn(private, response.text)

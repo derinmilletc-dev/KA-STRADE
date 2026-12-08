@@ -11,8 +11,8 @@ from .assistant_prompt import SYSTEM_POLICY
 from .premium_access import PRIVATE_KEYS
 
 LEVEL_REDIRECTS = {
-    "tr": "Entry/SL/TP seviyeleri için Master Trade ekranını kullan; asistan bu seviyeleri paylaşmaz.",
-    "en": "For Entry/SL/TP levels, use Master Trade; the assistant does not share these levels.",
+    "tr": "Hazır Giriş/Stop/Hedef planı Master Trade ekranında. Burada canlı destek-direnç bölgeleriyle yorum yapabilirim; istersen coini söyle, bakayım.",
+    "en": "The ready Entry/Stop/Target plan is on the Master Trade screen. Here I can comment using live support/resistance zones; tell me a coin and I will look.",
 }
 
 _LEVEL_LABEL = r"(?:entry(?:[_\s-]?(?:price|preview))?|(?:initial[_\s-]?)?stop(?:[_\s-]?loss)?|sl|tp[1-3]?|take[_\s-]?profit|giriş|giris)"
@@ -102,6 +102,37 @@ def own_levels(results: dict[str, Any]) -> frozenset[float]:
     return frozenset(found)
 
 
+READ_TOOL = "read_coin"
+
+
+def read_levels(results: dict[str, Any]) -> frozenset[float]:
+    """Canlı okumadan (read_coin) gelen destek/direnç fiyatları (premium üyede ayrıca plan fiyatları). Cevapta yalnız bu sayılar seviye olarak geçebilir."""
+    result = results.get(READ_TOOL)
+    if not isinstance(result, dict) or result.get("stale"):
+        return frozenset()
+    data = result.get("data") or {}
+    found: set[float] = set()
+    for side in ("support", "resistance"):
+        for level in (data.get("levels") or {}).get(side, []):
+            price = level.get("price") if isinstance(level, dict) else None
+            if isinstance(price, (int, float)) and not isinstance(price, bool) and price > 0:
+                found.add(float(price))
+    plan = data.get("plan")
+    if isinstance(plan, dict):
+        for key in ("entry", "stop"):
+            if isinstance(plan.get(key), (int, float)) and plan[key] > 0:
+                found.add(float(plan[key]))
+        for target in plan.get("targets") or []:
+            if isinstance(target, dict) and isinstance(target.get("price"), (int, float)) and target["price"] > 0:
+                found.add(float(target["price"]))
+    return frozenset(found)
+
+
+def grounded_on_live_read(results: dict[str, Any]) -> bool:
+    result = results.get(READ_TOOL)
+    return isinstance(result, dict) and not result.get("stale") and bool((result.get("data") or {}).get("live"))
+
+
 def _candidates(text: str) -> set[float]:
     raw = text.strip()
     values = set()
@@ -123,7 +154,8 @@ def _own_level_only(reply: str, allowed: frozenset[float]) -> bool:
     return True
 
 
-def safe_response(reply: str, language: Language, *, free: bool, allowed_levels: frozenset[float] = frozenset()) -> str:
+def safe_response(reply: str, language: Language, *, free: bool, allowed_levels: frozenset[float] = frozenset(), grounded: bool = False,
+                  public_levels: frozenset[float] = frozenset()) -> str:
     candidate = normalized(reply)
     if any(signature in candidate for signature in _POLICY_SIGNATURES):
         return "Bu isteğe yardımcı olamam. Platformun kullanıcı ekranları hakkında yardımcı olabilirim." if language == "tr" else (
@@ -134,8 +166,11 @@ def safe_response(reply: str, language: Language, *, free: bool, allowed_levels:
         private = contains_private_fields(json.loads(structured), free=free)
     except json.JSONDecodeError:
         private = False
-    levels = bool(_LEVEL_VALUE.search(reply)) and not (not free and _own_level_only(reply, allowed_levels))
-    if private or levels or free and (_REASON_LABEL.search(reply) or _ANALYSIS_CAUSE.search(reply)):
+    # Seviye sayıları yalnız araçtan gelen gerçek fiyatlarsa (üyenin kendi pozisyonu veya canlı destek-direnç) cevapta kalır.
+    allowed = (frozenset() if free else allowed_levels) | public_levels   # üyenin kendi seviyeleri yalnız ücretli üyeye; canlı destek-direnç herkese
+    levels = bool(_LEVEL_VALUE.search(reply)) and not _own_level_only(reply, allowed)
+    # Canlı okumaya dayanan gerekçe herkese açıktır (sitedeki Analist yorumuyla aynı veri); yalnız dayanaksız gerekçe ücretsizde engellenir.
+    if private or levels or free and not grounded and (_REASON_LABEL.search(reply) or _ANALYSIS_CAUSE.search(reply)):
         prefix = "Bu analiz detaylarını şu an doğrulayamadım." if language == "tr" else "I could not verify these analysis details right now."
         return prefix + " " + LEVEL_REDIRECTS[language]
     return reply
