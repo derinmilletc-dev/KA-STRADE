@@ -53,6 +53,7 @@ class AssistantReply:
     retry_after: int | None = None
     needs_confirmation: dict[str, Any] | None = None
     error_code: str | None = None
+    coins: tuple[str, ...] = ()
 
 
 class AssistantStopped(Exception):

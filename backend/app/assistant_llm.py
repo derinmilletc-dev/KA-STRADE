@@ -35,6 +35,7 @@ from .assistant_models import (
     ToolCall,
 )
 from .assistant_prompt import RISK_NOTES, system_prompt
+from .assistant_memory import coins_from
 from .assistant_response import LEVEL_REDIRECTS, grounded_on_live_read, own_levels, read_levels, safe_response
 from . import assistant_timing
 from .assistant_tools import ARGUMENT_MODELS, TOOL_DEFINITIONS, AssistantTools
@@ -339,8 +340,11 @@ async def run_conversation(
     config: AssistantConfig, language: Language, payload: ChatInput, user_id: str, tools: AssistantTools | None,
     paid_call: Callable[[LLMRequest, bool], Awaitable[ModelAnswer]],
     count: Callable[[LLMRequest], Awaitable[int]],
+    memory: str = "",
 ) -> AssistantReply:
     request = build_request(config, language, payload)
+    if memory:
+        request.system.append({"type": "text", "text": memory})
     context = getattr(tools, "account_context", None)
     if context is not None:
         # Premium/admin durumu sunucudan: model bunu tahmin etmez (ör. sınırsız üyeye "premium yok" demez).
@@ -395,7 +399,7 @@ async def run_conversation(
                     reply = ("Bayat/doğrulanmamış veri. " if language == "tr" else "Stale/unverified data. ") + reply
                 if TRADE_DECISION_ASK.search(payload.message) and not RISK_NOTE_PRESENT.search(reply):
                     reply += "\n\n" + RISK_NOTES[language]
-                return AssistantReply(reply, language, tuple(results))
+                return AssistantReply(reply, language, tuple(results), coins=tuple(coins_from(results)))
             if len(turn.tool_calls) > len(ARGUMENT_MODELS) or len({call.id for call in turn.tool_calls}) != len(turn.tool_calls):
                 raise AssistantStopped("provider", 502)
             blocks: list[Any] = [dict(block) for block in turn.thinking_blocks]

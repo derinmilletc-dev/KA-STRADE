@@ -22,6 +22,7 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
 from .analyst_credits import CreditTransaction
+from . import assistant_memory
 from .assistant_config import AssistantConfig, load_assistant_config
 from . import assistant_timing
 from .assistant_fastpath import answer as fastpath_answer
@@ -137,7 +138,22 @@ class AssistantService:
             started = True
             return answer
 
-        reply = await run_conversation(config, language, payload, user_id, tools, paid, count)
+        timeout = int(config.request_timeout_seconds)
+        action = assistant_memory.command(payload.message)
+        if action is not None:
+            try:
+                if action[0] == "forget":
+                    await self.store.memory_clear(user_id, timeout)
+                elif action[0] == "remember":
+                    await self.store.memory_add(user_id, "note", action[1] or "", self.clock(), assistant_memory.MAX_NOTES, timeout)
+            except Exception:  # noqa: BLE001
+                text = "Hafızaya şu an yazamadım, biraz sonra tekrar dene." if language == "tr" else "I could not save to memory right now; try again shortly."
+                return JSONResponse({"reply": text, "language": language, "sources": []})
+            return JSONResponse({"reply": assistant_memory.acknowledgement(action[0], language, action[1]), "language": language, "sources": []})
+        memory = await assistant_memory.load(self.store, user_id, language, timeout)
+        reply = await run_conversation(config, language, payload, user_id, tools, paid, count, memory)
+        if reply.coins:
+            await assistant_memory.remember_coins(self.store, user_id, reply.coins, timeout)
         headers = {"Retry-After": str(reply.retry_after)} if reply.retry_after is not None else {}
         headers.update(assistant_timing.header(timing))
         headers = headers or None
