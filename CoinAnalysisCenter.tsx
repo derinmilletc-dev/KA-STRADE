@@ -13,7 +13,7 @@ import WeekCard from './WeekCard'
 import {useFavorites} from './use-favorites'
 import InfoTip from './InfoTip'
 import { type CSSProperties, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { BarChart3, Check, ChevronDown, ChevronUp, Filter, LockKeyhole, RefreshCw, Search, X } from 'lucide-react'
+import { BarChart3, CalendarDays, Check, ChevronDown, ChevronUp, Filter, LockKeyhole, Radar, RefreshCw, Search, Star, Wrench, X, type LucideIcon } from 'lucide-react'
 import { API_BASE } from './api'
 import AnalystInsight from './frontend/src/AnalystInsight'
 import CoinDetailPanel from './CoinDetailPanel'
@@ -43,6 +43,8 @@ const emptyFilters:FilterState = {signal:'ALL',strength:'ANY',trend:'ALL',rsiMin
 const intervals = ['1m','5m','15m','30m','1h','4h','1d']
 const ANALYST_SCAN_LIMIT = 40
 const ANALYST_SCAN_TIMEOUT_MS = 15000
+// 1m/5m gibi ilk kez seçilen zaman dilimini sunucu sıfırdan hesaplar; 15 sn yetmiyordu ve düğme 'çalışmıyor' gibi görünüyordu.
+const ANALYST_SWITCH_TIMEOUT_MS = 90000
 const fmt = (value?:number) => value === undefined || !Number.isFinite(value) ? '—' : value.toLocaleString('tr-TR',{maximumFractionDigits:value < 10 ? 3 : 2})
 const pctTr = (value?:number, signed=false) => value === undefined || !Number.isFinite(value) ? '—' : `${value < 0 ? '-' : signed && value > 0 ? '+' : ''}%${Math.abs(value).toLocaleString('tr-TR',{minimumFractionDigits:0,maximumFractionDigits:2})}`
 const volumeNote = (ratio:number, short=false) => ratio < 0.5 ? `${ratio.toLocaleString('tr-TR',{maximumFractionDigits:2})}x · mum yeni açılmış olabilir` : `${ratio >= 1 ? '+' : ''}${pctTr((ratio - 1) * 100)}${short ? '' : ' ortalamaya göre'}`
@@ -180,7 +182,7 @@ const Locked = () => <span className="analystLocked"><LockKeyhole aria-hidden="t
 const heatClass = (change:number) => !Number.isFinite(change) || Math.abs(change) < 0.05 ? 'heatFlat' : change > 0 ? 'heatUp' : 'heatDown'
 const heatLevel = (change:number) => Number.isFinite(change) ? Math.min(1, Math.abs(change) / 12) : 0
 type AnalystView = 'today'|'watch'|'opps'|'tools'
-const ANALYST_VIEWS:Array<[AnalystView,string]> = [['today','Bugün'],['watch','Takip listem'],['opps','Fırsatlar'],['tools','Araçlar']]
+const ANALYST_VIEWS:Array<[AnalystView,string,LucideIcon]> = [['today','Bugün',CalendarDays],['watch','Takip listem',Star],['opps','Fırsatlar',Radar],['tools','Araçlar',Wrench]]
 
 export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOpenTrade}:{interval:string;onIntervalChange:(value:string)=>void;onOpenTrade?:(symbol:string)=>void;chart:(symbol:string,interval:string,showLevels:boolean,showEma:boolean)=>ReactNode}) {
   const {premium, userId, openUpgrade} = useMemberAccess()
@@ -230,6 +232,9 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
   const [selectorQuery,setSelectorQuery] = useState('')
   const [selectorDirection,setSelectorDirection] = useState('ALL')
   const [view,setView] = useState<AnalystView>('today')
+  const [rowsInterval,setRowsInterval] = useState(interval)
+  const rowsIntervalRef = useRef(interval)
+  const [switchFailed,setSwitchFailed] = useState(false)
   const [alertDraft,setAlertDraft] = useState({signal:'ANY',score_min:85,rsi_min:0,volume_spike:false,price_crosses_ema20:false,mtf:'ANY'})
 
   const rowsRef = useRef<Row[]>([])
@@ -241,7 +246,8 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
     const controller = new AbortController()
     loadController.current = controller
     let timedOut = false
-    const timeout = window.setTimeout(() => { timedOut = true; controller.abort() }, ANALYST_SCAN_TIMEOUT_MS)
+    const switching = rowsIntervalRef.current !== interval
+    const timeout = window.setTimeout(() => { timedOut = true; controller.abort() }, switching ? ANALYST_SWITCH_TIMEOUT_MS : ANALYST_SCAN_TIMEOUT_MS)
     // Arka plandaki yenilemede mevcut tablo silinmesin ve ekran yükleniyor durumuna dönmesin.
     const background = rowsRef.current.length > 0
     if (!background) { setLoading(true); setError(''); setScanMessage('Taranıyor…') }
@@ -251,9 +257,11 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
       if (!response.ok) throw new Error(payload.detail || 'Market data temporarily unavailable.')
       if (controller.signal.aborted) return
       if (!background) { setAnalystSelection(''); setAnalystAnswer('') }
+      rowsIntervalRef.current = interval; setRowsInterval(interval); setSwitchFailed(false)
       setRows(payload.results || []); setError(''); setScanMessage(`${payload.results?.length || 0} coin analiz edildi${manual ? ` · ${new Date().toLocaleTimeString('tr-TR')}` : ''}`)
       if (payload.results?.length && !payload.results.some(row => row.symbol === selected)) setSelectedSymbol(payload.results[0].symbol)
     } catch (reason) {
+      if (!controller.signal.aborted || timedOut) setSwitchFailed(rowsIntervalRef.current !== interval)
       if (background) {
         if (timedOut || !controller.signal.aborted) setScanMessage('Güncelleme başarısız, son veriler gösteriliyor')
       } else if (timedOut) {
@@ -491,8 +499,9 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
         </div>
       </header>
       {credits.error && <div className="analystCreditError" role="alert"><span>{credits.error}</span><button type="button" onClick={() => void credits.refresh()}>Tekrar dene</button></div>}
-      <div className="acViews" role="tablist" aria-label="Analist bölümleri">{ANALYST_VIEWS.map(([id,label]) => <button type="button" role="tab" key={id} aria-selected={view === id} className={view === id ? 'active' : ''} onClick={() => setView(id)}>{label}{id === 'watch' && favorites.length > 0 && <em>{favorites.length}</em>}</button>)}</div>
-      <div className="coinIntervals acIntervals">{intervals.map(item => <button type="button" key={item} className={interval === item ? 'active' : ''} onClick={() => onIntervalChange(item)}>{item.toUpperCase()}</button>)}</div>
+      <div className="acViews" role="tablist" aria-label="Analist bölümleri">{ANALYST_VIEWS.map(([id,label,Icon]) => <button type="button" role="tab" key={id} aria-selected={view === id} className={view === id ? 'active' : ''} onClick={() => setView(id)}><Icon aria-hidden="true"/><span>{label}</span>{id === 'watch' && favorites.length > 0 && <em>{favorites.length}</em>}</button>)}</div>
+      <div className="coinIntervals acIntervals" role="group" aria-label="Zaman aralığı">{intervals.map(item => <button type="button" key={item} className={`${interval === item ? 'active' : ''}${interval === item && rowsInterval !== interval && !switchFailed ? ' isLoading' : ''}`.trim()} aria-pressed={interval === item} onClick={() => onIntervalChange(item)}>{item.toUpperCase()}</button>)}</div>
+      {rowsInterval !== interval && <p className="acSwitchNote" role="status" data-failed={switchFailed ? '1' : '0'}>{switchFailed ? <>{interval.toUpperCase()} şu an hazırlanamadı; {rowsInterval.toUpperCase()} verisi gösteriliyor. <button type="button" onClick={() => void load(true)}>Tekrar dene</button></> : <><i aria-hidden="true"/>{interval.toUpperCase()} analizi hazırlanıyor. İlk seferde 1 dakikaya kadar sürebilir; şimdilik {rowsInterval.toUpperCase()} verisi gösteriliyor.</>}</p>}
       {view === 'today' && <>
       <MarketCard/>
       {stripRows.length > 0 && <ScrollHintStrip className="analystCoinStrip" label="En güçlü sinyaller">{stripRows.map(row => <button type="button" key={row.symbol} data-on={row.symbol === active?.symbol ? '1' : '0'} aria-current={row.symbol === active?.symbol ? 'true' : undefined} onClick={() => selectAnalystCoin(row.symbol)}>{row.display}<em className={tone(row.direction)}>{fmt(row.confidence)}</em></button>)}</ScrollHintStrip>}
