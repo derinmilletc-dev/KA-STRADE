@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useState, type ReactElement} from 'react'
-import {BellRing, CalendarDays, Moon, Sunrise, Trash2} from 'lucide-react'
+import {BellRing, CalendarClock, CalendarDays, Moon, Repeat2, Sunrise, Trash2} from 'lucide-react'
 import {currentLang} from './i18n'
 import {DIGEST_HOURS, EVENING_HOURS, WEEKLY_HOURS, deviceZone, fetchDigest, hourLabel, saveDigest, testDigest, type DigestKind, type DigestSettings} from './morning-digest'
 import {deleteSmart, describeAlert, fetchSmart, type SmartAlert} from './smart-alerts'
@@ -36,7 +36,8 @@ export default function AnalysisNotifications({phone, onPhoneChange}: {phone: Pu
     else setNotice({tone: 'error', text: result.message || L('Kaydedilemedi. Biraz sonra dene.', 'Could not save. Try again shortly.')})
   }
   const base = (): DigestSettings => ({enabled: on, hour, tz: deviceZone(), symbols: settings?.symbols ?? [],
-    evening_enabled: settings?.evening_enabled, evening_hour: settings?.evening_hour, weekly_enabled: settings?.weekly_enabled, weekly_hour: settings?.weekly_hour})
+    evening_enabled: settings?.evening_enabled, evening_hour: settings?.evening_hour, weekly_enabled: settings?.weekly_enabled, weekly_hour: settings?.weekly_hour,
+    event_alert: settings?.event_alert, signal_alert: settings?.signal_alert})
 
   const FIELDS = {morning: ['enabled', 'hour'], evening: ['evening_enabled', 'evening_hour'], weekly: ['weekly_enabled', 'weekly_hour']} as const
   const NAMES: Record<DigestKind, [string, string]> = {morning: ['Sabah özeti', 'Morning summary'], evening: ['Akşam özeti', 'Evening summary'], weekly: ['Haftalık özet', 'Weekly summary']}
@@ -55,6 +56,18 @@ export default function AnalysisNotifications({phone, onPhoneChange}: {phone: Pu
     }
     const name = L(...NAMES[kind])
     await save({...base(), [FIELDS[kind][0]]: value}, value ? L(`${name} açıldı.`, `${name} on.`) : L(`${name} kapatıldı.`, `${name} turned off.`))
+  }
+  async function toggleFlag(field: 'event_alert' | 'signal_alert', value: boolean, name: string) {
+    if (busy) return
+    setNotice(null)
+    if (value && phone !== 'on') {
+      setBusy(true)
+      const error = await enablePush(loadNotifyPrefs())
+      const next = await pushState()
+      onPhoneChange(next); setBusy(false)
+      if (error || next !== 'on') { setNotice({tone: 'error', text: error || L('Telefon bildirimi açılamadı. Biraz sonra tekrar dene.', 'Could not turn on phone notifications. Try again shortly.')}); return }
+    }
+    await save({...base(), [field]: value}, value ? L(`${name} açıldı.`, `${name} on.`) : L(`${name} kapatıldı.`, `${name} turned off.`))
   }
   async function pickHour(kind: DigestKind, value: number) { if (!busy) await save({...base(), [FIELDS[kind][1]]: value}) }
   async function tryNow(kind: DigestKind) {
@@ -84,6 +97,14 @@ export default function AnalysisNotifications({phone, onPhoneChange}: {phone: Pu
           </div>
           <button type="button" className="nsTest" disabled={busy} onClick={() => void tryNow(kind)}>{L('Şimdi dene', 'Try now')}</button>
         </div>}
+      </div>)}
+      {([['signal_alert', <Repeat2 key="s"/>, ['Sinyal değişimi', 'Signal change'], 'Takip listendeki coin LONG’dan SHORT’a (ya da tersine) dönünce haber verir', 'Tells you when a watchlist coin flips from LONG to SHORT (or back)'],
+         ['event_alert', <CalendarClock key="h"/>, ['Haber hatırlatması', 'News reminder'], 'Büyük haberden (faiz, enflasyon, istihdam) 1 saat önce haber verir', 'Notifies you 1 hour before big news (rates, inflation, jobs)']] as ['signal_alert' | 'event_alert', ReactElement, [string, string], string, string][]).map(([field, icon, names, trHint, enHint]) => <div key={field} className="nsBlock">
+        <div className="nsRow">
+          <span><b>{icon}{L(...names)}</b>
+            <small>{digest === 'loading' ? L('Kontrol ediliyor…', 'Checking…') : digest === null ? L('Şu an yüklenemedi', 'Could not load right now') : digest === 'denied' ? L('Giriş gerekli', 'Sign-in required') : L(trHint, enHint)}</small></span>
+          <Switch checked={!!settings?.[field]} disabled={busy || !settings} onChange={value => void toggleFlag(field, value, L(...names))} label={L(...names)}/>
+        </div>
       </div>)}
       <div className="nsRow">
         <span><b><BellRing/>{L('Akıllı alarmlar', 'Smart alerts')}</b>

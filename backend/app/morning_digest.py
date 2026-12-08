@@ -160,7 +160,7 @@ async def ensure_schema(pool: Any) -> None:
     )
     for column in ("evening_enabled BOOLEAN NOT NULL DEFAULT FALSE", "evening_hour INTEGER NOT NULL DEFAULT 20", "weekly_enabled BOOLEAN NOT NULL DEFAULT FALSE",
                    "weekly_hour INTEGER NOT NULL DEFAULT 18", "last_evening_date TEXT", "last_weekly_date TEXT",
-                   "event_alert BOOLEAN NOT NULL DEFAULT FALSE", "last_event_alert TEXT"):
+                   "event_alert BOOLEAN NOT NULL DEFAULT FALSE", "last_event_alert TEXT", "signal_alert BOOLEAN NOT NULL DEFAULT FALSE"):
         await pool.execute(f"ALTER TABLE {TABLE} ADD COLUMN IF NOT EXISTS {column}")
     _SCHEMA_DONE.add(id(pool))
 
@@ -185,11 +185,11 @@ def _settings(row: Any) -> dict[str, Any]:
     return {"enabled": bool(row["enabled"]), "hour": int(row["hour"]), "tz": str(row["tz"]), "symbols": symbols,
             "evening_enabled": bool(_get(row, "evening_enabled", False)), "evening_hour": int(_get(row, "evening_hour", 20)),
             "weekly_enabled": bool(_get(row, "weekly_enabled", False)), "weekly_hour": int(_get(row, "weekly_hour", 18)),
-            "event_alert": bool(_get(row, "event_alert", False))}
+            "event_alert": bool(_get(row, "event_alert", False)), "signal_alert": bool(_get(row, "signal_alert", False))}
 
 
-DEFAULTS = {"enabled": False, "hour": 8, "tz": "UTC", "symbols": [], "evening_enabled": False, "evening_hour": 20, "weekly_enabled": False, "weekly_hour": 18, "event_alert": False}
-SELECT = "enabled, hour, tz, symbols, evening_enabled, evening_hour, weekly_enabled, weekly_hour, event_alert"
+DEFAULTS = {"enabled": False, "hour": 8, "tz": "UTC", "symbols": [], "evening_enabled": False, "evening_hour": 20, "weekly_enabled": False, "weekly_hour": 18, "event_alert": False, "signal_alert": False}
+SELECT = "enabled, hour, tz, symbols, evening_enabled, evening_hour, weekly_enabled, weekly_hour, event_alert, signal_alert"
 
 
 async def load_settings(pool: Any, user_id: str) -> dict[str, Any]:
@@ -200,13 +200,13 @@ async def load_settings(pool: Any, user_id: str) -> dict[str, Any]:
 async def save_settings(pool: Any, user_id: str, values: dict[str, Any]) -> None:
     await pool.execute(
         f"""
-        INSERT INTO {TABLE} (user_id, enabled, hour, tz, symbols, evening_enabled, evening_hour, weekly_enabled, weekly_hour, event_alert, updated_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW())
+        INSERT INTO {TABLE} (user_id, enabled, hour, tz, symbols, evening_enabled, evening_hour, weekly_enabled, weekly_hour, event_alert, signal_alert, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW())
         ON CONFLICT (user_id) DO UPDATE SET enabled = $2, hour = $3, tz = $4, symbols = $5,
-          evening_enabled = $6, evening_hour = $7, weekly_enabled = $8, weekly_hour = $9, event_alert = $10, updated_at = NOW()
+          evening_enabled = $6, evening_hour = $7, weekly_enabled = $8, weekly_hour = $9, event_alert = $10, signal_alert = $11, updated_at = NOW()
         """,
         user_id, values["enabled"], values["hour"], values["tz"], json.dumps(values["symbols"]),
-        values["evening_enabled"], values["evening_hour"], values["weekly_enabled"], values["weekly_hour"], values["event_alert"])
+        values["evening_enabled"], values["evening_hour"], values["weekly_enabled"], values["weekly_hour"], values["event_alert"], values["signal_alert"])
 
 
 async def _claim(pool: Any, user_id: str, local_date: str, kind: str = "morning") -> bool:
@@ -374,6 +374,7 @@ class DigestInput(BaseModel):
     weekly_enabled: bool | None = None
     weekly_hour: int | None = Field(default=None, ge=0, le=23)
     event_alert: bool | None = None
+    signal_alert: bool | None = None
 
 
 def _pool(request: Request) -> Any:
@@ -401,7 +402,7 @@ async def put_route(payload: DigestInput, request: Request) -> Any:
     user_id = str(user["id"])
     current = await load_settings(pool, user_id)
     values = {"enabled": payload.enabled, "hour": payload.hour, "tz": payload.tz, "symbols": clean_symbols(payload.symbols)}
-    for key in ("evening_enabled", "evening_hour", "weekly_enabled", "weekly_hour", "event_alert"):
+    for key in ("evening_enabled", "evening_hour", "weekly_enabled", "weekly_hour", "event_alert", "signal_alert"):
         given = getattr(payload, key)
         values[key] = current[key] if given is None else given
     await save_settings(pool, user_id, values)
