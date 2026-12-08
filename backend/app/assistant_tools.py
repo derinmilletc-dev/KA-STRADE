@@ -98,6 +98,10 @@ class ReadCoinArguments(NoArguments):
         return symbol
 
 
+class DigestArguments(NoArguments):
+    kind: Literal["morning", "evening", "weekly"] = "morning"
+
+
 class ReviewPositionArguments(NoArguments):
     """Üyenin KENDİ açık pozisyonunu canlı okumayla birlikte yorumlar. symbol verilmezse tüm açık pozisyonlar (en fazla 5)."""
     symbol: str | None = Field(default=None, max_length=30)
@@ -141,6 +145,7 @@ ARGUMENT_MODELS: dict[str, type[BaseModel]] = {
     "read_coin": ReadCoinArguments,
     "review_my_position": ReviewPositionArguments,
     "my_watchlist_brief": NoArguments,
+    "my_digest": DigestArguments,
     "read_track_record": TrackRecordArguments,
     "get_protection_status": ProtectionArguments,
     "get_live_strategy": NoArguments,
@@ -910,6 +915,28 @@ class AssistantTools:
 
         coins = await asyncio.gather(*(brief(symbol) for symbol in symbols[:8]))
         return self.result({"coins": list(coins), "total_in_list": len(symbols)})
+
+    async def my_digest(self, user_id: str, kind: str = "morning") -> dict[str, Any]:
+        """Sabah / gün sonu / haftalık özet, ŞİMDİ canlı veriyle: takip listesinin değişimi, yaklaşan haberler, üyenin özet bildirimi ayarı."""
+        from datetime import datetime, timezone
+        from . import morning_digest, watchlist
+        pool = getattr(self.request.app.state, "db_pool", None)
+        if pool is None:
+            return self.result({"reason": "DIGEST_UNAVAILABLE"}, stale=True)
+        kind = kind if kind in morning_digest.KINDS else "morning"
+        try:
+            settings = await morning_digest.load_settings(pool, user_id)
+            symbols = morning_digest.effective_symbols(((await watchlist.load(pool, user_id)).get("symbols")) or [])
+            rows = await asyncio.wait_for(morning_digest.fetch_snapshot(self.request.app, symbols, kind), timeout=15.0)
+        except Exception:  # noqa: BLE001 - veri alınamazsa model uydurmasın
+            return self.result({"reason": "DIGEST_UNAVAILABLE"}, stale=True)
+        events = morning_digest.todays_events(datetime.now(timezone.utc), str(settings.get("tz") or "UTC"))
+        title, body = morning_digest.build_digest(rows, events, kind)
+        flags = {"morning": "enabled", "evening": "evening_enabled", "weekly": "weekly_enabled"}[kind]
+        hours = {"morning": "hour", "evening": "evening_hour", "weekly": "weekly_hour"}[kind]
+        return self.result({"kind": kind, "title": title, "digest": body, "coins": rows, "events": events, "live": True,
+                            "push_enabled": bool(settings.get(flags)), "push_hour_local": settings.get(hours),
+                            "using_default_coins": not bool(((await watchlist.load(pool, user_id)).get("symbols")) or [])})
 
     async def read_track_record(self, user_id: str, symbol: str | None = None) -> dict[str, Any]:
         """Yorum motorunun geçmiş isabeti (son günlerde kaydedilen yorumların sonradan doğrulanan oranı). Kâr/zarar değil, yön isabetidir."""
