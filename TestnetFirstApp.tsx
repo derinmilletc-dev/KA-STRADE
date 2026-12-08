@@ -571,7 +571,10 @@ export default function TestnetFirstApp() {
   useEffect(() => {applyPageMetadataForPath(`/${view}`,window.location.pathname)},[view])
   // Master Trade kodu ilk girişte indiriliyordu; o sırada araya genel üst çubuk ve "Ana sayfa" butonu giriyordu.
   // Uygulama açılınca boşta kaldığı ilk anda önceden indirilir; geçiş anında bekleme olmaz.
+  // Veri tasarrufu açıksa ya da bağlantı yavaşsa (2G/3G) önceden indirme yapılmaz; ekran yine de ilk açıldığında iner.
   useEffect(() => {
+    const connection = (navigator as Navigator & {connection?: {saveData?: boolean; effectiveType?: string}}).connection
+    if (connection?.saveData || /^(slow-2g|2g|3g)$/.test(connection?.effectiveType || '')) return
     const warm = () => { void import('./MasterTrade').catch(() => undefined) }
     const idle = (window as Window & {requestIdleCallback?: (cb: () => void, opts?: {timeout: number}) => number}).requestIdleCallback
     if (idle) { const id = idle(warm, {timeout: 4000}); return () => (window as Window & {cancelIdleCallback?: (id: number) => void}).cancelIdleCallback?.(id) }
