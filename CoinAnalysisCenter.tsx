@@ -9,6 +9,7 @@ import MorningDigest from './MorningDigest'
 import {readCoinParam, stripCoinParam} from './deeplink'
 import MarketCalendar from './MarketCalendar'
 import MarketCard from './MarketCard'
+import WeekCard from './WeekCard'
 import {useFavorites} from './use-favorites'
 import InfoTip from './InfoTip'
 import { type CSSProperties, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -566,6 +567,7 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
     <MarketCard/>
     <MarketCalendar/>
     <WatchlistTable rows={rows.map(row => ({symbol:row.symbol,display:row.display,price:row.price,change:row.change,rsi:row.rsi,volume_ratio:row.volume_ratio,mtf_timeframes:row.mtf_timeframes ?? [],analystScore:analystV2Of(row)?.analyst_score ?? null,analystDirection:analystV2Of(row)?.analyst_direction ?? null}))} favorites={favorites} selected={selected} signedIn={Boolean(userId)} onSelect={selectAnalystCoin} onRemove={toggleFavorite}/>
+    <WeekCard favorites={favorites} signedIn={Boolean(userId)}/>
     <MorningDigest favorites={favorites} signedIn={Boolean(userId)}/>
     <CoinCompare selected={selected} onOpen={symbol => { setSelected(symbol); setDetailsOpen(true) }} rows={rows.map(row => ({symbol:row.symbol,display:row.display,price:row.price,change:row.change,rsi:row.rsi,volume_ratio:row.volume_ratio,mtf_timeframes:row.mtf_timeframes ?? [],analystScore:analystV2Of(row)?.analyst_score ?? null,analystDirection:analystV2Of(row)?.analyst_direction ?? null,score:row.smart_score,rr:row.risk_reward ?? null}))}/>
     <section className="topOpportunityGrid"><article><header><span>YÜKSELİŞ ADAYLARI</span><h3>En güçlü LONG</h3><small className="sectionHint">Yükseliş sinyali en güçlü coinler. Tavsiye değil.</small></header>{topLong.length ? topLong.map(row => <button type="button" key={row.symbol} className={row.symbol === selected ? 'selectedRow' : ''} onClick={() => { setSelected(row.symbol); setDetailsOpen(true) }}><b>{row.display}</b><span className="rowBadges"><strong className="positive">LONG</strong><em>{fmt(row.smart_score)}</em></span><small>{fmt(row.price)} · RSI {fmt(row.rsi)}{rrText(row)} · MTF {row.mtf_direction}</small></button>) : <p className="emptyHint">{loading ? 'Scanning opportunities…' : 'No LONG setups yet.'}</p>}</article><article><header><span>DÜŞÜŞ ADAYLARI</span><h3>En güçlü SHORT</h3><small className="sectionHint">Düşüş sinyali en güçlü coinler. Tavsiye değil.</small></header>{topShort.length ? topShort.map(row => <button type="button" key={row.symbol} className={row.symbol === selected ? 'selectedRow' : ''} onClick={() => { setSelected(row.symbol); setDetailsOpen(true) }}><b>{row.display}</b><span className="rowBadges"><strong className="negative">SHORT</strong><em>{fmt(row.smart_score)}</em></span><small>{fmt(row.price)} · RSI {fmt(row.rsi)}{rrText(row)} · MTF {row.mtf_direction}</small></button>) : <p className="emptyHint">{loading ? 'Scanning opportunities…' : 'No SHORT setups yet.'}</p>}</article></section>

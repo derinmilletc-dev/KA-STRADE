@@ -1793,6 +1793,8 @@ from .morning_digest import router as morning_digest_router
 app.include_router(morning_digest_router)
 from .market_card import router as market_card_router
 app.include_router(market_card_router)
+from .week_card import router as week_card_router
+app.include_router(week_card_router)
 from .watchlist import router as watchlist_router
 app.include_router(watchlist_router)
 from .studio_drawings import router as studio_drawings_router

@@ -1,0 +1,26 @@
+#root .weekCard { display: grid; gap: 12px; margin: 12px 0; padding: 16px; border: 1px solid rgba(120, 160, 255, .3) !important; border-radius: 18px; background: linear-gradient(145deg, rgba(120, 160, 255, .1), rgba(8, 11, 18, .45) 70%) !important; box-shadow: 0 10px 30px rgba(0, 0, 0, .25) !important; min-width: 0; max-width: 100%; box-sizing: border-box; }
+#root .weekCard header { display: flex; align-items: center; gap: 12px; }
+#root .weekCard header div { display: grid; gap: 2px; min-width: 0; }
+#root .weekCard header strong { font-size: 16px; }
+#root .weekCard header small, #root .wkFoot { color: #8fa3a8; font-size: 12px; line-height: 1.45; }
+#root .wkIcon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 13px; background: rgba(120, 160, 255, .18); color: #9bbcff; }
+#root .wkIcon svg { width: 21px; height: 21px; }
+#root .wkEmpty, #root .wkMood, #root .wkNote, #root .wkFoot { margin: 0; }
+#root .wkEmpty { color: #9fb4c8; font-size: 13px; line-height: 1.5; }
+#root .wkRows { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+#root .wkRows li { position: relative; display: grid; grid-template-columns: minmax(56px, 90px) 1fr auto; align-items: center; gap: 10px; padding: 12px 12px 16px; border: 0 !important; border-radius: 14px; background: rgba(255, 255, 255, .06) !important; overflow: hidden; min-width: 0; }
+#root .wkRows b { font-size: 16px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; }
+#root .wkRows span { color: #9fb4b8; font-size: 12.5px; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
+#root .wkRows em { font-style: normal; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; color: #9fb4b8; }
+#root .wkRows i { position: absolute; left: 12px; bottom: 6px; height: 4px; width: max(6px, calc((100% - 24px) * .6 * var(--share, 0))); border-radius: 4px; background: #9fb4b8; opacity: .55; }
+#root .wkRows li[data-tone="positive"] em { color: #3ee8a4; }
+#root .wkRows li[data-tone="negative"] em { color: #ff6b73; }
+#root .wkRows li[data-tone="positive"] i { background: #3ee8a4; }
+#root .wkRows li[data-tone="negative"] i { background: #ff6b73; }
+#root .wkMood { color: #e8f4f5; font-size: 14px; line-height: 1.5; }
+#root .wkShare { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid rgba(120, 160, 255, .5) !important; border-radius: 12px; background: rgba(120, 160, 255, .16) !important; color: #d4e2ff; font-size: 14px; font-weight: 700; cursor: pointer; }
+#root .wkShare svg { width: 17px; height: 17px; }
+#root .wkShare:disabled { opacity: .6; cursor: default; }
+#root .wkNote { color: #8ff0cf; font-size: 12.5px; }
+#root .wkNote[data-tone="error"] { color: #ffb4b0; }
+@media (min-width: 900px) { #root .wkRows { grid-template-columns: repeat(2, minmax(0, 1fr)); } #root .wkShare { justify-self: start; } }
