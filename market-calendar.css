@@ -1,23 +1,57 @@
-.marketCalendar { display: grid; gap: 12px; margin: 12px 0; padding: 14px; border: 1px solid rgba(120, 160, 255, .25); border-radius: 16px; background: linear-gradient(135deg, rgba(90, 140, 255, .08), rgba(66, 229, 166, .04)); min-width: 0; max-width: 100%; box-sizing: border-box; }
-.marketCalendar header { display: flex; align-items: center; gap: 12px; }
-.marketCalendar header div { display: grid; gap: 2px; min-width: 0; }
-.marketCalendar header strong { font-size: 15px; }
-.marketCalendar header small, .mcFoot { color: #8fa3a8; font-size: 12px; line-height: 1.45; }
-.mcIcon { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 12px; background: rgba(120, 160, 255, .16); color: #8fb4ff; }
-.mcIcon svg { width: 20px; height: 20px; }
-.mcEmpty { margin: 0; color: #9fb4b8; font-size: 13px; }
-.mcList { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.mcList li { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); border-left: 3px solid rgba(255, 255, 255, .14); }
-.mcList li[data-urgency="soon"] { border-left-color: #f5c451; }
-.mcList li[data-urgency="now"] { border-left-color: #ec5962; background: rgba(236, 89, 98, .09); }
-.mcWhen { display: grid; gap: 2px; } .mcWhen b { font-size: 13px; } .mcWhen span { color: #9fb4b8; font-size: 12px; font-variant-numeric: tabular-nums; }
-.mcBody { display: grid; gap: 3px; min-width: 0; } .mcBody b { font-size: 13.5px; } .mcBody small { color: #9fb4b8; font-size: 12px; line-height: 1.45; }
-.mcList em { font-style: normal; color: #cfe0e3; font-size: 12px; text-align: right; white-space: nowrap; }
-.mcList li[data-urgency="now"] em { color: #ffb4b1; font-weight: 700; } .mcList li[data-urgency="soon"] em { color: #f5dc9a; }
-.mcStrip { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; min-height: 44px; margin: 10px 0; padding: 8px 12px; border: 1px solid rgba(245, 196, 81, .4); border-radius: 14px; background: rgba(245, 196, 81, .09); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.mcStrip[data-urgency="now"] { border-color: rgba(236, 89, 98, .6); background: rgba(236, 89, 98, .11); }
-.mcStrip[data-urgency="later"] { border-color: rgba(120, 160, 255, .35); background: rgba(120, 160, 255, .08); }
-.mcStrip svg { width: 18px; height: 18px; flex: 0 0 18px; }
-.mcStrip span { flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
-.mcStrip small { color: #9fb4b8; font-size: 11.5px; } .mcStrip > svg:last-child { opacity: .6; }
-@media (max-width: 480px) { .mcList li { grid-template-columns: 62px minmax(0, 1fr); } .mcList em { grid-column: 2; text-align: left; } }
+/* Yüksek özgüllük: sitedeki genel bölüm/liste stilleri kartı ezmesin. */
+#root .marketCalendar { display: grid; gap: 14px; margin: 12px 0; padding: 16px; border: 1px solid rgba(120, 160, 255, .3) !important; border-radius: 18px; background: linear-gradient(145deg, rgba(90, 140, 255, .1), rgba(66, 229, 166, .04) 60%, rgba(8, 11, 18, .4)) !important; box-shadow: 0 10px 30px rgba(0, 0, 0, .25) !important; min-width: 0; max-width: 100%; box-sizing: border-box; }
+#root .marketCalendar header { display: flex; align-items: center; gap: 12px; }
+#root .marketCalendar header div { display: grid; gap: 2px; min-width: 0; }
+#root .marketCalendar header strong { font-size: 16px; }
+#root .marketCalendar header small, #root .mcFoot { color: #8fa3a8; font-size: 12px; line-height: 1.45; }
+#root .mcIcon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 13px; background: rgba(120, 160, 255, .18); color: #9bbcff; }
+#root .mcIcon svg { width: 21px; height: 21px; }
+#root .mcEmpty { margin: 0; color: #9fb4b8; font-size: 13px; }
+
+#root .mcHero { display: grid; gap: 12px; padding: 16px; border: 1px solid rgba(245, 196, 81, .4) !important; border-radius: 16px; background: linear-gradient(160deg, rgba(245, 196, 81, .13), rgba(10, 14, 22, .65)) !important; }
+#root .mcHero[data-urgency="now"] { border-color: rgba(236, 89, 98, .65) !important; background: linear-gradient(160deg, rgba(236, 89, 98, .17), rgba(10, 14, 22, .65)) !important; }
+#root .mcHero[data-urgency="later"] { border-color: rgba(120, 160, 255, .4) !important; background: linear-gradient(160deg, rgba(120, 160, 255, .12), rgba(10, 14, 22, .65)) !important; }
+#root .mcHeroTop { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+#root .mcBadge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(245, 196, 81, .18); color: #ffe39a; font-size: 11.5px; font-weight: 700; }
+#root .mcHero[data-urgency="now"] .mcBadge { background: rgba(236, 89, 98, .2); color: #ffc2bf; }
+#root .mcBadge svg { width: 13px; height: 13px; }
+#root .mcHeroWhen { color: #cfe0e3; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+#root .mcHero h3 { margin: 0; font-size: 20px; line-height: 1.25; }
+#root .mcHeroWhy { margin: 0; color: #b5c7ca; font-size: 13px; line-height: 1.5; }
+#root .mcClock { display: flex; align-items: baseline; gap: 10px; }
+#root .mcClock b { font-size: 34px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .01em; color: #fff4d0; }
+#root .mcHero[data-urgency="now"] .mcClock b { color: #ffd0cd; }
+#root .mcClock small { color: #9fb4b8; font-size: 13px; }
+#root .mcBar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+#root .mcBar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #5a8cff, #f5c451); transition: width .6s; }
+#root .mcHero[data-urgency="now"] .mcBar i { background: linear-gradient(90deg, #f5c451, #ec5962); }
+#root .mcExpect { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+#root .mcExpect li { position: relative; padding-left: 16px; color: #c5d5d8; font-size: 12.5px; line-height: 1.5; }
+#root .mcExpect li::before { content: ''; position: absolute; left: 2px; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: #f5c451; }
+#root .mcActions { display: flex; flex-wrap: wrap; gap: 8px; }
+#root .mcBtn { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, .22) !important; border-radius: 12px; background: rgba(255, 255, 255, .07) !important; color: #e6f0f0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; }
+#root .mcBtn svg { width: 17px; height: 17px; flex: 0 0 17px; }
+#root .mcBtn[data-on="true"] { border-color: rgba(66, 229, 166, .6) !important; background: rgba(66, 229, 166, .15) !important; color: #d8fff0; }
+#root .mcBtn:disabled { opacity: .55; cursor: wait; }
+#root .mcNotice { margin: 0; padding: 9px 11px; border-radius: 10px; background: rgba(255, 255, 255, .06); color: #d5e5e7; font-size: 12.5px; line-height: 1.45; }
+
+#root .mcLater { margin: 2px 0 -4px; color: #9aa9ba; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+#root .mcList { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+#root .mcList li { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 13px; background: rgba(255, 255, 255, .055) !important; border: 0; border-left: 3px solid rgba(255, 255, 255, .16); }
+#root .mcList li[data-urgency="soon"] { border-left-color: #f5c451; }
+#root .mcList li[data-urgency="now"] { border-left-color: #ec5962; }
+#root .mcWhen { display: grid; gap: 2px; } #root .mcWhen b { font-size: 13px; } #root .mcWhen span { color: #9fb4b8; font-size: 12px; font-variant-numeric: tabular-nums; }
+#root .mcBody { display: grid; gap: 3px; min-width: 0; } #root .mcBody b { font-size: 13.5px; } #root .mcBody em { font-style: normal; color: #9fb4b8; font-size: 12px; }
+#root .mcMini { display: grid; place-items: center; width: 40px; height: 40px; border: 0 !important; border-radius: 11px; background: rgba(255, 255, 255, .07) !important; color: #cfe0e3; cursor: pointer; }
+#root .mcMini svg { width: 17px; height: 17px; }
+
+#root .mcStrip { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; min-height: 46px; margin: 10px 0; padding: 8px 12px; border: 1px solid rgba(245, 196, 81, .45) !important; border-radius: 14px; background: rgba(245, 196, 81, .1) !important; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+#root .mcStrip[data-urgency="now"] { border-color: rgba(236, 89, 98, .65) !important; background: rgba(236, 89, 98, .12) !important; }
+#root .mcStrip[data-urgency="later"] { border-color: rgba(120, 160, 255, .4) !important; background: rgba(120, 160, 255, .09) !important; }
+#root .mcStrip svg { width: 18px; height: 18px; flex: 0 0 18px; }
+#root .mcStrip span { flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+#root .mcStrip small { color: #9fb4b8; font-size: 11.5px; } #root .mcStrip > svg:last-child { opacity: .6; }
+@media (max-width: 480px) {
+  #root .marketCalendar { padding: 14px; } #root .mcHero { padding: 14px; } #root .mcClock b { font-size: 30px; }
+  #root .mcList li { grid-template-columns: 62px minmax(0, 1fr) auto; gap: 10px; } #root .mcActions { display: grid; grid-template-columns: 1fr; } #root .mcBtn { width: 100%; }
+}

@@ -135,6 +135,35 @@ class EveningWeeklyTests(unittest.TestCase):
         self.assertEqual(md.extremes([{"symbol": "AUSDT", "change": 1}, {"symbol": "BUSDT", "change": 1}]), "")
 
 
+class EventAlertTests(unittest.TestCase):
+    def test_due_events_window(self):
+        from app.market_events import EVENTS
+        at, kind, name = EVENTS[0]
+        from datetime import timedelta
+        self.assertEqual([e[1] for e in md.due_events(at - timedelta(minutes=45))], [kind])
+        self.assertEqual(md.due_events(at - timedelta(minutes=90)), [])
+        self.assertEqual(md.due_events(at + timedelta(minutes=1)), [])
+
+    def test_reminder_text_is_plain_and_local(self):
+        from app.market_events import EVENTS
+        at, kind, name = next(e for e in EVENTS if e[1] == "fomc")
+        title, body = md.reminder_text(kind, name, 45, at, "Africa/Johannesburg")
+        self.assertIn("45 dk sonra", title); self.assertIn("⏰", title); self.assertIn("Bilgi amaçlıdır", body)
+        self.assertRegex(body, r"^\d\d:\d\d ·")
+        self.assertIn("birazdan", md.reminder_text(kind, name, 1, at, "UTC")[0])
+
+    def test_run_sends_reminder_once_claimed(self):
+        from app.market_events import EVENTS
+        from datetime import timedelta
+        at = EVENTS[0][0]
+        row = {"user_id": "u", "enabled": False, "hour": 8, "tz": "UTC", "symbols": "[]", "event_alert": True}
+        push = AsyncMock(return_value=1)
+        for claim, expected in ((True, 1), (False, 0)):
+            with patch.object(md, "_claim_event", AsyncMock(return_value=claim)), patch.object(md, "_push", push):
+                n = asyncio.run(md.run_once(RunTests.App(RunTests.Pool([row])), at - timedelta(minutes=30)))
+            self.assertEqual(n, expected)
+
+
 class KindRunTests(unittest.TestCase):
     Pool = RunTests.Pool
     App = RunTests.App

@@ -58,3 +58,42 @@ export async function fetchCalendar(signal?: AbortSignal): Promise<CalendarData 
     return {covered: body.covered !== false, items}
   } catch { return null }
 }
+
+/** Haber ne kadar yakın: son 24 saatte 0'dan 1'e dolar (ilerleme çubuğu için). */
+export const progress24h = (minutes: number): number => !Number.isFinite(minutes) ? 0 : Math.min(1, Math.max(0, 1 - minutes / 1440))
+
+/** Hedef ana kadar kalan süre parçaları (canlı geri sayım için). */
+export function remaining(atIso: string, nowMs: number): {past: boolean; days: number; hours: number; minutes: number; seconds: number} {
+  const left = new Date(atIso).getTime() - nowMs
+  if (!Number.isFinite(left)) return {past: true, days: 0, hours: 0, minutes: 0, seconds: 0}
+  const total = Math.max(0, Math.floor(left / 1000))
+  return {past: left <= 0, days: Math.floor(total / 86400), hours: Math.floor((total % 86400) / 3600), minutes: Math.floor((total % 3600) / 60), seconds: total % 60}
+}
+
+const EXPECT: Record<CalendarKind, [string[], string[]]> = {
+  fomc: [['Açıklamadan önce piyasa çoğu zaman sakinleşir, sonra aniden hareketlenir.', 'Alım-satım farkı (spread) ve kayma artar; kaldıraçlı işlemde bu daha pahalıya gelir.', 'İlk dakikalardaki yön, sonraki saatlerde sık sık tersine döner.'],
+          ['Markets often go quiet before the release, then move suddenly.', 'Spreads and slippage widen; leveraged trades cost more.', 'The first move often reverses within hours.']],
+  cpi: [['Beklentiden sapma büyükse fiyat sert hareket eder; beklentiye yakınsa etki kısa sürer.', 'Alım-satım farkı ve kayma saatinde artar.', 'Dolar ve borsa ile birlikte hareket etmesi sık görülür.'],
+        ['A big miss versus expectations moves prices hard; an in-line number fades fast.', 'Spreads and slippage widen at release time.', 'Crypto often moves together with the dollar and stocks.']],
+  jobs: [['Beklentiden büyük sapma faiz beklentisini değiştirir ve fiyatı oynatır.', 'Alım-satım farkı ve kayma saatinde artar.', 'Etki çoğu zaman ilk birkaç saatte görülür.'],
+         ['A big miss versus expectations shifts rate bets and moves prices.', 'Spreads and slippage widen at release time.', 'The effect mostly shows in the first few hours.']],
+}
+export const expectations = (kind: CalendarKind, lang: Lang): string[] => (EXPECT[kind] ?? EXPECT.fomc)[lang === 'en' ? 1 : 0]
+
+const icsStamp = (date: Date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+/** Telefonun takvimine eklenebilen .ics metni (haberden 30 dk önce uyarı ile). */
+export function icsFor(item: CalendarItem, lang: Lang): string {
+  const start = new Date(item.at)
+  const end = new Date(start.getTime() + 30 * 60_000)
+  const title = `${kindName(item.kind, lang)} - KaisTrade`
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//KaisTrade//Market Calendar//EN', 'BEGIN:VEVENT', `UID:${item.kind}-${icsStamp(start)}@kaistrade.com`,
+    `DTSTAMP:${icsStamp(new Date())}`, `DTSTART:${icsStamp(start)}`, `DTEND:${icsStamp(end)}`, `SUMMARY:${title}`, `DESCRIPTION:${kindWhy(item.kind, lang)}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${title}`, 'TRIGGER:-PT30M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+}
+export function downloadIcs(item: CalendarItem, lang: Lang): void {
+  const url = URL.createObjectURL(new Blob([icsFor(item, lang)], {type: 'text/calendar;charset=utf-8'}))
+  const link = document.createElement('a')
+  link.href = url; link.download = `${item.kind}-${item.at.slice(0, 10)}.ics`
+  document.body.appendChild(link); link.click(); link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 4000)
+}

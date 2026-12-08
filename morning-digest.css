@@ -1,4 +1,4 @@
-.morningDigest { display: grid; gap: 10px; margin: 12px 0; padding: 14px; border: 1px solid rgba(245, 196, 81, .3); border-radius: 16px; background: linear-gradient(135deg, rgba(245, 196, 81, .09), rgba(66, 229, 166, .05)); min-width: 0; max-width: 100%; box-sizing: border-box; }
+#root .morningDigest { display: grid; gap: 10px; margin: 12px 0; padding: 14px; border: 1px solid rgba(245, 196, 81, .35) !important; border-radius: 16px; background: linear-gradient(135deg, rgba(245, 196, 81, .1), rgba(66, 229, 166, .05)) !important; min-width: 0; max-width: 100%; box-sizing: border-box; }
 .morningHead { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .morningIcon { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 12px; background: rgba(245, 196, 81, .16); color: #f5c451; }
 .morningIcon svg { width: 20px; height: 20px; }

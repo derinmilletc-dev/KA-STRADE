@@ -159,7 +159,8 @@ async def ensure_schema(pool: Any) -> None:
         """
     )
     for column in ("evening_enabled BOOLEAN NOT NULL DEFAULT FALSE", "evening_hour INTEGER NOT NULL DEFAULT 20", "weekly_enabled BOOLEAN NOT NULL DEFAULT FALSE",
-                   "weekly_hour INTEGER NOT NULL DEFAULT 18", "last_evening_date TEXT", "last_weekly_date TEXT"):
+                   "weekly_hour INTEGER NOT NULL DEFAULT 18", "last_evening_date TEXT", "last_weekly_date TEXT",
+                   "event_alert BOOLEAN NOT NULL DEFAULT FALSE", "last_event_alert TEXT"):
         await pool.execute(f"ALTER TABLE {TABLE} ADD COLUMN IF NOT EXISTS {column}")
     _SCHEMA_DONE.add(id(pool))
 
@@ -183,11 +184,12 @@ def _settings(row: Any) -> dict[str, Any]:
         symbols = []
     return {"enabled": bool(row["enabled"]), "hour": int(row["hour"]), "tz": str(row["tz"]), "symbols": symbols,
             "evening_enabled": bool(_get(row, "evening_enabled", False)), "evening_hour": int(_get(row, "evening_hour", 20)),
-            "weekly_enabled": bool(_get(row, "weekly_enabled", False)), "weekly_hour": int(_get(row, "weekly_hour", 18))}
+            "weekly_enabled": bool(_get(row, "weekly_enabled", False)), "weekly_hour": int(_get(row, "weekly_hour", 18)),
+            "event_alert": bool(_get(row, "event_alert", False))}
 
 
-DEFAULTS = {"enabled": False, "hour": 8, "tz": "UTC", "symbols": [], "evening_enabled": False, "evening_hour": 20, "weekly_enabled": False, "weekly_hour": 18}
-SELECT = "enabled, hour, tz, symbols, evening_enabled, evening_hour, weekly_enabled, weekly_hour"
+DEFAULTS = {"enabled": False, "hour": 8, "tz": "UTC", "symbols": [], "evening_enabled": False, "evening_hour": 20, "weekly_enabled": False, "weekly_hour": 18, "event_alert": False}
+SELECT = "enabled, hour, tz, symbols, evening_enabled, evening_hour, weekly_enabled, weekly_hour, event_alert"
 
 
 async def load_settings(pool: Any, user_id: str) -> dict[str, Any]:
@@ -198,13 +200,13 @@ async def load_settings(pool: Any, user_id: str) -> dict[str, Any]:
 async def save_settings(pool: Any, user_id: str, values: dict[str, Any]) -> None:
     await pool.execute(
         f"""
-        INSERT INTO {TABLE} (user_id, enabled, hour, tz, symbols, evening_enabled, evening_hour, weekly_enabled, weekly_hour, updated_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
+        INSERT INTO {TABLE} (user_id, enabled, hour, tz, symbols, evening_enabled, evening_hour, weekly_enabled, weekly_hour, event_alert, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW())
         ON CONFLICT (user_id) DO UPDATE SET enabled = $2, hour = $3, tz = $4, symbols = $5,
-          evening_enabled = $6, evening_hour = $7, weekly_enabled = $8, weekly_hour = $9, updated_at = NOW()
+          evening_enabled = $6, evening_hour = $7, weekly_enabled = $8, weekly_hour = $9, event_alert = $10, updated_at = NOW()
         """,
         user_id, values["enabled"], values["hour"], values["tz"], json.dumps(values["symbols"]),
-        values["evening_enabled"], values["evening_hour"], values["weekly_enabled"], values["weekly_hour"])
+        values["evening_enabled"], values["evening_hour"], values["weekly_enabled"], values["weekly_hour"], values["event_alert"])
 
 
 async def _claim(pool: Any, user_id: str, local_date: str, kind: str = "morning") -> bool:
@@ -213,6 +215,34 @@ async def _claim(pool: Any, user_id: str, local_date: str, kind: str = "morning"
     row = await pool.fetchrow(
         f"UPDATE {TABLE} SET {last_col} = $2 WHERE user_id = $1 AND {enabled_col} AND COALESCE({last_col}, '') <> $2 RETURNING user_id", user_id, local_date)
     return row is not None
+
+
+async def _claim_event(pool: Any, user_id: str, event_at: str) -> bool:
+    """Atomik: aynı haber için hatırlatma bir kez gider."""
+    row = await pool.fetchrow(
+        f"UPDATE {TABLE} SET last_event_alert = $2 WHERE user_id = $1 AND event_alert AND COALESCE(last_event_alert, '') <> $2 RETURNING user_id", user_id, event_at)
+    return row is not None
+
+
+EVENT_LEAD_MINUTES = 60
+EVENT_NOTE = {"fomc": "Açıklamadan önce ve sonra fiyat ani oynayabilir.", "cpi": "Veri gelince fiyat ani oynayabilir.", "jobs": "Veri gelince fiyat ani oynayabilir."}
+
+
+def due_events(now_utc: datetime, lead: int = EVENT_LEAD_MINUTES) -> list[tuple[str, str, str, int]]:
+    """Önümüzdeki `lead` dakika içindeki haberler: (at_iso, kind, name, kalan_dk)."""
+    out = []
+    for at, kind, name in EVENTS:
+        minutes = (at - now_utc).total_seconds() / 60
+        if 0 < minutes <= lead:
+            out.append((at.isoformat(), kind, name, int(minutes)))
+    return out
+
+
+def reminder_text(kind: str, name: str, minutes: int, at: datetime, tz_name: str) -> tuple[str, str]:
+    tz = zone(tz_name) or timezone.utc
+    when = f"{minutes} dk sonra" if minutes > 1 else "birazdan"
+    note = EVENT_NOTE.get(kind, "Haber saatinde fiyat ani oynayabilir.")
+    return f"⏰ {when}: {name}", f"{at.astimezone(tz).strftime('%H:%M')} · {note} Bilgi amaçlıdır."
 
 
 # ---------- Veri ve gönderim ----------
@@ -288,7 +318,7 @@ async def run_once(app: Any, now_utc: datetime | None = None) -> int:
     await ensure_schema(pool)
     now_utc = now_utc or datetime.now(timezone.utc)
     rows = await pool.fetch(
-        f"SELECT user_id, {SELECT}, last_sent_date, last_evening_date, last_weekly_date FROM {TABLE} WHERE enabled OR evening_enabled OR weekly_enabled")
+        f"SELECT user_id, {SELECT}, last_sent_date, last_evening_date, last_weekly_date FROM {TABLE} WHERE enabled OR evening_enabled OR weekly_enabled OR event_alert")
     sent = 0
     for row in rows:
         settings = _settings(row)
@@ -307,6 +337,16 @@ async def run_once(app: Any, now_utc: datetime | None = None) -> int:
                 sent += 1
             except Exception:  # noqa: BLE001 - bir özet diğerlerini durdurmaz
                 logger.exception("Özet gönderilemedi (%s)", kind)
+        if settings["event_alert"]:
+            for event_iso, kind, name, minutes in due_events(now_utc):
+                if not await _claim_event(pool, str(row["user_id"]), event_iso):
+                    continue
+                try:
+                    title, body = reminder_text(kind, name, minutes, datetime.fromisoformat(event_iso), settings["tz"])
+                    await _push(pool, str(row["user_id"]), title, body)
+                    sent += 1
+                except Exception:  # noqa: BLE001
+                    logger.exception("Haber hatırlatması gönderilemedi")
     return sent
 
 
@@ -333,6 +373,7 @@ class DigestInput(BaseModel):
     evening_hour: int | None = Field(default=None, ge=0, le=23)
     weekly_enabled: bool | None = None
     weekly_hour: int | None = Field(default=None, ge=0, le=23)
+    event_alert: bool | None = None
 
 
 def _pool(request: Request) -> Any:
@@ -360,7 +401,7 @@ async def put_route(payload: DigestInput, request: Request) -> Any:
     user_id = str(user["id"])
     current = await load_settings(pool, user_id)
     values = {"enabled": payload.enabled, "hour": payload.hour, "tz": payload.tz, "symbols": clean_symbols(payload.symbols)}
-    for key in ("evening_enabled", "evening_hour", "weekly_enabled", "weekly_hour"):
+    for key in ("evening_enabled", "evening_hour", "weekly_enabled", "weekly_hour", "event_alert"):
         given = getattr(payload, key)
         values[key] = current[key] if given is None else given
     await save_settings(pool, user_id, values)
