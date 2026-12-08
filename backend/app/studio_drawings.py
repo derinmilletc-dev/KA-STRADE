@@ -62,6 +62,59 @@ class DrawingsPut(BaseModel):
     updated_at: int = Field(ge=1, le=4_102_444_800_000)
 
 
+PREFS_TABLE = "kaistrade_studio_prefs"
+MAX_PREFS_BYTES = 2000
+_PREFS_SCHEMA: set[int] = set()
+
+
+async def ensure_prefs_schema(pool: Any) -> None:
+    if id(pool) in _PREFS_SCHEMA:
+        return
+    await pool.execute(
+        f"""CREATE TABLE IF NOT EXISTS {PREFS_TABLE} (
+          user_id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at BIGINT NOT NULL)"""
+    )
+    _PREFS_SCHEMA.add(id(pool))
+
+
+class PrefsPut(BaseModel):
+    prefs: dict[str, Any]
+    updated_at: int = Field(ge=1, le=4_102_444_800_000)
+
+
+@router.get("/prefs")
+async def get_prefs(request: Request) -> Any:
+    user = await authenticated_user_async(request)
+    pool = _pool(request)
+    await ensure_prefs_schema(pool)
+    row = await pool.fetchrow(f"SELECT data, updated_at FROM {PREFS_TABLE} WHERE user_id = $1", str(user["id"]))
+    if row is None:
+        raise HTTPException(404, "Kayıt yok.")
+    try:
+        prefs = json.loads(row["data"])
+    except ValueError:
+        prefs = {}
+    return {"prefs": prefs if isinstance(prefs, dict) else {}, "updated_at": int(row["updated_at"])}
+
+
+@router.put("/prefs")
+async def put_prefs(request: Request, body: PrefsPut) -> Any:
+    user = await authenticated_user_async(request)
+    pool = _pool(request)
+    text = json.dumps(body.prefs, ensure_ascii=False, separators=(",", ":"))
+    if len(text.encode()) > MAX_PREFS_BYTES:
+        raise HTTPException(422, "Ayarlar çok büyük.")
+    await ensure_prefs_schema(pool)
+    # Son yazan kazanır: eski damgalı kayıt yenisini ezemez (WHERE koşulu).
+    await pool.execute(
+        f"""INSERT INTO {PREFS_TABLE} (user_id, data, updated_at) VALUES ($1, $2, $3)
+            ON CONFLICT (user_id) DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at
+            WHERE {PREFS_TABLE}.updated_at <= EXCLUDED.updated_at""",
+        str(user["id"]), text, body.updated_at,
+    )
+    return {"ok": True, "updated_at": body.updated_at}
+
+
 @router.get("/drawings")
 async def get_drawings(request: Request, symbol: str = Query(min_length=2, max_length=40)) -> Any:
     user = await authenticated_user_async(request)

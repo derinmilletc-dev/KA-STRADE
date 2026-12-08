@@ -36,7 +36,7 @@ PERSONAL_TABLES = (
     "commercial_google_identities", "commercial_google_attempts",
     "trading_accounts", "protrebot_exchange_session_vault", "protrebot_exchange_account_vault", "assistant_usage",
     "assistant_proactive_state", "assistant_memory", "analyst_credits", "analyst_requests", "analyst_cache",
-    "support_attachments", "push_subscriptions",
+    "support_attachments", "push_subscriptions", "kaistrade_studio_drawings", "kaistrade_studio_prefs",
 )
 
 
