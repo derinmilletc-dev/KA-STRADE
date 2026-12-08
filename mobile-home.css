@@ -238,12 +238,12 @@ html body #root main.v26App .mhExchange { align-self: flex-start !important; mar
 /* Piyasa başlığı: Analiz Stüdyosu kısayolu. Sayfadaki diğer etiketler gibi sade: koyu yüzey, ince çerçeve, yeşil ikon. */
 html body #root main.v26App .mhMarketHead { gap: 10px; }
 html body #root main.v26App .mhMarketHead .mhStudioBtn {
-  margin-right: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px 0 9px; border-radius: 999px;
-  border: 1px solid rgba(148, 181, 214, .2); background: rgba(148, 181, 214, .07); box-shadow: none; color: #dbe7ee; font-size: 12.5px; font-weight: 600; letter-spacing: .01em; line-height: 1; cursor: pointer;
+  margin-right: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 11px 0 8px; border-radius: 999px;
+  border: 1px solid rgba(148, 181, 214, .2); background: rgba(148, 181, 214, .07); box-shadow: none; color: #dbe7ee; font-size: 12px; font-weight: 600; letter-spacing: .01em; line-height: 1; cursor: pointer;
   transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
 }
-html body #root main.v26App .mhMarketHead .mhStudioBtn svg { width: 15px; height: 15px; flex: none; color: #27d6a0; }
-html body #root main.v26App .mhMarketHead .mhStudioBtn span { display: inline; gap: 0; font-size: 12.5px; font-weight: 600; color: #dbe7ee !important; }
+html body #root main.v26App .mhMarketHead .mhStudioBtn svg { width: 14px; height: 14px; flex: none; color: #27d6a0; }
+html body #root main.v26App .mhMarketHead .mhStudioBtn span { display: inline; gap: 0; font-size: 12px; font-weight: 600; color: #dbe7ee !important; }
 html body #root main.v26App .mhMarketHead .mhStudioBtn:hover { background: rgba(148, 181, 214, .12); border-color: rgba(39, 214, 160, .4); }
 html body #root main.v26App .mhMarketHead .mhStudioBtn:active { transform: scale(.96); background: rgba(148, 181, 214, .16); }
 html body #root main.v26App .mhMarketHead .mhStudioBtn:focus-visible { outline: 2px solid #27d6a0; outline-offset: 2px; }
