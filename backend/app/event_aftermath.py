@@ -12,6 +12,7 @@ from typing import Any
 
 from .deeplink import coin_path
 from .market_events import EVENTS
+from .morning_digest import quiet_users
 
 logger = logging.getLogger(__name__)
 
@@ -111,7 +112,11 @@ async def run_once(app: Any, now: datetime | None = None) -> int:
         if not moves or not await _claim(pool, event_iso):
             continue
         title, body = message(name, moves)
-        for user_id in await _users(pool):
+        users = await _users(pool)
+        asleep = await quiet_users(pool, users, now)
+        for user_id in users:
+            if user_id in asleep:
+                continue
             try:
                 await _push(pool, user_id, title, body, coin_path("/analyst", "BTCUSDT"))
                 sent += 1

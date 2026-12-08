@@ -1,6 +1,6 @@
 // Sabah özeti: takip listendeki coinlerin kısa durumu, seçtiğin saatte telefona gelir. Bilgi amaçlıdır; emir göndermez.
 export type DigestKind = 'morning' | 'evening' | 'weekly'
-export type DigestSettings = {enabled: boolean; hour: number; tz: string; symbols: string[]; evening_enabled?: boolean; evening_hour?: number; weekly_enabled?: boolean; weekly_hour?: number; event_alert?: boolean; signal_alert?: boolean}
+export type DigestSettings = {enabled: boolean; hour: number; tz: string; symbols: string[]; evening_enabled?: boolean; evening_hour?: number; weekly_enabled?: boolean; weekly_hour?: number; event_alert?: boolean; signal_alert?: boolean; quiet_enabled?: boolean; quiet_start?: number; quiet_end?: number}
 export const DIGEST_HOURS = [7, 8, 9, 10, 12, 18]
 export const EVENING_HOURS = [18, 20, 21, 22]
 export const WEEKLY_HOURS = [10, 14, 18, 20]
@@ -54,6 +54,9 @@ const parse = (body: Record<string, unknown>): DigestSettings => ({
   weekly_hour: typeof body.weekly_hour === 'number' ? body.weekly_hour : 18,
   event_alert: body.event_alert === true,
   signal_alert: body.signal_alert === true,
+  quiet_enabled: body.quiet_enabled === true,
+  quiet_start: typeof body.quiet_start === 'number' ? body.quiet_start : 23,
+  quiet_end: typeof body.quiet_end === 'number' ? body.quiet_end : 7,
 })
 
 export async function fetchDigest(): Promise<DigestSettings | 'denied' | null> {
@@ -75,4 +78,11 @@ export async function testDigest(kind: DigestKind = 'morning'): Promise<{ok: boo
   if (!result) return {ok: false, message: ''}
   if (result.status === 200) return {ok: true, message: typeof result.body.message === 'string' ? result.body.message : ''}
   return {ok: false, message: typeof result.body.detail === 'string' ? result.body.detail : ''}
+}
+
+/** Sessiz saat aralığı: yerel saat; gece yarısını aşabilir (23 → 07). Başlangıç = bitiş ise sessiz saat yoktur. */
+export function quietSummary(start: number, end: number, lang: 'tr' | 'en' = 'tr'): string {
+  if (start === end) return lang === 'en' ? 'Not active (start and end are the same)' : 'Etkin değil (başlangıç ve bitiş aynı)'
+  const hours = (end - start + 24) % 24
+  return lang === 'en' ? `${hourLabel(start)} – ${hourLabel(end)} · ${hours} hours quiet` : `${hourLabel(start)} – ${hourLabel(end)} · ${hours} saat sessiz`
 }

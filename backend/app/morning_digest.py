@@ -64,6 +64,31 @@ def zone(name: str) -> ZoneInfo | None:
         return None
 
 
+def is_quiet(now_utc: datetime, tz_name: str, start: int, end: int) -> bool:
+    """Yerel saat sessiz aralıkta mı? Aralık geceyi aşabilir (23-7). Başlangıç = bitiş ise sessiz saat yok sayılır."""
+    tz = zone(tz_name)
+    if tz is None or start == end or not (0 <= int(start) <= 23 and 0 <= int(end) <= 23):
+        return False
+    hour = now_utc.astimezone(tz).hour
+    return start <= hour < end if start < end else hour >= start or hour < end
+
+
+def settings_quiet(settings: dict[str, Any], now_utc: datetime) -> bool:
+    return bool(settings.get("quiet_enabled")) and is_quiet(now_utc, settings["tz"], int(settings["quiet_start"]), int(settings["quiet_end"]))
+
+
+async def quiet_users(pool: Any, user_ids: list[str], now_utc: datetime) -> set[str]:
+    """Şu an sessiz saatte olan kullanıcılar. Yalnız ani (kendi seçmediğin saatte gelen) bildirimler bunlara gönderilmez."""
+    if not user_ids:
+        return set()
+    rows = await pool.fetch(f"SELECT user_id, tz, quiet_enabled, quiet_start, quiet_end FROM {TABLE} WHERE user_id = ANY($1::text[])", list(user_ids))
+    out: set[str] = set()
+    for row in rows:
+        if bool(_get(row, "quiet_enabled", False)) and is_quiet(now_utc, str(_get(row, "tz", "UTC")), int(_get(row, "quiet_start", 23)), int(_get(row, "quiet_end", 7))):
+            out.add(str(row["user_id"]))
+    return out
+
+
 def is_due(now_utc: datetime, tz_name: str, hour: int, last_sent: str | None, weekday: int | None = None) -> bool:
     """Yerel saat seçilen saati geçti, geç kalma penceresi dolmadı ve bugün henüz gönderilmedi. `weekday` verilirse yalnız o gün."""
     tz = zone(tz_name)
@@ -160,7 +185,8 @@ async def ensure_schema(pool: Any) -> None:
     )
     for column in ("evening_enabled BOOLEAN NOT NULL DEFAULT FALSE", "evening_hour INTEGER NOT NULL DEFAULT 20", "weekly_enabled BOOLEAN NOT NULL DEFAULT FALSE",
                    "weekly_hour INTEGER NOT NULL DEFAULT 18", "last_evening_date TEXT", "last_weekly_date TEXT",
-                   "event_alert BOOLEAN NOT NULL DEFAULT FALSE", "last_event_alert TEXT", "signal_alert BOOLEAN NOT NULL DEFAULT FALSE"):
+                   "event_alert BOOLEAN NOT NULL DEFAULT FALSE", "last_event_alert TEXT", "signal_alert BOOLEAN NOT NULL DEFAULT FALSE",
+                   "quiet_enabled BOOLEAN NOT NULL DEFAULT FALSE", "quiet_start INTEGER NOT NULL DEFAULT 23", "quiet_end INTEGER NOT NULL DEFAULT 7"):
         await pool.execute(f"ALTER TABLE {TABLE} ADD COLUMN IF NOT EXISTS {column}")
     _SCHEMA_DONE.add(id(pool))
 
@@ -185,11 +211,13 @@ def _settings(row: Any) -> dict[str, Any]:
     return {"enabled": bool(row["enabled"]), "hour": int(row["hour"]), "tz": str(row["tz"]), "symbols": symbols,
             "evening_enabled": bool(_get(row, "evening_enabled", False)), "evening_hour": int(_get(row, "evening_hour", 20)),
             "weekly_enabled": bool(_get(row, "weekly_enabled", False)), "weekly_hour": int(_get(row, "weekly_hour", 18)),
-            "event_alert": bool(_get(row, "event_alert", False)), "signal_alert": bool(_get(row, "signal_alert", False))}
+            "event_alert": bool(_get(row, "event_alert", False)), "signal_alert": bool(_get(row, "signal_alert", False)),
+            "quiet_enabled": bool(_get(row, "quiet_enabled", False)), "quiet_start": int(_get(row, "quiet_start", 23)), "quiet_end": int(_get(row, "quiet_end", 7))}
 
 
-DEFAULTS = {"enabled": False, "hour": 8, "tz": "UTC", "symbols": [], "evening_enabled": False, "evening_hour": 20, "weekly_enabled": False, "weekly_hour": 18, "event_alert": False, "signal_alert": False}
-SELECT = "enabled, hour, tz, symbols, evening_enabled, evening_hour, weekly_enabled, weekly_hour, event_alert, signal_alert"
+DEFAULTS = {"enabled": False, "hour": 8, "tz": "UTC", "symbols": [], "evening_enabled": False, "evening_hour": 20, "weekly_enabled": False, "weekly_hour": 18, "event_alert": False, "signal_alert": False,
+            "quiet_enabled": False, "quiet_start": 23, "quiet_end": 7}
+SELECT = "enabled, hour, tz, symbols, evening_enabled, evening_hour, weekly_enabled, weekly_hour, event_alert, signal_alert, quiet_enabled, quiet_start, quiet_end"
 
 
 async def load_settings(pool: Any, user_id: str) -> dict[str, Any]:
@@ -200,13 +228,14 @@ async def load_settings(pool: Any, user_id: str) -> dict[str, Any]:
 async def save_settings(pool: Any, user_id: str, values: dict[str, Any]) -> None:
     await pool.execute(
         f"""
-        INSERT INTO {TABLE} (user_id, enabled, hour, tz, symbols, evening_enabled, evening_hour, weekly_enabled, weekly_hour, event_alert, signal_alert, updated_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW())
+        INSERT INTO {TABLE} (user_id, enabled, hour, tz, symbols, evening_enabled, evening_hour, weekly_enabled, weekly_hour, event_alert, signal_alert, quiet_enabled, quiet_start, quiet_end, updated_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, NOW())
         ON CONFLICT (user_id) DO UPDATE SET enabled = $2, hour = $3, tz = $4, symbols = $5,
-          evening_enabled = $6, evening_hour = $7, weekly_enabled = $8, weekly_hour = $9, event_alert = $10, signal_alert = $11, updated_at = NOW()
+          evening_enabled = $6, evening_hour = $7, weekly_enabled = $8, weekly_hour = $9, event_alert = $10, signal_alert = $11, quiet_enabled = $12, quiet_start = $13, quiet_end = $14, updated_at = NOW()
         """,
         user_id, values["enabled"], values["hour"], values["tz"], json.dumps(values["symbols"]),
-        values["evening_enabled"], values["evening_hour"], values["weekly_enabled"], values["weekly_hour"], values["event_alert"], values["signal_alert"])
+        values["evening_enabled"], values["evening_hour"], values["weekly_enabled"], values["weekly_hour"], values["event_alert"], values["signal_alert"],
+        values["quiet_enabled"], values["quiet_start"], values["quiet_end"])
 
 
 async def _claim(pool: Any, user_id: str, local_date: str, kind: str = "morning") -> bool:
@@ -337,7 +366,7 @@ async def run_once(app: Any, now_utc: datetime | None = None) -> int:
                 sent += 1
             except Exception:  # noqa: BLE001 - bir özet diğerlerini durdurmaz
                 logger.exception("Özet gönderilemedi (%s)", kind)
-        if settings["event_alert"]:
+        if settings["event_alert"] and not settings_quiet(settings, now_utc):
             for event_iso, kind, name, minutes in due_events(now_utc):
                 if not await _claim_event(pool, str(row["user_id"]), event_iso):
                     continue
@@ -375,6 +404,9 @@ class DigestInput(BaseModel):
     weekly_hour: int | None = Field(default=None, ge=0, le=23)
     event_alert: bool | None = None
     signal_alert: bool | None = None
+    quiet_enabled: bool | None = None
+    quiet_start: int | None = Field(default=None, ge=0, le=23)
+    quiet_end: int | None = Field(default=None, ge=0, le=23)
 
 
 def _pool(request: Request) -> Any:
@@ -402,7 +434,7 @@ async def put_route(payload: DigestInput, request: Request) -> Any:
     user_id = str(user["id"])
     current = await load_settings(pool, user_id)
     values = {"enabled": payload.enabled, "hour": payload.hour, "tz": payload.tz, "symbols": clean_symbols(payload.symbols)}
-    for key in ("evening_enabled", "evening_hour", "weekly_enabled", "weekly_hour", "event_alert", "signal_alert"):
+    for key in ("evening_enabled", "evening_hour", "weekly_enabled", "weekly_hour", "event_alert", "signal_alert", "quiet_enabled", "quiet_start", "quiet_end"):
         given = getattr(payload, key)
         values[key] = current[key] if given is None else given
     await save_settings(pool, user_id, values)

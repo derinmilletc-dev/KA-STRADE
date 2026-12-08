@@ -72,3 +72,10 @@ html body #root #notify-settings button.nsSwitch.on:active i { transform: transl
 #root #notify-settings .nsWarn[data-tone="ok"] { background: rgba(52, 211, 153, .14) !important; color: #7ef0bd; }
 
 #root #notify-settings .nsBlock { display: grid; gap: 4px; }
+
+/* Sessiz saatler */
+#root .nsQuiet { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#root .nsQuiet label { display: grid; gap: 4px; color: #9fb4b8; font-size: 12px; font-weight: 600; }
+#root .nsQuiet select { min-height: 44px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .16) !important; border-radius: 12px; background: rgba(255, 255, 255, .06) !important; color: #e8f4f5; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#root .nsQuietNote { display: block; margin-top: 8px; color: #8fa3a8; font-size: 12px; line-height: 1.45; }
+@media (min-width: 900px) { #root .nsQuiet { max-width: 360px; } }

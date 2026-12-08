@@ -14,6 +14,7 @@ from typing import Any
 
 from .analysis import analyze
 from .deeplink import coin_path
+from .morning_digest import quiet_users
 
 logger = logging.getLogger(__name__)
 
@@ -121,7 +122,10 @@ async def run_once(app: Any, now: datetime | None = None) -> int:
         if not notify or confirmed is None:
             continue
         title, body = message(symbol, confirmed, direction, confidence)
+        asleep = await quiet_users(pool, users, now)
         for user_id in users:
+            if user_id in asleep:
+                continue
             try:
                 await _push(pool, user_id, title, body, coin_path("/analyst", symbol))
                 sent += 1
