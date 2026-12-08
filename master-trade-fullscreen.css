@@ -342,6 +342,9 @@ html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReference
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .refTradeCta { display: none !important; }
 }
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .refTradeCta { display: none !important; }
+/* Tam ekranda grafik tüm yüksekliği kullanır: "Plan önizleme", "Akıllı alarm" ve grid önerisi grafiğin altında yer kaplamaz.
+   Alarm aracı sol çubukta, plan çizgileri grafikte durur; normal (dikey) görünümde bu satırlar yerinde kalır. */
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] > :is(.refPlanBar, .smartAlerts, .refGridCard) { display: none !important; }
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .refToolbar > .refTradeBtn { display: inline-flex !important; }
 @media (max-height: 520px) {
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .refPosCard { width: 220px !important; padding: 10px 12px !important; gap: 6px !important; }
@@ -421,3 +424,45 @@ html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReference
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .kfsCoinFilters button[data-side="LONG"][aria-pressed="true"] { color: #34d399; border-color: rgba(52,211,153,.6); background: rgba(52,211,153,.14); }
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .kfsCoinFilters button[data-side="SHORT"][aria-pressed="true"] { color: #ff8a80; border-color: rgba(255,138,128,.6); background: rgba(255,138,128,.14); }
 .masterReferenceAnalysis .kfsCoinFilters { flex-wrap: wrap; }
+
+/* ---------- Telefon yatay: ekran görüntüsündeki sıkışıklık düzeltmeleri ---------- */
+/* Sembol/zaman dilimi üst çubukta zaten var; OHLC satırında tekrarlanınca rakamlarla üst üste biniyordu. */
+@media (max-width: 899px) {
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .refOhlc > b { display: none !important; }
+}
+@media (max-height: 520px) {
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .refOhlc > span { flex: 0 0 auto !important; }
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .refOhlc .kfsQuickBar { margin-left: auto !important; flex: 1 1 0 !important; min-width: 0 !important; justify-content: flex-start !important; overflow-x: auto !important; scrollbar-width: none !important; }
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .refOhlc .kfsQuickBar::-webkit-scrollbar { display: none !important; }
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .refOhlc .kfsQuickBar > * { flex: 0 0 auto !important; }
+  /* Yakınlaştırma düğmeleri mumların üstünde büyük bir kutu olmasın: küçük ve yarı saydam. */
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .refZoomTools { top: 6px !important; left: 6px !important; padding: 2px !important; gap: 0 !important; background: rgba(10, 16, 19, .55) !important; border-radius: 10px !important; box-shadow: none !important; }
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .refZoomTools button { min-width: 32px !important; width: 32px !important; height: 32px !important; }
+}
+@media (max-height: 520px) {
+  /* Analiz paneli açıkken grafik daralır: AL çubuğundaki "Açık işlem yok" yazısı gizlenir, simge ve ok kalır; çubuk sola taşmaz. */
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .kfsStage:has(.kfsDrawer[data-open="true"]) .sqtDock .sqtPosTx { display: none !important; }
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .kfsStage:has(.kfsDrawer[data-open="true"]) .sqtDock .sqtPosBtn { padding-inline: 8px !important; gap: 6px !important; }
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .refOhlc .kfsQuickType { max-width: 88px !important; }
+}
+/* Grafik tuvali, sahnenin (ızgara) kalan yüksekliğini alır. Daha önce yalnız doğrudan çocuk için yazılmıştı; tuval refSplit içinde
+   olduğundan 340 px alt sınır geçerli kalıyor, grafiğin alt kısmı (hacim, saat ekseni, SL etiketi) ekran dışına taşıyordu. */
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .kfsStage .refChartCanvas { height: auto !important; min-height: 0 !important; max-height: none !important; }
+@media (max-height: 520px) {
+  /* Analiz paneli açıkken Grid düğmeleri yalnız simge olur ve AL çubuğu biraz daralır: ikisi üst üste binmez. */
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .kfsStage:has(.kfsDrawer[data-open="true"]) .sqgChip:not(.sqjChip) b { display: none !important; }
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .kfsStage:has(.kfsDrawer[data-open="true"]) .sqgChip { min-width: 34px !important; width: 34px !important; padding: 0 !important; justify-content: center !important; }
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .kfsStage:has(.kfsDrawer[data-open="true"]) .sqtDock .sqtMid { min-width: 0 !important; padding: 0 4px !important; }
+}
+@media (max-height: 520px) and (max-width: 760px) {
+  /* Küçük telefon, panel açık: AL çubuğunda yalnız "CANLI" rozeti kalır (canlı/demo uyarısı korunur), boyut satırı gizlenir. */
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .kfsStage:has(.kfsDrawer[data-open="true"]) .sqtDock .sqtMid b { display: none !important; }
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .kfsStage:has(.kfsDrawer[data-open="true"]) .sqtDock .sqtMode { white-space: nowrap !important; }
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .kfsStage:has(.kfsDrawer[data-open="true"]) .sqtDock .sqtTx small { display: none !important; }
+}
+@media (max-width: 1100px) {
+  /* Tablet, panel açık: "Açık pozisyonlarım" başlığı kısalır; AL çubuğu sağdaki fiyat etiketlerine değmez. */
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .kfsStage:has(.kfsDrawer[data-open="true"]) .sqtDock .sqtPosTx b { display: none !important; }
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .kfsStage:has(.kfsDrawer[data-open="true"]) .sqgChip:not(.sqjChip) b { display: none !important; }
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .kfsStage:has(.kfsDrawer[data-open="true"]) .sqgChip { min-width: 34px !important; width: 34px !important; padding: 0 !important; justify-content: center !important; }
+}
