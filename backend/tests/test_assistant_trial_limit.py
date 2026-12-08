@@ -33,3 +33,13 @@ def test_trial_limit_never_raises_a_lower_configured_daily_limit():
     config = AssistantConfig(ANTHROPIC_API_KEY="assistant-tests-not-real", daily_limit=3)
     with patch("app.member_entitlements.subscription_for_request", return_value={"mode": "FREE_TRIAL"}):
         assert limited_config(SimpleNamespace(), USER, config).daily_limit == 3
+
+
+def test_owner_has_no_daily_minute_or_per_message_cap():
+    config = AssistantConfig(ANTHROPIC_API_KEY="assistant-tests-not-real")
+    limited = limited_config(SimpleNamespace(), {"id": "owner", "role": "OWNER"}, config)
+    assert limited.daily_limit >= 1_000_000 and limited.per_minute_limit >= 1_000
+    assert limited.max_llm_calls_per_message > config.max_llm_calls_per_message
+    assert limited.max_total_input_tokens_per_message > config.max_total_input_tokens_per_message
+    assert limited.max_total_output_tokens_per_message > config.max_total_output_tokens_per_message
+    assert config.max_llm_calls_per_message == 3  # sıradan üyelerin ayarı değişmez

@@ -422,13 +422,24 @@ async def assistant_confirm_analysis(request: Request) -> JSONResponse:
     return await tool_request(request, "get_analysis", confirmation=True)
 
 
+OWNER_MAX_LLM_CALLS = 8
+OWNER_MAX_INPUT_TOKENS = 240_000
+OWNER_MAX_OUTPUT_TOKENS = 30_000
+
+
 def limited_config(request: Request, user: dict[str, Any], config: AssistantConfig) -> AssistantConfig:
     """Ücretsiz deneme üyeleri için günlük mesaj hakkı daha düşüktür."""
     from .member_entitlements import subscription_for_request
 
     if user.get("role") == "OWNER":
-        # Site sahibi test ederken günlük/dakikalık sınıra takılmaz (aylık bütçe sınırı yine geçerli).
-        return config.model_copy(update={"daily_limit": max(config.daily_limit, 1_000_000), "per_minute_limit": max(config.per_minute_limit, 1_000)})
+        # Site sahibi günlük/dakikalık sınıra ve tek mesajdaki tur/kelime sınırına takılmaz (aylık bütçe sınırı yine geçerli).
+        return config.model_copy(update={
+            "daily_limit": max(config.daily_limit, 1_000_000), "per_minute_limit": max(config.per_minute_limit, 1_000),
+            "max_llm_calls_per_message": max(config.max_llm_calls_per_message, OWNER_MAX_LLM_CALLS),
+            "max_total_input_tokens_per_message": max(config.max_total_input_tokens_per_message, OWNER_MAX_INPUT_TOKENS),
+            "max_total_output_tokens_per_message": max(config.max_total_output_tokens_per_message, OWNER_MAX_OUTPUT_TOKENS),
+            "deep_max_total_output_tokens_per_message": max(config.deep_max_total_output_tokens_per_message, OWNER_MAX_OUTPUT_TOKENS),
+        })
     try:
         subscription = subscription_for_request(request, user)
     except HTTPException:
