@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {bollinger, computeIndicators, ema, macd, overlayExtent, rsi, sanitizeIndicators, sma, vwap} from '../studio-indicators.ts'
+import {bollinger, computeIndicators, ema, macd, obv, overlayExtent, rsi, sanitizeIndicators, sma, stochastic, supertrend, vwap, MAX_SUB_PANES} from '../studio-indicators.ts'
 
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} ≠ ${b}`)
 
@@ -77,4 +77,44 @@ test('overlayExtent: pencerede en düşük/yüksek, boşsa null', () => {
   const set = {ema20: [null, 5, 7, 6], vwap: [null, 4, 8, 9]}
   assert.deepEqual(overlayExtent(set, 1, 3), {low: 4, high: 8})
   assert.equal(overlayExtent({}, 0, 10), null)
+})
+
+const candles = (closes, spread = 1) => closes.map((c, i) => ({time: 1_700_000_000 + i * 900, open: c, high: c + spread, low: c - spread, close: c, volume: 10 + (i % 3)}))
+
+test('stokastik: sürekli yükselişte 80 üstü, düşüşte 20 altı, ısınma null', () => {
+  const up = stochastic(candles(Array.from({length: 40}, (_, i) => 100 + i)), 14, 3, 3)
+  assert.equal(up.k[14], null); assert.ok(up.k[15] !== null)
+  assert.ok(up.k[39] > 80 && up.d[39] > 80)
+  const down = stochastic(candles(Array.from({length: 40}, (_, i) => 200 - i)), 14, 3, 3)
+  assert.ok(down.k[39] < 20)
+  assert.ok(stochastic(candles([1, 2, 3]), 14).k.every(v => v === null))
+})
+
+test('supertrend: yükselişte çizgi fiyatın altında ve up=true; düşüşte üstünde', () => {
+  const rising = candles(Array.from({length: 60}, (_, i) => 100 + i * 2))
+  const a = supertrend(rising, 10, 3)
+  assert.equal(a.up[59], true); assert.ok(a.line[59] < rising[59].close)
+  const falling = candles(Array.from({length: 60}, (_, i) => 300 - i * 2))
+  const b = supertrend(falling, 10, 3)
+  assert.equal(b.up[59], false); assert.ok(b.line[59] > falling[59].close)
+  assert.ok(supertrend(candles([1, 2, 3]), 10, 3).line.every(v => v === null))
+})
+
+test('supertrend: sert dönüşte yön değişir', () => {
+  const data = candles([...Array.from({length: 40}, (_, i) => 100 + i * 2), ...Array.from({length: 40}, (_, i) => 178 - i * 4)])
+  const r = supertrend(data, 10, 3)
+  assert.equal(r.up[39], true); assert.equal(r.up[79], false)
+})
+
+test('obv: yükselen mumda hacim eklenir, düşende çıkar, eşitte değişmez', () => {
+  const data = [{time: 1, open: 1, high: 1, low: 1, close: 10, volume: 5}, {time: 2, open: 1, high: 1, low: 1, close: 11, volume: 7}, {time: 3, open: 1, high: 1, low: 1, close: 9, volume: 4}, {time: 4, open: 1, high: 1, low: 1, close: 9, volume: 9}]
+  assert.deepEqual(obv(data), [0, 7, 3, 3])
+})
+
+test('yeni göstergeler: computeIndicators ve sanitize', () => {
+  const set = computeIndicators(candles(Array.from({length: 60}, (_, i) => 100 + i)), ['ema9', 'supertrend', 'stoch', 'atr', 'obv'])
+  assert.ok(set.ema9 && set.supertrend && set.stoch && set.atr && set.obv)
+  assert.ok(!set.rsi)
+  assert.deepEqual(sanitizeIndicators(['obv', 'ema9', 'nope', 'stoch']), ['ema9', 'stoch', 'obv'])
+  assert.equal(MAX_SUB_PANES, 3)
 })

@@ -35,7 +35,7 @@ html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReference
 }
 /* Yatay tam ekran: alt paneller ızgaranın 3. satırında, grafik alanı kalan yüksekliği alır (aynı özgüllük, sonra yüklenir). */
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .kfsStage { grid-template-rows: auto minmax(0, 1fr) auto !important; }
-html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .kfsStage > .refSubPanes { grid-column: 2 !important; grid-row: 3 !important; }
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .kfsStage .refSubPanes { grid-column: 2 !important; grid-row: 3 !important; min-width: 0 !important; overflow: hidden !important; }
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .refSubPane { height: 72px; }
 
 /* ---- Yeni çizim araçları ---- */

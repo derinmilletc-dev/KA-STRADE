@@ -1,5 +1,5 @@
 import {useId} from 'react'
-import {INDICATORS, MAX_ACTIVE_INDICATORS, type IndicatorId, type IndicatorSet, type Series} from './studio-indicators'
+import {INDICATORS, MAX_ACTIVE_INDICATORS, MAX_SUB_PANES, type IndicatorId, type IndicatorSet, type Series} from './studio-indicators'
 import {CHART_TYPES, type ChartCandle, type ChartType} from './studio-chart-types'
 import {PATTERNS, type PatternHit} from './studio-patterns'
 import {volumeProfile} from './studio-volume-profile'
@@ -7,10 +7,10 @@ import {bandPaths, segmentPaths, symmetricExtent, valueText} from './studio-over
 
 // Grafik üstü ve alt panel gösterge katmanları. Yalnız görünüm: emir, analiz ya da veri akışına dokunmaz.
 export const INDICATOR_COLORS: Record<IndicatorId | 'signal', string> = {
-  ema20: '#f5b301', ema50: '#4c9aff', ema200: '#b36bff', vwap: '#2dd4bf', bollinger: '#9fb3c8', rsi: '#c084fc', macd: '#38bdf8', signal: '#fb923c',
+  ema9: '#ff7a59', ema20: '#f5b301', supertrend: '#3ddc97', stoch: '#60a5fa', atr: '#facc15', obv: '#34d399', ema50: '#4c9aff', ema200: '#b36bff', vwap: '#2dd4bf', bollinger: '#9fb3c8', rsi: '#c084fc', macd: '#38bdf8', signal: '#fb923c',
 }
-const LINES: Array<{id: 'ema20' | 'ema50' | 'ema200' | 'vwap'; width: number; dash?: string}> = [
-  {id: 'ema200', width: 1.6}, {id: 'ema50', width: 1.4}, {id: 'ema20', width: 1.3}, {id: 'vwap', width: 1.3, dash: '5 4'},
+const LINES: Array<{id: 'ema9' | 'ema20' | 'ema50' | 'ema200' | 'vwap'; width: number; dash?: string}> = [
+  {id: 'ema200', width: 1.6}, {id: 'ema50', width: 1.4}, {id: 'ema20', width: 1.3}, {id: 'ema9', width: 1.2}, {id: 'vwap', width: 1.3, dash: '5 4'},
 ]
 export const SUB_PANE_HEIGHT = 92
 
@@ -26,6 +26,8 @@ export function PriceOverlays({set, from, count, xOf, yOf, plotWidth, priceHeigh
     {band.map((d, index) => <path key={`b${index}`} d={d} fill={INDICATOR_COLORS.bollinger} fillOpacity=".08" stroke="none"/>)}
     {set.bollinger && [set.bollinger.upper, set.bollinger.mid, set.bollinger.lower].map((series, row) => segmentPaths(series, from, to, xOf, yOf).map((d, index) =>
       <path key={`bb${row}-${index}`} d={d} fill="none" stroke={INDICATOR_COLORS.bollinger} strokeWidth={row === 1 ? 1 : 1.1} strokeDasharray={row === 1 ? '3 3' : undefined} strokeOpacity={row === 1 ? .7 : .9} vectorEffect="non-scaling-stroke"/>))}
+    {set.supertrend && ([true, false] as const).map(direction => segmentPaths(set.supertrend!.line.map((value, i) => set.supertrend!.up[i] === direction ? value : null), from, to, xOf, yOf).map((d, index) =>
+      <path key={`st${direction}-${index}`} d={d} fill="none" stroke={direction ? '#3ddc97' : '#ff7b7b'} strokeWidth="1.8" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>))}
     {LINES.map(line => segmentPaths(set[line.id], from, to, xOf, yOf).map((d, index) =>
       <path key={`${line.id}-${index}`} d={d} fill="none" stroke={INDICATOR_COLORS[line.id]} strokeWidth={line.width} strokeDasharray={line.dash} strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>))}
   </g>
@@ -43,8 +45,9 @@ export function IndicatorLegend({set, enabled, index}: {set: IndicatorSet; enabl
     <span key={key} className="refIndChip" style={{['--ind' as string]: color}}><i aria-hidden="true"/>{label} <b>{valueText(value)}</b></span>
   return <span className="refIndLegend" aria-label="Gösterge değerleri">{enabled.flatMap(id => {
     switch (id) {
-      case 'ema20': case 'ema50': case 'ema200': case 'vwap': return [chip(id, INDICATORS.find(item => item.id === id)!.label.replace(' (günlük)', ''), INDICATOR_COLORS[id], valueAt(set[id], index))]
+      case 'ema9': case 'ema20': case 'ema50': case 'ema200': case 'vwap': return [chip(id, INDICATORS.find(item => item.id === id)!.label.replace(' (günlük)', ''), INDICATOR_COLORS[id], valueAt(set[id], index))]
       case 'bollinger': return [chip(id, 'BB', INDICATOR_COLORS.bollinger, valueAt(set.bollinger?.mid, index))]
+      case 'supertrend': return [chip(id, 'ST', set.supertrend?.up[index] === false ? '#ff7b7b' : '#3ddc97', valueAt(set.supertrend?.line, index))]
       default: return []
     }
   })}</span>
@@ -54,7 +57,7 @@ type PaneProps = Layout & {set: IndicatorSet; enabled: readonly IndicatorId[]; w
 
 /** RSI ve MACD alt panelleri: ana grafikle aynı zaman ekseni ve aynı yatay ölçek. */
 export function SubPanes({set, enabled, from, count, xOf, width, plotWidth, hover}: PaneProps) {
-  const panes = (['rsi', 'macd'] as const).filter(id => enabled.includes(id))
+  const panes = (['rsi', 'macd', 'stoch', 'atr', 'obv'] as const).filter(id => enabled.includes(id))
   if (!panes.length || count < 1) return null
   const to = from + count
   const index = hover === null ? to - 1 : Math.min(to - 1, from + hover)
@@ -69,6 +72,33 @@ export function SubPanes({set, enabled, from, count, xOf, width, plotWidth, hove
         {[70, 30].map(level => <text key={`t${level}`} className="refPaneTick" x={plotWidth + 10} y={y(level)} dominantBaseline="middle">{level}</text>)}
         {segmentPaths(set.rsi, from, to, xOf, y).map((d, i) => <path key={i} d={d} fill="none" stroke={INDICATOR_COLORS.rsi} strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>)}
         <text className="refPaneTitle" x="10" y="12">RSI 14 <tspan data-tone={last === null ? undefined : last >= 70 ? 'hot' : last <= 30 ? 'cold' : undefined}>{valueText(last, 1)}</tspan></text>
+      </svg>
+    }
+    if (id === 'stoch') {
+      const y = (value: number) => 10 + (100 - value) / 100 * inner
+      const k = valueAt(set.stoch?.k, index), d = valueAt(set.stoch?.d, index)
+      return <svg key={id} className="refSubPane" data-pane="stoch" viewBox={`0 0 ${width} ${SUB_PANE_HEIGHT}`} preserveAspectRatio="none" role="img" aria-label={`Stokastik: K ${valueText(k, 1)}, D ${valueText(d, 1)}`}>
+        <rect className="refPaneBand" x="0" y={y(80)} width={plotWidth} height={y(20) - y(80)}/>
+        {[80, 50, 20].map(level => <line key={level} className="refPaneGuide" data-level={level} x1="0" x2={plotWidth} y1={y(level)} y2={y(level)} vectorEffect="non-scaling-stroke"/>)}
+        {[80, 20].map(level => <text key={`t${level}`} className="refPaneTick" x={plotWidth + 10} y={y(level)} dominantBaseline="middle">{level}</text>)}
+        {segmentPaths(set.stoch?.d, from, to, xOf, y).map((p, i) => <path key={`d${i}`} d={p} fill="none" stroke={INDICATOR_COLORS.signal} strokeWidth="1.3" vectorEffect="non-scaling-stroke"/>)}
+        {segmentPaths(set.stoch?.k, from, to, xOf, y).map((p, i) => <path key={`k${i}`} d={p} fill="none" stroke={INDICATOR_COLORS.stoch} strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>)}
+        <text className="refPaneTitle" x="10" y="12">Stokastik 14·3·3 <tspan data-tone={k === null ? undefined : k >= 80 ? 'hot' : k <= 20 ? 'cold' : undefined}>{valueText(k, 1)}</tspan></text>
+      </svg>
+    }
+    if (id === 'atr' || id === 'obv') {
+      const series = id === 'atr' ? set.atr : set.obv
+      let lo = Infinity, hi = -Infinity
+      for (let i = from; i < to; i++) { const v = valueAt(series, i); if (v !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v) } }
+      const span = hi > lo ? hi - lo : 1
+      const y = (value: number) => 10 + (hi - value) / span * inner
+      const last = valueAt(series, index)
+      const color = id === 'atr' ? INDICATOR_COLORS.atr : INDICATOR_COLORS.obv
+      return <svg key={id} className="refSubPane" data-pane={id} viewBox={`0 0 ${width} ${SUB_PANE_HEIGHT}`} preserveAspectRatio="none" role="img" aria-label={`${id === 'atr' ? 'ATR 14' : 'OBV'}: ${valueText(last, id === 'atr' ? 4 : 0)}`}>
+        <line className="refPaneGuide" x1="0" x2={plotWidth} y1={y(hi)} y2={y(hi)} vectorEffect="non-scaling-stroke"/>
+        <line className="refPaneGuide" x1="0" x2={plotWidth} y1={y(lo)} y2={y(lo)} vectorEffect="non-scaling-stroke"/>
+        {Number.isFinite(lo) && segmentPaths(series, from, to, xOf, y).map((p, i) => <path key={i} d={p} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>)}
+        <text className="refPaneTitle" x="10" y="12">{id === 'atr' ? 'ATR 14' : 'OBV'} <tspan>{valueText(last, id === 'atr' ? 4 : 0)}</tspan></text>
       </svg>
     }
     const m = set.macd
@@ -97,11 +127,12 @@ export function SubPanes({set, enabled, from, count, xOf, width, plotWidth, hove
 /** "Göstergeler" menüsündeki seçim listesi. */
 export function IndicatorPicker({enabled, onToggle}: {enabled: readonly IndicatorId[]; onToggle: (id: IndicatorId) => void}) {
   const full = enabled.length >= MAX_ACTIVE_INDICATORS
+  const subCount = INDICATORS.filter(item => item.pane === 'sub' && enabled.includes(item.id)).length
   return <div className="refIndPicker" role="group" aria-label="Teknik göstergeler">
     <small>TEKNİK GÖSTERGELER</small>
     {INDICATORS.map(item => {
       const on = enabled.includes(item.id)
-      return <button type="button" key={item.id} aria-pressed={on} disabled={!on && full} title={item.hint} onClick={() => onToggle(item.id)} style={{['--ind' as string]: INDICATOR_COLORS[item.id]}}>
+      return <button type="button" key={item.id} aria-pressed={on} disabled={!on && (full || (item.pane === 'sub' && subCount >= MAX_SUB_PANES))} title={item.hint} onClick={() => onToggle(item.id)} style={{['--ind' as string]: INDICATOR_COLORS[item.id]}}>
         <i aria-hidden="true"/><span>{item.label}</span><em>{item.pane === 'sub' ? 'alt panel' : 'grafikte'}</em>
       </button>
     })}
