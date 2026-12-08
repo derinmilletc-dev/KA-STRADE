@@ -85,6 +85,22 @@ def detect(data: dict[str, Any], direction: str = "both") -> dict[str, dict[str,
 
 NEAR_ARM_PCT = 0.4
 NEAR_RELEASE_PCT = 1.0
+NEAR_COOLDOWN_SECONDS = 4 * 3600  # aynı coin için iki "yaklaşıyor" bildirimi arası en az 4 saat
+NEAR_USER_GAP_SECONDS = 30 * 60   # aynı kullanıcıya iki "yaklaşıyor" bildirimi arası en az 30 dk (hangi coin olursa olsun)
+COOL_PREFIX = "ncool:"
+_USER_NEAR_LAST: dict[str, float] = {}
+
+
+def near_cooled(keys: list[str], user_id: str, now: datetime) -> bool:
+    """Yaklaşma bildirimi şimdi gönderilebilir mi? Coin başına 4 saat ve kullanıcı başına 30 dk bekleme."""
+    stamp = next((k[len(COOL_PREFIX):] for k in keys if k.startswith(COOL_PREFIX)), "")
+    try:
+        last = float(stamp)
+    except ValueError:
+        last = 0.0
+    if now.timestamp() - last < NEAR_COOLDOWN_SECONDS:
+        return False
+    return now.timestamp() - _USER_NEAR_LAST.get(user_id, 0.0) >= NEAR_USER_GAP_SECONDS
 
 
 def detect_near(data: dict[str, Any], active: list[str]) -> dict[str, dict[str, Any]]:
@@ -189,14 +205,17 @@ async def run_once(app: Any, now: datetime | None = None) -> int:
         data = cache[sym]
         if data is None:
             continue
-        held = [k for k in w["active_keys"] if not k.startswith("near:")]
+        held = [k for k in w["active_keys"] if not k.startswith(("near:", COOL_PREFIX))]
         near_held = [k for k in w["active_keys"] if k.startswith("near:")]
+        cool_keys = [k for k in w["active_keys"] if k.startswith(COOL_PREFIX)]
         found = detect(data, w["direction"])
         send, next_keys = plan_push(held, found, w["last_push_at"], now)
         near = detect_near(data, near_held)
         near_send = [k for k in near if k not in near_held]
+        if near_send and not near_cooled(w["active_keys"], w["user_id"], now):
+            near_send = []  # bekleme süresinde: sessiz kal, seviye yakınken ve süre dolunca bir kez haber verilir
         near_next = sorted(set(near_held) & set(near) | set(near_send))
-        stored = ",".join(next_keys + near_next)
+        stored = ",".join(next_keys + near_next + cool_keys)
         pushed = False
         if send:
             title, body = message(sym, found, send)
@@ -212,10 +231,12 @@ async def run_once(app: Any, now: datetime | None = None) -> int:
             try:
                 await _push(pool, w["user_id"], title, body, "/analyst")
                 sent += 1
+                _USER_NEAR_LAST[w["user_id"]] = now.timestamp()
+                stored = ",".join(next_keys + near_next + [f"{COOL_PREFIX}{int(now.timestamp())}"])
             except Exception as exc:  # noqa: BLE001
                 logger.warning("Yaklaşma bildirimi gönderilemedi (%s)", type(exc).__name__)
                 near_next = [k for k in near_next if k not in near_send]
-                stored = ",".join(next_keys + near_next)
+                stored = ",".join(next_keys + near_next + cool_keys)
         if pushed:
             await pool.execute(f"UPDATE {TABLE} SET active_keys = $2, last_push_at = $3 WHERE id = $1", w["id"], stored, now)
         elif sorted(w["active_keys"]) != sorted(stored.split(",") if stored else []):
