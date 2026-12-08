@@ -93,12 +93,17 @@ html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReference
 
 /* Yan yana ikinci grafik ve bar replay */
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refSplit[data-on="false"] { display: contents; }
-html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refSplit[data-on="true"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; min-width: 0; }
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refSplit[data-on="true"] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
 @media (max-width: 760px), (orientation: portrait) { .masterReferenceAnalysis .refSplit[data-on="true"] { grid-template-columns: minmax(0, 1fr); } }
 /* Her grafik kendi kutusunda: kutu olmadan başlık ile çizim ızgaranın ayrı sütunlarına düşüyordu (sol yarı boş, grafik sağa sıkışık). */
 .masterReferenceAnalysis .refSplit[data-on="false"] .refSplitPane { display: contents; }
 .masterReferenceAnalysis .refSplit[data-on="true"] .refSplitPane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .masterReferenceAnalysis .refSplit[data-on="true"] .refSplitPane > .refChartCanvas { flex: 1 1 auto; min-height: 0; }
+.masterReferenceAnalysis .refSplit .refSplitPane[data-hidden="true"] { display: none; }
+/* Ana grafik ile ikinci zaman dilimi arasında geçiş tuşları. */
+.masterReferenceAnalysis .refSplitSwitch { display: flex; gap: 6px; padding: 6px 8px 0; }
+.masterReferenceAnalysis .refSplitSwitch button { min-height: 34px; min-width: 64px; padding: 6px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #c9dcdc; font-weight: 700; font-size: 13px; cursor: pointer; }
+.masterReferenceAnalysis .refSplitSwitch button[aria-pressed="true"] { background: rgba(0,228,164,.16); border-color: rgba(0,228,164,.5); color: #00e4a4; }
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refSplitPicker, .masterReferenceAnalysis .refReplayToggle { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.1); min-width: 220px; }
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refSplitPicker > small { color: #8ca6a8; font-size: 10px; letter-spacing: .08em; }
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refReplayToggle > small { color: #8ca6a8; font-size: 11px; }

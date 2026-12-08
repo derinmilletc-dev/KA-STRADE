@@ -494,10 +494,10 @@ function placeIndicatorMenu(details: HTMLDetailsElement) {
   if (rect.bottom > window.innerHeight - margin && details.getBoundingClientRect().top - rect.height - margin > 0) details.dataset.side = 'top'
 }
 
-// Yan yana ikinci grafik: aynı sembol, farklı zaman dilimi. Çizim ve emir araçları yok; yalnız okunur görünüm.
-function SecondChart({base, prefs, premium}: {base: Props; prefs: ChartPrefs; premium: boolean}) {
+// İkinci grafik: aynı sembol, farklı zaman dilimi; üstteki tuşla ana grafikle arasında geçilir (tek büyük grafik görünür). Çizim ve emir araçları yok; yalnız okunur görünüm.
+function SecondChart({base, prefs, premium, hidden}: {base: Props; prefs: ChartPrefs; premium: boolean; hidden: boolean}) {
   const data = useKlines(base.symbol, prefs.splitInterval, true)
-  return <div className="refSplitPane"><ReferenceChart candles={data.candles} symbol={base.symbol} interval={prefs.splitInterval} analysis={null} trigger={base.trigger} price={data.candles[data.candles.length - 1]?.close ?? null} levelsVisible={false} volumeVisible={base.volumeVisible}
+  return <div className="refSplitPane" data-hidden={hidden ? 'true' : undefined}><ReferenceChart candles={data.candles} symbol={base.symbol} interval={prefs.splitInterval} analysis={null} trigger={base.trigger} price={data.candles[data.candles.length - 1]?.close ?? null} levelsVisible={false} volumeVisible={base.volumeVisible}
     dataIssue={data.error} refreshing={!data.candles.length && !data.error} premium={premium} prefs={prefs} live={false} drawings={[]} drawMode="none" onDraw={() => undefined} onErase={() => undefined} onDrawDone={() => undefined}/></div>
 }
 
@@ -510,6 +510,7 @@ export default function MasterTradeReference(props: Props) {
   const liveChart = useLiveCandles(props.symbol, props.interval, props.candles)
   // Bar replay: geçmişi mum mum aç. Yalnız ekrandaki mum listesini keser; veri, analiz ve emirlere dokunmaz.
   const [replay, setReplay] = useState<ReplayState | null>(null)
+  const [splitFocus, setSplitFocus] = useState<'base' | 'second'>('base')
   const [labOpen, setLabOpen] = useState(false)
   const compareOptions = useMemo(() => props.marketFeed.rows.filter(row => !row.test && row.symbol !== props.symbol).slice().sort((a, b) => (b.volume ?? 0) - (a.volume ?? 0)).map(row => row.symbol).slice(0, 40), [props.marketFeed.rows, props.symbol])
   const compareOn = prefs.compare !== '' && prefs.compare !== props.symbol && prefs.chartType !== 'renko'
@@ -937,12 +938,13 @@ export default function MasterTradeReference(props: Props) {
               hasDrawings={symbolDrawings.length > 0} hidden={drawingsHidden} onToggleHidden={() => setDrawingsHidden(value => !value)}
               canUndo={ownHistory.past.length > 0} canRedo={ownHistory.future.length > 0} onUndo={undoDrawing} onRedo={redoDrawing} onClear={clearDrawings}/>}
             <div className="refSplit" data-on={prefs.split && !replayActive ? 'true' : 'false'}>
-            <div className="refSplitPane"><ReferenceChart {...props} compare={compareOn && compareData.candles.length ? {symbol: prefs.compare, candles: compareData.candles} : null} gridLines={chartLines} tools={chartToolsAll} position={livePosition} ohlcExtra={terminal ? <><StudioQuickBar chartType={prefs.chartType} onChartType={chartType => updatePrefs({chartType})} indicators={prefs.indicators} onRemove={toggleIndicator} onAdd={() => { const menu = document.querySelector<HTMLDetailsElement>('.masterReferenceAnalysis .refIndicators'); if (menu) { menu.open = true } }} replayActive={replayActive} replayEnabled={canReplay(liveChart.candles.length)} onReplay={() => setReplay(current => current ? null : {index: replayStart(liveChart.candles.length), playing: false, speed: 1})}/><StudioPositionTabs positions={props.positions ?? []} symbol={props.symbol} price={liveChart.price ?? props.price} book={liveBook} onSelect={selectOpenPosition}/></> : undefined} candles={shownCandles} price={shownPrice ?? liveChart.price ?? props.price} live={liveChart.live && !replayActive} premium={premium} prefs={prefs}
+            {prefs.split && !replayActive && <div className="refSplitSwitch" role="group" aria-label="Grafik zaman dilimi">{([['base', props.interval], ['second', prefs.splitInterval]] as const).map(([key, label]) => <button key={key} type="button" aria-pressed={splitFocus === key} onClick={() => setSplitFocus(key)}>{label}</button>)}</div>}
+            <div className="refSplitPane" data-hidden={prefs.split && !replayActive && splitFocus === 'second' ? 'true' : undefined}><ReferenceChart {...props} compare={compareOn && compareData.candles.length ? {symbol: prefs.compare, candles: compareData.candles} : null} gridLines={chartLines} tools={chartToolsAll} position={livePosition} ohlcExtra={terminal ? <><StudioQuickBar chartType={prefs.chartType} onChartType={chartType => updatePrefs({chartType})} indicators={prefs.indicators} onRemove={toggleIndicator} onAdd={() => { const menu = document.querySelector<HTMLDetailsElement>('.masterReferenceAnalysis .refIndicators'); if (menu) { menu.open = true } }} replayActive={replayActive} replayEnabled={canReplay(liveChart.candles.length)} onReplay={() => setReplay(current => current ? null : {index: replayStart(liveChart.candles.length), playing: false, speed: 1})}/><StudioPositionTabs positions={props.positions ?? []} symbol={props.symbol} price={liveChart.price ?? props.price} book={liveBook} onSelect={selectOpenPosition}/></> : undefined} candles={shownCandles} price={shownPrice ?? liveChart.price ?? props.price} live={liveChart.live && !replayActive} premium={premium} prefs={prefs}
               drawings={drawingsHidden || prefs.chartType === 'renko' ? [] : symbolDrawings} drawMode={drawMode} onDraw={drawing => changeDrawings([...symbolDrawings, drawing])}
               recoverSymbol={previousSymbol !== props.symbol ? previousSymbol : null} onRecover={() => { if (previousSymbol) props.onMarket(previousSymbol) }}
               onErase={id => { const next = symbolDrawings.filter(item => item.id !== id); changeDrawings(next); if (!next.length) setDrawMode('none') }}
               onDrawDone={() => setDrawMode('none')}/></div>
-              {prefs.split && !replayActive && <SecondChart base={props} prefs={prefs} premium={premium}/>}
+              {prefs.split && !replayActive && <SecondChart base={props} prefs={prefs} premium={premium} hidden={splitFocus !== 'second'}/>}
               {replayActive && replay && <ReplayBar state={replay} length={liveChart.candles.length}
                 onPlay={() => setReplay(current => current ? (current.index >= liveChart.candles.length - 1 ? {...current, index: replayStart(liveChart.candles.length), playing: true} : {...current, playing: !current.playing}) : current)}
                 onStep={delta => setReplay(current => current ? stepReplay({...current, playing: false}, delta, liveChart.candles.length) : current)}
