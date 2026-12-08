@@ -237,8 +237,17 @@ html body #root main.v26App .mhExchange { align-self: flex-start !important; mar
 
 /* Piyasa başlığı: Analiz Stüdyosu kısayolu (başlık ile genel yön arasında) */
 html body #root main.v26App .mhMarketHead { gap: 10px; }
-html body #root main.v26App .mhMarketHead .mhStudioBtn { margin-right: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px 0 10px; border-radius: 999px; border: 1px solid rgba(61, 224, 164, .38); background: linear-gradient(135deg, rgba(61, 224, 164, .16), rgba(61, 224, 164, .05)); color: #3de0a4; font-size: 12px; font-weight: 650; letter-spacing: .01em; line-height: 1; cursor: pointer; transition: transform 140ms ease, background 140ms ease; }
-html body #root main.v26App .mhMarketHead .mhStudioBtn svg { width: 15px; height: 15px; flex: none; }
-html body #root main.v26App .mhMarketHead .mhStudioBtn span { display: inline; gap: 0; font-size: 12px; color: inherit; }
-html body #root main.v26App .mhMarketHead .mhStudioBtn:active { transform: scale(.96); background: rgba(61, 224, 164, .22); }
-html body #root main.v26App .mhMarketHead .mhStudioBtn:focus-visible { outline: 2px solid #3de0a4; outline-offset: 2px; }
+html body #root main.v26App .mhMarketHead .mhStudioBtn {
+  position: relative; overflow: hidden; isolation: isolate; margin-right: auto; display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 14px 0 6px;
+  border-radius: 999px; border: 0; color: #04180f; font-size: 13px; font-weight: 700; letter-spacing: .01em; line-height: 1; cursor: pointer;
+  background: linear-gradient(135deg, #5df0b8 0%, #26c98f 55%, #1aa7a0 100%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .18) inset, 0 6px 18px -6px rgba(61, 224, 164, .75), 0 0 22px -6px rgba(61, 224, 164, .55);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+html body #root main.v26App .mhMarketHead .mhStudioBtn::after { content: ""; position: absolute; inset: 0; z-index: -1; transform: translateX(-120%); background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .5) 50%, transparent 70%); animation: mhStudioShine 4.5s ease-in-out 1.2s infinite; }
+html body #root main.v26App .mhMarketHead .mhStudioBtn svg { width: 24px; height: 24px; padding: 5px; box-sizing: border-box; flex: none; border-radius: 50%; background: rgba(4, 24, 15, .16); color: #04180f; }
+html body #root main.v26App .mhMarketHead .mhStudioBtn span { display: inline; gap: 0; font-size: 13px; font-weight: 700; color: #04180f !important; }
+html body #root main.v26App .mhMarketHead .mhStudioBtn:active { transform: scale(.95); filter: brightness(.95); }
+html body #root main.v26App .mhMarketHead .mhStudioBtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@keyframes mhStudioShine { 0%, 62% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { html body #root main.v26App .mhMarketHead .mhStudioBtn::after { animation: none; } }
