@@ -1,6 +1,6 @@
 // Sabah özeti: takip listendeki coinlerin kısa durumu, seçtiğin saatte telefona gelir. Bilgi amaçlıdır; emir göndermez.
 export type DigestKind = 'morning' | 'evening' | 'weekly'
-export type DigestSettings = {enabled: boolean; hour: number; tz: string; symbols: string[]; evening_enabled?: boolean; evening_hour?: number; weekly_enabled?: boolean; weekly_hour?: number; event_alert?: boolean}
+export type DigestSettings = {enabled: boolean; hour: number; tz: string; symbols: string[]; evening_enabled?: boolean; evening_hour?: number; weekly_enabled?: boolean; weekly_hour?: number; event_alert?: boolean; signal_alert?: boolean}
 export const DIGEST_HOURS = [7, 8, 9, 10, 12, 18]
 export const EVENING_HOURS = [18, 20, 21, 22]
 export const WEEKLY_HOURS = [10, 14, 18, 20]
@@ -53,6 +53,7 @@ const parse = (body: Record<string, unknown>): DigestSettings => ({
   weekly_enabled: body.weekly_enabled === true,
   weekly_hour: typeof body.weekly_hour === 'number' ? body.weekly_hour : 18,
   event_alert: body.event_alert === true,
+  signal_alert: body.signal_alert === true,
 })
 
 export async function fetchDigest(): Promise<DigestSettings | 'denied' | null> {

@@ -1353,6 +1353,8 @@ async def lifespan(app: FastAPI):
     app.state.runtime_tasks.append(asyncio.create_task(indicator_alert_loop(app)))
     from .morning_digest import digest_loop  # takip listesi sabah özeti: ~5 dk'da bir bakan hafif döngü
     app.state.runtime_tasks.append(asyncio.create_task(digest_loop(app)))
+    from .signal_watch import signal_loop  # takip listesi sinyal değişimi bildirimi
+    app.state.runtime_tasks.append(asyncio.create_task(signal_loop(app)))
     from .read_alarms import alarm_loop as read_alarm_loop  # pozisyon yorum alarmı: ~60 sn, yalnız alarmı olan coinler
     app.state.runtime_tasks.append(asyncio.create_task(read_alarm_loop(app)))
     from .entry_watch import watch_loop as entry_watch_loop  # giriş fırsatı alarmı: ~90 sn, yalnız izlenen coinler
