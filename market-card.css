@@ -1,0 +1,26 @@
+#root .marketCard { display: grid; gap: 12px; margin: 12px 0; padding: 16px; border: 1px solid rgba(35, 203, 189, .32) !important; border-radius: 18px; background: linear-gradient(145deg, rgba(35, 203, 189, .12), rgba(8, 11, 18, .45) 70%) !important; box-shadow: 0 10px 30px rgba(0, 0, 0, .25) !important; min-width: 0; max-width: 100%; box-sizing: border-box; }
+#root .marketCard header { display: flex; align-items: center; gap: 12px; }
+#root .marketCard header div { display: grid; gap: 2px; min-width: 0; }
+#root .marketCard header strong { font-size: 16px; }
+#root .marketCard header small, #root .mkFoot { color: #8fa3a8; font-size: 12px; line-height: 1.45; }
+#root .mkIcon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 13px; background: rgba(35, 203, 189, .18); color: #5eead4; }
+#root .mkIcon svg { width: 21px; height: 21px; }
+#root .mkEmpty, #root .mkMood, #root .mkNote, #root .mkFoot { margin: 0; }
+#root .mkEmpty { color: #9fb4b8; font-size: 13px; }
+#root .mkRows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+#root .mkRows li { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "label label" "name change" "price price"; gap: 2px 8px; padding: 12px; border: 0 !important; border-left: 4px solid #9fb4b8 !important; border-radius: 14px; background: rgba(255, 255, 255, .06) !important; min-width: 0; }
+#root .mkRows li[data-tone="positive"] { border-left-color: #3ee8a4 !important; }
+#root .mkRows li[data-tone="negative"] { border-left-color: #ff6b73 !important; }
+#root .mkRows small { grid-area: label; color: #9fb4b8; font-size: 11.5px; font-weight: 600; }
+#root .mkRows b { grid-area: name; font-size: 20px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; }
+#root .mkRows em { grid-area: change; align-self: center; font-style: normal; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; color: #9fb4b8; }
+#root .mkRows li[data-tone="positive"] em { color: #3ee8a4; }
+#root .mkRows li[data-tone="negative"] em { color: #ff6b73; }
+#root .mkRows span { grid-area: price; color: #c7d6d9; font-size: 13px; font-variant-numeric: tabular-nums; }
+#root .mkMood { color: #e8f4f5; font-size: 14px; line-height: 1.5; }
+#root .mkShare { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid rgba(35, 203, 189, .5) !important; border-radius: 12px; background: rgba(35, 203, 189, .16) !important; color: #b9fff4; font-size: 14px; font-weight: 700; cursor: pointer; }
+#root .mkShare svg { width: 17px; height: 17px; }
+#root .mkShare:disabled { opacity: .6; cursor: default; }
+#root .mkNote { color: #8ff0cf; font-size: 12.5px; }
+#root .mkNote[data-tone="error"] { color: #ffb4b0; }
+@media (min-width: 900px) { #root .mkRows { grid-template-columns: repeat(4, minmax(0, 1fr)); } #root .mkShare { justify-self: start; } }
