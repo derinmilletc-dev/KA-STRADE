@@ -194,3 +194,12 @@ class WatchlistAndTrackRecordTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ChartQuestionPromptTests(unittest.TestCase):
+    def test_prompt_routes_chart_questions_to_live_read_and_chart_ai(self):
+        from app.assistant_prompt import SYSTEM_POLICY
+        self.assertIn("Grafik soruları", SYSTEM_POLICY)
+        self.assertIn("Chart questions", SYSTEM_POLICY)
+        self.assertIn("Grafik AI", SYSTEM_POLICY)
+        self.assertIn("Chart AI in the Analysis tab", SYSTEM_POLICY)
