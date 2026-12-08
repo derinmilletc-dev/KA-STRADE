@@ -112,19 +112,83 @@ export function macd(values: readonly number[], fast = 12, slow = 26, signalPeri
   return {macd: line, signal, histogram}
 }
 
-export type IndicatorId = 'ema20' | 'ema50' | 'ema200' | 'bollinger' | 'vwap' | 'rsi' | 'macd'
+export type Stochastic = {k: Series; d: Series}
+/** Yavaş Stokastik (14, 3, 3): ham %K → 3'lük ortalama = %K, onun 3'lük ortalaması = %D. */
+export function stochastic(candles: readonly IndicatorCandle[], period = 14, smooth = 3, signalPeriod = 3): Stochastic {
+  const n = candles.length
+  const k: Series = new Array(n).fill(null), d: Series = new Array(n).fill(null)
+  if (n < period) return {k, d}
+  const raw: number[] = []
+  for (let i = period - 1; i < n; i++) {
+    let hi = -Infinity, lo = Infinity
+    for (let j = i - period + 1; j <= i; j++) { hi = Math.max(hi, candles[j].high); lo = Math.min(lo, candles[j].low) }
+    raw.push(hi === lo ? 50 : (candles[i].close - lo) / (hi - lo) * 100)
+  }
+  const slowK = sma(raw, smooth)
+  const firstK = slowK.findIndex(value => value !== null)
+  if (firstK < 0) return {k, d}
+  const slowD = sma(slowK.slice(firstK) as number[], signalPeriod)
+  for (let i = 0; i < slowK.length; i++) k[period - 1 + i] = slowK[i]
+  for (let i = 0; i < slowD.length; i++) d[period - 1 + firstK + i] = slowD[i]
+  return {k, d}
+}
+
+export type SupertrendResult = {line: Series; up: Array<boolean | null>}
+/** Supertrend (10, 3): ATR bandı; fiyat bandı aşınca yön değişir. `up` true ise çizgi fiyatın altında (yükseliş). */
+export function supertrend(candles: readonly IndicatorCandle[], period = 10, mult = 3): SupertrendResult {
+  const n = candles.length
+  const line: Series = new Array(n).fill(null), up: Array<boolean | null> = new Array(n).fill(null)
+  const range = atr(candles, period)
+  let upper = 0, lower = 0, trendUp = true, started = false
+  for (let i = 0; i < n; i++) {
+    const a = range[i]
+    if (a === null) continue
+    const mid = (candles[i].high + candles[i].low) / 2
+    const basicUpper = mid + mult * a, basicLower = mid - mult * a
+    if (!started) { upper = basicUpper; lower = basicLower; trendUp = candles[i].close >= mid; started = true }
+    else {
+      const prevClose = candles[i - 1].close
+      upper = basicUpper < upper || prevClose > upper ? basicUpper : upper
+      lower = basicLower > lower || prevClose < lower ? basicLower : lower
+      if (trendUp && candles[i].close < lower) trendUp = false
+      else if (!trendUp && candles[i].close > upper) trendUp = true
+    }
+    line[i] = trendUp ? lower : upper
+    up[i] = trendUp
+  }
+  return {line, up}
+}
+
+/** On-Balance Volume: yükselen mumda hacmi ekler, düşende çıkarır. */
+export function obv(candles: readonly IndicatorCandle[]): Series {
+  const out: Series = new Array(candles.length).fill(null)
+  let total = 0
+  for (let i = 0; i < candles.length; i++) {
+    if (i > 0) total += candles[i].close > candles[i - 1].close ? candles[i].volume : candles[i].close < candles[i - 1].close ? -candles[i].volume : 0
+    out[i] = total
+  }
+  return out
+}
+
+export type IndicatorId = 'ema9' | 'ema20' | 'ema50' | 'ema200' | 'bollinger' | 'vwap' | 'supertrend' | 'rsi' | 'macd' | 'stoch' | 'atr' | 'obv'
 export type IndicatorInfo = {id: IndicatorId; label: string; pane: 'price' | 'sub'; hint: string}
 export const INDICATORS: readonly IndicatorInfo[] = [
+  {id: 'ema9', label: 'EMA 9', pane: 'price', hint: 'Çok kısa vadeli üstel ortalama; hızlı tepki verir'},
   {id: 'ema20', label: 'EMA 20', pane: 'price', hint: 'Kısa vadeli üstel ortalama'},
   {id: 'ema50', label: 'EMA 50', pane: 'price', hint: 'Orta vadeli üstel ortalama'},
   {id: 'ema200', label: 'EMA 200', pane: 'price', hint: 'Uzun vadeli trend çizgisi'},
   {id: 'bollinger', label: 'Bollinger (20, 2)', pane: 'price', hint: 'Oynaklık bandı'},
   {id: 'vwap', label: 'VWAP (günlük)', pane: 'price', hint: 'Hacim ağırlıklı ortalama fiyat; her gün 00:00 UTC sıfırlanır'},
+  {id: 'supertrend', label: 'Supertrend (10, 3)', pane: 'price', hint: 'Trend takipçisi: yeşil çizgi yükseliş, kırmızı düşüş; renk değişince yön değişmiş olabilir'},
   {id: 'rsi', label: 'RSI (14)', pane: 'sub', hint: 'Momentum; 70 üstü aşırı alım, 30 altı aşırı satım'},
   {id: 'macd', label: 'MACD (12, 26, 9)', pane: 'sub', hint: 'Trend ve momentum kesişimi'},
+  {id: 'stoch', label: 'Stokastik (14, 3, 3)', pane: 'sub', hint: 'Fiyatın son aralıktaki yeri; 80 üstü aşırı alım, 20 altı aşırı satım'},
+  {id: 'atr', label: 'ATR (14)', pane: 'sub', hint: 'Ortalama mum boyu; oynaklığı ölçer, stop mesafesi seçmeye yarar'},
+  {id: 'obv', label: 'OBV (hacim akışı)', pane: 'sub', hint: 'Hacmin yükselişte mi düşüşte mi biriktiğini gösterir'},
 ]
 const IDS = new Set<string>(INDICATORS.map(item => item.id))
-export const MAX_ACTIVE_INDICATORS = 7
+export const MAX_ACTIVE_INDICATORS = 10
+export const MAX_SUB_PANES = 3 // ekran daralmasın: aynı anda en fazla 3 alt panel
 export const isIndicatorId = (value: unknown): value is IndicatorId => typeof value === 'string' && IDS.has(value)
 export function sanitizeIndicators(value: unknown): IndicatorId[] {
   if (!Array.isArray(value)) return []
@@ -134,15 +198,16 @@ export function sanitizeIndicators(value: unknown): IndicatorId[] {
 }
 
 export type IndicatorSet = {
-  ema20?: Series; ema50?: Series; ema200?: Series
-  bollinger?: BollingerBands; vwap?: Series
-  rsi?: Series; macd?: Macd
+  ema9?: Series; ema20?: Series; ema50?: Series; ema200?: Series
+  bollinger?: BollingerBands; vwap?: Series; supertrend?: SupertrendResult
+  rsi?: Series; macd?: Macd; stoch?: Stochastic; atr?: Series; obv?: Series
 }
 // Yalnız açık olanlar hesaplanır; tam mum geçmişi üzerinden (ısınma için) hesaplanıp görünür pencereye kesilir.
 export function computeIndicators(candles: readonly IndicatorCandle[], enabled: readonly IndicatorId[]): IndicatorSet {
   const on = new Set(enabled)
   const closes = candles.map(candle => candle.close)
   const out: IndicatorSet = {}
+  if (on.has('ema9')) out.ema9 = ema(closes, 9)
   if (on.has('ema20')) out.ema20 = ema(closes, 20)
   if (on.has('ema50')) out.ema50 = ema(closes, 50)
   if (on.has('ema200')) out.ema200 = ema(closes, 200)
@@ -150,6 +215,10 @@ export function computeIndicators(candles: readonly IndicatorCandle[], enabled: 
   if (on.has('vwap')) out.vwap = vwap(candles)
   if (on.has('rsi')) out.rsi = rsi(closes, 14)
   if (on.has('macd')) out.macd = macd(closes, 12, 26, 9)
+  if (on.has('supertrend')) out.supertrend = supertrend(candles, 10, 3)
+  if (on.has('stoch')) out.stoch = stochastic(candles, 14, 3, 3)
+  if (on.has('atr')) out.atr = atr(candles, 14)
+  if (on.has('obv')) out.obv = obv(candles)
   return out
 }
 
@@ -163,7 +232,7 @@ export function overlayExtent(set: IndicatorSet, from: number, to: number): {low
       if (value !== null && Number.isFinite(value)) { if (value < low) low = value; if (value > high) high = value }
     }
   }
-  scan(set.ema20); scan(set.ema50); scan(set.ema200); scan(set.vwap)
+  scan(set.ema9); scan(set.ema20); scan(set.ema50); scan(set.ema200); scan(set.vwap); scan(set.supertrend?.line)
   scan(set.bollinger?.upper); scan(set.bollinger?.lower)
   return Number.isFinite(low) && Number.isFinite(high) ? {low, high} : null
 }

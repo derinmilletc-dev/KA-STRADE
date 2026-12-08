@@ -466,3 +466,11 @@ html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .kfsStage:has(.kfsDrawer[data-open="true"]) .sqgChip:not(.sqjChip) b { display: none !important; }
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .kfsStage:has(.kfsDrawer[data-open="true"]) .sqgChip { min-width: 34px !important; width: 34px !important; padding: 0 !important; justify-content: center !important; }
 }
+
+/* Alt göstergeler (RSI, MACD, Stokastik, ATR, OBV): yatay telefonda grafik ezilmesin, panel yüksekliği kısalır; çekmece tüm satırları kaplar. */
+@media (min-width: 761px) {
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .kfsStage > .kfsDrawer { grid-row: 1 / -1 !important; }
+}
+@media (max-height: 460px) {
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis .refChart[data-fs="on"] .refSubPane { height: 54px !important; }
+}
