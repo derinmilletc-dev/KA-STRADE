@@ -4963,6 +4963,7 @@ async def analysis_universe(interval: str = "15m", limit: int = Query(100, ge=1,
     if locks is None:
         locks = app.state.analysis_universe_locks = {}
     ANALYSIS_UNIVERSE_LAST_USED[0] = time.monotonic()
+    ANALYSIS_UNIVERSE_INTERVAL_USED[interval] = time.monotonic()
     async with locks.setdefault((interval, limit), asyncio.Lock()):
         cached = ANALYSIS_UNIVERSE_CACHE.get(interval)
         age = time.monotonic() - cached[0] if cached else None
@@ -4977,6 +4978,7 @@ ANALYSIS_UNIVERSE_FRESH_SECONDS = 300     # 15 dk mum analizi: 5 dk eski sonuç 
 ANALYSIS_UNIVERSE_STALE_SECONDS = 1800   # bundan eski sonuç sunulmaz (yeniden hesaplanır)
 ANALYSIS_UNIVERSE_WARM_WINDOW = 1200      # son kullanımdan bu yana 20 dk boyunca önbellek sıcak tutulur
 ANALYSIS_UNIVERSE_LAST_USED: list[float] = [0.0]
+ANALYSIS_UNIVERSE_INTERVAL_USED: dict[str, float] = {}   # hangi zaman dilimi en son ne zaman istendi (1m/5m gibi seçilenler de sıcak tutulsun)
 _UNIVERSE_REFRESHING: set[tuple[str, int]] = set()
 _UNIVERSE_TASKS: set[Any] = set()
 
@@ -5013,6 +5015,15 @@ async def analysis_universe_warm_loop(application: Any) -> None:
                 cached = ANALYSIS_UNIVERSE_CACHE.get("15m")
                 if cached is None or time.monotonic() - cached[0] >= ANALYSIS_UNIVERSE_FRESH_SECONDS - 30:
                     _schedule_universe_refresh("15m", 100)
+            # Kullanıcı 1m/5m/1h gibi başka bir zaman dilimine geçtiyse, son 20 dk içinde istendiği sürece onu da hazır tutarız;
+            # böylece ikinci seçimden sonra bekleme olmaz (ilk seçimde hesaplama hâlâ sürer).
+            now = time.monotonic()
+            for used_interval, used_at in list(ANALYSIS_UNIVERSE_INTERVAL_USED.items()):
+                if used_interval == "15m" or now - used_at >= ANALYSIS_UNIVERSE_WARM_WINDOW:
+                    continue
+                cached_other = ANALYSIS_UNIVERSE_CACHE.get(used_interval)
+                if cached_other is None or now - cached_other[0] >= ANALYSIS_UNIVERSE_FRESH_SECONDS - 30:
+                    _schedule_universe_refresh(used_interval, 40)
         except asyncio.CancelledError:
             raise
         except Exception:  # noqa: BLE001
