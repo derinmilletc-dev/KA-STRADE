@@ -1004,7 +1004,7 @@ export default function TestnetFirstApp() {
     const closeOnOutsideClick = (event:MouseEvent) => {
       if (notificationRef.current && !notificationRef.current.contains(event.target as Node)) setNotificationsOpen(false)
     }
-    const closeOnEscape = (event:KeyboardEvent) => {if (event.key === 'Escape') setNotificationsOpen(false)}
+    const closeOnEscape = (event:globalThis.KeyboardEvent) => {if (event.key === 'Escape') setNotificationsOpen(false)}
     document.addEventListener('mousedown', closeOnOutsideClick)
     document.addEventListener('keydown', closeOnEscape)
     return () => {document.removeEventListener('mousedown', closeOnOutsideClick);document.removeEventListener('keydown', closeOnEscape)}
@@ -1015,7 +1015,7 @@ export default function TestnetFirstApp() {
     const closeOnOutsideClick = (event:MouseEvent) => {
       if (marketPickerRef.current && !marketPickerRef.current.contains(event.target as Node)) setMarketPickerOpen(false)
     }
-    const closeOnEscape = (event:KeyboardEvent) => {if (event.key === 'Escape') setMarketPickerOpen(false)}
+    const closeOnEscape = (event:globalThis.KeyboardEvent) => {if (event.key === 'Escape') setMarketPickerOpen(false)}
     document.addEventListener('mousedown',closeOnOutsideClick)
     document.addEventListener('keydown',closeOnEscape)
     return () => {document.removeEventListener('mousedown',closeOnOutsideClick);document.removeEventListener('keydown',closeOnEscape)}
@@ -1034,7 +1034,7 @@ export default function TestnetFirstApp() {
 
   useEffect(() => {
     if (!mobileMenuOpen) return
-    const closeOnEscape = (event:KeyboardEvent) => {if (event.key === 'Escape') setMobileMenuOpen(false)}
+    const closeOnEscape = (event:globalThis.KeyboardEvent) => {if (event.key === 'Escape') setMobileMenuOpen(false)}
     document.addEventListener('keydown',closeOnEscape)
     return () => document.removeEventListener('keydown',closeOnEscape)
   },[mobileMenuOpen])
@@ -1122,7 +1122,7 @@ export default function TestnetFirstApp() {
     {view !== 'dashboard' && <BackButton onClick={() => navigate('dashboard')}/>}
 
     {view !== 'dashboard' && view !== 'trading' && view !== 'analyst' && <section className="v26ModeBar">
-      <div><small>WORKSPACE</small><h1>{view === 'trading' ? 'İşlem Masası' : view === 'risk' ? 'Risk Kasası' : view === 'analyst' ? 'Analyst' : view === 'scanner' ? 'Scanner' : view === 'performance' ? 'Performance' : view === 'ops' ? 'Bulut Operasyon ve Kanıt Merkezi' : view === 'support' ? 'Destek' : view === 'pricing' ? 'Plans & Pricing' : view === 'billing' ? 'Billing & Subscription' : view === 'master-trade' ? 'Master Trade' : 'Ayarlar ve Bağlantılar'}</h1><p>{view === 'trading' ? 'Market, sinyal, grafik ve testnet işlem yönetimi.' : view === 'risk' ? 'Risk limiti, pozisyon boyutu ve koruma ayarları.' : view === 'analyst' ? 'Tarama verisi üzerinden piyasa zekâsı ve sinyal analizi.' : view === 'scanner' ? 'Piyasadaki uygun adayları ve sinyalleri tara.' : view === 'performance' ? 'İşlem sonuçlarını, PnL ve risk ölçümlerini incele.' : view === 'ops' ? 'Otonom taramanın son kararı, pozisyonlar ve yeniden başlatmaya dayanıklı PostgreSQL kanıt defteri.' : view === 'support' ? 'Sıkça sorulan sorular, hazır cevaplar ve destek ekibine mesaj.' : view === 'pricing' || view === 'billing' ? 'Planını seç, ödemeni yap, erişimini takip et.' : 'Anahtar değerleri tarayıcıya veya GitHub’a yazılmaz; yalnızca sunucu tarafındaki şifreli kasa veya güvenli geçiş değişkenlerinde tutulur.'}</p></div>
+      <div><small>WORKSPACE</small><h1>{view === 'risk' ? 'Risk Kasası' : view === 'scanner' ? 'Scanner' : view === 'performance' ? 'Performance' : view === 'ops' ? 'Bulut Operasyon ve Kanıt Merkezi' : view === 'support' ? 'Destek' : view === 'pricing' ? 'Plans & Pricing' : view === 'billing' ? 'Billing & Subscription' : view === 'master-trade' ? 'Master Trade' : 'Ayarlar ve Bağlantılar'}</h1><p>{view === 'risk' ? 'Risk limiti, pozisyon boyutu ve koruma ayarları.' : view === 'scanner' ? 'Piyasadaki uygun adayları ve sinyalleri tara.' : view === 'performance' ? 'İşlem sonuçlarını, PnL ve risk ölçümlerini incele.' : view === 'ops' ? 'Otonom taramanın son kararı, pozisyonlar ve yeniden başlatmaya dayanıklı PostgreSQL kanıt defteri.' : view === 'support' ? 'Sıkça sorulan sorular, hazır cevaplar ve destek ekibine mesaj.' : view === 'pricing' || view === 'billing' ? 'Planını seç, ödemeni yap, erişimini takip et.' : 'Anahtar değerleri tarayıcıya veya GitHub’a yazılmaz; yalnızca sunucu tarafındaki şifreli kasa veya güvenli geçiş değişkenlerinde tutulur.'}</p></div>
     </section>}
 
     {view === 'dashboard' && phoneLayout && <MobileHome markets={markets} onNavigate={target => navigate(target)}/>}
@@ -1202,7 +1202,7 @@ export default function TestnetFirstApp() {
       </Suspense>
     )}
 
-    {(view === 'pricing' || view === 'billing') && <Suspense fallback={<div className="v26Loading"><RefreshCw className="spin"/>Subscription workspace hazırlanıyor…</div>}><SubscriptionCenter mode={view} onNavigate={navigate}/></Suspense>}
+    {(view === 'pricing' || view === 'billing') && <Suspense fallback={<div className="v26Loading"><RefreshCw className="spin"/>Subscription workspace hazırlanıyor…</div>}><SubscriptionCenter mode={view} onNavigate={target => navigate(target as View)}/></Suspense>}
 
     {view === 'support' && <SupportCenter/>}
 

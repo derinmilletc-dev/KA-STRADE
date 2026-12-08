@@ -37,7 +37,7 @@ type AnalysisPlan = {
   volatility_pct?:number
 }
 
-type AnalysisPlanPayload = Partial<AnalysisPlan> & {normalized_signal?:unknown;status?:unknown;stop?:unknown;stopLoss?:unknown;take_profit?:unknown;target1?:unknown;target2?:unknown;target3?:unknown;analysis?:unknown;plan?:unknown;results?:unknown}
+type AnalysisPlanPayload = Partial<AnalysisPlan> & {symbol?:unknown;normalized_signal?:unknown;status?:unknown;stop?:unknown;stopLoss?:unknown;take_profit?:unknown;target1?:unknown;target2?:unknown;target3?:unknown;analysis?:unknown;plan?:unknown;results?:unknown}
 
 function normalizeAnalysisPlan(payload:unknown, symbol=''):AnalysisPlan|null {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null
@@ -200,10 +200,11 @@ type V21Settings = {
 type V21Journal = {id:string;created_at:string;kind:string;symbol?:string|null;status?:string|null;side?:string|null;price?:number|null;quantity?:number|null;realized_pnl?:number|null;reason?:string|null;message:string;source:string;reduce_only:boolean}
 type V21Gate = {name:string;passed:boolean;value:string|number;target:string|number}
 type V21Backtest = {symbol:string;interval:string;trades:number;wins:number;win_rate:number;net_pnl:number;ending_equity:number;max_drawdown_pct:number;profit_factor:number;no_lookahead:boolean;folds:{name:string;trades:number;net_pnl:number}[];recent_trades:{signal_time:number;entry_time:number;exit_time:number;direction:string;entry:number;exit:number;reason:string;pnl:number;cost_usdt:number;regime:string}[];note:string}
+type V21Candidate = {rank:number;symbol:string;direction:string;score:number;confidence:string;confidence_value?:number;trend?:string;momentum?:string;volatility_pct?:number;reasons?:string[];volume?:string;risk?:string;status?:string;entry?:number;stop_loss?:number;tp1?:number;tp2?:number;tp3?:number}
 type V21Summary = {
   version:string;mode:string;settings:V21Settings
   auto:{enabled:boolean;busy:boolean;cycles:number;last_scan:string|null;last_decision:string;last_error:string|null;rejection_gate?:string|null;rejection_reason?:string|null}
-  scanner:{active:boolean;scan_status:string;scan_interval_seconds:number;coins_scanned:number;selected_count:number;eligible_count:number;last_scan_at:string|null;next_scan_at:string|null;last_error:string|null;top_candidates:{rank:number;symbol:string;direction:string;score:number;confidence:string;confidence_value?:number;trend?:string;momentum?:string;volatility_pct?:number;reasons?:string[]}[];selected_symbols:string[];last_stage:string}
+  scanner:{active:boolean;scan_status:string;scan_interval_seconds:number;coins_scanned:number;selected_count:number;eligible_count:number;last_scan_at:string|null;next_scan_at:string|null;last_error:string|null;top_candidates:V21Candidate[];all_candidates?:V21Candidate[];selected_symbols:string[];last_stage:string}
   stream:{status:string;transport:string;last_event:string|null;last_sync:string|null;reconnect_count:number;error_count:number;last_error:string|null}
   daily:{date:string;auto_entries:number;events:number;realized_pnl:number;remaining_loss_budget:number}
   account:{wallet_balance:number|null;available_balance:number|null;unrealized_pnl:number|null;positions:number;reconciled_active_positions?:number;normal_orders:number;algo_orders:number}
@@ -649,11 +650,11 @@ export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymb
             // The direct analysis remains authoritative when the scanner is unavailable.
           }
         }
-        const candidate = candidates.find(item => item.symbol.toUpperCase() === symbol.toUpperCase() && ['LONG','SHORT'].includes(item.direction.toUpperCase()) && [item.entry,item.stop_loss,item.tp1,item.tp2,item.tp3].every(value => Number.isFinite(value) && value > 0))
+        const candidate = candidates.find(item => item.symbol.toUpperCase() === symbol.toUpperCase() && ['LONG','SHORT'].includes(item.direction.toUpperCase()) && [item.entry,item.stop_loss,item.tp1,item.tp2,item.tp3].every(value => Number.isFinite(value as number) && (value as number) > 0))
         if (candidate) plan = normalizeAnalysisPlan(candidate,symbol)
       }
       if (!isCompleteAnalysisPlan(plan)) {
-        const waiting = plan?.direction === 'BEKLE'
+        const waiting = (plan as AnalysisPlan | null)?.direction === 'BEKLE'
         throw new Error(waiting
           ? 'Güncel analiz BEKLE durumunda; LONG/SHORT yönü kesinleşmeden form doldurulmadı.'
           : 'Güncel analizde güvenli LONG/SHORT planı veya geçerli V21 adayı bulunamadı.')
@@ -664,7 +665,7 @@ export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymb
         ? plan.stop_loss < plan.entry && plan.entry < plan.tp1 && plan.tp1 < plan.tp2 && plan.tp2 < plan.tp3
         : plan.stop_loss > plan.entry && plan.entry > plan.tp1 && plan.tp1 > plan.tp2 && plan.tp2 > plan.tp3
       if (!ordered) throw new Error(`${plan.direction} analizinde Stop, giriş ve TP seviyeleri yanlış sırada.`)
-      const direction: 'LONG'|'SHORT' = plan.direction
+      const direction = plan.direction as 'LONG'|'SHORT'
       setForm(current => ({...current,direction,limitPrice:String(plan.entry),stop:String(plan.stop_loss),tp1:String(plan.tp1),tp2:String(plan.tp2),tp3:String(plan.tp3)}))
       setMessage('Giriş, Stop ve TP1–TP3 güncel analizden dolduruldu. Göndermeden önce mutlaka kontrol edin.');setMessageKind('ok')
     } catch (error) {
@@ -1147,7 +1148,7 @@ export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymb
             <div className="lcStatusLinks">
               {autoOn ? <button type="button" className="lcBtn lcDanger lcBarStop" disabled={v21Busy} onClick={toggleAuto}><Power aria-hidden="true"/>Durdur</button>
                 : status && !status.configured ? <button type="button" className="lcBtn lcPrimary lcBarStop demoCockpitStart" onClick={() => onMasterTab?.('baglanti')}><ShieldCheck aria-hidden="true"/>Demo hesabı bağla</button>
-                : tab === 'trade' && status?.configured && <button type="button" className="lcBtn lcPrimary lcBarStop demoCockpitStart" onClick={() => setTab('auto')}><Zap aria-hidden="true"/>Otomasyonu ayarla</button>}
+                : (tab as V21Tab) === 'trade' && status?.configured && <button type="button" className="lcBtn lcPrimary lcBarStop demoCockpitStart" onClick={() => setTab('auto')}><Zap aria-hidden="true"/>Otomasyonu ayarla</button>}
             </div>
           </header>
           <section className="lcMobileOnly lcMSum" aria-label="Demo hesap özeti">
@@ -1417,14 +1418,14 @@ export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymb
       </div>
       {historyPayload?.trades?.length ? <div className="v21ActivityTable">
         <div className="v21ActivityHead"><span>SİMGE</span><span>YÖN</span><span>GİRİŞ</span><span>ÇIKIŞ</span><span>P&L</span><span>DURUM</span></div>
-        {historyPayload.trades.slice(-8).map((trade,index) => <div className="v21ActivityRow" key={`activity-${index}`}>
+        {historyPayload.trades.slice(-8).map((raw,index) => { const trade = raw as {symbol?:string;side?:string;avgPrice?:number;realizedPnl?:number;status?:string}; return <div className="v21ActivityRow" key={`activity-${index}`}>
           <span className="v21ActivitySymbol">{trade.symbol}</span>
           <span className={`v21ActivitySide ${trade.side === 'BUY' ? 'long' : 'short'}`}>{trade.side === 'BUY' ? 'LONG' : 'SHORT'}</span>
-          <span className="v21ActivityPrice">{fmt(trade.avgPrice ?? '—')}</span>
-          <span className="v21ActivityPrice">{fmt(trade.avgPrice ?? '—')}</span>
+          <span className="v21ActivityPrice">{fmt(trade.avgPrice)}</span>
+          <span className="v21ActivityPrice">{fmt(trade.avgPrice)}</span>
           <span className={`v21ActivityPnl ${Number(trade.realizedPnl ?? 0) >= 0 ? 'positive' : 'negative'}`}>{Number(trade.realizedPnl ?? 0) >= 0 ? '+' : ''}{fmt(trade.realizedPnl ?? 0)}</span>
           <span className="v21ActivityStatus">{trade.status || 'FILLED'}</span>
-        </div>)}
+        </div> })}
       </div> : <div className="v21ActivityEmpty"><History/><b>Henüz demo işlemi yok</b><span>Order Ticket üzerinden ilk demo işlemini oluşturun.</span></div>}
     </section>}
 

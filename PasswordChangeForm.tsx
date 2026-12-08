@@ -51,7 +51,7 @@ export const proofComplete = (proof: SensitiveProof, hasPassword: boolean, twoFa
 
 export function PasswordInput({id, label, ariaLabel, icon, value, onChange, autoComplete, placeholder, minLength, maxLength, state, children}: {
   id: string; label: string; ariaLabel?: string; icon: 'key' | 'lock'; value: string; onChange: (value: string) => void; autoComplete: string
-  placeholder: string; minLength?: number; maxLength?: number; state?: 'ok' | 'bad';
+  placeholder: string; minLength?: number; maxLength?: number; state?: 'ok' | 'bad'; children?: ReactNode
 }) {
   const [shown, setShown] = useState(false)
   return <div className="pwField">

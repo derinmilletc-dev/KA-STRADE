@@ -13,7 +13,7 @@ const findScrollTarget = ():ScrollTarget => {
   return window
 }
 
-const getScrollTop = (target:ScrollTarget):number => target === window ? window.scrollY : target.scrollTop
+const getScrollTop = (target:ScrollTarget):number => target === window ? window.scrollY : (target as HTMLElement).scrollTop
 
 export default function BackToTop() {
   const [visible,setVisible] = useState(false)

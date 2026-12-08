@@ -1173,7 +1173,7 @@ export default function App() {
     {activeWorkspaceViews.length > 1 && <nav className="extensionNav" aria-label="Uzantı sekmeleri">{activeWorkspaceViews.map(item => <button type="button" key={item.key} className={workspaceView === item.key ? 'activeExtension' : ''} aria-current={workspaceView === item.key ? 'page' : undefined} onClick={() => setWorkspaceView(item.key)}><span>{item.version}</span><b>{item.label}</b></button>)}</nav>}
     <Suspense fallback={<section className="moduleLazyLoading">Profesyonel çalışma alanı yükleniyor…</section>}>
       <CommercialHub active={workspaceView === 'v22-commercial'} onNavigate={target => navigateWorkspace(target as WorkspaceView)}/>
-      <SubscriptionCenter mode={workspaceView === 'billing' ? 'billing' : 'pricing'} onNavigate={target => navigateWorkspace(target)}/>
+      <SubscriptionCenter mode={workspaceView === 'billing' ? 'billing' : 'pricing'} onNavigate={target => navigateWorkspace(target as WorkspaceView)}/>
       <BinanceDemo active={workspaceView === 'v20-demo'} symbol={symbol} markets={markets} onSymbolChange={setSymbol} analysis={analysis} chart={workspaceView === 'v20-demo' ? <Chart symbol={symbol} interval={interval} horizon={v8Horizon} notional={v8Notional} onAnalysis={setAnalysis} onFutureLab={setFutureLab} onLivePrice={setLivePrice} onStream={setStreamLive}/> : null}/>
     </Suspense>
     <section className={`paperPilotRibbon${panelVisibility('dashboard')}`}>
