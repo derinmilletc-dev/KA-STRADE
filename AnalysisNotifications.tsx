@@ -99,7 +99,7 @@ export default function AnalysisNotifications({phone, onPhoneChange}: {phone: Pu
         </div>}
       </div>)}
       {([['signal_alert', <Repeat2 key="s"/>, ['Sinyal değişimi', 'Signal change'], 'Takip listendeki coin LONG’dan SHORT’a (ya da tersine) dönünce haber verir', 'Tells you when a watchlist coin flips from LONG to SHORT (or back)'],
-         ['event_alert', <CalendarClock key="h"/>, ['Haber hatırlatması', 'News reminder'], 'Büyük haberden (faiz, enflasyon, istihdam) 1 saat önce haber verir', 'Notifies you 1 hour before big news (rates, inflation, jobs)']] as ['signal_alert' | 'event_alert', ReactElement, [string, string], string, string][]).map(([field, icon, names, trHint, enHint]) => <div key={field} className="nsBlock">
+         ['event_alert', <CalendarClock key="h"/>, ['Haber hatırlatması', 'News reminder'], 'Büyük haberden (faiz, enflasyon, istihdam) 1 saat önce haber verir, 15 dakika sonra da ne olduğunu söyler', 'Notifies you 1 hour before big news (rates, inflation, jobs) and tells you what happened 15 minutes after']] as ['signal_alert' | 'event_alert', ReactElement, [string, string], string, string][]).map(([field, icon, names, trHint, enHint]) => <div key={field} className="nsBlock">
         <div className="nsRow">
           <span><b>{icon}{L(...names)}</b>
             <small>{digest === 'loading' ? L('Kontrol ediliyor…', 'Checking…') : digest === null ? L('Şu an yüklenemedi', 'Could not load right now') : digest === 'denied' ? L('Giriş gerekli', 'Sign-in required') : L(trHint, enHint)}</small></span>
