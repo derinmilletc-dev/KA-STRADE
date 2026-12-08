@@ -6,6 +6,7 @@ import {validHandoff, writeHandoff} from './plan-handoff'
 import CoinSnapshot from './CoinSnapshot'
 import WatchlistTable from './WatchlistTable'
 import MorningDigest from './MorningDigest'
+import {readCoinParam, stripCoinParam} from './deeplink'
 import MarketCalendar from './MarketCalendar'
 import {useFavorites} from './use-favorites'
 import InfoTip from './InfoTip'
@@ -185,7 +186,7 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
   const [purchasing, setPurchasing] = useState(false)
   const analysisController = useRef<AbortController | null>(null)
   const [rows,setRows] = useState<Row[]>([])
-  const [selected,setSelectedSymbol] = useState('BTCUSDT')
+  const [selected,setSelectedSymbol] = useState(() => readCoinParam() ?? 'BTCUSDT')
   const [query,setQuery] = useState('')
   const [debouncedQuery,setDebouncedQuery] = useState('')
   const [filters,setFilters] = useState<FilterState>(emptyFilters)
@@ -204,7 +205,8 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
   const [scanMessage,setScanMessage] = useState('Tarama bekleniyor')
   const [showLevels,setShowLevels] = useState(true)
   const [showEma,setShowEma] = useState(true)
-  const [detailsOpen,setDetailsOpen] = useState(false)
+  const [detailsOpen,setDetailsOpen] = useState(() => readCoinParam() !== null)
+  useEffect(() => { stripCoinParam() }, [])
   const [history,setHistory] = useState<SignalHistoryItem[]>([])
   const [performance,setPerformance] = useState<SignalPerformance|null>(null)
   const [alerts,setAlerts] = useState<ScannerAlert[]>([])

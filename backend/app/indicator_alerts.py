@@ -15,6 +15,8 @@ from decimal import Decimal, InvalidOperation
 from statistics import fmean
 from typing import Any
 
+from .deeplink import coin_path
+
 from fastapi import APIRouter, HTTPException, Path, Request
 from pydantic import BaseModel, Field
 
@@ -150,12 +152,12 @@ async def _claim(pool: Any, alert_id: int, value: float) -> bool:
 
 
 # ---------- Döngü ----------
-async def _push(pool: Any, user_id: str, title: str, body: str) -> None:
+async def _push(pool: Any, user_id: str, title: str, body: str, url: str = "/master-trade") -> None:
     from .web_push import configured, send_to_user
     if not configured():
         logger.warning("Akıllı alarm çaldı ama telefon bildirimi kapalı (VAPID ayarı yok)")
         return
-    if not await send_to_user(pool, user_id, "price", title, body, force=True, url="/master-trade"):
+    if not await send_to_user(pool, user_id, "price", title, body, force=True, url=url):
         logger.warning("Akıllı alarm bildirimi hiçbir cihaza gitmedi (abonelik yok ya da gönderim başarısız)")
 
 
@@ -182,7 +184,7 @@ async def check_alerts(pool: Any, alerts: list[dict[str, Any]], series: dict[tup
         fired.append(alert["id"])
         try:
             title, body = message(alert["symbol"], alert["kind"], alert["timeframe"], threshold, value)
-            await send(pool, alert["user_id"], title, body)
+            await send(pool, alert["user_id"], title, body, coin_path("/master-trade", alert["symbol"]))
         except Exception:  # noqa: BLE001 - bildirim hatası diğer alarmları durdurmaz
             logger.exception("Akıllı alarm bildirimi gönderilemedi")
     return fired

@@ -27,6 +27,7 @@ import './notification-panel-modern.css'
 import LiveConnectionCard from './LiveConnectionCard'
 import NotificationSettings from './NotificationSettings'
 import MarketCalendarStrip from './MarketCalendarStrip'
+import {readCoinParam, stripCoinParam} from './deeplink'
 import ActiveSessionsCard from './ActiveSessionsCard'
 import SupportCenter from './SupportCenter'
 import LivePerformance from './LivePerformance'
@@ -585,7 +586,8 @@ export default function TestnetFirstApp() {
   const [demoTab,setDemoTab] = useState<DemoMasterTab>('analiz')  // Demo, Master Trade gibi Analiz ekranıyla açılır
   const [demoConnected,setDemoConnected] = useState<boolean|null>(null)
   const [demoPositions,setDemoPositions] = useState<readonly unknown[]>([])
-  const [symbol,setSymbol] = useState('BTCUSDT')
+  const [symbol,setSymbol] = useState(() => readCoinParam() ?? 'BTCUSDT')
+  useEffect(() => { stripCoinParam() }, [])
   const [marketQuery,setMarketQuery] = useState('')
   const [marketPickerOpen,setMarketPickerOpen] = useState(false)
   const [interval,setInterval] = useState('15m')

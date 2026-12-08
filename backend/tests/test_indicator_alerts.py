@@ -77,3 +77,19 @@ class CheckTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DeepLinkTests(unittest.TestCase):
+    def test_coin_path_is_safe(self):
+        from app.deeplink import coin_path
+        self.assertEqual(coin_path("/analyst", "btcusdt"), "/analyst?coin=BTCUSDT")
+        self.assertEqual(coin_path("/analyst", "x;DROP"), "/analyst")
+        self.assertEqual(coin_path("/analyst", None), "/analyst")
+
+    def test_alert_notification_opens_that_coin(self):
+        send = AsyncMock()
+        alert = {"id": 1, "user_id": "u", "symbol": "SOLUSDT", "kind": "rsi_above", "timeframe": "1h", "threshold": "70"}
+        series = {("SOLUSDT", "1h"): (list(range(1, 80)), [1.0] * 79)}
+        with patch.object(ia, "_claim", AsyncMock(return_value=True)):
+            asyncio.run(ia.check_alerts(object(), [alert], series, send=send))
+        self.assertEqual(send.await_args.args[-1], "/master-trade?coin=SOLUSDT")
