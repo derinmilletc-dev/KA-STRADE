@@ -33,6 +33,7 @@ import StudioHomeScreenTip from './StudioHomeScreenTip'
 import {DrawingRail} from './MasterTradeDrawingRail'
 import StudioQuickTrade, {StudioPositionTabs} from './StudioQuickTrade'
 import type {ChartTools, GridChartLine} from './studio-grid'
+import {fetchPrefsRemote, mergePrefs, pushPrefsRemote, readPrefsStamp, writePrefsStamp} from './studio-prefs-sync'
 import {drawingId, readDrawings, sanitizeDrawings, saveDrawings, type ChartPoint, type DrawMode, type Drawing} from './chart-drawings'
 import {fetchRemote, mergeDrawings, pushRemote, readStamp, writeStamp, type SyncRecord} from './studio-drawing-sync'
 import {ReplayBar, ReplayToggle, SplitPicker, useKlines} from './StudioSplitReplay'
@@ -116,17 +117,28 @@ const DRAW_HINTS: Partial<Record<DrawMode, string>> = {
 }
 type ChartPrefs = {grid: boolean; axis: boolean; crosshair: boolean; indicators: IndicatorId[]; chartType: ChartType; split: boolean; splitInterval: string; profile: boolean; patterns: boolean; compare: string}
 const CHART_PREFS_KEY = 'kaistrade-chart-prefs'
+function parseChartPrefs(saved: unknown): ChartPrefs {
+  const value = typeof saved === 'object' && saved !== null ? saved as Record<string, unknown> : {}
+  return {grid: value.grid !== false, axis: value.axis !== false, crosshair: value.crosshair === true, indicators: sanitizeIndicators(value.indicators).slice(0, MAX_ACTIVE_INDICATORS), chartType: sanitizeChartType(value.chartType), split: value.split === true, profile: value.profile === true, patterns: value.patterns === true, compare: typeof value.compare === 'string' && /^[A-Z0-9]{2,30}$/.test(value.compare) ? value.compare : '', splitInterval: typeof value.splitInterval === 'string' && (TRADING_TIMEFRAMES as readonly string[]).includes(value.splitInterval) ? value.splitInterval : '1h'}
+}
 function readChartPrefs(): ChartPrefs {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(CHART_PREFS_KEY) ?? '{}')
-    const value = typeof saved === 'object' && saved !== null ? saved as Record<string, unknown> : {}
-    return {grid: value.grid !== false, axis: value.axis !== false, crosshair: value.crosshair === true, indicators: sanitizeIndicators(value.indicators).slice(0, MAX_ACTIVE_INDICATORS), chartType: sanitizeChartType(value.chartType), split: value.split === true, profile: value.profile === true, patterns: value.patterns === true, compare: typeof value.compare === 'string' && /^[A-Z0-9]{2,30}$/.test(value.compare) ? value.compare : '', splitInterval: typeof value.splitInterval === 'string' && (TRADING_TIMEFRAMES as readonly string[]).includes(value.splitInterval) ? value.splitInterval : '1h'}
-  } catch {
+  try { return parseChartPrefs(JSON.parse(localStorage.getItem(CHART_PREFS_KEY) ?? '{}')) } catch {
     return {grid: true, axis: true, crosshair: false, indicators: [], chartType: 'candles', split: false, splitInterval: '1h', profile: false, patterns: false, compare: ''}
   }
 }
 function saveChartPrefs(prefs: ChartPrefs) {
   try { localStorage.setItem(CHART_PREFS_KEY, JSON.stringify(prefs)) } catch { /* tarayıcı kaydı kapalı olabilir */ }
+}
+// Kullanıcı bir ayarı değiştirince damga yenilenir ve (kısa beklemeyle) hesaba yazılır.
+let prefsTimer = 0
+let prefsOff = false
+function syncPrefsSoon(prefs: ChartPrefs, immediate = false) {
+  if (prefsOff) return
+  const stamp = Math.max(Date.now(), readPrefsStamp() + 1)
+  writePrefsStamp(stamp)
+  window.clearTimeout(prefsTimer)
+  const send = () => { void pushPrefsRemote({prefs: prefs as unknown as Record<string, unknown>, updatedAt: stamp}, immediate) }
+  if (immediate) send(); else prefsTimer = window.setTimeout(send, 900)
 }
 
 // Analiz değerleri sunucudan 30 sn'de bir gelir; ne kadar önce güncellendiğini saniye saniye gösterir.
@@ -781,11 +793,30 @@ export default function MasterTradeReference(props: Props) {
     document.addEventListener('keydown', onKey)
     return () => { document.removeEventListener('pointerdown', onPointer); document.removeEventListener('keydown', onKey) }
   }, [])
-  const updatePrefs = (change: Partial<ChartPrefs>) => setPrefs(current => {const next = {...current, ...change}; saveChartPrefs(next); return next})
+  // Açılışta hesaptaki ayarlarla karşılaştır: daha yeni olan kazanır (telefon ↔ bilgisayar).
+  useEffect(() => {
+    if (prefsOff) return
+    let cancelled = false
+    void fetchPrefsRemote().then(remote => {
+      if (cancelled) return
+      if (remote === 'denied') { prefsOff = true; return }
+      if (remote === 'unavailable') return
+      const verdict = mergePrefs(readPrefsStamp(), remote)
+      if (verdict === 'adopt' && remote) {
+        const next = parseChartPrefs(remote.prefs)
+        saveChartPrefs(next); writePrefsStamp(remote.updatedAt); setPrefs(next)
+      } else if (verdict === 'push') {
+        void pushPrefsRemote({prefs: readChartPrefs() as unknown as Record<string, unknown>, updatedAt: readPrefsStamp()})
+      }
+    })
+    return () => { cancelled = true }
+  }, [])
+  const updatePrefs = (change: Partial<ChartPrefs>) => setPrefs(current => {const next = {...current, ...change}; saveChartPrefs(next); syncPrefsSoon(next); return next})
   const toggleIndicator = (id: IndicatorId) => setPrefs(current => {
     const has = current.indicators.includes(id)
     const next = {...current, indicators: sanitizeIndicators(has ? current.indicators.filter(item => item !== id) : [...current.indicators, id]).slice(0, MAX_ACTIVE_INDICATORS)}
     saveChartPrefs(next)
+    syncPrefsSoon(next)
     return next
   })
   const downloadChart = async () => {
