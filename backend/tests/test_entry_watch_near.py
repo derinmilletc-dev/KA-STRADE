@@ -38,3 +38,27 @@ class NearLevelTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NearCooldownTests(unittest.TestCase):
+    def setUp(self):
+        entry_watch._USER_NEAR_LAST.clear()
+
+    def test_same_coin_waits_four_hours(self):
+        from datetime import datetime, timedelta, timezone
+        now = datetime(2026, 12, 8, 12, 0, tzinfo=timezone.utc)
+        keys = [f"ncool:{int((now - timedelta(minutes=10)).timestamp())}"]
+        self.assertFalse(entry_watch.near_cooled(keys, "u1", now))
+        keys = [f"ncool:{int((now - timedelta(hours=5)).timestamp())}"]
+        self.assertTrue(entry_watch.near_cooled(keys, "u1", now))
+
+    def test_first_alert_is_allowed(self):
+        from datetime import datetime, timezone
+        self.assertTrue(entry_watch.near_cooled([], "u1", datetime(2026, 12, 8, tzinfo=timezone.utc)))
+
+    def test_user_gap_across_coins(self):
+        from datetime import datetime, timedelta, timezone
+        now = datetime(2026, 12, 8, 12, 0, tzinfo=timezone.utc)
+        entry_watch._USER_NEAR_LAST["u1"] = (now - timedelta(minutes=5)).timestamp()
+        self.assertFalse(entry_watch.near_cooled([], "u1", now))
+        self.assertTrue(entry_watch.near_cooled([], "u2", now))
