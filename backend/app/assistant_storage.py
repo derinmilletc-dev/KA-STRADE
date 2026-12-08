@@ -32,6 +32,9 @@ SCHEMA = (
         user_id TEXT PRIMARY KEY, enabled BOOLEAN NOT NULL DEFAULT TRUE,
         last_seen_at DOUBLE PRECISION, last_checkin_at DOUBLE PRECISION,
         account_access BOOLEAN NOT NULL DEFAULT TRUE)""",
+    """CREATE TABLE IF NOT EXISTS assistant_memory (
+        user_id TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL,
+        updated_at DOUBLE PRECISION NOT NULL, PRIMARY KEY (user_id, kind, value))""",
 )
 TOKEN_COLUMNS = ("cache_creation_input_tokens", "cache_read_input_tokens")
 
@@ -151,6 +154,41 @@ class AssistantStore:
     async def usage(self, user_id: str, timeout: int) -> dict[str, Any] | None:
         async with self.connection(timeout) as transaction:
             return await transaction.row("SELECT * FROM assistant_usage WHERE user_id=$1", user_id)
+
+    async def memory_items(self, user_id: str, timeout: int) -> list[dict[str, Any]]:
+        async with self.connection(timeout) as transaction:
+            rows: list[dict[str, Any]] = []
+            for kind in ("coin", "note"):
+                if transaction.postgres:
+                    found = await transaction.connection.fetch(
+                        "SELECT kind, value, updated_at FROM assistant_memory WHERE user_id=$1 AND kind=$2 ORDER BY updated_at DESC", user_id, kind)
+                else:
+                    cursor = await asyncio.to_thread(
+                        transaction.connection.execute,
+                        "SELECT kind, value, updated_at FROM assistant_memory WHERE user_id=? AND kind=? ORDER BY updated_at DESC", (user_id, kind))
+                    found = await asyncio.to_thread(cursor.fetchall)
+                rows.extend(dict(row) for row in found)
+            return rows
+
+    async def memory_add(self, user_id: str, kind: str, value: str, now: float, keep: int, timeout: int) -> None:
+        async with self.connection(timeout) as transaction:
+            await transaction.execute(
+                "INSERT INTO assistant_memory (user_id, kind, value, updated_at) VALUES ($1,$2,$3,$4) "
+                "ON CONFLICT (user_id, kind, value) DO UPDATE SET updated_at=excluded.updated_at", user_id, kind, value, now)
+            if transaction.postgres:
+                found = await transaction.connection.fetch(
+                    "SELECT value FROM assistant_memory WHERE user_id=$1 AND kind=$2 ORDER BY updated_at DESC", user_id, kind)
+            else:
+                cursor = await asyncio.to_thread(
+                    transaction.connection.execute,
+                    "SELECT value FROM assistant_memory WHERE user_id=? AND kind=? ORDER BY updated_at DESC", (user_id, kind))
+                found = await asyncio.to_thread(cursor.fetchall)
+            for row in list(found)[keep:]:
+                await transaction.execute("DELETE FROM assistant_memory WHERE user_id=$1 AND kind=$2 AND value=$3", user_id, kind, row["value"])
+
+    async def memory_clear(self, user_id: str, timeout: int) -> None:
+        async with self.connection(timeout) as transaction:
+            await transaction.execute("DELETE FROM assistant_memory WHERE user_id=$1", user_id)
 
     @asynccontextmanager
     async def proactive_transaction(self, user_id: str, timeout: int) -> AsyncGenerator[CreditTransaction, None]:
