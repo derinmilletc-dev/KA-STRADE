@@ -95,6 +95,10 @@ html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReference
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refSplit[data-on="false"] { display: contents; }
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refSplit[data-on="true"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; min-width: 0; }
 @media (max-width: 760px), (orientation: portrait) { .masterReferenceAnalysis .refSplit[data-on="true"] { grid-template-columns: minmax(0, 1fr); } }
+/* Her grafik kendi kutusunda: kutu olmadan başlık ile çizim ızgaranın ayrı sütunlarına düşüyordu (sol yarı boş, grafik sağa sıkışık). */
+.masterReferenceAnalysis .refSplit[data-on="false"] .refSplitPane { display: contents; }
+.masterReferenceAnalysis .refSplit[data-on="true"] .refSplitPane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.masterReferenceAnalysis .refSplit[data-on="true"] .refSplitPane > .refChartCanvas { flex: 1 1 auto; min-height: 0; }
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refSplitPicker, .masterReferenceAnalysis .refReplayToggle { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.1); min-width: 220px; }
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refSplitPicker > small { color: #8ca6a8; font-size: 10px; letter-spacing: .08em; }
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis .refReplayToggle > small { color: #8ca6a8; font-size: 11px; }
