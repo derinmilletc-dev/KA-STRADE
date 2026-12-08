@@ -31,7 +31,7 @@ INTERVAL_SECONDS = 300
 LATE_WINDOW_HOURS = 6
 MAX_SYMBOLS = 8
 DEFAULT_SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT"]   # takip listesi boşsa özet bunlarla başlar
-BODY_LIMIT = 230            # web_push gövdeyi 240 karaktere keser; kırpılmasın diye pay bırakılır
+BODY_LIMIT = 240            # web_push gövdeyi 240 karaktere keser; kırpılmasın diye pay bırakılır
 TEST_COOLDOWN_SECONDS = 60
 KINDS = ("morning", "evening", "weekly")
 WEEKLY_WEEKDAY = 6          # pazar (Monday=0)
@@ -151,6 +151,39 @@ def extremes(rows: list[dict[str, Any]]) -> str:
     return f"⬆ {name(best)} {_pct(float(best['change']))} · ⬇ {name(worst)} {_pct(float(worst['change']))}"
 
 
+def kais_comment(rows: list[dict[str, Any]], events: list[str], kind: str = "morning") -> str:
+    """Verilerden otomatik üretilen kısa Kais yorumu (yapay zekâ çağrısı yok, ücretsiz ve her seferinde aynı girdiye aynı metin). Tavsiye vermez."""
+    changes = [float(r["change"]) for r in rows if isinstance(r.get("change"), (int, float))]
+    if not changes:
+        return ""
+    avg = sum(changes) / len(changes)
+    period = "Bu hafta" if kind == "weekly" else "Bugün"
+    if avg >= 3:
+        mood = f"{period} takip listen güçlü yeşil."
+    elif avg >= 0.5:
+        mood = f"{period} takip listen hafif yeşil."
+    elif avg > -0.5:
+        mood = f"{period} takip listen sakin, neredeyse yatay."
+    elif avg > -3:
+        mood = f"{period} takip listen hafif kırmızı."
+    else:
+        mood = f"{period} takip listen belirgin kırmızı."
+    note = ""
+    if events and kind != "weekly":
+        note = "Haber saati yakın, hareket ani olabilir."
+    elif kind == "morning":
+        hot = [r for r in rows if isinstance(r.get("rsi"), (int, float))]
+        top = max(hot, key=lambda r: r["rsi"], default=None)
+        low = min(hot, key=lambda r: r["rsi"], default=None)
+        if top is not None and top["rsi"] >= 75:
+            note = f"{str(top['symbol']).removesuffix('USDT')} RSI {top['rsi']:.0f}: aşırı ısınmış olabilir."
+        elif low is not None and low["rsi"] <= 25:
+            note = f"{str(low['symbol']).removesuffix('USDT')} RSI {low['rsi']:.0f}: aşırı satım bölgesinde."
+    if not note and len(changes) >= 2 and max(changes) - min(changes) >= 5:
+        note = "Coinler ayrışıyor: biri güçlü giderken diğeri geride."
+    return f"💬 Kais: {mood} {note}".strip()
+
+
 def build_digest(rows: list[dict[str, Any]], events: list[str], kind: str = "morning") -> tuple[str, str]:
     """rows: [{symbol, change, rsi}]. kind: morning | evening | weekly."""
     title = {"morning": "☀️ Günaydın · takip listen", "evening": "🌙 Gün sonu · takip listen", "weekly": "📆 Haftalık özet · takip listen"}.get(kind, "☀️ Günaydın · takip listen")
@@ -163,6 +196,9 @@ def build_digest(rows: list[dict[str, Any]], events: list[str], kind: str = "mor
         tail += f"\n\n{extra}" if extra else ""
     if events and kind != "weekly":
         tail += f"\n\n📅 {'Bugün' if kind == 'morning' else 'Yakında'}: {', '.join(events)}"
+    comment = kais_comment(rows, events, kind)
+    if comment:
+        tail += f"\n{comment}"
     return _fit(title, parts, tail)
 
 

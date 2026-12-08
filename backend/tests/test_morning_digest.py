@@ -199,3 +199,38 @@ class KindRunTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class KaisCommentTests(unittest.TestCase):
+    def rows(self, *changes, rsi=None):
+        return [{"symbol": f"C{i}USDT", "change": c, "rsi": rsi} for i, c in enumerate(changes)]
+
+    def test_mood_levels(self):
+        for changes, word in (((4, 5), "güçlü yeşil"), ((1, 1), "hafif yeşil"), ((0.1, -0.1), "yatay"), ((-1, -2), "hafif kırmızı"), ((-4, -6), "belirgin kırmızı")):
+            self.assertIn(word, md.kais_comment(self.rows(*changes), []))
+
+    def test_event_note_beats_rsi(self):
+        c = md.kais_comment(self.rows(1, 1, rsi=90), ["FOMC 21:00"])
+        self.assertIn("Haber saati yakın", c); self.assertNotIn("RSI", c)
+
+    def test_rsi_notes_only_in_morning(self):
+        self.assertIn("RSI 80: aşırı ısınmış", md.kais_comment(self.rows(1, rsi=80), []))
+        self.assertIn("RSI 20: aşırı satım", md.kais_comment(self.rows(1, rsi=20), []))
+        self.assertNotIn("RSI", md.kais_comment(self.rows(1, rsi=80), [], "evening"))
+
+    def test_weekly_wording_and_divergence(self):
+        self.assertIn("Bu hafta", md.kais_comment(self.rows(1, 1), [], "weekly"))
+        self.assertIn("ayrışıyor", md.kais_comment(self.rows(8, -2), []))
+
+    def test_empty_and_in_digest_and_advice_free(self):
+        self.assertEqual(md.kais_comment([], []), "")
+        _t, body = md.build_digest(self.rows(5, 4, rsi=80), ["FOMC 21:00"])
+        self.assertIn("💬 Kais:", body); self.assertLessEqual(len(body), md.BODY_LIMIT)
+        text = body.lower().replace("coin", "")
+        for bad in ("al ", "sat ", "kesin", "garanti"):
+            self.assertNotIn(bad, text)
+
+    def test_comment_never_pushes_body_over_limit_with_many_coins(self):
+        rows = [{"symbol": f"LONGCOINNAME{i}USDT", "change": i - 3.2, "rsi": 40 + i} for i in range(8)]
+        _t, body = md.build_digest(rows, ["FOMC faiz kararı 21:00"])
+        self.assertLessEqual(len(body), md.BODY_LIMIT)
