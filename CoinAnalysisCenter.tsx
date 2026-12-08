@@ -1,3 +1,4 @@
+import {openStudioFromElsewhere} from './trade-intent'
 import SignalScorecard from './SignalScorecard'
 import CoinCompare from './CoinCompare'
 import SavedFilters from './SavedFilters'
@@ -516,7 +517,7 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
           <section className="analystLegacyResultWorkspace" aria-live="polite" ref={resultRef} data-tone={active ? tone(activeV2 ? activeV2.analyst_direction : active.direction) : 'neutral'}>
             <header><div><span>{analystCopy.analysisResult}</span><h3>{active?.display || analystCopy.waiting}</h3></div><strong className={active ? tone(activeV2 ? activeV2.analyst_direction : active.direction) : 'neutral'}>{activeV2 ? activeV2.analyst_direction : active?.direction || analystCopy.waitingResult}</strong></header>
             {loading ? <div className="analystLoadingState" aria-label={analystCopy.loading}><i/><i/><i/><i/></div> : error ? <div className="analystDataError" role="alert"><strong>{analystCopy.dataUnavailable}</strong><p>{analystCopy.dataUnavailableHint}</p><button type="button" onClick={() => void load()}>{analystCopy.retry}</button></div> : active ? <>
-              <CoinSnapshot input={{symbol:active.symbol,display:active.display,price:active.price,change:active.change,rsi:active.rsi,volume_ratio:active.volume_ratio,mtf_timeframes:active.mtf_timeframes ?? [],analystScore:activeV2?.analyst_score ?? null,analystDirection:activeV2?.analyst_direction ?? null}} favorite={favorites.includes(active.symbol)} canFavorite={Boolean(userId)} onToggleFavorite={() => toggleFavorite(active.symbol)} extra={<SignalScorecard perf={performance} compact/>}/>
+              <CoinSnapshot input={{symbol:active.symbol,display:active.display,price:active.price,change:active.change,rsi:active.rsi,volume_ratio:active.volume_ratio,mtf_timeframes:active.mtf_timeframes ?? [],analystScore:activeV2?.analyst_score ?? null,analystDirection:activeV2?.analyst_direction ?? null}} favorite={favorites.includes(active.symbol)} canFavorite={Boolean(userId)} onToggleFavorite={() => toggleFavorite(active.symbol)} extra={<SignalScorecard perf={performance} compact/>} onStudio={() => { if (!premium) { openUpgrade('Analiz Stüdyosu'); return } openStudioFromElsewhere(active.symbol) }}/>
               {activeV2 ? <>
               <div id="kaisAv2">
               <AnalystV2Panel v2={activeV2}/>

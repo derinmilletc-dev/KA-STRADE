@@ -33,7 +33,7 @@ import {useTradingPreferences} from './useTradingPreferences'
 import {MarketDataFailure, isNetworkFailure, marketDataFailure, marketDataResponseError} from './master-trade-data-error'
 import {parseRequiredMarketQuotes} from './master-market-data'
 import ChartAiPanel from './ChartAiPanel'
-import {FOLLOW_SYMBOL_EVENT, POSITIONS_REFRESH_EVENT, scrollToPositions} from './trade-intent'
+import {FOLLOW_SYMBOL_EVENT, POSITIONS_REFRESH_EVENT, scrollToPositions, takeStudioSymbol} from './trade-intent'
 import {chartSnapshot} from './chart-ai-client'
 import {useKaisScreenContext} from './useKaisScreenContext'
 
@@ -794,6 +794,9 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
       else window.scrollTo({top: 0})
     }
     window.addEventListener(FOLLOW_SYMBOL_EVENT, onFollow)
+    // Analist'ten "Analiz Stüdyosu" ile gelindiyse o coin seçilir (stüdyoyu Reference bileşeni açar).
+    const fromElsewhere = takeStudioSymbol()
+    if (fromElsewhere && !embedDemo) { selectMarketRef.current(fromElsewhere); navigateTab('analiz') }
     return () => window.removeEventListener(FOLLOW_SYMBOL_EVENT, onFollow)
   }, [])
   const protectionOrders = [...(account?.open_orders ?? []), ...(account?.open_algo_orders ?? [])]

@@ -53,3 +53,40 @@
   .coinSnapshotChips li { min-width: 0; }
   .coinSnapshotChips b { overflow-wrap: anywhere; }
 }
+
+/* ---------- Analist özet kartı: sade ikonlar, okunaklı yazı, iki net düğme ---------- */
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot { padding: 16px 16px 14px; border-radius: 18px; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot > header { align-items: center; gap: 4px; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot .coinSnapshotTitle { font-size: 11px; font-weight: 650; letter-spacing: .1em; color: #8fb0b2; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot :is(.coinSnapshotShare, .coinSnapshotStar):not(#_) {
+  width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%;
+  background: transparent !important; border: 0 !important; box-shadow: none !important; color: #9fb4b8 !important; backdrop-filter: none !important;
+}
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot :is(.coinSnapshotShare, .coinSnapshotStar):hover:not(:disabled):not(#_) { background: rgba(255, 255, 255, .06) !important; transform: none; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot :is(.coinSnapshotShare, .coinSnapshotStar):active:not(#_) { background: rgba(255, 255, 255, .1) !important; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot .coinSnapshotShare:not(#_) { margin-left: auto; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot .coinSnapshotStar[aria-pressed="true"]:not(#_) { color: #f2c14e !important; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot .coinSnapshotStar[aria-pressed="true"] svg:not(#_) { filter: drop-shadow(0 0 6px rgba(242, 193, 78, .45)); }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot :is(.coinSnapshotShare, .coinSnapshotStar) svg:not(#_) { width: 20px; height: 20px; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot .coinSnapshotText { margin: 10px 0 14px; font-size: 15px; line-height: 1.55; font-weight: 450; color: #e8f0f1; max-width: 62ch; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot .coinSnapshotChips { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 4px; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot .coinSnapshotChips li { min-width: 0; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .06); display: grid; gap: 3px; align-content: start; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot .coinSnapshotChips small { display: flex; align-items: center; gap: 2px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8fa8aa; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot .coinSnapshotChips b { font-size: 15px; font-weight: 650; line-height: 1.3; color: #f1f6f7; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot .coinSnapshotChips li[data-tone="positive"] b { color: #3ddc97; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot .coinSnapshotChips li[data-tone="negative"] b { color: #ff7b7b; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot .coinSnapshotActions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot .coinSnapshotActions > :only-child { grid-column: 1 / -1; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot :is(.coinSnapshotAsk, .coinSnapshotStudio):not(#_) {
+  min-height: 46px; padding: 0 14px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 14px; font-weight: 650; letter-spacing: .01em; line-height: 1; white-space: nowrap; cursor: pointer; transition: transform 140ms ease, filter 140ms ease, background 140ms ease;
+}
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot :is(.coinSnapshotAsk, .coinSnapshotStudio) svg:not(#_) { width: 18px; height: 18px; flex: none; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot .coinSnapshotAsk:not(#_) { background: rgba(255, 255, 255, .05) !important; border: 1px solid rgba(255, 255, 255, .16) !important; color: #e8f0f1 !important; box-shadow: none !important; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot .coinSnapshotAsk svg:not(#_) { color: #3ddc97; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot .coinSnapshotAsk:hover:not(#_) { background: rgba(255, 255, 255, .09) !important; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot .coinSnapshotStudio:not(#_) { background: linear-gradient(135deg, #3de0a4, #1fb97f) !important; border: 0 !important; color: #04170f !important; box-shadow: 0 8px 20px -10px rgba(61, 224, 164, .7) !important; }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot .coinSnapshotStudio:hover:not(#_) { filter: brightness(1.06); }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot :is(.coinSnapshotAsk, .coinSnapshotStudio):active:not(#_) { transform: scale(.98); }
+html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot :is(.coinSnapshotAsk, .coinSnapshotStudio):focus-visible:not(#_) { outline: 2px solid #3ddc97; outline-offset: 2px; }
+@media (max-width: 520px) { html body #root > main.v26App.workspaceRoute:has(> .coinAnalysisCenter) .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter .coinSnapshot .coinSnapshotActions { grid-template-columns: 1fr; } }
