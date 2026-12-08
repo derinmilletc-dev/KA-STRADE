@@ -149,7 +149,7 @@ export default function CloudOpsCenter() {
             <div className="v27CriticalGrid">
               <div><span>Testnet Only</span><b>{safety?.testnet_only ? 'Evet' : 'Hayır'}</b></div>
               <div><span>Real Trading Locked</span><b>{safety?.real_trading_locked ? 'Kilitli' : 'Açık'}</b></div>
-              <div><span>Auto Resume</span><b>{safety?.auto_resumes_after_restart ? 'Açık' : 'Kapalı'}</b></div>
+              <div><span>Auto Resume</span><b>{safety?.auto_resumes_after_restart ? 'Aktif' : 'Pasif'}</b></div>
               <div><span>Profit Guaranteed</span><b>{safety?.profit_guaranteed ? 'Var' : 'Yok'}</b></div>
             </div>
           </div>}

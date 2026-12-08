@@ -192,7 +192,7 @@ export default function BillingCenter({subscription, loading, loadError, trialEn
         {(loading || loadError || !noPlan) && <span className="ktBillBadge">{badge}</span>}
       </div>
       <dl className="ktBillStats">
-        <div><dt>ERİŞİM</dt><dd>{subscription ? hasAccess ? 'Açık' : 'Kapalı' : '—'}</dd></div>
+        <div><dt>ERİŞİM</dt><dd>{subscription ? hasAccess ? 'Aktif' : 'Pasif' : '—'}</dd></div>
         <div><dt>BİTİŞ TARİHİ</dt><dd>{expiry ? trDate(expiry) : '—'}</dd></div>
         <div className={binancePaid || onTrial ? undefined : 'ktBillStatEmpty'}><dt>ÖDEME YÖNTEMİ</dt><dd>{binancePaid ? 'Binance' : onTrial ? 'Ödemesiz deneme' : '—'}</dd></div>
         <div className={binancePaid || onTrial ? undefined : 'ktBillStatEmpty'}><dt>YENİLEME</dt><dd>{binancePaid || onTrial ? 'Otomatik yenileme yok' : '—'}</dd></div>

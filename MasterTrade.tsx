@@ -1312,7 +1312,7 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
                       <td data-cell="symbol"><strong>{trade.symbol}</strong></td>
                       <td data-cell="side" className={trade.side === 'LONG' ? 'positive' : 'negative'}>{trade.side}</td>
                       <td data-cell="entry" data-label="Giriş">{fmtNum(trade.entryPrice)}</td>
-                      <td data-cell="exit" data-label="Çıkış">{fmtNum(trade.exitPrice)}</td>
+                      <td data-cell="exit" data-label="Çıkış fiyatı">{fmtNum(trade.exitPrice)}</td>
                       <td data-cell="pnl" className={trade.realizedPnl > 0 ? 'positive' : trade.realizedPnl < 0 ? 'negative' : 'muted'}>{signedUsdt(trade.realizedPnl)}</td>
                       <td data-cell="pct" data-empty={trade.pnlPercent === null || undefined} className={trade.pnlPercent === null ? 'muted' : trade.pnlPercent >= 0 ? 'positive' : 'negative'}>{trade.pnlPercent === null ? '--' : signedPct(trade.pnlPercent)}</td>
                       <td data-cell="duration">{trade.duration || '--'}</td>
