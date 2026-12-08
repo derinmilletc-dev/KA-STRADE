@@ -83,6 +83,39 @@ def detect(data: dict[str, Any], direction: str = "both") -> dict[str, dict[str,
     return out
 
 
+NEAR_ARM_PCT = 0.4
+NEAR_RELEASE_PCT = 1.0
+
+
+def detect_near(data: dict[str, Any], active: list[str]) -> dict[str, dict[str, Any]]:
+    """Fiyat en yakın destek/dirence yaklaştı mı? {anahtar: {side, level, dist_pct, text}}. Saf hesap.
+    Anahtar seviye fiyatını taşır; bölgeye %0.4'te girer, %1'den uzaklaşınca yeniden silahlanır (sınırda gidip gelince tekrar çalmaz)."""
+    price = data.get("price")
+    if not isinstance(price, (int, float)) or price <= 0:
+        return {}
+    out: dict[str, dict[str, Any]] = {}
+    for side, name in (("support", "destek"), ("resistance", "direnç")):
+        levels = [lv for lv in (data.get("levels") or {}).get(side, []) if isinstance(lv.get("price"), (int, float)) and lv["price"] > 0]
+        if not levels:
+            continue
+        lv = min(levels, key=lambda item: abs(item["price"] - price))
+        dist = abs(lv["price"] - price) / price * 100
+        key = f"near:{side}:{coin_read.price_text(lv['price'])}"
+        limit = NEAR_RELEASE_PCT if key in active else NEAR_ARM_PCT
+        if dist > limit:
+            continue
+        verb = "desteğine yaklaşıyor" if side == "support" else "direncine yaklaşıyor"
+        text = (f"Fiyat {coin_read.price_text(lv['price'])} {name} bölgesine %{coin_read.tr_num(round(dist, 2))} uzakta. "
+                f"Burada tepki ya da kırılım olabilir; önce grafiğe bak, karar senin.")
+        out[key] = {"side": side, "level": lv["price"], "dist_pct": dist, "text": text, "verb": verb}
+    return out
+
+
+def near_message(symbol: str, found: dict[str, Any], keys: list[str]) -> tuple[str, str]:
+    first = found[sorted(keys)[0]]
+    return f"📍 {symbol} {first['verb']}", first["text"]
+
+
 def plan_push(active: list[str], found: dict[str, Any], last_push_at: datetime | None, now: datetime) -> tuple[list[str], list[str]]:
     new = [k for k in found if k not in active]
     cooled = last_push_at is None or (now - last_push_at).total_seconds() >= COOLDOWN_SECONDS
@@ -156,19 +189,37 @@ async def run_once(app: Any, now: datetime | None = None) -> int:
         data = cache[sym]
         if data is None:
             continue
+        held = [k for k in w["active_keys"] if not k.startswith("near:")]
+        near_held = [k for k in w["active_keys"] if k.startswith("near:")]
         found = detect(data, w["direction"])
-        send, next_keys = plan_push(w["active_keys"], found, w["last_push_at"], now)
+        send, next_keys = plan_push(held, found, w["last_push_at"], now)
+        near = detect_near(data, near_held)
+        near_send = [k for k in near if k not in near_held]
+        near_next = sorted(set(near_held) & set(near) | set(near_send))
+        stored = ",".join(next_keys + near_next)
+        pushed = False
         if send:
             title, body = message(sym, found, send)
             try:
                 await _push(pool, w["user_id"], title, body, "/master-trade")
                 sent += 1
+                pushed = True
             except Exception as exc:  # noqa: BLE001
                 logger.warning("Giriş fırsatı bildirimi gönderilemedi (%s)", type(exc).__name__)
                 continue
-            await pool.execute(f"UPDATE {TABLE} SET active_keys = $2, last_push_at = $3 WHERE id = $1", w["id"], ",".join(next_keys), now)
-        elif sorted(w["active_keys"]) != next_keys:
-            await pool.execute(f"UPDATE {TABLE} SET active_keys = $2 WHERE id = $1", w["id"], ",".join(next_keys))
+        if near_send:
+            title, body = near_message(sym, near, near_send)
+            try:
+                await _push(pool, w["user_id"], title, body, "/analyst")
+                sent += 1
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Yaklaşma bildirimi gönderilemedi (%s)", type(exc).__name__)
+                near_next = [k for k in near_next if k not in near_send]
+                stored = ",".join(next_keys + near_next)
+        if pushed:
+            await pool.execute(f"UPDATE {TABLE} SET active_keys = $2, last_push_at = $3 WHERE id = $1", w["id"], stored, now)
+        elif sorted(w["active_keys"]) != sorted(stored.split(",") if stored else []):
+            await pool.execute(f"UPDATE {TABLE} SET active_keys = $2 WHERE id = $1", w["id"], stored)
     return sent
 
 
