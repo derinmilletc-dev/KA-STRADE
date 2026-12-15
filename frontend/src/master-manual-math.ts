@@ -13,13 +13,13 @@ export function levelFrom(entry: number, side: Side, pct: number, kind: 'stop' |
   return sig(entry * (1 + (up ? 1 : -1) * pct / 100))
 }
 
-export type Draft = {stop: number | null; targets: [number, number, number]}
+export type Draft = {stop: number | null; targets: [number, number, number] | null}   // targets null: hedefsiz emir
 
-export function buildDraft(entry: number, side: Side, stopPct: number, targetPct: readonly [number, number, number]): Draft | null {
+export function buildDraft(entry: number, side: Side, stopPct: number, targetPct: readonly [number, number, number] | null): Draft | null {
   if (!(entry > 0) || !Number.isFinite(entry)) return null
   return {
     stop: stopPct > 0 ? levelFrom(entry, side, stopPct, 'stop') : null,
-    targets: [levelFrom(entry, side, targetPct[0], 'target'), levelFrom(entry, side, targetPct[1], 'target'), levelFrom(entry, side, targetPct[2], 'target')],
+    targets: targetPct === null ? null : [levelFrom(entry, side, targetPct[0], 'target'), levelFrom(entry, side, targetPct[1], 'target'), levelFrom(entry, side, targetPct[2], 'target')],
   }
 }
 

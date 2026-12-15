@@ -20,6 +20,9 @@ test('stopsuz taslakta stop null, hedefler yöne uygun sırada', () => {
 
 test('fiyat yoksa taslak yok', () => {
   assert.equal(buildDraft(NaN, 'LONG', 1, [1, 2, 3]), null)
+  assert.equal(buildDraft(100, 'LONG', 2, null)?.targets, null)
+  assert.equal(buildDraft(100, 'LONG', 2, null)?.stop, 98)
+  assert.equal(buildDraft(100, 'SHORT', 0, null)?.stop, null)
   assert.equal(buildDraft(0, 'LONG', 1, [1, 2, 3]), null)
 })
 

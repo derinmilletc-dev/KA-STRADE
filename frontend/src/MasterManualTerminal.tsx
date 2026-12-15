@@ -18,7 +18,7 @@ import './master-manual-terminal.css'
 export type CoinRow = {symbol: string; display: string; price: number; change: number; volume: number}
 export type ManualOrder = {
   symbol: string; direction: Side; order_type: 'MARKET' | 'LIMIT'; margin_usdt: number; leverage: number; limit_price: number | null
-  stop_loss: number | null; no_stop?: true; tp1: number; tp2: number; tp3: number; tp_split: '60-20-20'; limit_expiry_minutes: 60 | 240 | 1440 | null; intent_id: string
+  stop_loss: number | null; no_stop?: true; no_targets?: true; tp1?: number; tp2?: number; tp3?: number; tp_split: '60-20-20'; limit_expiry_minutes: 60 | 240 | 1440 | null; intent_id: string
 }
 export type ProtectionChange = {stop_loss?: number; tp1?: number; tp2?: number; tp3?: number}
 type Candle = {time: number; open: number; high: number; low: number; close: number; volume: number}
@@ -58,7 +58,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [margin, setMargin] = useState('25')
   const [leverage, setLeverage] = useState('5')
   const [stopPct, setStopPct] = useState<number>(0)
-  const [targetSet, setTargetSet] = useState(0)
+  const [targetSet, setTargetSet] = useState(0)   // TARGET_CHOICES sırası; TARGET_CHOICES.length = hedefsiz
   const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT'>('MARKET')
   const [limitText, setLimitText] = useState('')
   const [expiry, setExpiry] = useState<Expiry>(null)
@@ -112,8 +112,10 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const price = Number.isFinite(lastClose) ? lastClose : livePrice(symbol) ?? (row && Number.isFinite(row.price) ? row.price : NaN)
   const limitValue = Number(limitText.replace(',', '.'))
   const entry = orderType === 'LIMIT' && Number.isFinite(limitValue) && limitValue > 0 ? limitValue : price
-  const draftLong = buildDraft(entry, 'LONG', stopPct, TARGET_CHOICES[targetSet])
-  const draftShort = buildDraft(entry, 'SHORT', stopPct, TARGET_CHOICES[targetSet])
+  const noTargets = targetSet >= TARGET_CHOICES.length
+  const targetPct = noTargets ? null : TARGET_CHOICES[targetSet]
+  const draftLong = buildDraft(entry, 'LONG', stopPct, targetPct)
+  const draftShort = buildDraft(entry, 'SHORT', stopPct, targetPct)
 
   // Coin değişince limit fiyatı eskimesin.
   useEffect(() => { setLimitText(''); setDrag(null); dragging.current = null }, [symbol])
@@ -210,7 +212,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const order: ManualOrder = {
       symbol, direction: side, order_type: orderType, margin_usdt: marginValue, leverage: leverageValue, limit_price: orderType === 'LIMIT' ? sig(entry) : null,
       stop_loss: draft.stop, ...(draft.stop === null ? {no_stop: true as const} : {}),
-      tp1: draft.targets[0], tp2: draft.targets[1], tp3: draft.targets[2], tp_split: '60-20-20',
+      ...(draft.targets === null ? {no_targets: true as const} : {tp1: draft.targets[0], tp2: draft.targets[1], tp3: draft.targets[2]}), tp_split: '60-20-20',
       limit_expiry_minutes: orderType === 'LIMIT' ? expiry : null,
       intent_id: `ui-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
     }
@@ -365,8 +367,10 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       </div></div>
       <div className="mmtRow"><span>Hedef</span><div className="mmtChips">
         {TARGET_CHOICES.map((set, index) => <button type="button" key={set.join('-')} aria-pressed={targetSet === index} onClick={() => setTargetSet(index)}>{set.join(' · ')}%</button>)}
+        <button type="button" aria-pressed={noTargets} onClick={() => setTargetSet(TARGET_CHOICES.length)}>Yok</button>
       </div></div>
-      <p className="mmtHint">{loss !== null ? `Stopta yaklaşık ${formatUsd(loss)} USDT kaybedersin.` : 'Stop yok: zarar sınırı olmaz. İstersen stop seç.'}</p>
+      <p className="mmtHint">{loss !== null ? `Stopta yaklaşık ${formatUsd(loss)} USDT kaybedersin.` : 'Stop yok: zarar sınırı olmaz. İstersen stop seç.'}{noTargets ? ' Hedef yok: kâr emri konmaz, pozisyonu sen kapatırsın.' : ''}</p>
+      {noTargets && stopPct === 0 && <p className="mmtWarn" role="status">Stop da hedef de yok: pozisyon kendiliğinden kapanmaz, yalnız sen kapatırsın.</p>}
       {occupied && <p className="mmtWarn" role="status">{coin(symbol)} için açık pozisyon ya da bekleyen emir var; aynı coinde ikinci işlem açılamaz. Stop ve hedefi grafikte sürükleyerek değiştirebilirsin.</p>}
       {conflict && <p className="mmtWarn" role="status">{conflict}</p>}
       {note && <p className="mmtNote" data-tone={note.tone} role={note.tone === 'bad' ? 'alert' : 'status'}>{note.text}</p>}
@@ -400,7 +404,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     {ask && <div className="mmtAsk" role="dialog" aria-modal="true" aria-labelledby="mmt-ask-title">
       <div className="mmtAskCard">
         <h3 id="mmt-ask-title">Emin misin?</h3>
-        {ask.kind === 'order' && <p>{coin(symbol)} · {sideWord(ask.side)} · {orderType === 'LIMIT' ? `limit ${formatPx(entry)}` : 'piyasa'} · {margin} USDT · {leverage}x · {stopPct > 0 ? `stop %${stopPct}` : 'stop yok'}</p>}
+        {ask.kind === 'order' && <p>{coin(symbol)} · {sideWord(ask.side)} · {orderType === 'LIMIT' ? `limit ${formatPx(entry)}` : 'piyasa'} · {margin} USDT · {leverage}x · {stopPct > 0 ? `stop %${stopPct}` : 'stop yok'} · {noTargets ? 'hedef yok' : 'hedefli'}</p>}
         {ask.kind === 'close' && <p>{coin(ask.position.symbol)} {sideWord(ask.position.side)} pozisyonu kapatılacak.</p>}
         {ask.kind === 'level' && <p>{coin(ask.handle.symbol)} {sideWord(ask.handle.side)}: {KIND_NAME[ask.handle.kind].toLowerCase()} {ask.handle.ghost ? 'eklenecek:' : `${formatPx(ask.handle.price)} yerine`} {formatPx(ask.price)} olacak.</p>}
         {ask.kind === 'cancel' && <p>{coin(ask.symbol)} bekleyen emri iptal edilecek.</p>}
