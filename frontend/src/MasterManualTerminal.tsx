@@ -48,7 +48,11 @@ type Props = {
   // Emir ön hesabı (sunucu /ticket/preview). Emir göndermez. Yoksa ya da cevap vermezse ekran aynı formüllerle yerel tahmin gösterir (≈).
   onPreview?: (request: PreviewRequest, signal: AbortSignal) => Promise<Preview>
 }
-export type DailyLimit = {set_today: boolean; mode: 'fixed' | 'auto' | 'none' | null; usdt: number | null; auto_pct: number; fallback_usdt: number | null}
+export type DailyLimit = {set_today: boolean; mode: 'fixed' | 'auto' | 'none' | null; usdt: number | null; auto_pct: number; fallback_usdt: number | null
+  // Sunucunun emir yolundaki günlük kontrolle aynı sonuç: bugün geçerli tutar, bugünkü net kâr/zarar, açık kâr/zarar, kalan, dolu mu, sıfırlanma anı (UTC gece yarısı).
+  effective_usdt?: number | null; realized_today?: number | null; open_pnl?: number | null; remaining_usdt?: number | null
+  blocked?: boolean; reason?: string | null; resets_at?: string
+}
 
 const INTERVALS = ['1m', '5m', '15m', '1h', '4h'] as const
 const MARGINS = [10, 25, 50, 100]
@@ -707,7 +711,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     return list
   }
   const longBlockers = sideBlockers('long'), shortBlockers = sideBlockers('short')
-  const ticketProblem = !check.ok ? check.reason : null
+  const ticketProblem = !check.ok ? check.reason : dailyLimit?.blocked && dailyLimit.reason ? dailyLimit.reason : null
   const longStop = ticketProblem ?? longBlockers[0]?.text ?? null
   const shortStop = ticketProblem ?? shortBlockers[0]?.text ?? null
   const whoBuy = english ? 'Buy' : 'Al', whoSell = english ? 'Sell' : 'Sat'
@@ -715,6 +719,17 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     ? (longStop === shortStop ? [{who: null, text: longStop}] : [{who: whoBuy, text: longStop}, {who: whoSell, text: shortStop}])
     : longStop ? [{who: whoBuy, text: longStop}] : shortStop ? [{who: whoSell, text: shortStop}] : []
   const buyOff = Boolean(longStop), sellOff = Boolean(shortStop)
+  // Günlük sınır satırı: "−12 / 50 USDT" (bugünkü net zarar / sınır) ve sıfırlanma saati (kullanıcının saatiyle).
+  const dailyLossToday = dailyLimit?.realized_today !== null && dailyLimit?.realized_today !== undefined ? Math.max(0, -dailyLimit.realized_today) : null
+  const dailyCap = dailyLimit?.effective_usdt ?? null
+  const dailyUsedPct = dailyCap && dailyCap > 0 && dailyLossToday !== null && dailyLimit?.mode !== 'none' ? Math.min(100, Math.round(dailyLossToday / dailyCap * 100)) : null
+  const resetClock = (() => {
+    const at = dailyLimit?.resets_at ? new Date(dailyLimit.resets_at) : null
+    return at && !Number.isNaN(at.getTime()) ? at.toLocaleTimeString(english ? 'en-GB' : 'tr-TR', {hour: '2-digit', minute: '2-digit'}) : null
+  })()
+  const dailyValue = !dailyLimit ? '' : dailyLimit.mode === 'none' && dailyLimit.set_today ? (english ? 'None today' : 'Bugün yok')
+    : dailyCap !== null && dailyLossToday !== null ? `−${formatUsd(dailyLossToday, 0)} / ${formatUsd(dailyCap, 0)} USDT${!dailyLimit.set_today ? (english ? ' · general' : ' · genel') : ''}`
+    : !dailyLimit.set_today ? (english ? 'Not set' : 'Seçilmedi') : `${formatUsd(Number(dailyLimit.usdt), 0)} USDT`
   const dockShown = rootInView && !tradeInView && !ask && !pickerOpen && !full && (open.length > 0 || pending.length > 0)   // boşken sayfa kısa; Sat/Al hemen yukarıda
   const marginPreset = MARGINS.some(value => String(value) === margin)
   // Borsa miktarı adım adım satar (BTC 0,001): seçilen marjin aşağı yuvarlanır. Gerçekte kullanılacak teminat gösterilir.
@@ -880,14 +895,18 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
               {`${buyWordShort} ${L.funding_8h_usdt >= 0 ? '+' : '−'}${money(Math.abs(L.funding_8h_usdt))} · ${sellWordShort} ${S.funding_8h_usdt >= 0 ? '+' : '−'}${money(Math.abs(S.funding_8h_usdt))}`}
             </dd></div>}
           </dl>
-          {noStop && <p className="mmtSumNote" data-tone="warn">{english
-            ? `No stop: the position is isolated, so at worst you lose only this trade's margin (${money(worst)} USDT). The rest of your balance is not touched.`
-            : `Stop yok: pozisyon ayrı teminatlı (isolated); en kötü durumda yalnız bu işlemin teminatı (${money(worst)} USDT) gider, bakiyenin geri kalanı etkilenmez.`}</p>}
+          {noStop && <p className="mmtSumNote" data-tone="warn" data-i18n-skip>{english
+            ? `No stop: the position is isolated. If it is liquidated you lose this trade's margin plus the entry fee (${money(worst)} USDT); Binance's liquidation fee is taken from the same margin, so the loss does not go beyond it. Funding paid while the trade is open also comes out of this margin. The rest of your balance is not touched.`
+            : `Stop yok: pozisyon ayrı teminatlı (isolated). Tasfiye olursa bu işlemin teminatı ve giriş komisyonu gider (${money(worst)} USDT); Binance'in tasfiye ücreti de aynı teminattan kesildiği için kayıp bunu aşmaz. İşlem açıkken ödenen fonlama da bu teminattan düşer. Bakiyenin geri kalanı etkilenmez.`}</p>}
+          {!adding && !noStop && lossBoth.length > 0 && <p className="mmtSumNote" data-i18n-skip>{english
+            ? 'The loss at stop includes fees and a slippage allowance. The stop closes at market; in a very fast move it can fill at a worse price, so the real loss can be slightly higher.'
+            : 'Stopta kayıp, komisyon ve kayma payı dahildir. Stop piyasa emriyle kapanır; çok hızlı bir harekette daha kötü fiyattan dolabilir, gerçek kayıp biraz artabilir.'}</p>}
           {!adding && rounded && usedMargin !== null && <p className="mmtSumNote" data-i18n-skip>
             {english
-              ? `${coin(symbol)} trades in steps of ${stepText ?? '—'}; your ${money(marginValue)} USDT becomes ${money(usedMargin)} USDT.`
-              : `${coin(symbol)} ${stepText ?? '—'} adımlarla işlem görür; seçtiğin ${money(marginValue)} USDT, ${money(usedMargin)} USDT'ye yuvarlanır.`}
-            {nextStep !== null && nextStep > marginValue && <button type="button" className="mmtLink" onClick={() => { setMargin(String(nextStep)); setEditing(null) }}>{english ? `Use ${money(nextStep)}` : `${money(nextStep)} yap`}</button>}
+              ? `${coin(symbol)} trades in steps of ${stepText ?? '—'}, so your ${money(marginValue)} USDT becomes ${money(usedMargin)} USDT margin. The other ${money(Math.max(0, marginValue - usedMargin))} USDT is not used and stays in your balance.`
+              : `${coin(symbol)} ${stepText ?? '—'} adımlarla işlem görür; seçtiğin ${money(marginValue)} USDT, ${money(usedMargin)} USDT teminata yuvarlanır. Kalan ${money(Math.max(0, marginValue - usedMargin))} USDT kullanılmaz, bakiyende kalır.`}
+            {nextStep !== null && nextStep > marginValue && <> {english ? `${money(nextStep)} USDT buys one more step.` : `${money(nextStep)} USDT bir adım fazlasını alır.`}
+              <button type="button" className="mmtLink" onClick={() => { setMargin(String(nextStep)); setEditing(null) }}>{english ? `Use ${money(nextStep)}` : `${money(nextStep)} yap`}</button></>}
           </p>}
           {approx && <p className="mmtSumNote">{serverFailed ? 'Sunucu hesabı alınamadı; rakamlar tahmini, tasfiye gösterilemiyor.' : 'Rakamlar güncelleniyor…'}</p>}
         </div>
@@ -914,11 +933,15 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         <button type="button" role="switch" aria-checked={oneClick} className="mmtSwitchRow" onClick={() => { void onOneClick(!oneClick).catch(failure => setNote({tone: 'bad', text: errorText(failure)})) }}>
           <Zap aria-hidden="true"/><span>Tek tık</span><i className="mmtSwitch" aria-hidden="true"/>
         </button>
-        {dailyLimit && <button type="button" className="mmtDaily" onClick={() => openDaily()} aria-label="Günlük zarar sınırını değiştir">
+        {dailyLimit && <button type="button" className="mmtDaily" data-state={dailyLimit.blocked ? 'full' : dailyUsedPct !== null && dailyUsedPct >= 75 ? 'near' : undefined} onClick={() => openDaily()} aria-label="Günlük zarar sınırını değiştir">
           <span>Günlük sınır</span>
-          <b data-i18n-skip>{!dailyLimit.set_today ? (english ? 'Not set' : 'Seçilmedi') : dailyLimit.mode === 'none' ? (english ? 'None today' : 'Bugün yok') : `${formatUsd(Number(dailyLimit.usdt), 0)} USDT${dailyLimit.mode === 'auto' ? (english ? ' · auto' : ' · otomatik') : ''}`}</b>
+          <b data-i18n-skip>{dailyValue}</b>
+          {dailyUsedPct !== null && <i className="mmtDailyBar" aria-hidden="true"><i style={{width: `${dailyUsedPct}%`}}/></i>}
         </button>}
       </div>
+      {dailyLimit && resetClock && dailyLimit.mode !== 'none' && dailyCap !== null && <p className="mmtSafetyNote" data-i18n-skip>{english
+        ? `${dailyLimit.blocked ? 'Daily limit reached; new trades are blocked.' : `${formatUsd(dailyLimit.remaining_usdt ?? 0, 2)} USDT left today.`} Resets at ${resetClock} (00:00 UTC). Closed trades count with fees and funding; open loss also counts toward the limit.`
+        : `${dailyLimit.blocked ? 'Günlük sınır doldu; yeni işlem açılmaz.' : `Bugün ${formatUsd(dailyLimit.remaining_usdt ?? 0, 2)} USDT kaldı.`} Sınır ${resetClock}'de sıfırlanır (00:00 UTC). Kapanan işlemler komisyon ve fonlamayla sayılır; açık zarar da sınıra dahildir.`}</p>}
       {oneClick && dailyLimit && (!dailyLimit.set_today || dailyLimit.mode === 'none') && <div className="mmtGuard" role="status">
         <span data-i18n-skip>{english
           ? `One-tap is on but there is no loss limit for today${!dailyLimit.set_today && dailyLimit.fallback_usdt ? ` (general limit ${formatUsd(Number(dailyLimit.fallback_usdt), 0)} USDT)` : ''}.`

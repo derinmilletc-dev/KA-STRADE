@@ -25,7 +25,7 @@ import re
 import time
 import traceback
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from types import MappingProxyType
@@ -11501,12 +11501,44 @@ def manual_daily_limit_usdt(record: dict[str, Any] | None, wallet: Any) -> float
     return round(max(5.0, balance * MANUAL_DAILY_AUTO_PCT / 100), 2)
 
 
-def manual_daily_limit_view(state: dict[str, Any]) -> dict[str, Any]:
-    record = manual_daily_limit_today(state)
+def next_utc_reset(now: datetime | None = None) -> str:
+    """Günlük sınırın sıfırlandığı an: bir sonraki UTC gece yarısı (ISO, UTC)."""
+    current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    midnight = datetime(current.year, current.month, current.day, tzinfo=timezone.utc) + timedelta(days=1)
+    return midnight.isoformat().replace("+00:00", "Z")
+
+
+def _finite(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def manual_daily_limit_view(state: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
+    """Ekrandaki günlük sınır satırı: seçim, bugün geçerli tutar, bugünkü zarar, kalan, sıfırlanma anı ve sınır dolduysa
+    sebebi. "blocked" yalnız emir yolundaki manual_daily_loss_problem ile aynı sonucu verir (ekran ile sunucu ayrışmaz)."""
+    record = manual_daily_limit_today(state, now)
     wallet = (state.get("snapshot") or {}).get("wallet_balance")
+    fallback = (state.get("policy") or {}).get("daily_loss_limit")
+    if record is not None:
+        effective = manual_daily_limit_usdt(record, wallet)
+    else:
+        effective = _finite(fallback)
+    realized = _finite(live_daily_metrics(state).get("realized_pnl"))
+    unrealized = _finite((state.get("snapshot") or {}).get("unrealized_pnl"))
+    problem = manual_daily_loss_problem(state, realized or 0, unrealized or 0) if realized is not None else None
+    loss_today = max(0.0, -(realized or 0.0)) if realized is not None else None
     return {"set_today": record is not None, "mode": record.get("mode") if record else None,
             "usdt": manual_daily_limit_usdt(record, wallet), "auto_pct": MANUAL_DAILY_AUTO_PCT,
-            "fallback_usdt": (state.get("policy") or {}).get("daily_loss_limit")}
+            "fallback_usdt": fallback,
+            "effective_usdt": effective,
+            "realized_today": None if realized is None else round(realized, 4),
+            "open_pnl": None if unrealized is None else round(unrealized, 4),
+            "remaining_usdt": None if effective is None or loss_today is None else round(max(0.0, effective - loss_today), 4),
+            "blocked": problem is not None, "reason": problem,
+            "resets_at": next_utc_reset(now)}
 
 
 def manual_daily_loss_problem(state: dict[str, Any], realized: Any, unrealized: Any) -> str | None:

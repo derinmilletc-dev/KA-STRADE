@@ -473,3 +473,21 @@ html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data
 .mmtPositions .mmtEmpty,.mmtPositions>p{margin:4px 0 0}
 @media (max-width:640px){.mmt[data-dock=bar]{padding-bottom:84px}.mmt[data-dock=mini]{padding-bottom:64px}}
 html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtGuard{border:1px solid #5a4510!important;border-radius:10px!important;background:#211a08!important}
+
+/* ---- v5: günlük sınır kullanımı ---- */
+#root .masterTradePage .mmt .mmtSafety .mmtDaily{position:relative;overflow:hidden}
+.mmtDailyBar{position:absolute;left:12px;right:12px;bottom:5px;height:3px;border-radius:2px;background:#1e2a38}
+.mmtDailyBar i{display:block;height:100%;border-radius:2px;background:#3fcf9b}
+.mmtDaily[data-state=near] .mmtDailyBar i{background:#e0a93b}
+.mmtDaily[data-state=full] .mmtDailyBar i{background:#f0787a}
+.mmtDaily[data-state=full] b{color:#ff9a98!important}
+.mmtSafetyNote{margin:0;font-size:11.5px;line-height:1.4;color:#8b97a7}
+/* Günlük sınır: etiket üstte, değer altta; dar ekranda kesilmesin */
+.mmtSafety{grid-template-columns:auto minmax(0,1fr)}
+#root .masterTradePage .mmt .mmtSafety .mmtSwitchRow,#root .masterTradePage .mmt .mmtSafety .mmtDaily{height:52px}
+#root .masterTradePage .mmt .mmtSafety .mmtSwitchRow{gap:10px}
+#root .masterTradePage .mmt .mmtSafety .mmtDaily{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto;align-content:center!important;justify-items:start!important;justify-content:stretch!important;gap:1px!important;padding:0 12px 6px!important;text-align:left}
+.mmtSafety .mmtDaily span{font-size:11px;line-height:1.2}
+.mmtSafety .mmtDaily b{font-size:13.5px;line-height:1.25;max-width:100%}
+@media (max-width:360px){.mmtSafety{grid-template-columns:minmax(0,1fr)}}
+.mmtSafety .mmtDaily b{text-align:left!important}

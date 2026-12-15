@@ -70,7 +70,12 @@ class DailyLimitTests(unittest.TestCase):
         with patch.object(live, "execution_owner", lambda r: {"id": "u"}), patch.object(live, "persist_state", lambda st: None):
             result = asyncio.run(live.v25_manual_daily_limit(request, live.ManualDailyLimitRequest(mode="auto")))
         self.assertEqual(s["manual_daily_limit"]["day"], TODAY)
-        self.assertEqual(result["manual_daily_limit"], {"set_today": True, "mode": "auto", "usdt": 50.0, "auto_pct": 5.0, "fallback_usdt": 10})
+        view = result["manual_daily_limit"]
+        self.assertEqual({key: view[key] for key in ("set_today", "mode", "usdt", "auto_pct", "fallback_usdt")},
+                         {"set_today": True, "mode": "auto", "usdt": 50.0, "auto_pct": 5.0, "fallback_usdt": 10})
+        self.assertEqual(view["effective_usdt"], 50.0)
+        self.assertFalse(view["blocked"])
+        self.assertTrue(view["resets_at"].endswith("T00:00:00Z"))
 
 
 class TicketOpenDailyLimitTests(unittest.TestCase):
@@ -99,3 +104,44 @@ class TicketOpenDailyLimitTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DailyLimitViewTests(unittest.TestCase):
+    def view(self, record=None, realized=0.0, unrealized=0.0, policy_limit=10, now=None):
+        data = state(record, policy_limit=policy_limit)
+        data["snapshot"]["unrealized_pnl"] = unrealized
+        with patch.object(live, "live_daily_metrics", lambda _state: {"realized_pnl": realized}):
+            return live.manual_daily_limit_view(data, now)
+
+    def test_usage_and_remaining(self):
+        result = self.view({"day": TODAY, "mode": "fixed", "usdt": 50}, realized=-12)
+        self.assertEqual(result["effective_usdt"], 50.0)
+        self.assertEqual(result["remaining_usdt"], 38.0)
+        self.assertFalse(result["blocked"])
+        self.assertIsNone(result["reason"])
+
+    def test_profit_does_not_raise_remaining_above_limit(self):
+        self.assertEqual(self.view({"day": TODAY, "mode": "fixed", "usdt": 50}, realized=30)["remaining_usdt"], 50.0)
+
+    def test_blocked_matches_order_path(self):
+        for realized, unrealized in ((-50, 0), (-49, 0), (0, -50), (-10, -60)):
+            record = {"day": TODAY, "mode": "fixed", "usdt": 50}
+            result = self.view(record, realized=realized, unrealized=unrealized)
+            expected = live.manual_daily_loss_problem(state(record), realized, unrealized)
+            self.assertEqual(result["blocked"], expected is not None)
+            self.assertEqual(result["reason"], expected)
+
+    def test_not_set_uses_policy_limit_and_none_mode_never_blocks(self):
+        result = self.view(None, realized=-10, policy_limit=10)
+        self.assertFalse(result["set_today"])
+        self.assertEqual(result["effective_usdt"], 10.0)
+        self.assertTrue(result["blocked"])
+        result = self.view({"day": TODAY, "mode": "none"}, realized=-9999)
+        self.assertIsNone(result["effective_usdt"])
+        self.assertIsNone(result["remaining_usdt"])
+        self.assertFalse(result["blocked"])
+
+    def test_reset_is_next_utc_midnight(self):
+        now = datetime(2026, 12, 15, 23, 59, tzinfo=timezone.utc)
+        self.assertEqual(self.view(now=now)["resets_at"], "2026-12-16T00:00:00Z")
+        self.assertEqual(live.next_utc_reset(datetime(2026, 12, 31, 0, 0, tzinfo=timezone.utc)), "2027-01-01T00:00:00Z")
