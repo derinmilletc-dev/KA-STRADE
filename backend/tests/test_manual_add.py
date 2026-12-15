@@ -137,14 +137,20 @@ class ManualAddTests(ManualActionBase):
         self.assertIn("güvenlik", str(raised.exception))
         self.assertEqual(close.await_count, 1)
 
-    def test_non_manual_and_no_stop_plans_refused(self):
+    def test_non_manual_plan_refused(self):
         exchange, state, plan = self.make()
         plan["source"] = "V25_AUTO"
         with self.assertRaises(execution.ManualPlanActionError):
             self.add(exchange, state, plan)
         self.assertEqual(exchange.orders, [])
+
+    def test_stopless_plan_add_allowed_without_safety_close(self):
+        # Kullanıcı bilerek stopsuz açtı: ek alım yapılır, stop aranmaz, pozisyon güvenlik kapatmasına girmez.
         exchange, state, plan = self.make()
-        with patch.object(execution, "plan_is_user_no_stop", return_value=True):
-            with self.assertRaises(execution.ManualPlanActionError):
-                self.add(exchange, state, plan)
-        self.assertEqual(exchange.orders, [])
+        exchange.algos.pop(plan["stop_algo_id"], None)
+        plan.update(no_stop=True, stop_loss=None, stop_algo_id=None)
+        with patch.object(execution, "close_tracked_symbol", AsyncMock()) as close:
+            result = self.add(exchange, state, plan, margin=10.5)
+        self.assertEqual(close.await_count, 0)
+        self.assertEqual(result["added_quantity"], "1")
+        self.assertEqual(len(exchange.orders), 1)

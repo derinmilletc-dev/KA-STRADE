@@ -13,6 +13,7 @@ import asyncio
 from copy import deepcopy
 from contextlib import nullcontext
 from .symbol_lock import SymbolAwareLock, entry_guard, position_guard
+from . import manual_tickets
 import hashlib
 import hmac
 import inspect
@@ -4297,16 +4298,19 @@ async def manual_reduce_position(
     state: dict[str, Any],
     plan: dict[str, Any],
     *,
-    percent: int,
+    percent: int | None = None,
+    quantity_to_close: Decimal | None = None,
 ) -> dict[str, Any]:
-    """Manuel pozisyonun %25/%50/%75'ini reduce-only MARKET ile kapatır; açık TP1/TP2 miktarlarını kalana göre küçültür.
+    """Manuel pozisyonun %25/%50/%75'ini (ya da tek bir işlemin miktarını) reduce-only MARKET ile kapatır; açık TP1/TP2 miktarlarını kalana göre küçültür.
 
     reduce-only olduğu için pozisyon büyüyemez veya yön değiştiremez. Stop tam-kapatma emri olduğu için kalan
     pozisyonu korumaya devam eder. Hedef küçültme başarısız olursa pozisyon güvende kalır; olay kaydedilir.
     """
     _manual_plan_guard(state, plan)
-    if percent not in (25, 50, 75):
+    if quantity_to_close is None and percent not in (25, 50, 75):
         raise ManualPlanActionError("Kısmi kapatma oranı %25, %50 veya %75 olmalı.", http_status=422)
+    if quantity_to_close is not None and (not quantity_to_close.is_finite() or quantity_to_close <= 0):
+        raise ManualPlanActionError("Kapatılacak miktar geçersiz.", http_status=422)
     symbol, direction = plan["symbol"], plan["direction"]
     position = await live_plan_position(client, symbol)
     if position is None or position["direction"] != direction:
@@ -4314,7 +4318,7 @@ async def manual_reduce_position(
     rules = await live_symbol_rules(client, symbol, "MARKET")
     quantity = Decimal(str(position["quantity"]))
     mark = Decimal(str(position["mark_price"]))
-    reduce_quantity = floor_step(quantity * Decimal(percent) / Decimal(100), rules["step"])
+    reduce_quantity = floor_step(quantity_to_close if quantity_to_close is not None else quantity * Decimal(percent or 0) / Decimal(100), rules["step"])
     remaining = quantity - reduce_quantity
     if reduce_quantity < rules["min_qty"] or reduce_quantity <= 0 or remaining < rules["min_qty"] or remaining * mark < rules["min_notional"]:
         raise ManualPlanActionError("Pozisyon kısmi kapatma için çok küçük (kalan kısım Binance alt sınırının altında kalır); tamamını kapat.", http_status=422)
@@ -4378,7 +4382,7 @@ async def manual_reduce_position(
                 resized[key] = "MISSING"
             if resized[key] == "MISSING":
                 add_event(state, "MANUAL_TARGET_MISSING", f"{symbol} {key} kısmi kapatma sonrası yeniden konamadı; bu pay Stop veya TP3 ile kapanır.", symbol=symbol, plan_id=plan.get("id"))
-    add_event(state, "MANUAL_REDUCE", f"{symbol} pozisyonun %{percent}'i reduce-only kapatıldı.", symbol=symbol, plan_id=plan.get("id"),
+    add_event(state, "MANUAL_REDUCE", f"{symbol} pozisyonun %{percent}'i reduce-only kapatıldı." if quantity_to_close is None else f"{symbol} tek işlem ({decimal_text(reduce_quantity)}) reduce-only kapatıldı.", symbol=symbol, plan_id=plan.get("id"),
               reduced_quantity=decimal_text(reduce_quantity), remaining_quantity=decimal_text(remaining_now), targets=resized)
     persist_state(state)
     return {"reduced_quantity": decimal_text(reduce_quantity), "remaining_quantity": decimal_text(remaining_now), "targets": resized}
@@ -4399,8 +4403,7 @@ async def manual_add_to_position(
     borsadan okunur, 7) TP1/TP2 miktarları yeni toplama göre büyütülür, 8) stop (tam-kapatma) hâlâ borsada mı doğrulanır;
     yoksa pozisyon güvenlik için kapatılır. Stop ve TP3 tam-kapatma emri olduğu için yeni miktarı otomatik kapsar."""
     _manual_plan_guard(state, plan)
-    if plan_is_user_no_stop(plan):
-        raise ManualPlanActionError("Stopsuz pozisyona ek alım yapılmaz; önce stop belirle.", http_status=422)
+    no_stop = plan_is_user_no_stop(plan)  # kullanıcı bilerek stopsuz açtı: ek alımda da stop sınırı uygulanmaz
     margin = Decimal(str(margin_usdt))
     if not margin.is_finite() or margin < Decimal("5"):
         raise ManualPlanActionError("Ek alım teminatı en az 5 USDT olmalı.", http_status=422)
@@ -4413,7 +4416,7 @@ async def manual_add_to_position(
         mark = Decimal(str(position["mark_price"]))
         quantity = Decimal(str(position["quantity"]))
         entry = Decimal(str(position["entry_price"]))
-        stop = Decimal(str(plan["stop_loss"]))
+        stop = Decimal(1) if no_stop else Decimal(str(plan["stop_loss"]))
     except (TypeError, ValueError, ArithmeticError) as exc:
         raise ManualPlanActionError("Pozisyon bilgisi (kaldıraç/fiyat/stop) okunamadı; ek alım yapılmadı.", http_status=503) from exc
     if not all(value.is_finite() and value > 0 for value in (leverage, mark, quantity, entry, stop)):
@@ -4435,11 +4438,13 @@ async def manual_add_to_position(
     # Sınır 2: toplam pozisyonun stopta vereceği zarar, kullanıcının işlem başı zarar limitini aşamaz (stop girişin lehine ise sorun yok).
     loss_limit = Decimal(str(policy.get("max_loss_per_trade", HARD_MAX_LOSS_PER_TRADE_USDT)))
     gap = (new_entry - stop) if direction == "LONG" else (stop - new_entry)
-    worst_loss = new_total * gap if gap > 0 else Decimal(0)
+    worst_loss = Decimal(0) if no_stop else new_total * gap if gap > 0 else Decimal(0)
     if worst_loss > loss_limit + Decimal("0.01"):
         raise ManualPlanActionError(f"Ek alımla stopta olası zarar {worst_loss:.2f} USDT olur; işlem başı zarar limitin {loss_limit:.2f} USDT. Stopu girişe yaklaştır ya da daha küçük ekle.", http_status=422)
     if live_execution_blocked(state):
         raise ManualPlanActionError("Canlı yürütme kilitli; ek alım yapılmadı.", http_status=423)
+    if len(manual_tickets.reconcile(plan, quantity, entry, now=now_iso(), step=rules["step"])) >= manual_tickets.MAX_TICKETS:
+        raise ManualPlanActionError(f"Bu coinde en fazla {manual_tickets.MAX_TICKETS} işlem açılabilir.", http_status=422)
     sequence = int(plan.get("add_count") or 0) + 1
     client_id = client_id_for("ADDON", f"add-{plan['id']}-{sequence}")
     had_requested = "requested_quantity" in plan
@@ -4492,9 +4497,20 @@ async def manual_add_to_position(
         pass
     if plan.get("initial_quantity"):
         plan["initial_quantity"] = decimal_text(Decimal(str(plan["initial_quantity"])) + filled)
+    ticket: dict[str, Any] | None = None
+    if filled > 0:
+        try:
+            price = manual_tickets.fill_price(order, quantity, entry, new_quantity_total, Decimal(str(after["entry_price"])))
+        except (TypeError, ValueError, ArithmeticError):
+            price = None
+        ticket = manual_tickets.add_ticket(plan, filled, price or mark, now=now_iso())
+    persist_state(state)
     resized: dict[str, str] = {}
     rows = await _open_algo_rows(client, symbol)
-    stop_row = _row_for_client(rows, str(plan.get("stop_client_id") or ""))
+    if no_stop:
+        stop_row: dict[str, Any] | None = {"stopless": True}
+    else:
+        stop_row = _row_for_client(rows, str(plan.get("stop_client_id") or ""))
     if stop_row is None and plan.get("stop_algo_id"):
         stop_row = next((row for row in rows if str(row.get("algo_id")) == str(plan.get("stop_algo_id"))
                          and str(row.get("status") or "").upper() in {"NEW", "WORKING", "PENDING_NEW"}), None)
@@ -4541,7 +4557,7 @@ async def manual_add_to_position(
               added_quantity=decimal_text(filled), total_quantity=decimal_text(new_quantity_total), targets=resized)
     persist_state(state)
     return {"added_quantity": decimal_text(filled), "total_quantity": decimal_text(new_quantity_total),
-            "entry_price": plan.get("entry_price"), "targets": resized}
+            "entry_price": plan.get("entry_price"), "targets": resized, "ticket": ticket}
 
 
 async def manual_fill_risk_audit(
@@ -11186,6 +11202,118 @@ async def v25_manual_add(request: Request, body: ManualAddRequest) -> dict[str, 
             persist_state(state)
             raise safe_exchange_error(exc) from exc
         add_event(state, "MANUAL_ADD_REQUEST", "Manuel ek alım uygulandı.", actor=user["id"], plan_id=body.plan_id)
+        persist_state(state)
+    return {"ok": True, **result, "plan": plan}
+
+
+def _ticket_plan_for_symbol(state: dict[str, Any], symbol: str) -> tuple[dict[str, Any] | None, str | None]:
+    """Coindeki etkin plan. İkinci değer: neden ek işlem açılamayacağı (yoksa None)."""
+    active = [plan for plan in state.get("plans", {}).values()
+              if isinstance(plan, dict) and str(plan.get("symbol") or "").upper() == symbol and live_plan_is_active(plan)]
+    if not active:
+        return None, None
+    if any(plan.get("source") != "MANUAL" for plan in active):
+        return active[0], "Bu coinde otomatik strateji işlemi açık; manuel işlem eklenemez."
+    if len(active) > 1:
+        return active[0], "Bu coinde birden fazla kayıt var; önce Pozisyonlar sekmesinden kontrol et."
+    plan = active[0]
+    if str(plan.get("status") or "").upper() == PENDING_ENTRY_STATUS:
+        return plan, "Bu coinde bekleyen limit emir var; dolmasını bekle ya da iptal et."
+    return plan, None
+
+
+async def manual_close_ticket(client: BinanceLiveClient, state: dict[str, Any], plan: dict[str, Any] | None, ticket_id: str) -> dict[str, Any]:
+    """Aynı coindeki işlemlerden yalnız birini reduce-only kapatır. Son işlem için tam kapatma kullanılmalıdır."""
+    _manual_plan_guard(state, plan)
+    assert plan is not None
+    symbol, direction = plan["symbol"], plan["direction"]
+    position = await live_plan_position(client, symbol)
+    if position is None or position["direction"] != direction:
+        raise ManualPlanActionError("Borsada bu plana ait açık pozisyon doğrulanamadı.", http_status=409)
+    rules = await live_symbol_rules(client, symbol, "MARKET")
+    tickets = manual_tickets.reconcile(plan, position["quantity"], position["entry_price"], now=now_iso(), step=rules["step"])
+    ticket = next((item for item in tickets if item["id"] == ticket_id), None)
+    if ticket is None:
+        persist_state(state)
+        raise ManualPlanActionError("İşlem bulunamadı; kapanmış olabilir. Liste yenilendi.", http_status=404)
+    if len(tickets) <= 1:
+        persist_state(state)
+        raise ManualPlanActionError("Bu coindeki son işlem; pozisyonun tamamını kapat.", http_status=409)
+    persist_state(state)
+    result = await manual_reduce_position(client, state, plan, quantity_to_close=Decimal(ticket["quantity"]))
+    manual_tickets.remove_ticket(plan, ticket_id)
+    manual_tickets.reconcile(plan, result.get("remaining_quantity"), position["entry_price"], now=now_iso(), step=rules["step"])
+    persist_state(state)
+    return {**result, "closed_ticket": ticket}
+
+
+class TicketCloseRequest(BaseModel):
+    plan_id: str = Field(min_length=6, max_length=64)
+    ticket_id: str = Field(pattern=r"^t[0-9]{1,4}$")
+    confirmation: str = Field(default="", max_length=64)
+
+
+@router.post("/ticket/open")
+async def v25_ticket_open(request: Request, body: ManualLiveOrderRequest) -> dict[str, Any]:
+    """MetaTrader tarzı: coinde işlem yoksa normal emir açar; aynı yönde işlem varsa ayrı bir işlem olarak ekler.
+
+    Borsada pozisyon tek kalır; stop ve hedef emirleri tüm işlemler için ortaktır ve borsada gerçek emirdir."""
+    owner = execution_owner(request)
+    await require_confirmation_or_one_click(request, owner, body.confirmation, "CANLI EMİR GÖNDER", "Canlı manuel emir için CANLI EMİR GÖNDER yazın.")
+    state = request.app.state.v25_execution
+    symbol = normalize_symbol(body.symbol)
+    plan, problem = _ticket_plan_for_symbol(state, symbol)
+    if plan is not None and str(plan.get("status") or "").upper() != PENDING_ENTRY_STATUS:
+        # Kapanışı henüz işlenmemiş eski kayıt yeni işlemi engellemesin: borsada pozisyon yoksa normal emir akışı çalışır
+        # (o akış borsadaki açık emir/pozisyonları ayrıca denetler).
+        try:
+            exchange_position = await live_plan_position(client_for(request.app, request), symbol)
+        except LiveExchangeError as exc:
+            raise safe_exchange_error(exc) from exc
+        if exchange_position is None:
+            plan, problem = None, None
+    if plan is None:
+        return {**(await v25_order(request, body)), "added": False}
+    if problem:
+        raise HTTPException(409, problem)
+    if plan.get("direction") != body.direction:
+        side = "Long" if plan.get("direction") == "LONG" else "Short"
+        raise HTTPException(409, f"Bu coinde açık {side} işlemler var; ters yönde işlem için önce onları kapat.")
+    if body.order_type != "MARKET":
+        raise HTTPException(422, "Aynı coinde ek işlemler piyasa emriyle açılır.")
+    await auto_authorize_manual(request)
+    async with position_guard(state, symbol):
+        plan = state.get("plans", {}).get(plan["id"])
+        try:
+            result = await manual_add_to_position(client_for(request.app, request), state, plan, margin_usdt=body.margin_usdt)
+        except ManualPlanActionError as exc:
+            persist_state(state)
+            raise HTTPException(exc.http_status, str(exc)) from exc
+        except LiveExchangeError as exc:
+            persist_state(state)
+            raise safe_exchange_error(exc) from exc
+        add_event(state, "MANUAL_TICKET_OPEN", f"{symbol} ayrı işlem eklendi.", actor=owner["id"], plan_id=plan["id"] if plan else None)
+        persist_state(state)
+    return {"ok": True, "added": True, **result, "plan": plan}
+
+
+@router.post("/ticket/close")
+async def v25_ticket_close(request: Request, body: TicketCloseRequest) -> dict[str, Any]:
+    """Aynı coindeki işlemlerden birini kapatır (reduce-only). Kalan işlemler ve borsadaki stop/hedef yerinde kalır."""
+    user = execution_owner(request)
+    await require_confirmation_or_one_click(request, user, body.confirmation, "CANLI POZİSYONU KAPAT", "Kapatmak için CANLI POZİSYONU KAPAT yazın.")
+    state = request.app.state.v25_execution
+    async with position_guard(state, _plan_symbol(state, body.plan_id)):
+        plan = state.get("plans", {}).get(body.plan_id)
+        try:
+            result = await manual_close_ticket(client_for(request.app, request), state, plan, body.ticket_id)
+        except ManualPlanActionError as exc:
+            persist_state(state)
+            raise HTTPException(exc.http_status, str(exc)) from exc
+        except LiveExchangeError as exc:
+            persist_state(state)
+            raise safe_exchange_error(exc) from exc
+        add_event(state, "MANUAL_TICKET_CLOSE", "Tek işlem kapatıldı.", actor=user["id"], plan_id=body.plan_id, ticket_id=body.ticket_id)
         persist_state(state)
     return {"ok": True, **result, "plan": plan}
 

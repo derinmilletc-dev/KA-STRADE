@@ -140,3 +140,28 @@
   .mmtFrames button{min-width:30px;padding:0 5px}
 }
 @media (prefers-reduced-motion:no-preference){.mmtTrade button,.mmtChips button{transition:filter .12s,border-color .12s}}
+
+/* Ayrı işlemler (MetaTrader tarzı) */
+.mmtInfo{margin:0;padding:8px 10px;border-radius:8px;border:1px solid #1d3a5c;background:#0e1d2e;color:#a9cdf2;font-size:12px}
+.mmtRow[data-off]{opacity:.4}
+.mmtTotal{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;margin:0 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#0b0f14}
+.mmtTotal span{font-size:12px;color:var(--mute)}
+.mmtTotal strong{font-size:14px;white-space:nowrap}
+.mmtCloseAll{height:28px;padding:0 10px;border:1px solid #6b2a2c;border-radius:6px;background:#2d1213;color:#ff9a98;font-size:12px;font-weight:600;white-space:nowrap}
+.mmtCloseAll:hover:not(:disabled){background:#3a1718}
+.mmtCloseAll:disabled{opacity:.45}
+.mmtGroup{border-top:1px solid var(--line)}
+.mmtGroup:first-of-type{border-top:0}
+.mmtGroupRow{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;align-items:center;gap:8px;min-height:48px}
+.mmtGroupRow .mmtX{justify-self:end}
+.mmtGroupRow strong{font-size:13px;white-space:nowrap}
+.mmtPosMain em{font-style:normal;font-size:11px;color:var(--mute)}
+.mmtXText{width:44px;font-size:11px;font-weight:600}
+.mmtPositions ul.mmtTickets{margin:0 0 6px;padding:0 0 0 10px;border-left:2px solid var(--line2)}
+.mmtPositions ul.mmtTickets li{grid-template-columns:34px minmax(0,1fr) auto 32px;min-height:38px;border-top:1px solid #151c25}
+.mmtPositions ul.mmtTickets li:first-child{border-top:0}
+.mmtTicketId{font-size:11px;color:var(--mute)}
+.mmtTicketBody{display:flex;align-items:baseline;gap:8px;min-width:0;overflow:hidden}
+.mmtTicketBody b{font-size:12px;font-weight:600}
+.mmtTicketBody small{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mmtTickets strong{font-size:12px;white-space:nowrap}

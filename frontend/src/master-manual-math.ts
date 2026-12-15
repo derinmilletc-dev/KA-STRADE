@@ -39,7 +39,7 @@ export function checkTicket(margin: number, leverage: number, available: number 
   return {ok: true}
 }
 
-export type OpenPosition = {symbol: string; side: Side; entry: number; mark: number; pnl: number; leverage: number | null; planKey: string}
+export type OpenPosition = {symbol: string; side: Side; quantity: number; entry: number; mark: number; pnl: number; leverage: number | null; planKey: string}
 
 const num = (value: unknown) => { const n = Number(value); return Number.isFinite(n) ? n : NaN }
 
@@ -51,7 +51,7 @@ export function readPositions(rows: ReadonlyArray<Record<string, unknown>>): Ope
     const side = String(row.direction ?? '').toUpperCase()
     if (!symbol || (side !== 'LONG' && side !== 'SHORT')) continue
     const leverage = num(row.leverage)
-    result.push({symbol, side, entry: num(row.entry_price), mark: num(row.mark_price), pnl: num(row.unrealized_pnl), leverage: Number.isFinite(leverage) ? leverage : null, planKey: `${symbol}|${side}`})
+    result.push({symbol, side, quantity: Math.abs(num(row.quantity)), entry: num(row.entry_price), mark: num(row.mark_price), pnl: num(row.unrealized_pnl), leverage: Number.isFinite(leverage) ? leverage : null, planKey: `${symbol}|${side}`})
   }
   return result
 }
@@ -133,4 +133,49 @@ export function readPending(plans: ReadonlyArray<Record<string, unknown>>): Pend
     result.push({id: view.id, symbol: String(plan.symbol ?? '').toUpperCase(), side: view.side, price, margin: Number.isFinite(margin) ? margin : null, goodTill: Number.isFinite(until) && until > 0 ? until : null})
   }
   return result
+}
+
+// ---- Aynı coinde ayrı işlemler (MetaTrader tarzı) ----
+// Sunucudaki manual_tickets.reconcile ile aynı kural: liste yoksa pozisyonun tamamı tek işlem; borsadaki miktar
+// küçükse en eski işlemden düşülür; büyükse fark ortalamayı tutturan bir işlem olarak gösterilir.
+export type Ticket = {id: string; quantity: number; entry: number; pnl: number; unmatched: boolean}
+
+export function readTickets(plan: Record<string, unknown> | null, position: OpenPosition, step = 0): Ticket[] {
+  const quantity = position.quantity, entry = position.entry, mark = position.mark
+  if (!(quantity > 0) || !(entry > 0)) return []
+  const sign = position.side === 'LONG' ? 1 : -1
+  const raw = plan && Array.isArray(plan.tickets) ? plan.tickets as Array<Record<string, unknown>> : []
+  let rows = raw.map(item => ({id: String(item?.id ?? ''), quantity: num(item?.quantity), entry: num(item?.entry_price), unmatched: item?.unmatched === true}))
+    .filter(item => item.id && item.quantity > 0 && item.entry > 0)
+  if (!rows.length) rows = [{id: 't1', quantity, entry, unmatched: false}]
+  const tolerance = step / 2 + 1e-12
+  const total = rows.reduce((sum, item) => sum + item.quantity, 0)
+  if (total - quantity > tolerance) {
+    let excess = total - quantity
+    const trimmed: typeof rows = []
+    for (const item of rows) {
+      if (excess >= item.quantity - 1e-12) { excess -= item.quantity; continue }
+      trimmed.push(excess > 0 ? {...item, quantity: item.quantity - excess} : item)
+      excess = 0
+    }
+    rows = trimmed
+  } else if (quantity - total > tolerance) {
+    const missing = quantity - total
+    const cost = rows.reduce((sum, item) => sum + item.quantity * item.entry, 0)
+    const price = (entry * quantity - cost) / missing
+    const ids = rows.map(item => Number(item.id.slice(1))).filter(Number.isFinite)
+    rows = [...rows, {id: `t${Math.max(0, ...ids) + 1}`, quantity: missing, entry: price > 0 && Number.isFinite(price) ? price : entry, unmatched: true}]
+  }
+  return rows.map(item => ({...item, pnl: Number.isFinite(mark) ? (mark - item.entry) * item.quantity * sign : NaN}))
+}
+
+/** Bu coinde yeni Al/Sat basışı ne olur: yeni pozisyon, aynı yöne yeni işlem ya da engel (neden). */
+export function pressOutcome(side: Side, orderType: 'MARKET' | 'LIMIT', open: readonly OpenPosition[], pendingOnCoin: boolean, foreignOrders: boolean):
+  {kind: 'new'} | {kind: 'add'} | {kind: 'blocked'; text: string} {
+  if (pendingOnCoin) return {kind: 'blocked', text: 'Bu coinde bekleyen limit emir var; dolmasını bekle ya da iptal et.'}
+  const position = open[0]
+  if (!position) return foreignOrders ? {kind: 'blocked', text: 'Bu coinde borsada açık bir emir var; önce Pozisyonlar sekmesinden kontrol et.'} : {kind: 'new'}
+  if (position.side !== side) return {kind: 'blocked', text: `Bu coinde açık ${position.side === 'LONG' ? 'Long' : 'Short'} işlemler var; ters yön için önce onları kapat.`}
+  if (orderType === 'LIMIT') return {kind: 'blocked', text: 'Aynı coinde ek işlemler piyasa emriyle açılır; Piyasa seç.'}
+  return {kind: 'add'}
 }

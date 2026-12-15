@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {buildDraft, checkTicket, conflictNote, levelFrom, lossAtStop, readPositions} from './master-manual-math.ts'
+import {pressOutcome, readTickets, buildDraft, checkTicket, conflictNote, levelFrom, lossAtStop, readPositions} from './master-manual-math.ts'
 
 test('stop ters, hedef aynı tarafta; LONG ve SHORT ayna', () => {
   assert.equal(levelFrom(100, 'LONG', 2, 'stop'), 98)
@@ -105,4 +105,45 @@ test('bekleyen emir: yalnız dolum bekleyen manuel limit planları', () => {
   assert.equal(rows.length, 1)
   assert.equal(rows[0].symbol, 'ETHUSDT')
   assert.equal(rows[0].price, 3400)
+})
+
+const pos = (over: Record<string, unknown> = {}) => ({symbol: 'BTCUSDT', side: 'LONG' as const, quantity: 2, entry: 105, mark: 110, pnl: 10, leverage: 5, planKey: 'BTCUSDT|LONG', ...over})
+
+test('tickets: no list = one ticket with position pnl', () => {
+  const rows = readTickets(null, pos())
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].quantity, 2)
+  assert.equal(rows[0].pnl, 10)
+})
+
+test('tickets: separate entries and pnl, sum matches', () => {
+  const rows = readTickets({tickets: [{id: 't1', quantity: '1', entry_price: '100'}, {id: 't2', quantity: '1', entry_price: '110'}]}, pos())
+  assert.deepEqual(rows.map(row => [row.id, row.pnl]), [['t1', 10], ['t2', 0]])
+  const short = readTickets({tickets: [{id: 't1', quantity: '1', entry_price: '100'}]}, pos({side: 'SHORT', quantity: 1, entry: 100, mark: 90}))
+  assert.equal(short[0].pnl, 10)
+})
+
+test('tickets: trimmed oldest first when position shrank', () => {
+  const rows = readTickets({tickets: [{id: 't1', quantity: '1', entry_price: '100'}, {id: 't2', quantity: '1', entry_price: '110'}]}, pos({quantity: 1.4}), 0.001)
+  assert.deepEqual(rows.map(row => [row.id, Number(row.quantity.toFixed(6))]), [['t1', 0.4], ['t2', 1]])
+  assert.equal(rows.reduce((sum, row) => sum + row.quantity, 0).toFixed(6), '1.400000')
+  assert.equal(rows[0].id, 't1')
+  assert.equal(Number(rows[0].quantity.toFixed(6)), 0.4)
+})
+
+test('tickets: missing quantity shown as matching ticket', () => {
+  const rows = readTickets({tickets: [{id: 't1', quantity: '1', entry_price: '100'}]}, pos({quantity: 2, entry: 105}), 0.001)
+  assert.equal(rows.length, 2)
+  assert.equal(rows[1].entry, 110)
+  assert.equal(rows[1].unmatched, true)
+})
+
+test('press outcome', () => {
+  assert.deepEqual(pressOutcome('LONG', 'MARKET', [], false, false), {kind: 'new'})
+  assert.deepEqual(pressOutcome('LONG', 'MARKET', [pos()], false, false), {kind: 'add'})
+  assert.equal(pressOutcome('SHORT', 'MARKET', [pos()], false, false).kind, 'blocked')
+  assert.equal(pressOutcome('LONG', 'LIMIT', [pos()], false, false).kind, 'blocked')
+  assert.equal(pressOutcome('LONG', 'MARKET', [], true, false).kind, 'blocked')
+  assert.equal(pressOutcome('LONG', 'MARKET', [], false, true).kind, 'blocked')
+  assert.deepEqual(pressOutcome('LONG', 'LIMIT', [], false, false), {kind: 'new'})
 })

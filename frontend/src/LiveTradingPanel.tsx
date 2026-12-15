@@ -2667,9 +2667,11 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
       window.dispatchEvent(new Event('protrebot-preferences-refresh'))
     }
     // Emir ve kapatma: kullanıcı onay kutusunda onayladıysa yazı gönderilir; "tek tıkla" açıksa yazı boş gider ve sunucu hesap ayarını doğrular.
-    const placeManualOrder = async (order: ManualOrder, confirmed: boolean) => {
+    // MetaTrader tarzı: /ticket/open coinde işlem yoksa yeni pozisyon açar, aynı yönde işlem varsa ayrı işlem olarak ekler.
+    const placeManualOrder = async (order: ManualOrder, confirmed: boolean): Promise<{added: boolean}> => {
+      let response: {added?: boolean} | null = null
       try {
-        await call(V25, '/order', {method: 'POST', timeoutMs: 90000, body: JSON.stringify({...order, confirmation: confirmed ? 'CANLI EMİR GÖNDER' : ''})})
+        response = await call(V25, '/ticket/open', {method: 'POST', timeoutMs: 90000, body: JSON.stringify({...order, confirmation: confirmed ? 'CANLI EMİR GÖNDER' : ''})})
       } catch (error) {
         const text = error instanceof Error ? `${error.name} ${error.message}` : String(error)
         if (/abort|timeout|zaman aşımı|failed to fetch|load failed|network/i.test(text)) {
@@ -2679,8 +2681,10 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
         throw error
       }
       markOrderPending(order.symbol); requestPositionsRefresh(true)
-      if (order.stop_loss !== null && order.tp1 !== undefined) { try { window.dispatchEvent(new CustomEvent(LIVE_ORDER_SENT_EVENT, {detail: {symbol: order.symbol, direction: order.direction, stop_loss: order.stop_loss, tp1: order.tp1}})) } catch { /* olay kapalı olsa da emir sonucu etkilenmez */ } }
+      const added = response?.added === true
+      if (!added && order.stop_loss !== null && order.tp1 !== undefined) { try { window.dispatchEvent(new CustomEvent(LIVE_ORDER_SENT_EVENT, {detail: {symbol: order.symbol, direction: order.direction, stop_loss: order.stop_loss, tp1: order.tp1}})) } catch { /* olay kapalı olsa da emir sonucu etkilenmez */ } }
       void refresh()
+      return {added}
     }
     const closeManualPosition = async (closeSymbol: string, side: 'LONG' | 'SHORT', confirmed: boolean) => {
       const position = (status?.account?.positions ?? []).find(item => String(item.symbol || '').toUpperCase() === closeSymbol && String(item.direction || '').toUpperCase() === side)
@@ -2692,6 +2696,10 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
     }
     const changeProtection = async (planId: string, change: ProtectionChange, confirmed: boolean) => {
       await call(V25, '/position/protection', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, ...change, confirmation: confirmed ? 'KORUMAYI GÜNCELLE' : ''})})
+      requestPositionsRefresh(true); void refresh()
+    }
+    const closeManualTicket = async (planId: string, ticketId: string, confirmed: boolean) => {
+      await call(V25, '/ticket/close', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, ticket_id: ticketId, confirmation: confirmed ? 'CANLI POZİSYONU KAPAT' : ''})})
       requestPositionsRefresh(true); void refresh()
     }
     const cancelPendingOrder = async (planId: string, confirmed: boolean) => {
@@ -2707,7 +2715,7 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
       positions={status?.account?.positions ?? []} plans={(status?.plans ?? []) as Array<Record<string, unknown>>} orders={[...(status?.account?.open_orders ?? []), ...((((status?.account as any)?.open_algo_orders as Array<Record<string, unknown>>) ?? []))] as Array<Record<string, unknown>>}
       available={Number.isFinite(available) ? available : null}
       ready={manualOrderReady} blocker={blocker} autoRunning={runtime?.enabled === true || status?.live_auto_trade === true}
-      oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition} onProtection={changeProtection} onCancelPending={cancelPendingOrder}/>
+      oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition} onProtection={changeProtection} onCancelPending={cancelPendingOrder} onCloseTicket={closeManualTicket}/>
     return <PremiumWorkspace><TrialLiveGate>{modeSwitch}{liveMode === 'manual' && !demo ? manualTerminal : cockpit}</TrialLiveGate></PremiumWorkspace>
   }
   if (masterTrade) {
