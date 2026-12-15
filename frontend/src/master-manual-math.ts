@@ -337,3 +337,15 @@ export function blockerLine(preview: Preview | null): {long: string | null; shor
   const text = long && short ? (long === short ? long : `Al: ${long} Sat: ${short}`) : long ? `Al: ${long}` : short ? `Sat: ${short}` : null
   return {long, short, text}
 }
+
+
+export const MARGIN_MIN = 1
+/** −/+ ile marjin: küçük tutarlarda 5'er, büyüklerde 10, 50 ve 100'er (ara değerden en yakın düzgün değere yuvarlar). */
+export function stepMargin(value: number, direction: 1 | -1): number {
+  const current = Number.isFinite(value) && value > 0 ? value : 0
+  const step = (amount: number) => amount < 50 ? 5 : amount < 200 ? 10 : amount < 1000 ? 50 : 100
+  if (direction > 0) { const size = step(current); return Math.floor(current / size + 1e-9) * size + size }
+  const size = step(Math.max(MARGIN_MIN, current - 1e-9))
+  const next = Math.ceil(current / size - 1e-9) * size - size
+  return Math.max(MARGIN_MIN, next)
+}

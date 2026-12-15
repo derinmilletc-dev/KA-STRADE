@@ -174,7 +174,7 @@ test('moving average', () => {
 })
 
 import {priceFreshness, seenPrice, fillNote, PRICE_QUIET_MS, PRICE_STALE_MS} from './master-manual-math.ts'
-import {localPreview, blockerLine} from './master-manual-math.ts'
+import {localPreview, blockerLine, stepMargin} from './master-manual-math.ts'
 test('priceFreshness: canlı, sessiz, bayat', () => {
   assert.equal(priceFreshness(1000, 1000 + 1000, true), 'live')
   assert.equal(priceFreshness(1000, 1000 + PRICE_QUIET_MS + 1, true), 'quiet')
@@ -224,4 +224,12 @@ test('yerel ön hesap bakiye yetmezse iki yönü de engeller ve tek satır üret
   const line = blockerLine(result)
   assert.ok(line.text && line.text.startsWith('Bakiye yetmiyor'))   // iki yönde aynı sebep: tek satır
   assert.equal(localPreview({...request, order_type: 'LIMIT'}, 1, 2, 10), null)   // limit fiyatı yoksa hesap yok
+})
+
+test('marjin −/+ adımları düzgün değerlere gider ve 1 USDT altına inmez', () => {
+  const up = (value: number) => stepMargin(value, 1), down = (value: number) => stepMargin(value, -1)
+  assert.deepEqual([up(25), up(27.24), up(45), up(50), up(195), up(200), up(950), up(1000)], [30, 30, 50, 60, 200, 250, 1000, 1100])
+  assert.deepEqual([down(25), down(27.24), down(50), down(60), down(200), down(250), down(1000), down(5), down(3), down(1)], [20, 25, 45, 50, 190, 200, 950, 1, 1, 1])
+  assert.equal(up(NaN), 5)
+  assert.equal(down(NaN), 1)
 })
