@@ -1,118 +1,142 @@
-/* Master > Canlı İşlem > Manuel ekranı: sade, yumuşak köşeli, telefon öncelikli. */
-.mmt{--mmt-up:#16a34a;--mmt-down:#dc2626;--mmt-line:rgba(120,120,120,.18);--mmt-soft:rgba(120,120,120,.07);display:grid;gap:12px;position:relative;font-variant-numeric:tabular-nums}
-.mmt button{font:inherit;cursor:pointer}
-.mmt button:focus-visible,.mmt input:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
-.mmt [data-tone=up]{color:var(--mmt-up)}
-.mmt [data-tone=down]{color:var(--mmt-down)}
+/* Master > Canlı İşlem > Manuel: MetaTrader 5 tarzı koyu terminal. Tek renk ailesi, sıkı ızgara, taşma yok. */
+.mmtMode{display:inline-flex;gap:2px;padding:3px;margin:0 0 10px;border-radius:10px;background:#11161d;border:1px solid #1c2530}
+.mmtMode button{min-width:92px;height:34px;padding:0 16px;border:0;border-radius:7px;background:transparent;color:#8b97a7;font:inherit;font-size:13px;cursor:pointer}
+.mmtMode button[aria-pressed=true]{background:#1f2937;color:#e6edf3;font-weight:600}
+.mmtMode button:focus-visible{outline:2px solid #4aa3ff;outline-offset:1px}
 
-.mmtBar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
-.mmtCoin{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--mmt-line);border-radius:12px;background:transparent;color:inherit}
-.mmtCoin b{font-size:17px;font-weight:600}
-.mmtCoin b small{font-size:12px;font-weight:400;opacity:.6}
-.mmtCoin .mmtPrice{font-size:16px}
-.mmtCoin em{font-style:normal;font-size:13px}
-.mmtCoin svg{width:16px;height:16px;opacity:.6}
-.mmtFrames{display:flex;gap:4px;padding:3px;border-radius:10px;background:var(--mmt-soft)}
-.mmtFrames button{min-width:40px;height:32px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:inherit;font-size:13px}
-.mmtFrames button[aria-pressed=true]{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12);font-weight:600;color:#111}
+.mmt{--bg:#0b0f14;--panel:#0f141b;--line:#1c2530;--line2:#2a3646;--text:#e6edf3;--mute:#8b97a7;--up:#26a69a;--down:#ef5350;--blue:#4aa3ff;--amber:#f0b429;
+  color-scheme:dark;position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);
+  font-variant-numeric:tabular-nums;font-size:13px;line-height:1.35;overflow:visible;box-sizing:border-box;min-width:0}
+.mmt *,.mmt *::before,.mmt *::after{box-sizing:border-box}
+.mmt button{font:inherit;cursor:pointer;color:inherit}
+.mmt button:focus-visible,.mmt input:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.mmt [data-tone=up]{color:var(--up)}
+.mmt [data-tone=down]{color:var(--down)}
 
-.mmtPicker{border:1px solid var(--mmt-line);border-radius:14px;padding:8px;background:#fff;color:#111;max-height:340px;overflow:auto}
-.mmtSearch{display:flex;align-items:center;gap:8px;padding:0 10px;height:40px;border-radius:10px;background:var(--mmt-soft)}
-.mmtSearch svg{width:16px;height:16px;opacity:.6}
-.mmtSearch input{flex:1;border:0;background:transparent;font:inherit;color:inherit;min-width:0}
-.mmtPicker ul{list-style:none;margin:6px 0 0;padding:0}
-.mmtPicker li button{display:grid;grid-template-columns:1fr auto 64px;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:inherit;text-align:left}
-.mmtPicker li button:hover,.mmtPicker li button[aria-selected=true]{background:var(--mmt-soft)}
-.mmtPicker li em{font-style:normal;text-align:right;font-size:13px}
-.mmtPicker .mmtEmpty{padding:12px;opacity:.6}
+/* Üst çubuk */
+.mmtBar{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel);border-radius:12px 12px 0 0;min-width:0}
+.mmtCoin{display:flex;align-items:center;gap:8px;min-width:0;height:34px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;background:#141b24}
+.mmtCoin b{font-size:14px;font-weight:700;white-space:nowrap}
+.mmtCoin b small{font-size:11px;font-weight:400;color:var(--mute)}
+.mmtCoin .mmtPrice{font-size:14px;font-weight:600;white-space:nowrap}
+.mmtCoin em{font-style:normal;font-size:12px;white-space:nowrap}
+.mmtCoin svg{width:14px;height:14px;color:var(--mute);flex:none}
+.mmtFrames{display:flex;gap:2px;flex:none;margin-left:auto}
+.mmtFrames button{min-width:34px;height:28px;padding:0 7px;border:0;border-radius:6px;background:transparent;color:var(--mute);font-size:12px}
+.mmtFrames button:hover{color:var(--text)}
+.mmtFrames button[aria-pressed=true]{background:#1f2937;color:var(--text);font-weight:600}
 
-.mmtChartWrap{position:relative;border:1px solid var(--mmt-line);border-radius:16px;overflow:hidden;background:#fff}
-.mmtChart{height:min(46vh,360px);min-height:240px}
-.mmtChartNote{position:absolute;inset:auto 0 12px;text-align:center;font-size:13px;opacity:.6;margin:0}
-.mmtTrade{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.14);background:#fff;z-index:3}
-.mmtTrade button{display:grid;place-items:center;min-width:84px;height:52px;padding:0 14px;border:0;font-weight:600;line-height:1.15}
-.mmtTrade button small{font-weight:400;font-size:12px}
-.mmtTrade .sell{background:#fee2e2;color:#991b1b}
-.mmtTrade .buy{background:#dcfce7;color:#166534}
-.mmtTrade button:active:not(:disabled){filter:brightness(.94)}
-.mmtTrade button:disabled{opacity:.55;cursor:wait}
-.mmtSize{display:grid;place-items:center;min-width:76px;padding:0 10px;color:#111;background:#fff}
-.mmtSize b{font-size:14px;font-weight:600}
-.mmtSize small{font-size:11px;opacity:.6}
+/* Coin seçici: açılır liste, sayfayı itmez */
+.mmtPicker{position:absolute;z-index:30;top:calc(100% + 4px);left:8px;width:min(340px,calc(100% - 16px));max-height:min(380px,60vh);display:flex;flex-direction:column;padding:6px;border:1px solid var(--line2);border-radius:10px;background:#121923;box-shadow:0 12px 32px rgba(0,0,0,.55)}
+.mmtSearch{display:flex;align-items:center;gap:8px;flex:none;height:34px;padding:0 10px;border-radius:8px;background:#0b0f14;border:1px solid var(--line)}
+.mmtSearch svg{width:14px;height:14px;color:var(--mute);flex:none}
+.mmtSearch input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font:inherit;outline:none}
+.mmtSearch:focus-within{border-color:var(--blue)}
+.mmt .mmtSearch input:focus-visible{outline:none}
+.mmtPicker ul{list-style:none;margin:6px 0 0;padding:0;overflow:auto;overscroll-behavior:contain}
+.mmtPicker li button{display:grid;grid-template-columns:minmax(0,1fr) auto 62px;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 10px;border:0;border-radius:6px;background:transparent;text-align:left}
+.mmtPicker li button:hover,.mmtPicker li button[aria-selected=true]{background:#1a2330}
+.mmtPicker li em{font-style:normal;text-align:right;font-size:12px}
+.mmtPicker .mmtEmpty{padding:10px;color:var(--mute)}
 
-.mmtTicket{display:grid;gap:8px}
-.mmtRow{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:8px}
-.mmtRow>span{font-size:13px;opacity:.65}
-.mmtChips{display:flex;flex-wrap:wrap;gap:6px}
-.mmtChips button{min-width:44px;height:36px;padding:0 12px;border:1px solid var(--mmt-line);border-radius:10px;background:transparent;color:inherit;font-size:13px}
-.mmtChips button[aria-pressed=true]{background:#111;border-color:#111;color:#fff}
-.mmtChips input{box-sizing:border-box;width:64px;height:36px;padding:0 10px;border:1px solid var(--mmt-line);border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:13px}
-.mmtHint{margin:0;font-size:13px;opacity:.7}
-.mmtWarn,.mmtNote{margin:0;padding:9px 12px;border-radius:10px;font-size:13px}
-.mmtWarn{background:#fef3c7;color:#92400e}
-.mmtNote[data-tone=ok]{background:#dcfce7;color:#166534}
-.mmtNote[data-tone=bad]{background:#fee2e2;color:#991b1b}
+.mmtWarn{margin:8px 10px 0;padding:8px 10px;border-radius:8px;border:1px solid #5a4510;background:#2a2108;color:#f3cf72;font-size:12px}
+.mmtTicket .mmtWarn{margin:0}
 
-.mmtPositions{border:1px solid var(--mmt-line);border-radius:16px;padding:10px 12px}
-.mmtPosHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
-.mmtPosHead h3{margin:0;font-size:14px;font-weight:600}
-.mmtOneClick{display:flex;align-items:center;gap:6px;font-size:13px}
-.mmtOneClick input{width:18px;height:18px}
+/* Grafik */
+.mmtChartWrap{position:relative;min-width:0;background:var(--bg);overflow:hidden}
+.mmtChart{height:clamp(260px,46vh,380px);min-height:260px;width:100%}
+.mmtChartNote{position:absolute;inset:auto 0 14px;text-align:center;font-size:12px;color:var(--mute);margin:0}
+
+/* Tek tıkla Sat | boyut | Al: grafiğin sol üstünde küçük MT5 paneli */
+.mmtTrade{position:absolute;top:8px;left:8px;z-index:4;display:flex;align-items:stretch;height:44px;border-radius:8px;overflow:hidden;border:1px solid var(--line2);background:rgba(15,20,27,.92);backdrop-filter:blur(2px)}
+.mmtTrade button{display:grid;place-items:center;align-content:center;min-width:76px;padding:0 10px;border:0;font-weight:700;line-height:1.15;color:#fff}
+.mmtTrade button span{font-size:12px;letter-spacing:.02em}
+.mmtTrade button small{font-weight:500;font-size:11px;opacity:.9}
+.mmtTrade .sell{background:var(--down)}
+.mmtTrade .buy{background:var(--up)}
+.mmtTrade button:hover:not(:disabled){filter:brightness(1.08)}
+.mmtTrade button:active:not(:disabled){filter:brightness(.92)}
+.mmtTrade button:disabled{opacity:.5;cursor:wait}
+.mmtSize{display:grid;place-items:center;align-content:center;min-width:64px;padding:0 8px;color:var(--text)}
+.mmtSize b{font-size:13px;font-weight:700}
+.mmtSize small{font-size:10px;color:var(--mute)}
+
+/* Stop/hedef tutamaçları: eksenin hemen solunda küçük etiketler */
+.mmtHandle{position:absolute;right:64px;z-index:3;display:flex;align-items:center;gap:5px;height:20px;padding:0 7px 0 5px;border-radius:4px;background:#141b24;border:1px solid var(--blue);color:#bfe0ff;font-size:11px;cursor:ns-resize;touch-action:none;user-select:none;white-space:nowrap}
+.mmtHandle svg{width:12px;height:12px;flex:none}
+.mmtHandle b{font-weight:600;color:var(--text)}
+.mmtHandle[data-kind=stop]{border-color:var(--down);color:#ffb4b2}
+.mmtHandle[data-ghost]{opacity:.65;border-style:dashed}
+.mmtHandle[data-active]{opacity:1;background:#1f2937;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+
+/* Yan panel: emir formu + pozisyonlar */
+.mmtSide{display:grid;gap:0;min-width:0;border-top:1px solid var(--line)}
+.mmtTicket{display:grid;gap:8px;padding:10px}
+.mmtRow{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:8px}
+.mmtRow>span{font-size:12px;color:var(--mute)}
+.mmtChips{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:4px;min-width:0}
+.mmtChips button{min-width:0;height:30px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--line2);border-radius:6px;background:#141b24;color:var(--text);font-size:12px}
+.mmtChips button:hover{border-color:#3a4a5f}
+.mmtChips button[aria-pressed=true]{background:#1d3a5c;border-color:var(--blue);color:#fff;font-weight:600}
+.mmtChips input{width:100%;min-width:0;height:30px;padding:0 8px;border:1px solid var(--line2);border-radius:6px;background:#0b0f14;color:var(--text);font:inherit;font-size:12px;outline:none}
+.mmtChips input:focus{border-color:var(--blue)}
+.mmtChips .mmtWide{grid-column:1/-1;width:100%}
+.mmtHint{margin:0;font-size:12px;color:var(--mute)}
+.mmtNote{margin:0;padding:8px 10px;border-radius:8px;font-size:12px;border:1px solid}
+.mmtNote[data-tone=ok]{background:#0d2a26;border-color:#1b5a52;color:#7fd8cc}
+.mmtNote[data-tone=bad]{background:#2d1213;border-color:#6b2a2c;color:#ff9a98}
+
+.mmtPositions{padding:10px;border-top:1px solid var(--line)}
+.mmtPosHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.mmtPosHead h3{margin:0;font-size:12px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.mmtOneClick{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text);cursor:pointer}
+.mmtOneClick input{width:16px;height:16px;margin:0;accent-color:var(--blue)}
 .mmtPositions ul{list-style:none;margin:0;padding:0}
-.mmtPositions li{display:grid;grid-template-columns:1fr auto 40px;align-items:center;gap:8px;min-height:52px;border-top:1px solid var(--mmt-line)}
+.mmtPositions li{display:grid;grid-template-columns:minmax(0,1fr) auto 32px;align-items:center;gap:8px;min-height:48px;border-top:1px solid var(--line)}
 .mmtPositions li:first-child{border-top:0}
-.mmtPosMain{display:grid;gap:2px;justify-items:start;border:0;background:transparent;color:inherit;text-align:left;padding:6px 0}
-.mmtPosMain b{font-size:15px}
-.mmtPosMain i{font-style:normal;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--mmt-soft)}
-.mmtPosMain i[data-side=LONG]{color:var(--mmt-up)}
-.mmtPosMain i[data-side=SHORT]{color:var(--mmt-down)}
-.mmtPosMain small{font-size:12px;opacity:.65}
-.mmtPositions li strong{font-size:15px}
-.mmtX{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--mmt-line);border-radius:10px;background:transparent;color:inherit}
-.mmtX svg{width:16px;height:16px}
-.mmtX:disabled{opacity:.5}
-.mmtPositions .mmtEmpty{margin:6px 0;font-size:13px;opacity:.6}
+.mmtPosMain{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-width:0;border:0;background:transparent;text-align:left;padding:4px 0}
+.mmtPosMain b{font-size:13px}
+.mmtPosMain i{font-style:normal;font-size:11px;padding:1px 6px;border-radius:4px;background:#1a2330}
+.mmtPosMain i[data-side=LONG]{color:var(--up)}
+.mmtPosMain i[data-side=SHORT]{color:var(--down)}
+.mmtPosMain small{flex-basis:100%;font-size:11px;color:var(--mute)}
+.mmtPositions li strong{font-size:13px;white-space:nowrap}
+.mmtX{display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid var(--line2);border-radius:6px;background:#141b24;color:var(--mute)}
+.mmtX:hover:not(:disabled){color:var(--text);border-color:#3a4a5f}
+.mmtX svg{width:14px;height:14px}
+.mmtX:disabled{opacity:.45}
+.mmtSub{margin-top:10px}
+.mmtPositions .mmtEmpty{margin:4px 0;font-size:12px;color:var(--mute)}
 
-.mmtAsk{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.45)}
-.mmtAskCard{width:min(380px,100%);display:grid;gap:10px;padding:18px;border-radius:18px;background:#fff;color:#111;box-shadow:0 12px 40px rgba(0,0,0,.25)}
-.mmtAskCard h3{margin:0;font-size:18px}
-.mmtAskCard p{margin:0;font-size:14px}
-.mmtAskCard .mmtReal{font-size:13px;opacity:.65}
-.mmtRemember{display:flex;align-items:center;gap:8px;font-size:14px}
-.mmtRemember input{width:18px;height:18px}
-.mmtAskBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
-.mmtAskBtns button{height:46px;border:1px solid var(--mmt-line);border-radius:12px;background:transparent;color:inherit;font-weight:600}
-.mmtAskBtns .go{background:#111;border-color:#111;color:#fff}
+/* Onay penceresi */
+.mmtAsk{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.6)}
+.mmtAskCard{width:min(360px,100%);display:grid;gap:10px;padding:16px;border-radius:12px;border:1px solid var(--line2);background:#121923;color:var(--text);box-shadow:0 16px 48px rgba(0,0,0,.6)}
+.mmtAskCard h3{margin:0;font-size:16px}
+.mmtAskCard p{margin:0;font-size:13px;color:#c5cfdb}
+.mmtAskCard .mmtReal{font-size:12px;color:var(--mute)}
+.mmtAskCard .mmtWarn{margin:0}
+.mmtRemember{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.mmtRemember input{width:16px;height:16px;margin:0;accent-color:var(--blue)}
+.mmtAskBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}
+.mmtAskBtns button{height:40px;border:1px solid var(--line2);border-radius:8px;background:#141b24;font-weight:600}
+.mmtAskBtns .go{background:var(--blue);border-color:var(--blue);color:#06121f}
 
-@media (min-width:900px){
-  .mmt{grid-template-columns:minmax(0,1fr) 340px;align-items:start}
-  .mmtBar,.mmtPicker{grid-column:1/-1}
-  .mmtChartWrap{grid-column:1;grid-row:2 / span 2}
-  .mmtTicket,.mmtPositions{grid-column:2}
-  .mmtChart{height:460px}
+/* Masaüstü: sol grafik, sağ sabit genişlikte emir paneli; iki kolon aynı yükseklikte hizalı */
+@media (min-width:960px){
+  .mmt{grid-template-columns:minmax(0,1fr) 384px;grid-template-areas:"bar bar" "warn warn" "chart side";align-items:stretch}
+  .mmtBar{grid-area:bar}
+  .mmt>.mmtWarn{grid-area:warn}
+  .mmtChartWrap{grid-area:chart;border-radius:0 0 0 12px}
+  .mmtChart{height:100%;min-height:480px}
+  .mmtSide{grid-area:side;border-top:0;border-left:1px solid var(--line);align-content:start}
+}
+@media (max-width:360px){
+  .mmtRow{grid-template-columns:minmax(0,1fr);gap:4px}
 }
 @media (max-width:420px){
-  .mmtTrade button{min-width:72px;padding:0 10px}
-  .mmtRow{grid-template-columns:1fr}
+  .mmtTrade button{min-width:68px;padding:0 8px}
+  .mmtSize{min-width:54px}
+  .mmtCoin em{display:none}
+  .mmtFrames button{min-width:30px;padding:0 5px}
 }
-@media (prefers-reduced-motion:no-preference){.mmtTrade button{transition:filter .12s}}
-
-.mmtMode{display:inline-flex;gap:4px;padding:3px;margin:0 0 12px;border-radius:12px;background:rgba(120,120,120,.09)}
-.mmtMode button{min-width:96px;height:38px;padding:0 16px;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer}
-.mmtMode button[aria-pressed=true]{background:#fff;color:#111;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.14)}
-.mmtMode button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
-
-.mmtSearch input:focus-visible{outline:none}
-.mmtSearch:focus-within{outline:2px solid #2563eb}
-
-/* Sürüklenebilir stop/hedef tutamaçları ve limit emir alanları */
-.mmtChartWrap{position:relative}
-.mmtHandle{position:absolute;right:56px;z-index:3;display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:15px;background:#fff;border:1.5px solid #2563eb;color:#1d4ed8;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.14);cursor:ns-resize;touch-action:none;user-select:none}
-.mmtHandle svg{width:14px;height:14px}
-.mmtHandle b{font-weight:600}
-.mmtHandle[data-kind="stop"]{border-color:#dc2626;color:#b91c1c}
-.mmtHandle[data-ghost]{opacity:.6;border-style:dashed}
-.mmtHandle[data-active]{box-shadow:0 4px 14px rgba(0,0,0,.28);opacity:1}
-.mmtChips .mmtWide{width:96px}
-.mmtSub{margin-top:10px}
-.mmtPosHead.mmtSub h3{font-size:13px}
+@media (prefers-reduced-motion:no-preference){.mmtTrade button,.mmtChips button{transition:filter .12s,border-color .12s}}
