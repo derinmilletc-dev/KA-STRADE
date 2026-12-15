@@ -50,6 +50,7 @@ def _side_preview(
     brackets: Any,
     buffer_pct: Decimal,
     available: Decimal | None,
+    funding_rate: Decimal | None,
 ) -> dict[str, Any]:
     step = rules.get("step") or Decimal("0")
     lev = Decimal(leverage)
@@ -64,6 +65,10 @@ def _side_preview(
         "stop_price": None, "loss_at_stop_usdt": None, "max_loss_usdt": None,
         "targets": [], "profit_at_targets_usdt": None, "reward_risk": None,
         "fees_usdt": None, "required_usdt": None, "blockers": blockers,
+        # Bir sonraki miktar adımına çıkmak için gereken marjin (seçilen marjin adım yüzünden aşağı yuvarlandıysa yol gösterir).
+        "next_step_margin_usdt": float(((quantity + step) * fill / lev).quantize(Decimal("0.01"), rounding=ROUND_UP)) if step > 0 else None,
+        # 8 saatlik fonlama: eksi = öder, artı = alır. Oran pozitifse Long öder, Short alır.
+        "funding_8h_usdt": None,
     }
     min_notional = rules.get("min_notional") or Decimal("0")
     min_qty = rules.get("min_qty") or Decimal("0")
@@ -78,6 +83,9 @@ def _side_preview(
     if max_qty and quantity > max_qty:
         blockers.append({"code": "max_qty", "text": "Emir bu coin için borsanın izin verdiği en büyük miktarı aşıyor. Marjini ya da kaldıracı azalt."})
 
+    if funding_rate is not None:
+        direction_sign = Decimal(-1) if side == "LONG" else Decimal(1)
+        result["funding_8h_usdt"] = _money(direction_sign * notional * funding_rate)
     entry_fee = notional * fee
     entry_slip = notional * entry_slippage_pct / 100
     used_margin = notional / lev
@@ -151,6 +159,7 @@ def manual_ticket_preview(
     brackets: Any,
     liquidation_buffer_pct: Decimal | float,
     available_balance: Decimal | float | None,
+    funding_rate: Decimal | float | None = None,
 ) -> dict[str, Any]:
     reference = _d(reference_price)
     if reference <= 0:
@@ -170,6 +179,7 @@ def manual_ticket_preview(
         "entry_slippage_pct": entry_slip, "exit_slippage": _d(exit_slippage_bps) / Decimal(10_000), "fee": _d(taker_fee_rate),
         "rules": rules, "brackets": brackets, "buffer_pct": _d(liquidation_buffer_pct),
         "available": None if available_balance is None else _d(available_balance),
+        "funding_rate": None if funding_rate is None else _d(funding_rate),
     }
     return {
         "orders_created": False,
@@ -177,6 +187,8 @@ def manual_ticket_preview(
         "order_type": order_type,
         "fee_rate": float(_d(taker_fee_rate)),
         "min_notional": float(rules.get("min_notional") or 0),
+        "qty_step": float(rules.get("step") or 0),
+        "funding_rate": None if funding_rate is None else float(_d(funding_rate)),
         "available_balance": None if available_balance is None else float(_d(available_balance)),
         "long": _side_preview(side="LONG", fill=long_fill, **common),
         "short": _side_preview(side="SHORT", fill=short_fill, **common),
