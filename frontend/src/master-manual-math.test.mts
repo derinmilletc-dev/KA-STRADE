@@ -174,6 +174,7 @@ test('moving average', () => {
 })
 
 import {priceFreshness, seenPrice, fillNote, PRICE_QUIET_MS, PRICE_STALE_MS} from './master-manual-math.ts'
+import {localPreview, blockerLine} from './master-manual-math.ts'
 test('priceFreshness: canlı, sessiz, bayat', () => {
   assert.equal(priceFreshness(1000, 1000 + 1000, true), 'live')
   assert.equal(priceFreshness(1000, 1000 + PRICE_QUIET_MS + 1, true), 'quiet')
@@ -194,4 +195,33 @@ test('fillNote: kayma metni', () => {
   assert.match(String(fillNote({avg_price: 100, slippage_pct: null})), /^Ortalama dolum 100\.$/)
   assert.equal(fillNote(null), null)
   assert.equal(fillNote({avg_price: 0}), null)
+})
+
+test('yerel ön hesap sunucu (/ticket/preview) ile aynı rakamları verir', () => {
+  const request = {symbol: 'BTCUSDT', order_type: 'MARKET' as const, margin_usdt: 100, leverage: 5, reference_price: 45000.5, limit_price: null,
+    stop_pct: 2, tp_pcts: [1, 2, 3], tp_split: '60-20-20' as const, max_slippage_pct: 0.1}
+  const result = localPreview(request, 45000, 45001, 1000, 0.0005, 3, 0.001)
+  assert.ok(result)
+  // Beklenenler backend/tests/test_manual_preview.py içindeki aynı girdilerle sunucu fonksiyonundan alındı.
+  const expect = {long: [0.011, 495.011, 11.0362, 6.9206, 0.63, 0.495, 99.2497], short: [0.011, 495.0, 11.052, 6.9285, 0.63, 0.495, 99.2475]}
+  for (const key of ['long', 'short'] as const) {
+    const side = result[key]
+    const got = [side.quantity, side.notional_usdt, side.loss_at_stop_usdt, side.profit_at_targets_usdt, side.reward_risk, side.fees_usdt, side.required_usdt]
+    got.forEach((value, index) => assert.ok(Math.abs(Number(value) - expect[key][index]) < 1e-3, `${key}[${index}] ${value} != ${expect[key][index]}`))
+    assert.deepEqual(side.blockers, [])
+  }
+  const noStop = localPreview({...request, stop_pct: 0}, 45000, 45001, 1000, 0.0005, 3, 0.001)
+  assert.ok(noStop && Math.abs((noStop.long.max_loss_usdt ?? 0) - 99.7447) < 1e-3)
+  assert.equal(noStop?.long.loss_at_stop_usdt, null)
+})
+
+test('yerel ön hesap bakiye yetmezse iki yönü de engeller ve tek satır üretir', () => {
+  const request = {symbol: 'BTCUSDT', order_type: 'MARKET' as const, margin_usdt: 100, leverage: 5, reference_price: 45000.5, limit_price: null,
+    stop_pct: 2, tp_pcts: [], tp_split: '60-20-20' as const, max_slippage_pct: 0.1}
+  const result = localPreview(request, 45000, 45001, 50)
+  assert.ok(result)
+  assert.equal(result.long.blockers[0].code, 'balance')
+  const line = blockerLine(result)
+  assert.ok(line.text && line.text.startsWith('Bakiye yetmiyor'))   // iki yönde aynı sebep: tek satır
+  assert.equal(localPreview({...request, order_type: 'LIMIT'}, 1, 2, 10), null)   // limit fiyatı yoksa hesap yok
 })
