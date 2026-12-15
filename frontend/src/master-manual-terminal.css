@@ -14,7 +14,7 @@
 .mmt [data-tone=down]{color:var(--down)}
 
 /* Üst çubuk */
-.mmtBar{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel);border-radius:12px 12px 0 0;min-width:0}
+.mmtBar{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel);border-radius:12px 12px 0 0;min-width:0;height:fit-content;min-height:fit-content}
 .mmtCoin{display:flex;align-items:center;gap:8px;min-width:0;height:34px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;background:#141b24}
 .mmtCoin b{font-size:14px;font-weight:700;white-space:nowrap}
 .mmtCoin b small{font-size:11px;font-weight:400;color:var(--mute)}
@@ -143,7 +143,7 @@
 
 /* Ayrı işlemler (MetaTrader tarzı) */
 .mmtInfo{margin:0;padding:8px 10px;border-radius:8px;border:1px solid #1d3a5c;background:#0e1d2e;color:#a9cdf2;font-size:12px}
-.mmtRow[data-off]{opacity:.4}
+.mmtRow[data-off]{display:none}   /* bu coinde açık işlem var: kaldıraç/stop/hedef ortak, seçim satırları gizli */
 .mmtTotal{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;margin:0 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#0b0f14}
 .mmtTotal span{font-size:12px;color:var(--mute)}
 .mmtTotal strong{font-size:14px;white-space:nowrap}
@@ -198,3 +198,5 @@
   .mmtBar .mmtFrames{gap:1px}
   .mmtToggles{margin-left:auto}
 }
+
+.mmtTrade[data-blocked]{opacity:.55;filter:saturate(.6)}
