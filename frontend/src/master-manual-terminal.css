@@ -45,7 +45,6 @@
 /* Grafik */
 .mmtChartWrap{position:relative;min-width:0;background:var(--bg);overflow:hidden}
 .mmtChart{height:clamp(320px,52vh,520px);min-height:320px;width:100%}
-.mmtChartWrap[data-tall] .mmtChart{height:clamp(420px,72vh,760px)}
 .mmtChartNote{position:absolute;inset:auto 0 14px;text-align:center;font-size:12px;color:var(--mute);margin:0}
 
 
@@ -112,12 +111,11 @@
 /* Masaüstü: sol grafik, sağ sabit genişlikte emir paneli; iki kolon aynı yükseklikte hizalı */
 @media (min-width:960px){
   .mmt{grid-template-columns:minmax(0,1fr) 384px;grid-template-areas:"bar bar" "warn warn" "chart side" "trade side";align-items:stretch}
-  .mmtTrade{grid-area:trade}
+  .mmtTradeWrap{grid-area:trade}
   .mmtBar{grid-area:bar}
   .mmt>.mmtWarn{grid-area:warn}
   .mmtChartWrap{grid-area:chart;border-radius:0 0 0 12px}
   .mmtChart{height:100%;min-height:560px}
-  .mmtChartWrap[data-tall] .mmtChart{min-height:760px}
   .mmtSide{grid-area:side;grid-row:3 / span 2;border-top:0;border-left:1px solid var(--line);align-content:start}
 }
 @media (max-width:360px){
@@ -313,3 +311,97 @@
 .mmtCount{font-style:normal;min-width:20px;height:20px;padding:0 7px;display:inline-grid;place-items:center;border-radius:999px;background:#1a2431;color:#c5cfdb;font-size:11px;font-weight:700}
 .mmtCount[data-pending]{background:rgba(240,180,41,.14);color:#f0b429}
 .mmtHandle{z-index:5}
+
+/* Mobil düzen v3: liste akışta, hata görünür, alt menüye yer var */
+.mmtTradeWrap{display:grid;gap:0;min-width:0}
+#root .masterTradePage .mmt .mmtTradeWrap .mmtNote{margin:0 10px 10px;padding:10px 12px;font-size:13px;line-height:1.35;border-radius:10px}
+#root .masterTradePage .mmt .mmtTradeWrap .mmtNote[data-tone=bad]{background:#2d1213!important;border-color:#8a3436;color:#ffb3b1}
+#root .masterTradePage .mmt .mmtBar{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+#root .masterTradePage .mmt .mmtBar .mmtPicker{position:static!important;grid-column:1 / -1;width:100%!important;max-height:min(340px,46dvh);margin:8px 0 0;padding:8px;border:1px solid var(--line2);border-radius:12px;background:#0f151d!important;box-shadow:none!important}
+#root .masterTradePage .mmt .mmtPicker ul{display:block;overflow:auto;-webkit-overflow-scrolling:touch}
+#root .masterTradePage .mmt .mmtPicker li button{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(72px,auto) 72px;gap:10px;text-align:left}
+#root .masterTradePage .mmt .mmtPicker li button span,#root .masterTradePage .mmt .mmtPicker li button em{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#root .masterTradePage .mmt .mmtSearch input{font-size:16px}
+#root .masterTradePage .mmt .mmtCoin b small{display:none!important}
+#root .masterTradePage .mmt .mmtCoin{display:flex!important;gap:6px;overflow:hidden}
+#root .masterTradePage .mmt .mmtCoin .mmtPrice{overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+@media (max-width:640px){
+  #root .masterTradePage .mmt .mmtCoin em{display:none!important}
+  .mmt{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .mmtDock,.mmtDockMini{bottom:calc(88px + env(safe-area-inset-bottom))}
+}
+#root .masterTradePage .mmt .mmtSearch{display:flex!important;align-items:center;gap:8px;height:42px;padding:0 12px;border:1px solid var(--line2)!important;border-radius:10px!important;background:#0b0f14!important}
+#root .masterTradePage .mmt .mmtSearch:focus-within{border-color:#3d8bfd!important}
+#root .masterTradePage .mmt .mmtSearch input{flex:1;min-width:0;height:100%;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:none!important;color:#e6edf3!important}
+#root .masterTradePage .mmt .mmtTradeWrap .mmtNote{border:1px solid #8a3436!important;border-radius:10px!important}
+#root .masterTradePage .mmt .mmtTradeWrap .mmtNote[data-tone=ok]{border-color:#1b5a52!important;background:#0d2a26!important;color:#8fe0d4}
+#root .v26App .masterTradePage[data-layout-tab="canli"] .mmt .mmtTradeWrap p.mmtNote{border:1px solid #8a3436!important;background:#2d1213!important;color:#ffb3b1!important;border-radius:10px!important}
+#root .v26App .masterTradePage[data-layout-tab="canli"] .mmt .mmtTradeWrap p.mmtNote[data-tone=ok]{border-color:#1b5a52!important;background:#0d2a26!important;color:#8fe0d4!important}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtTradeWrap p.mmtNote{border:1px solid #8a3436!important;background:#2d1213!important;color:#ffb3b1!important;border-radius:10px!important}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtTradeWrap p.mmtNote[data-tone=ok]{border-color:#1b5a52!important;background:#0d2a26!important;color:#8fe0d4!important}
+#root .masterTradePage .mmt ~ .mmtDock,.mmtDock{border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#root .masterTradePage .mmt .mmtRow{grid-template-columns:76px minmax(0,1fr)}
+
+/* Tam ekran grafik */
+.mmtChartWrap[data-full]{position:fixed!important;inset:0;z-index:90;display:flex;flex-direction:column;border-radius:0!important;background:#0a0f15;padding-top:env(safe-area-inset-top)}
+.mmtChartWrap[data-full] .mmtChart{flex:1 1 auto;height:auto!important;min-height:0!important}
+.mmtFullBar{flex:none;display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line);min-width:0}
+.mmtFullBar b{font-size:15px}.mmtFullBar .mmtPrice{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mmtFullBar em{font-style:normal;font-size:12px;white-space:nowrap}
+.mmtFullBar .mmtFrames{margin-left:auto;display:flex;gap:2px;min-width:0}
+#root .masterTradePage .mmt .mmtFullBar .mmtFrames button{min-height:0;height:32px;padding:0 8px;border-radius:8px!important;font-size:12px}
+#root .masterTradePage .mmt .mmtFullExit{min-height:0;width:34px;height:34px;padding:0;display:grid;place-items:center;flex:none;border:1px solid var(--line2)!important;border-radius:10px!important;background:#141b24!important}
+.mmtFullTrade{flex:none;position:relative;z-index:4;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0a0f15;border-top:1px solid var(--line)}
+.mmtFullTrade .mmtSize{display:grid;justify-items:center;line-height:1.2;font-size:12px;color:var(--mute)}.mmtFullTrade .mmtSize b{font-size:15px;color:#e6edf3}
+#root .masterTradePage .mmt .mmtFullTrade button{min-height:0;height:48px;display:grid;place-content:center;justify-items:center;gap:0;border:0!important;border-radius:12px!important;color:#fff!important;box-shadow:none!important}
+#root .masterTradePage .mmt .mmtFullTrade button span{font-size:13px;font-weight:700}
+#root .masterTradePage .mmt .mmtFullTrade button b{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+#root .masterTradePage .mmt .mmtFullTrade .sell{background:linear-gradient(180deg,#f4616c,#d93441)!important}
+#root .masterTradePage .mmt .mmtFullTrade .buy{background:linear-gradient(180deg,#25d99b,#11a874)!important}
+.mmtFullTrade[data-blocked] button{opacity:.55}
+.mmtFullNote{position:absolute;z-index:6;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom));margin:0}
+.mmtAsk{z-index:100}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt p.mmtFullNote{border:1px solid #8a3436!important;background:#2d1213!important;color:#ffb3b1!important;border-radius:10px!important;padding:10px 12px;font-size:13px}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt p.mmtFullNote[data-tone=ok]{border-color:#1b5a52!important;background:#0d2a26!important;color:#8fe0d4!important}
+.mmtChartWrap[data-full] .mmtLegend{top:54px}
+.mmtChartWrap[data-full] .mmtFullBar{position:relative;z-index:5;background:#0a0f15}
+.mmtChartBtns{z-index:7}
+@media (max-width:480px){.mmtFullBar{gap:6px}.mmtFullBar em{display:none}.mmtFullBar .mmtFrames button{padding:0 6px!important}}
+.mmt[data-full] > :not(.mmtChartWrap){visibility:hidden}
+.mmtChartWrap[data-full] .mmtSizeBtn{display:none!important}
+.mmtChartWrap[data-full] .mmtChartBtns{bottom:auto;top:58px;right:68px}
+.mmtChartWrap[data-full] .mmtHandle{translate:0 var(--mmt-top,0px)}
+
+.mmtSummary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#0d131b}
+.mmtSummary div{display:flex;justify-content:space-between;gap:8px;min-width:0}
+.mmtSummary dt{font-size:12px;color:#8b97a7;white-space:nowrap}
+.mmtSummary dd{margin:0;font-size:12px;font-weight:600;color:#e6edf3;font-variant-numeric:tabular-nums;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mmtSummary dd[data-low]{color:#ff9a98}
+@media (max-width:360px){.mmtSummary{grid-template-columns:minmax(0,1fr)}}
+.mmtChartWrap[data-flash]{box-shadow:inset 0 0 0 2px rgba(80,160,255,.55);transition:box-shadow .25s}
+@media (max-width:480px){.mmtSummary{grid-template-columns:minmax(0,1fr);gap:4px}}
+
+/* Küçük ekran düzeltmeleri (320-360px) */
+#root .masterTradePage .mmt .mmtChartBtns{position:absolute;inset:0;right:0;bottom:0;display:block;pointer-events:none}
+#root .masterTradePage .mmt .mmtChartBtns button{position:absolute;pointer-events:auto}
+#root .masterTradePage .mmt .mmtChartBtns .mmtSizeBtn{top:8px;right:62px}
+#root .masterTradePage .mmt .mmtChartBtns .mmtJump{bottom:34px;right:68px}
+.mmtChartWrap[data-full] .mmtChartBtns .mmtJump{bottom:auto;top:58px}
+.mmtLegend{right:100px}
+.mmtOhlc{flex-wrap:wrap;row-gap:0;column-gap:8px}
+@media (max-width:360px){
+  #root .masterTradePage .mmt .mmtCoin svg{display:none}
+  #root .masterTradePage .mmt .mmtCoin{gap:6px;padding:0 8px!important}
+  #root .masterTradePage .mmt .mmtBar{gap:6px}
+  #root .masterTradePage .mmt .mmtFrames button{padding:0 6px!important;min-width:0}
+  #root .masterTradePage .mmt .mmtRow{grid-template-columns:62px minmax(0,1fr)}
+  #root .masterTradePage .mmt .mmtRow>span{font-size:11px}
+}
+@media (max-width:360px){
+  #root .masterTradePage .mmt .mmtCoin{position:relative}
+  #root .masterTradePage .mmt .mmtCoin .mmtLiveDot{position:absolute;top:4px;right:4px;width:7px;height:7px}
+  .mmtOhlc span:first-child{display:none}
+  #root .masterTradePage .mmt .mmtChips button{padding:0 4px!important;font-size:12.5px!important}
+}
+@media (max-width:360px){.mmtOhlc{flex-wrap:nowrap;column-gap:6px;font-size:9.5px}.mmtOhlc span{white-space:nowrap}}
+@media (max-width:360px){.mmtLegend{right:8px}.mmtPills{max-width:calc(100% - 100px)}}
