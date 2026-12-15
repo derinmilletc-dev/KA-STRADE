@@ -3,7 +3,7 @@ import {useEffect, useMemo, useRef, useState} from 'react'
 // Grafiğin son mumunu Binance Futures'ın herkese açık fiyat yayınıyla canlı günceller.
 // Yalnız okunur veri: hesap, anahtar veya emir yok. Yayın koparsa normal 30 sn yenileme sürer.
 type Candle = {time: number; open: number; high: number; low: number; close: number; volume: number}
-type Tick = Candle & {key: string; priceOnly: boolean}
+type Tick = Candle & {key: string; priceOnly: boolean; at: number}
 
 // Önce Futures yayını (grafikle aynı piyasa). Bağlanamazsa veya veri gelmezse Spot yayınına geçer; o durumda yalnız fiyat kullanılır.
 // Binance 2026-04-23'ten sonra Futures piyasa yayınlarını yalnız /market yolundan gönderiyor; eski /ws bağlanıyor ama veri vermiyor.
@@ -76,7 +76,7 @@ export function useLiveCandles(symbol: string, interval: string, candles: Candle
           const candle = {time: Math.floor(Number(k.t) / 1000), open: Number(k.o), high: Number(k.h), low: Number(k.l), close: Number(k.c), volume: Number(k.v)}
           if (!Object.values(candle).every(Number.isFinite)) return
           received = true; lastMsg = Date.now()
-          latest.current = {...candle, key: `${upper}|${interval}`, priceOnly}
+          latest.current = {...candle, key: `${upper}|${interval}`, priceOnly, at: Date.now()}
         } catch { /* bozuk mesajı yok say */ }
       }
     }
@@ -104,5 +104,6 @@ export function useLiveCandles(symbol: string, interval: string, candles: Candle
 
   const current = tick && tick.key === `${symbol.toUpperCase()}|${interval}` ? tick : null
   const merged = useMemo(() => mergeLiveCandle(candles, current), [candles, current])
-  return {candles: merged, price: current?.close ?? null, live: connected && current !== null && key !== ''}
+  // updatedAt: son fiyat mesajının geldiği an (ms); ekran fiyatın tazeliğini buradan gösterir.
+  return {candles: merged, price: current?.close ?? null, live: connected && current !== null && key !== '', connected, updatedAt: current?.at ?? 0}
 }

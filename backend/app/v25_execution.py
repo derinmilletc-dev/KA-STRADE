@@ -13,6 +13,7 @@ import asyncio
 from copy import deepcopy
 from contextlib import nullcontext
 from .symbol_lock import SymbolAwareLock, entry_guard, position_guard
+from . import manual_tickets
 import hashlib
 import hmac
 import inspect
@@ -848,14 +849,20 @@ class LiveOrderRequest(BaseModel):
     stop_loss: float | None = Field(default=None, gt=0)
     # Yalnız MANUEL emir: kullanıcı bilerek stopsuz açar (stop sonradan "açık işlemler"den eklenebilir).
     no_stop: bool = False
-    tp1: float = Field(gt=0)
-    tp2: float = Field(gt=0)
-    tp3: float = Field(gt=0)
+    # Yalnız MANUEL emir: kullanıcı bilerek hedefsiz açar (kâr hedefi sonradan konmaz; pozisyonu kendisi kapatır ya da stop kapatır).
+    no_targets: bool = False
+    tp1: float | None = Field(default=None, gt=0)
+    tp2: float | None = Field(default=None, gt=0)
+    tp3: float | None = Field(default=None, gt=0)
     atr: float | None = Field(default=None, gt=0)
     intent_id: str | None = Field(default=None, min_length=8, max_length=96)
     # Yalnız MANUEL emir: hedef payları (TP1-TP2-TP3, %) ve LIMIT emrin otomatik iptal süresi (dakika; yoksa süresiz).
     tp_split: Literal["60-20-20", "50-30-20", "40-30-30", "34-33-33"] = "60-20-20"
     limit_expiry_minutes: Literal[60, 240, 1440] | None = None
+    # Yalnız MANUEL PİYASA emri: kullanıcının Al/Sat'a bastığında ekranda gördüğü fiyat (Al için satıcı/ask, Sat için alıcı/bid)
+    # ve izin verdiği en çok kayma (%). Binance'e gitmeden hemen önce güncel fiyatla karşılaştırılır; fazla kötüleştiyse emir gönderilmez.
+    seen_price: float | None = Field(default=None, gt=0)
+    max_slippage_pct: float | None = Field(default=None, ge=0.01, le=2.0)
 
     @model_validator(mode="after")
     def _stop_or_no_stop(self) -> "LiveOrderRequest":
@@ -863,6 +870,10 @@ class LiveOrderRequest(BaseModel):
             self.stop_loss = None  # stopsuz emirde gönderilen stop yok sayılır; belirsizlik bırakılmaz
         elif self.stop_loss is None:
             raise ValueError("stop_loss zorunludur (stopsuz açmak için no_stop=true gönderin).")
+        if self.no_targets:
+            self.tp1 = self.tp2 = self.tp3 = None  # hedefsiz emirde gönderilen hedefler yok sayılır; belirsizlik bırakılmaz
+        elif self.tp1 is None or self.tp2 is None or self.tp3 is None:
+            raise ValueError("tp1, tp2 ve tp3 zorunludur (hedefsiz açmak için no_targets=true gönderin).")
         return self
 
 
@@ -885,12 +896,13 @@ class AdoptExternalPositionRequest(BaseModel):
 
 
 class ManualLiveOrderRequest(LiveOrderRequest):
-    confirmation: str = Field(min_length=1, max_length=64)
+    # Boş olabilir: hesapta "tek tıkla" ayarı açıksa sunucu yazı beklemez (bkz. require_confirmation_or_one_click).
+    confirmation: str = Field(default="", max_length=64)
 
 
 class CloseRequest(BaseModel):
     plan_id: str = Field(min_length=6, max_length=64)
-    confirmation: str = Field(min_length=1, max_length=64)
+    confirmation: str = Field(default="", max_length=64)
     # Kullanıcının kapat'a bastığında ekranda gördüğü canlı fiyat. Varsa önce bu fiyattan limit (reduce-only) gider.
     limit_price: float | None = Field(default=None, gt=0, allow_inf_nan=False)
 
@@ -2371,6 +2383,25 @@ def plan_tp1_fraction(plan: dict[str, Any]) -> Decimal:
 
 
 def validate_protection_readiness(spec: dict[str, Any], policy: dict[str, Any]) -> None:
+    if spec.get("no_targets"):
+        # Bilerek hedefsiz: hedef doğrulanmaz. Stop varsa yönüne göre giriş ile doğru tarafta olmalı.
+        if spec.get("targets"):
+            raise LiveExchangeError("Hedefsiz plan hedef içeremez; emir gönderilmedi.", http_status=422)
+        if spec.get("no_stop"):
+            return
+        try:
+            entry = Decimal(str(spec["entry_price"]))
+            stop = Decimal(str(spec["stop_loss"]))
+        except (KeyError, TypeError, ValueError, ArithmeticError) as exc:
+            raise LiveExchangeError("Canlı koruma planı doğrulanamadı; emir gönderilmedi.", http_status=422) from exc
+        if not (entry.is_finite() and stop.is_finite() and entry > 0 and stop > 0):
+            raise LiveExchangeError("Canlı koruma seviyeleri geçersiz; emir gönderilmedi.", http_status=422)
+        direction = str(spec.get("direction") or "").upper()
+        if (direction == "LONG" and not stop < entry) or (direction == "SHORT" and not entry < stop):
+            raise LiveExchangeError("Canlı Stop, giriş fiyatının zarar tarafında olmalı; emir gönderilmedi.", http_status=422)
+        if not sanitize_execution_policy(policy).get("stop_required", True):
+            raise LiveExchangeError("Canlı giriş için Stop koruması zorunludur.", http_status=423)
+        return
     if spec.get("no_stop"):
         # Bilerek stopsuz: yalnız giriş ve hedef seviyeleri doğrulanır.
         try:
@@ -2762,7 +2793,10 @@ async def build_live_spec(
     current, rules = await asyncio.gather(ticker_price(client, symbol), live_symbol_rules(client, symbol, order.order_type))
     raw_entry = Decimal(str(order.limit_price)) if order.order_type == "LIMIT" else current
     entry = round_tick(raw_entry, rules["tick"])
-    targets = [round_tick(Decimal(str(value)), rules["tick"]) for value in (order.tp1, order.tp2, order.tp3)]
+    no_targets = bool(order.no_targets)
+    if no_targets and not manual_targets:
+        raise LiveExchangeError("Hedefsiz emir yalnız manuel emirde açılabilir.", http_status=422)
+    targets = [] if no_targets else [round_tick(Decimal(str(value)), rules["tick"]) for value in (order.tp1, order.tp2, order.tp3)]
     no_stop = bool(order.no_stop)
     if no_stop:
         if not manual_targets:
@@ -2770,17 +2804,23 @@ async def build_live_spec(
         # Stop yok: hedefler giriş fiyatının kâr tarafında ve sıralı olmalı; boyut marjin x kaldıraçtır.
         reference = entry if order.order_type == "LIMIT" else current
         long_side = order.direction == "LONG"
-        ordered = targets[0] <= targets[1] <= targets[2] if long_side else targets[0] >= targets[1] >= targets[2]
-        profit_side = all((t > reference) if long_side else (t < reference) for t in targets)
-        if not (ordered and profit_side):
-            raise LiveExchangeError("Hedefler giriş fiyatının kâr tarafında ve sıralı olmalı.", http_status=422)
+        if not no_targets:
+            ordered = targets[0] <= targets[1] <= targets[2] if long_side else targets[0] >= targets[1] >= targets[2]
+            profit_side = all((t > reference) if long_side else (t < reference) for t in targets)
+            if not (ordered and profit_side):
+                raise LiveExchangeError("Hedefler giriş fiyatının kâr tarafında ve sıralı olmalı.", http_status=422)
         stop = None
         notional_cap = Decimal(str(order.margin_usdt)) * Decimal(order.leverage)
         risk = {"margin_usdt": order.margin_usdt, "notional_usdt": float(notional_cap), "estimated_stop_loss_usdt": 0.0}
         record_live_entry_check(check_results, "risk_budget", True, "Stopsuz emir: Stop kaybı sınırı uygulanmaz (kullanıcı onayladı).", symbol=symbol)
     else:
         stop = round_tick(Decimal(str(order.stop_loss)), rules["tick"])
-        validate_levels(order.direction, entry if order.order_type == "LIMIT" else current, stop, targets)
+        if no_targets:
+            reference = entry if order.order_type == "LIMIT" else current
+            if (order.direction == "LONG" and not stop < reference) or (order.direction == "SHORT" and not stop > reference):
+                raise LiveExchangeError("Stop, giriş fiyatının zarar tarafında olmalı.", http_status=422)
+        else:
+            validate_levels(order.direction, entry if order.order_type == "LIMIT" else current, stop, targets)
         try:
             risk = risk_sized_order(
                 float(entry),
@@ -2804,13 +2844,16 @@ async def build_live_spec(
     if quantity > rules["max_qty"]:
         record_live_entry_check(check_results, "maximum_quantity", False, "Hesaplanan miktar Binance sembol üst sınırını aşıyor.", symbol=symbol)
         raise LiveExchangeError("Hesaplanan miktar Binance sembol üst sınırını aşıyor.", http_status=422, check_key="maximum_quantity")
-    tp1_move = abs(float(targets[0] - entry) / float(entry))
-    gross = float(quantity * entry) * tp1_move
-    costs = float(quantity * entry) * (settings["fee_bps_per_side"] + settings["slippage_bps_per_side"]) * 2 / 10_000
-    if gross - costs < settings["minimum_net_reward_usdt"]:
-        record_live_entry_check(check_results, "risk_reward", False, "TP1, ücret ve kayma sonrası minimum net getiri eşiğini karşılamıyor.", symbol=symbol)
-        raise LiveExchangeError("TP1, ücret ve kayma sonrası minimum net getiri eşiğini karşılamıyor.", http_status=422, check_key="risk_reward")
-    record_live_entry_check(check_results, "risk_reward", True, "TP1 maliyetlerden sonra minimum net getiri eşiğini karşılıyor.", symbol=symbol)
+    if no_targets:
+        record_live_entry_check(check_results, "risk_reward", True, "Hedefsiz emir: net getiri eşiği uygulanmaz (kullanıcı onayladı).", symbol=symbol)
+    else:
+        tp1_move = abs(float(targets[0] - entry) / float(entry))
+        gross = float(quantity * entry) * tp1_move
+        costs = float(quantity * entry) * (settings["fee_bps_per_side"] + settings["slippage_bps_per_side"]) * 2 / 10_000
+        if gross - costs < settings["minimum_net_reward_usdt"]:
+            record_live_entry_check(check_results, "risk_reward", False, "TP1, ücret ve kayma sonrası minimum net getiri eşiğini karşılamıyor.", symbol=symbol)
+            raise LiveExchangeError("TP1, ücret ve kayma sonrası minimum net getiri eşiğini karşılamıyor.", http_status=422, check_key="risk_reward")
+        record_live_entry_check(check_results, "risk_reward", True, "TP1 maliyetlerden sonra minimum net getiri eşiğini karşılıyor.", symbol=symbol)
     tp2_on_exchange: bool | None = None
     manual_extra: dict[str, Any] = {}
     if manual_targets:
@@ -2822,7 +2865,7 @@ async def build_live_spec(
             # Süre Binance sunucu saatine göre hesaplanır (yerel saat kaymış olsa da emir doğru anda iptal olur).
             manual_extra["good_till_ms"] = live_server_time_ms(client) + int(order.limit_expiry_minutes) * 60_000
             manual_extra["limit_expiry_minutes"] = int(order.limit_expiry_minutes)
-        targets_ok, tp2_on_exchange = manual_target_sizes_ok(quantity, entry, rules, tp1_fraction, tp2_fraction)
+        targets_ok, tp2_on_exchange = (True, None) if no_targets else manual_target_sizes_ok(quantity, entry, rules, tp1_fraction, tp2_fraction)
         if not targets_ok:
             record_live_entry_check(check_results, "target_size", False, "TP1 emri Binance alt sınırının altında kalıyor.", symbol=symbol)
             raise LiveExchangeError(
@@ -2831,7 +2874,7 @@ async def build_live_spec(
                 "Marjini veya kaldıracı artır.",
                 http_status=422, check_key="target_size",
             )
-        record_live_entry_check(check_results, "target_size", True, "Hedef emirleri Binance alt sınırlarını karşılıyor.", symbol=symbol)
+        record_live_entry_check(check_results, "target_size", True, "Hedefsiz emir: hedef boyutu kontrolü gerekmiyor." if no_targets else "Hedef emirleri Binance alt sınırlarını karşılıyor.", symbol=symbol)
     return {
         "symbol": symbol,
         "direction": order.direction,
@@ -2845,6 +2888,7 @@ async def build_live_spec(
         "entry_price": decimal_text(entry),
         "stop_loss": decimal_text(stop) if stop is not None else None,
         **({"no_stop": True} if no_stop else {}),
+        **({"no_targets": True} if no_targets else {}),
         "targets": [decimal_text(value) for value in targets],
         "step": rules["step"],
         "min_qty": rules["min_qty"],
@@ -3093,6 +3137,13 @@ async def update_pending_entry(
                 f"Yeni stopta zarar yaklaşık {decimal_text(loss_at_stop.quantize(Decimal('0.01')))} USDT olur; "
                 f"işlem başı risk sınırın {decimal_text(limit)} USDT.", http_status=422)
 
+    if plan.get("no_targets"):
+        if targets or profit_usdt is not None:
+            raise ManualPlanActionError("Bu emir hedefsiz açıldı; hedef eklenemez.", http_status=422)
+        if new_stop is not None:
+            plan["stop_loss"] = decimal_text(new_stop)
+        plan["pending_edited_at"] = now_iso()
+        return {"stop_loss": plan.get("stop_loss"), "targets": plan.get("targets"), "profit_target_usdt": plan.get("profit_target_usdt")}
     try:
         final_targets = [Decimal(str(value)) for value in plan.get("targets") or []]
     except (TypeError, ValueError, ArithmeticError) as exc:
@@ -3164,6 +3215,71 @@ async def cancel_pending_entry(client: BinanceLiveClient, state: dict[str, Any],
     plan.update({"status": "İPTAL", "closed_at": now_iso(), "entry_cancellation_state": "CANCELLED", "entry_cancelled_at": now_iso()})
     return {"cancelled": True, "state": "CANCELLED"}
 
+
+
+async def reprice_pending_entry(client: BinanceLiveClient, state: dict[str, Any], plan: dict[str, Any], new_price: float) -> dict[str, Any]:
+    """Hiç dolmamış manuel LIMIT girişin fiyatını Binance'te yerinde değiştirir (PUT /fapi/v1/order).
+
+    Yalnız durum NEW iken; yeni fiyat stopun ve hedeflerin doğru tarafında olmalı, stopta zarar işlem başı sınırı aşamaz.
+    Binance değişikliği reddederse emir olduğu gibi kalır; plan ancak borsadan okunan yeni fiyatla güncellenir."""
+    _pending_entry_guard(state, plan)
+    symbol = normalize_symbol(str(plan.get("symbol") or ""))
+    direction = str(plan.get("direction") or "").upper()
+    client_id = str(plan.get("entry_client_order_id") or "")
+    if not client_id.startswith(LIVE_CLIENT_PREFIX):
+        raise ManualPlanActionError("Emir kimliği doğrulanamadı; fiyat değiştirilmedi.", http_status=423)
+    rules = await live_symbol_rules(client, symbol, "LIMIT")
+    price = round_tick(Decimal(str(new_price)), rules["tick"])
+    try:
+        quantity = Decimal(str(plan.get("requested_quantity", plan.get("quantity"))))
+        old_price = Decimal(str(plan.get("entry_price")))
+    except (TypeError, ValueError, ArithmeticError) as exc:
+        raise ManualPlanActionError("Emir bilgisi okunamadı; fiyat değiştirilmedi.", http_status=503) from exc
+    if not price.is_finite() or price <= 0 or not quantity.is_finite() or quantity <= 0:
+        raise ManualPlanActionError("Geçersiz fiyat.", http_status=422)
+    if price == old_price:
+        return {"changed": False, "limit_price": decimal_text(price)}
+    long_side = direction == "LONG"
+    stop = Decimal(str(plan["stop_loss"])) if plan.get("stop_loss") else None
+    targets = [Decimal(str(value)) for value in plan.get("targets") or []]
+    if stop is not None and ((long_side and stop >= price) or (not long_side and stop <= price)):
+        raise ManualPlanActionError("Yeni fiyat stopun öbür tarafında olmalı.", http_status=422)
+    if targets and ((long_side and targets[0] <= price) or (not long_side and targets[0] >= price)):
+        raise ManualPlanActionError("Yeni fiyat ilk hedefin önünde kalmalı; önce hedefi taşı.", http_status=422)
+    if stop is not None:
+        limit = Decimal(str(sanitize_execution_policy(state.get("policy") or {})["max_loss_per_trade"]))
+        loss = quantity * abs(price - stop)
+        if loss > limit + Decimal("0.01"):
+            raise ManualPlanActionError(f"Bu fiyatta stopta zarar yaklaşık {loss:.2f} USDT olur; işlem başı sınır {limit:.2f} USDT.", http_status=422)
+    if quantity * price < rules["min_notional"]:
+        raise ManualPlanActionError("Bu fiyatta emir Binance alt tutarının altında kalır.", http_status=422)
+    order = await find_order(client, symbol, client_id)
+    if order is None or str(order.get("status") or "").upper() != "NEW":
+        raise ManualPlanActionError("Emir artık beklemede değil (doldu, kısmen doldu ya da iptal oldu); fiyat değiştirilmedi.", http_status=409)
+    try:
+        await client.signed("PUT", "/fapi/v1/order", {
+            "symbol": symbol, "orderId": order.get("orderId"), "side": "BUY" if long_side else "SELL",
+            "quantity": decimal_text(quantity), "price": decimal_text(price),
+        })
+    except LiveExchangeError as exc:
+        if not exc.unknown_execution:
+            raise ManualPlanActionError(f"Binance fiyat değişikliğini reddetti; emir olduğu gibi duruyor. {sanitized_exception_message(exc)}", http_status=409) from exc
+    verified = await find_order(client, symbol, client_id)
+    try:
+        exchange_price = Decimal(str((verified or {}).get("price")))
+    except (TypeError, ValueError, ArithmeticError):
+        exchange_price = Decimal(0)
+    if verified is None or not exchange_price.is_finite() or exchange_price <= 0:
+        raise ManualPlanActionError("Değişiklik borsadan doğrulanamadı; birkaç saniye sonra emri kontrol et.", http_status=503)
+    plan["entry_price"] = decimal_text(exchange_price)
+    if verified.get("goodTillDate"):
+        try:
+            plan["good_till_ms"] = int(verified["goodTillDate"])
+        except (TypeError, ValueError):
+            pass
+    plan["pending_edited_at"] = now_iso()
+    add_event(state, "PENDING_ENTRY_REPRICED", f"{symbol} bekleyen limit emir {decimal_text(old_price)} → {decimal_text(exchange_price)}.", symbol=symbol, plan_id=plan.get("id"))
+    return {"changed": exchange_price != old_price, "limit_price": decimal_text(exchange_price), "status": str(verified.get("status") or "")}
 
 
 async def submit_entry(
@@ -3242,6 +3358,50 @@ def normalize_open_algo_rows(payload: Any) -> list[dict[str, Any]]:
         "quantity": row.get("quantity"),
         "reduce_only": _truthy(row.get("reduceOnly")),
     } for row in response_rows(payload)]
+
+
+DEFAULT_MANUAL_SLIPPAGE_PCT = 0.1
+
+
+def price_deviation_pct(direction: str, seen: float, reference: float) -> float:
+    """Kullanıcı aleyhine sapma (%). Pozitif: fiyat kötüleşti (Long'da yükseldi, Short'ta düştü); negatif: lehine."""
+    change = (reference - seen) / seen * 100.0
+    return change if direction == "LONG" else -change
+
+
+async def manual_price_guard(client: BinanceLiveClient, symbol: str, direction: str, seen_price: float | None,
+                             max_slippage_pct: float | None) -> dict[str, Any] | None:
+    """Manuel piyasa emri gönderilmeden hemen önce: ekranda görülen fiyat ile güncel alış/satış fiyatını karşılaştırır.
+
+    Long güncel satıcı (ask), Short güncel alıcı (bid) fiyatından dolar. Fiyat kullanıcı aleyhine izin verilenden fazla
+    kaymışsa emir Binance'e HİÇ gönderilmez (409, check_key=price_moved). Lehine sapma engellenmez.
+    seen_price yoksa (eski istemci) kontrol yapılmaz ve None döner."""
+    if seen_price is None:
+        return None
+    limit = DEFAULT_MANUAL_SLIPPAGE_PCT if max_slippage_pct is None else float(max_slippage_pct)
+    payload = await client.public_get("/fapi/v1/ticker/bookTicker", {"symbol": symbol})
+    try:
+        bid, ask = float(payload.get("bidPrice", 0)), float(payload.get("askPrice", 0))
+    except (TypeError, ValueError):
+        bid = ask = 0.0
+    if not (math.isfinite(bid) and math.isfinite(ask)) or bid <= 0 or ask <= 0 or ask < bid:
+        raise LiveExchangeError("Güncel alış/satış fiyatı alınamadı; fiyat koruması doğrulanamadığı için emir gönderilmedi.",
+                                http_status=503, check_key="price_moved")
+    reference = ask if direction == "LONG" else bid
+    deviation = price_deviation_pct(direction, float(seen_price), reference)
+    if deviation > limit + 1e-9:
+        raise LiveExchangeError(
+            f"Fiyat değişti: gördüğün {seen_price:g}, şu an {reference:g} (%{deviation:.3f} aleyhine; izin verilen %{limit:g}). Emir gönderilmedi, tekrar dene.",
+            http_status=409, check_key="price_moved")
+    return {"reference": reference, "bid": bid, "ask": ask, "deviation_pct": round(deviation, 4), "max_slippage_pct": limit}
+
+
+def fill_report(direction: str, seen_price: float | None, avg_price: float | None) -> dict[str, Any]:
+    """Dolum sonrası özet: ortalama dolum fiyatı ve gördüğün fiyata göre kayma (%; pozitif = aleyhine)."""
+    slippage = None
+    if seen_price and avg_price and seen_price > 0 and avg_price > 0:
+        slippage = round(price_deviation_pct(direction, float(seen_price), float(avg_price)), 4)
+    return {"avg_price": avg_price, "seen_price": seen_price, "slippage_pct": slippage}
 
 
 async def post_algo(client: BinanceLiveClient, params: dict[str, Any]) -> dict[str, Any]:
@@ -3877,9 +4037,14 @@ async def manual_update_protection(
                 http_status=422,
             )
 
-    current_targets = [Decimal(str(value)) for value in plan.get("targets") or []]
-    if len(current_targets) != 3:
-        raise ManualPlanActionError("Plan hedefleri okunamadı; değişiklik yapılmadı.", http_status=409)
+    if plan.get("no_targets"):
+        if targets:
+            raise ManualPlanActionError("Bu pozisyon hedefsiz açıldı; hedef eklenemez.", http_status=422)
+        current_targets: list[Decimal] = []
+    else:
+        current_targets = [Decimal(str(value)) for value in plan.get("targets") or []]
+        if len(current_targets) != 3:
+            raise ManualPlanActionError("Plan hedefleri okunamadı; değişiklik yapılmadı.", http_status=409)
     final_targets = list(current_targets)
     rows = await _open_algo_rows(client, symbol)
     target_rows: dict[int, dict[str, Any]] = {}
@@ -3894,7 +4059,7 @@ async def manual_update_protection(
             raise ManualPlanActionError(f"TP{index}, güncel fiyatın kâr tarafında olmalı.", http_status=422)
         final_targets[index - 1] = value
         target_rows[index] = row
-    ordered = final_targets[0] <= final_targets[1] <= final_targets[2] if long_side else final_targets[0] >= final_targets[1] >= final_targets[2]
+    ordered = True if not final_targets else final_targets[0] <= final_targets[1] <= final_targets[2] if long_side else final_targets[0] >= final_targets[1] >= final_targets[2]
     if not ordered:
         raise ManualPlanActionError("Hedefler sırayla olmalı (TP1, TP2, TP3).", http_status=422)
     if new_stop is not None and not tighten_only and any(
@@ -4184,6 +4349,8 @@ async def _add_manual_stop(client: BinanceLiveClient, state: dict[str, Any], pla
                 no_stop=False, stop_added_at=now_iso(), protection_state="MATCHED", protection_match_reason="EXACT_IDENTITY")
     ids = [item for item in (plan.get("protection_ids") or []) if item != algo_id]
     plan["protection_ids"] = [algo_id, *ids]
+    if plan.get("no_targets"):
+        plan["status"] = "KORUMA AKTİF"  # hedefsiz pozisyon: stop artık tek koruma
     add_event(state, "MANUAL_STOP_ADDED", f"{symbol} stopsuz pozisyona stop eklendi ({plan['stop_loss']}).", symbol=symbol, plan_id=plan.get("id"))
     persist_state(state)
     return "ADDED"
@@ -4244,16 +4411,19 @@ async def manual_reduce_position(
     state: dict[str, Any],
     plan: dict[str, Any],
     *,
-    percent: int,
+    percent: int | None = None,
+    quantity_to_close: Decimal | None = None,
 ) -> dict[str, Any]:
-    """Manuel pozisyonun %25/%50/%75'ini reduce-only MARKET ile kapatır; açık TP1/TP2 miktarlarını kalana göre küçültür.
+    """Manuel pozisyonun %25/%50/%75'ini (ya da tek bir işlemin miktarını) reduce-only MARKET ile kapatır; açık TP1/TP2 miktarlarını kalana göre küçültür.
 
     reduce-only olduğu için pozisyon büyüyemez veya yön değiştiremez. Stop tam-kapatma emri olduğu için kalan
     pozisyonu korumaya devam eder. Hedef küçültme başarısız olursa pozisyon güvende kalır; olay kaydedilir.
     """
     _manual_plan_guard(state, plan)
-    if percent not in (25, 50, 75):
+    if quantity_to_close is None and percent not in (25, 50, 75):
         raise ManualPlanActionError("Kısmi kapatma oranı %25, %50 veya %75 olmalı.", http_status=422)
+    if quantity_to_close is not None and (not quantity_to_close.is_finite() or quantity_to_close <= 0):
+        raise ManualPlanActionError("Kapatılacak miktar geçersiz.", http_status=422)
     symbol, direction = plan["symbol"], plan["direction"]
     position = await live_plan_position(client, symbol)
     if position is None or position["direction"] != direction:
@@ -4261,7 +4431,7 @@ async def manual_reduce_position(
     rules = await live_symbol_rules(client, symbol, "MARKET")
     quantity = Decimal(str(position["quantity"]))
     mark = Decimal(str(position["mark_price"]))
-    reduce_quantity = floor_step(quantity * Decimal(percent) / Decimal(100), rules["step"])
+    reduce_quantity = floor_step(quantity_to_close if quantity_to_close is not None else quantity * Decimal(percent or 0) / Decimal(100), rules["step"])
     remaining = quantity - reduce_quantity
     if reduce_quantity < rules["min_qty"] or reduce_quantity <= 0 or remaining < rules["min_qty"] or remaining * mark < rules["min_notional"]:
         raise ManualPlanActionError("Pozisyon kısmi kapatma için çok küçük (kalan kısım Binance alt sınırının altında kalır); tamamını kapat.", http_status=422)
@@ -4325,7 +4495,7 @@ async def manual_reduce_position(
                 resized[key] = "MISSING"
             if resized[key] == "MISSING":
                 add_event(state, "MANUAL_TARGET_MISSING", f"{symbol} {key} kısmi kapatma sonrası yeniden konamadı; bu pay Stop veya TP3 ile kapanır.", symbol=symbol, plan_id=plan.get("id"))
-    add_event(state, "MANUAL_REDUCE", f"{symbol} pozisyonun %{percent}'i reduce-only kapatıldı.", symbol=symbol, plan_id=plan.get("id"),
+    add_event(state, "MANUAL_REDUCE", f"{symbol} pozisyonun %{percent}'i reduce-only kapatıldı." if quantity_to_close is None else f"{symbol} tek işlem ({decimal_text(reduce_quantity)}) reduce-only kapatıldı.", symbol=symbol, plan_id=plan.get("id"),
               reduced_quantity=decimal_text(reduce_quantity), remaining_quantity=decimal_text(remaining_now), targets=resized)
     persist_state(state)
     return {"reduced_quantity": decimal_text(reduce_quantity), "remaining_quantity": decimal_text(remaining_now), "targets": resized}
@@ -4346,8 +4516,7 @@ async def manual_add_to_position(
     borsadan okunur, 7) TP1/TP2 miktarları yeni toplama göre büyütülür, 8) stop (tam-kapatma) hâlâ borsada mı doğrulanır;
     yoksa pozisyon güvenlik için kapatılır. Stop ve TP3 tam-kapatma emri olduğu için yeni miktarı otomatik kapsar."""
     _manual_plan_guard(state, plan)
-    if plan_is_user_no_stop(plan):
-        raise ManualPlanActionError("Stopsuz pozisyona ek alım yapılmaz; önce stop belirle.", http_status=422)
+    no_stop = plan_is_user_no_stop(plan)  # kullanıcı bilerek stopsuz açtı: ek alımda da stop sınırı uygulanmaz
     margin = Decimal(str(margin_usdt))
     if not margin.is_finite() or margin < Decimal("5"):
         raise ManualPlanActionError("Ek alım teminatı en az 5 USDT olmalı.", http_status=422)
@@ -4360,7 +4529,7 @@ async def manual_add_to_position(
         mark = Decimal(str(position["mark_price"]))
         quantity = Decimal(str(position["quantity"]))
         entry = Decimal(str(position["entry_price"]))
-        stop = Decimal(str(plan["stop_loss"]))
+        stop = Decimal(1) if no_stop else Decimal(str(plan["stop_loss"]))
     except (TypeError, ValueError, ArithmeticError) as exc:
         raise ManualPlanActionError("Pozisyon bilgisi (kaldıraç/fiyat/stop) okunamadı; ek alım yapılmadı.", http_status=503) from exc
     if not all(value.is_finite() and value > 0 for value in (leverage, mark, quantity, entry, stop)):
@@ -4382,11 +4551,13 @@ async def manual_add_to_position(
     # Sınır 2: toplam pozisyonun stopta vereceği zarar, kullanıcının işlem başı zarar limitini aşamaz (stop girişin lehine ise sorun yok).
     loss_limit = Decimal(str(policy.get("max_loss_per_trade", HARD_MAX_LOSS_PER_TRADE_USDT)))
     gap = (new_entry - stop) if direction == "LONG" else (stop - new_entry)
-    worst_loss = new_total * gap if gap > 0 else Decimal(0)
+    worst_loss = Decimal(0) if no_stop else new_total * gap if gap > 0 else Decimal(0)
     if worst_loss > loss_limit + Decimal("0.01"):
         raise ManualPlanActionError(f"Ek alımla stopta olası zarar {worst_loss:.2f} USDT olur; işlem başı zarar limitin {loss_limit:.2f} USDT. Stopu girişe yaklaştır ya da daha küçük ekle.", http_status=422)
     if live_execution_blocked(state):
         raise ManualPlanActionError("Canlı yürütme kilitli; ek alım yapılmadı.", http_status=423)
+    if len(manual_tickets.reconcile(plan, quantity, entry, now=now_iso(), step=rules["step"])) >= manual_tickets.MAX_TICKETS:
+        raise ManualPlanActionError(f"Bu coinde en fazla {manual_tickets.MAX_TICKETS} işlem açılabilir.", http_status=422)
     sequence = int(plan.get("add_count") or 0) + 1
     client_id = client_id_for("ADDON", f"add-{plan['id']}-{sequence}")
     had_requested = "requested_quantity" in plan
@@ -4439,9 +4610,20 @@ async def manual_add_to_position(
         pass
     if plan.get("initial_quantity"):
         plan["initial_quantity"] = decimal_text(Decimal(str(plan["initial_quantity"])) + filled)
+    ticket: dict[str, Any] | None = None
+    if filled > 0:
+        try:
+            price = manual_tickets.fill_price(order, quantity, entry, new_quantity_total, Decimal(str(after["entry_price"])))
+        except (TypeError, ValueError, ArithmeticError):
+            price = None
+        ticket = manual_tickets.add_ticket(plan, filled, price or mark, now=now_iso())
+    persist_state(state)
     resized: dict[str, str] = {}
     rows = await _open_algo_rows(client, symbol)
-    stop_row = _row_for_client(rows, str(plan.get("stop_client_id") or ""))
+    if no_stop:
+        stop_row: dict[str, Any] | None = {"stopless": True}
+    else:
+        stop_row = _row_for_client(rows, str(plan.get("stop_client_id") or ""))
     if stop_row is None and plan.get("stop_algo_id"):
         stop_row = next((row for row in rows if str(row.get("algo_id")) == str(plan.get("stop_algo_id"))
                          and str(row.get("status") or "").upper() in {"NEW", "WORKING", "PENDING_NEW"}), None)
@@ -4488,7 +4670,7 @@ async def manual_add_to_position(
               added_quantity=decimal_text(filled), total_quantity=decimal_text(new_quantity_total), targets=resized)
     persist_state(state)
     return {"added_quantity": decimal_text(filled), "total_quantity": decimal_text(new_quantity_total),
-            "entry_price": plan.get("entry_price"), "targets": resized}
+            "entry_price": plan.get("entry_price"), "targets": resized, "ticket": ticket}
 
 
 async def manual_fill_risk_audit(
@@ -4760,65 +4942,74 @@ async def install_protection(
         raise LiveExchangeError("Canlı TP miktar/notional kuralları veya mark fiyatı geçersiz.", http_status=422)
     ids: list[int] = [plan["stop_algo_id"]] if plan.get("stop_algo_id") else []
     monitoring: list[str] = []
-    combined_partial = floor_step(abs(amount) * plan_tp1_fraction(plan), step)
-    if combined_partial > 0 and combined_partial >= min_qty and combined_partial * mark_price >= min_notional:
-        key = client_id_for("TP12", plan["intent_id"])
+    no_targets = bool(plan.get("no_targets")) and plan.get("source") == "MANUAL"
+    if no_targets:
+        # Kullanıcı bilerek hedefsiz açtı: kâr hedefi emri kurulmaz; Stop (varsa) tek koruma olarak kalır.
+        if plan.get("tp_protection_state") != "NO_TARGETS":
+            add_event(state, "NO_TARGET_POSITION", f"{symbol} kullanıcı isteğiyle HEDEFSİZ açıldı; TP emri kurulmadı.", symbol=symbol, plan_id=plan.get("id"))
+    else:
+        combined_partial = floor_step(abs(amount) * plan_tp1_fraction(plan), step)
+        if combined_partial > 0 and combined_partial >= min_qty and combined_partial * mark_price >= min_notional:
+            key = client_id_for("TP12", plan["intent_id"])
+            try:
+                result = await post_entry_protection_algo(client, {**common, "type": "TAKE_PROFIT_MARKET", "workingType": TARGET_WORKING_TYPE, "triggerPrice": plan["targets"][0], "quantity": decimal_text(combined_partial), "reduceOnly": "true", "clientAlgoId": key}, existing_algos)
+                if result.get("algoId"):
+                    ids.append(int(result["algoId"]))
+                    plan["tp12_algo_id"] = int(result["algoId"])
+                    plan["tp12_client_id"] = key
+                else:
+                    monitoring.extend(["TP1", "TP2"])
+            except LiveExchangeError as exc:
+                if existing_algos is not None and exc.unknown_execution:
+                    record_protection_ownership_uncertain(state, plan, "ENTRY_TP_IDENTITY_UNKNOWN")
+                    persist_state(state)
+                    raise
+                await log_event(getattr(client.application.state, "db_pool", None) if client.application is not None else None, build_error_event(
+                    source="backend", service="trading_engine", kind="ProtectionError", code="ORDER_REJECTED", message="Partial take-profit protection was rejected.", severity="ERROR",
+                    user_id=((state.get("live_session_authorization") or {}).get("user_id")), context={"exchange":"BINANCE","symbol":symbol,"direction":direction,"order_type":"TAKE_PROFIT_MARKET","quantity":decimal_text(combined_partial),"price":plan["targets"][0],"bot":"V25"}, details={"attempt":1},
+                ))
+                monitoring.extend(["TP1", "TP2"])
+        else:
+            monitoring.extend(["TP1", "TP2"])
+        if plan.get("source") == "MANUAL" and plan.get("tp12_algo_id") and "TP1" not in monitoring:
+            tp2_id = await install_manual_tp2(client, state, plan, common, abs(amount), step, min_qty, min_notional, mark_price, existing_algos)
+            if tp2_id:
+                ids.append(tp2_id)
         try:
-            result = await post_entry_protection_algo(client, {**common, "type": "TAKE_PROFIT_MARKET", "workingType": TARGET_WORKING_TYPE, "triggerPrice": plan["targets"][0], "quantity": decimal_text(combined_partial), "reduceOnly": "true", "clientAlgoId": key}, existing_algos)
+            result = await post_entry_protection_algo(client, {**common, "type": "TAKE_PROFIT_MARKET", "workingType": TARGET_WORKING_TYPE, "triggerPrice": plan["targets"][2], "closePosition": "true", "clientAlgoId": client_id_for("TP3", plan["intent_id"])}, existing_algos)
             if result.get("algoId"):
                 ids.append(int(result["algoId"]))
-                plan["tp12_algo_id"] = int(result["algoId"])
-                plan["tp12_client_id"] = key
             else:
-                monitoring.extend(["TP1", "TP2"])
+                monitoring.append("TP3")
         except LiveExchangeError as exc:
             if existing_algos is not None and exc.unknown_execution:
                 record_protection_ownership_uncertain(state, plan, "ENTRY_TP_IDENTITY_UNKNOWN")
                 persist_state(state)
                 raise
             await log_event(getattr(client.application.state, "db_pool", None) if client.application is not None else None, build_error_event(
-                source="backend", service="trading_engine", kind="ProtectionError", code="ORDER_REJECTED", message="Partial take-profit protection was rejected.", severity="ERROR",
-                user_id=((state.get("live_session_authorization") or {}).get("user_id")), context={"exchange":"BINANCE","symbol":symbol,"direction":direction,"order_type":"TAKE_PROFIT_MARKET","quantity":decimal_text(combined_partial),"price":plan["targets"][0],"bot":"V25"}, details={"attempt":1},
+                source="backend", service="trading_engine", kind="ProtectionError", code="ORDER_REJECTED", message=str(exc), severity="ERROR",
+                user_id=((state.get("live_session_authorization") or {}).get("user_id")), context={"exchange":"BINANCE","symbol":symbol,"direction":direction,"order_type":"TAKE_PROFIT_MARKET","price":plan["targets"][2],"bot":"V25"}, details={"attempt":1},
             ))
-            monitoring.extend(["TP1", "TP2"])
-    else:
-        monitoring.extend(["TP1", "TP2"])
-    if plan.get("source") == "MANUAL" and plan.get("tp12_algo_id") and "TP1" not in monitoring:
-        tp2_id = await install_manual_tp2(client, state, plan, common, abs(amount), step, min_qty, min_notional, mark_price, existing_algos)
-        if tp2_id:
-            ids.append(tp2_id)
-    try:
-        result = await post_entry_protection_algo(client, {**common, "type": "TAKE_PROFIT_MARKET", "workingType": TARGET_WORKING_TYPE, "triggerPrice": plan["targets"][2], "closePosition": "true", "clientAlgoId": client_id_for("TP3", plan["intent_id"])}, existing_algos)
-        if result.get("algoId"):
-            ids.append(int(result["algoId"]))
-        else:
             monitoring.append("TP3")
-    except LiveExchangeError as exc:
-        if existing_algos is not None and exc.unknown_execution:
-            record_protection_ownership_uncertain(state, plan, "ENTRY_TP_IDENTITY_UNKNOWN")
-            persist_state(state)
-            raise
-        await log_event(getattr(client.application.state, "db_pool", None) if client.application is not None else None, build_error_event(
-            source="backend", service="trading_engine", kind="ProtectionError", code="ORDER_REJECTED", message=str(exc), severity="ERROR",
-            user_id=((state.get("live_session_authorization") or {}).get("user_id")), context={"exchange":"BINANCE","symbol":symbol,"direction":direction,"order_type":"TAKE_PROFIT_MARKET","price":plan["targets"][2],"bot":"V25"}, details={"attempt":1},
-        ))
-        monitoring.append("TP3")
     plan.update({
         "protection_ids": ids,
         "monitoring_targets": monitoring,
         "monitoring_targets_persisted_at": now_iso() if monitoring else plan.get("monitoring_targets_persisted_at"),
         "monitoring_targets_exchange_backed": not monitoring,
-        "tp_protection_state": "UNPROTECTED" if monitoring else "EXCHANGE_BACKED",
+        "tp_protection_state": "NO_TARGETS" if no_targets else "UNPROTECTED" if monitoring else "EXCHANGE_BACKED",
         "protected_at": now_iso(),
         "protection_state": "MATCHED" if user_no_stop or (plan.get("stop_algo_id") and not monitoring) else "MISSING",
         "status": (
-            ("STOPSUZ · TP AKTİF" if not monitoring else "STOPSUZ · TP KORUMASIZ (İZLEME)") if user_no_stop
+            ("STOPSUZ · HEDEFSİZ" if user_no_stop else "KORUMA AKTİF") if no_targets
+            else ("STOPSUZ · TP AKTİF" if not monitoring else "STOPSUZ · TP KORUMASIZ (İZLEME)") if user_no_stop
             else "KORUMA AKTİF" if not monitoring else "STOP AKTİF · TP KORUMASIZ (İZLEME)"
         ),
         "entry_remainder_pending": False,
     })
     add_event(state, "PROTECTION_ACTIVE", (
-        f"{symbol} STOPSUZ pozisyon; TP emirleri kuruldu (stop yok)." if user_no_stop and not monitoring
+        f"{symbol} HEDEFSİZ pozisyon; yalnız Stop korumada." if no_targets and not user_no_stop
+        else f"{symbol} STOPSUZ ve HEDEFSİZ pozisyon; borsada koruma emri yok (kullanıcı isteği)." if no_targets
+        else f"{symbol} STOPSUZ pozisyon; TP emirleri kuruldu (stop yok)." if user_no_stop and not monitoring
         else f"{symbol} Stop doğrulandı; TP emirleri borsada kuruldu." if not monitoring
         else f"{symbol} Stop doğrulandı; TP KORUMASIZ (yalnız izleme)."
     ), symbol=symbol)
@@ -5445,6 +5636,7 @@ def recover_plan_from_intent(intent_id: str, intent: dict[str, Any], order: dict
         "margin_type": intent.get("margin_type", "isolated"),
         "stop_loss": spec["stop_loss"],
         **({"no_stop": True, "opened_without_stop": True} if spec.get("no_stop") else {}),
+        **({"no_targets": True} if spec.get("no_targets") else {}),
         "targets": list(spec["targets"]),
         "step": spec["step"],
         "min_qty": spec["min_qty"],
@@ -6649,6 +6841,7 @@ def public_status(application: Any, request: Request | None = None) -> dict[str,
             for plan in list(state.get("plans", {}).values())[:50]
         ],
         "events": state.get("events", [])[:80],
+        "manual_daily_limit": manual_daily_limit_view(state),
         "emergency": state.get("emergency"),
         "withdrawals_supported": False,
         "secret_inputs_in_browser": False,
@@ -6738,6 +6931,8 @@ def live_plan_execution_outcome(plan: dict[str, Any]) -> tuple[str, str]:
         return "PROTECTION_PENDING", f"{symbol}: giriş kabul edildi; dolum/Stop doğrulaması bekleniyor."
     if plan.get("tp_protection_state") == "UNPROTECTED" or plan.get("monitoring_targets"):
         return "TP_UNPROTECTED", f"{symbol}: Stop doğrulandı; TP KORUMASIZ (izleme otomatik kapanış değildir)."
+    if plan.get("tp_protection_state") == "NO_TARGETS":
+        return "PROTECTED_ENTRY", f"{symbol} {plan.get('direction') or ''}: giriş kabul edildi; kullanıcı isteğiyle hedefsiz, Stop korumada."
     if plan.get("tp_protection_state") == "EXCHANGE_BACKED":
         return "PROTECTED_ENTRY", f"{symbol} {plan.get('direction') or ''}: giriş kabul edildi; Stop doğrulandı ve TP emirleri borsada kuruldu."
     return "TP_PENDING", f"{symbol}: Stop doğrulandı; TP koruması henüz doğrulanmadı."
@@ -6866,6 +7061,12 @@ async def execute_live_order(
             # Manuel emirde günlük işlem SAYISI ve ardışık kayıp SAYISI sınırı yok (Original V2 LIVE ile aynı);
             # günlük kayıp kilidi, açık zarar kilidi ve diğer kapılar aynen kalır.
             entry_policy = {**state["policy"], "daily_trade_limit": 0, "consecutive_loss_limit": 0} if source == "MANUAL" else state["policy"]
+            # Manuel: kullanıcı bugün kendi günlük zarar sınırını seçtiyse o geçerli; "sınır yok" seçtiyse günlük zarar kapıları uygulanmaz.
+            manual_day_record = manual_daily_limit_today(state) if source == "MANUAL" else None
+            manual_day_limit: float | None = None
+            if manual_day_record is not None:
+                manual_day_limit = manual_daily_limit_usdt(manual_day_record, (state.get("snapshot") or {}).get("wallet_balance"))
+                entry_policy = {**entry_policy, "daily_loss_limit": manual_day_limit if manual_day_limit is not None else HARD_MAX_DAILY_LOSS_USDT}
             if original_entry:
                 observation_stage = _order_mark(order_timer, "ORIGINAL_ACCOUNT_AUTHORIZATION")
                 await original_v2_live.check_entry(application, client, state, snapshot)
@@ -7008,7 +7209,8 @@ async def execute_live_order(
             reservation_owner_id = live_reservation_owner(state, request)
             try:
                 await reconcile_account_reservations(client, state, reservation_owner_id, snapshot)
-                budget = shared_daily_budget(application, state, request, snapshot)
+                budget = shared_daily_budget(application, state, request, snapshot,
+                                             limit_override=(manual_day_limit if manual_day_limit is not None else 0.0) if manual_day_record is not None else None)
                 breakdown = budget.pop("breakdown", None)
                 reservation_token = account_reservations.reserve(
                     reservation_owner_id, source, spec["symbol"], float(spec["estimated_stop_loss_usdt"]),
@@ -7174,6 +7376,8 @@ async def execute_live_order(
             }
             if spec.get("no_stop"):
                 serializable_spec["no_stop"] = True
+            if spec.get("no_targets"):
+                serializable_spec["no_targets"] = True
             if source == "MANUAL":
                 serializable_spec.update({key: spec[key] for key in ("tp1_fraction", "tp2_fraction", "good_till_ms", "limit_expiry_minutes") if spec.get(key) is not None})
             if original_entry:
@@ -7264,6 +7468,13 @@ async def execute_live_order(
                     on_submission_started=mark_submission_started,
                 )
             else:
+                if source == "MANUAL" and spec["order_type"] == "MARKET":
+                    # Emir Binance'e gitmeden hemen önce: ekranda görülen fiyat hâlâ geçerli mi (gönderim öncesi hata temiz iptaldir).
+                    observation_stage = _order_mark(order_timer, "PRICE_GUARD")
+                    price_check = await manual_price_guard(client, spec["symbol"], spec["direction"], body.seen_price, body.max_slippage_pct)
+                    record_live_entry_check(entry_checks, "price_moved", True,
+                                            "Fiyat koruması yok (eski istemci)." if price_check is None else
+                                            f"Fiyat sapması %{price_check['deviation_pct']} (izin %{price_check['max_slippage_pct']}).", symbol=symbol)
                 observation_stage = _order_mark(order_timer, "ENTRY_SUBMISSION")
                 result = await submit_entry(
                     client,
@@ -7288,6 +7499,7 @@ async def execute_live_order(
                 "source": source, "live": True, "protection_ids": [],
                 "provenance_state": "PROVISIONAL", "protection_state": "UNKNOWN",
                 **({"no_stop": True, "opened_without_stop": True} if spec.get("no_stop") else {}),
+                **({"no_targets": True} if spec.get("no_targets") else {}),
                 "protection_cleanup_state": "IDLE", "protection_cleanup_pending_ids": [],
                 "protection_cleanup_last_error": None, "protection_cleanup_attempted_at": None,
                 "exchange_order_ids": [int(result.get("orderId"))] if result.get("orderId") else [],
@@ -7332,7 +7544,8 @@ async def execute_live_order(
             update_account_snapshot(state, await account_snapshot(client))
             persist_state(state)
             outcome, message = live_plan_execution_outcome(plan)
-            return {"ok": True, "order": {"order_id": result.get("orderId"), "client_order_id": client_id, "status": result.get("status", plan["status"])}, "plan": plan, "risk_guard": guard, "execution_outcome": outcome, "message": message, "profit_guaranteed": False}
+            return {"ok": True, "order": {"order_id": result.get("orderId"), "client_order_id": client_id, "status": result.get("status", plan["status"])}, "plan": plan, "risk_guard": guard, "execution_outcome": outcome, "message": message, "profit_guaranteed": False,
+                    "fill": fill_report(spec["direction"], body.seen_price if source == "MANUAL" and spec["order_type"] == "MARKET" else None, close_fill_price(result) if spec["order_type"] == "MARKET" else None)}
         except (LiveExchangeError, BinanceDemoError) as exc:
             if not submission_started and recorded_intent_id:
                 state["intents"].pop(recorded_intent_id, None)
@@ -7395,6 +7608,7 @@ async def execute_live_order(
                     "LEVERAGE": "leverage",
                     "LIQUIDATION_BUFFER": "liquidation_risk",
                     "ENTRY_SUBMISSION": "entry_submission",
+                    "PRICE_GUARD": "price_moved",
                 }.get(observation_stage, "live_entry")
             if not any(item["check"] == failed_check and not item["passed"] for item in entry_checks):
                 record_live_entry_check(entry_checks, failed_check, False, safe_message, symbol=body.symbol)
@@ -7451,6 +7665,7 @@ async def execute_live_order(
                 "LEVERAGE": "leverage",
                 "LIQUIDATION_BUFFER": "liquidation_risk",
                 "ENTRY_SUBMISSION": "entry_submission",
+                "PRICE_GUARD": "price_moved",
             }.get(observation_stage, "live_entry")
             if not any(item["check"] == failed_check and not item["passed"] for item in entry_checks):
                 record_live_entry_check(entry_checks, failed_check, False, safe_message, symbol=body.symbol)
@@ -9588,12 +9803,14 @@ def grid_start_account_open_risk(state: dict[str, Any], snapshot: dict[str, Any]
         raise HTTPException(503, f"Açık pozisyon riski doğrulanamadı; grid başlatılmadı ({exc}).") from exc
 
 
-def shared_daily_budget(application: Any, state: dict[str, Any], request: Request | None, snapshot: dict[str, Any] | None = None) -> dict[str, Any]:
+def shared_daily_budget(application: Any, state: dict[str, Any], request: Request | None, snapshot: dict[str, Any] | None = None,
+                        limit_override: float | None = None) -> dict[str, Any]:
     """Ortak günlük zarar bütçesi. Eski davranış (bayrak kapalı): bugün kalan hak + Grid'in ayırdığı risk. Bayrak açıkken ek olarak
     açık pozisyon riski düşülür, kontrol tek başına işlem için de yapılır (strict). Limit kullanıcının/stratejinin kendi günlük zarar limitidir (sabit 100 tavanı yok).
     Limit yoksa budget_left None (kontrol yok)."""
+    # limit_override: manuel emirde kullanıcının bugünkü seçimi (0 = bugün sınır yok -> kontrol yok).
     try:
-        limit = float((state.get("policy") or {}).get("daily_loss_limit"))
+        limit = float(limit_override) if limit_override is not None else float((state.get("policy") or {}).get("daily_loss_limit"))
     except (TypeError, ValueError):
         return {"budget_left": None, "committed": 0.0}
     if limit <= 0:
@@ -10605,6 +10822,26 @@ async def v25_recovery_check(request: Request, body: Confirmation) -> dict[str, 
     return public_status(request.app, request)
 
 
+async def one_click_enabled(request: Request, user: dict[str, Any]) -> bool:
+    """Hesabın "tek tıkla" ayarı: kullanıcı kendi hesabında açmıştır (Master > Canlı İşlem > Manuel)."""
+    from . import account_settings, account_store
+    try:
+        doc = await account_store.read(request, str(user.get("id") or "")) or {}
+        return account_settings.preferences(request, user, doc).get("one_click") is True
+    except Exception:  # ayar okunamazsa güvenli taraf: yazı istenir
+        return False
+
+
+async def require_confirmation_or_one_click(request: Request, user: dict[str, Any], given: str, phrase: str, message: str) -> None:
+    """Onay yazısı doğruysa geçer; yazı yoksa yalnız hesapta tek tıkla açıksa geçer. Yanlış yazı her zaman reddedilir."""
+    typed = (given or "").strip().upper()
+    if typed == phrase:
+        return
+    if typed == "" and await one_click_enabled(request, user):
+        return
+    raise HTTPException(422, message)
+
+
 async def auto_authorize_manual(request: Request) -> None:
     """Sahibin isteğiyle ayrı "izin ver" adımı yok: manuel emir gönderilirken izin (24 sa risk izni) ya da ARM kapalıysa
     sunucu bunları sahibin hesabı için kendisi açar. Emri gönderen kişi "CANLI EMİR GÖNDER" onayını zaten vermiştir.
@@ -10651,9 +10888,8 @@ async def auto_authorize_manual(request: Request) -> None:
 
 @router.post("/order")
 async def v25_order(request: Request, body: ManualLiveOrderRequest) -> dict[str, Any]:
-    execution_owner(request)
-    if body.confirmation.strip().upper() != "CANLI EMİR GÖNDER":
-        raise HTTPException(422, "Canlı manuel emir için CANLI EMİR GÖNDER yazın.")
+    owner = execution_owner(request)
+    await require_confirmation_or_one_click(request, owner, body.confirmation, "CANLI EMİR GÖNDER", "Canlı manuel emir için CANLI EMİR GÖNDER yazın.")
     await auto_authorize_manual(request)
     payload = body.model_dump(exclude={"confirmation"})
     return await execute_live_order(request.app, LiveOrderRequest(**payload), source="MANUAL", request=request)
@@ -10755,8 +10991,7 @@ async def v25_auto_stop(request: Request) -> dict[str, Any]:
 @router.post("/position/close")
 async def v25_close(request: Request, body: CloseRequest) -> dict[str, Any]:
     user = execution_owner(request)
-    if body.confirmation.strip().upper() != "CANLI POZİSYONU KAPAT":
-        raise HTTPException(422, "Kapatmak için CANLI POZİSYONU KAPAT yazın.")
+    await require_confirmation_or_one_click(request, user, body.confirmation, "CANLI POZİSYONU KAPAT", "Kapatmak için CANLI POZİSYONU KAPAT yazın.")
     state = request.app.state.v25_execution
     # Süre ölçümü: kullanıcı "bastığım an ile dolduğu an" farkını görebilsin (kilit beklemesi + borsa süresi).
     started = time.monotonic()
@@ -10815,7 +11050,7 @@ async def v25_close(request: Request, body: CloseRequest) -> dict[str, Any]:
 
 class CloseExternalRequest(BaseModel):
     symbol: str = Field(min_length=6, max_length=24, pattern=r"^[A-Z0-9]{2,20}USDT$")
-    confirmation: str = Field(min_length=1, max_length=64)
+    confirmation: str = Field(default="", max_length=64)
     limit_price: float | None = Field(default=None, gt=0, allow_inf_nan=False)
 
 
@@ -10824,8 +11059,7 @@ async def v25_close_external(request: Request, body: CloseExternalRequest) -> di
     """Planı olmayan (dış) açık pozisyonu kullanıcının isteğiyle kapatır: borsada gerçekten açık olan miktar,
     reduce-only piyasa emriyle kapanır (ters yönde yeni pozisyon açılmaz). Başka emre dokunulmaz."""
     user = execution_owner(request)
-    if body.confirmation.strip().upper() != "CANLI POZİSYONU KAPAT":
-        raise HTTPException(422, "Kapatmak için CANLI POZİSYONU KAPAT yazın.")
+    await require_confirmation_or_one_click(request, user, body.confirmation, "CANLI POZİSYONU KAPAT", "Kapatmak için CANLI POZİSYONU KAPAT yazın.")
     state = request.app.state.v25_execution
     started = time.monotonic()
     async with position_guard(state, body.symbol.upper()):
@@ -10852,13 +11086,13 @@ class ManualProtectionRequest(BaseModel):
     tp1: float | None = Field(default=None, gt=0)
     tp2: float | None = Field(default=None, gt=0)
     tp3: float | None = Field(default=None, gt=0)
-    confirmation: str = Field(min_length=1, max_length=64)
+    confirmation: str = Field(default="", max_length=64)
 
 
 class ManualReduceRequest(BaseModel):
     plan_id: str = Field(min_length=6, max_length=64)
     percent: Literal[25, 50, 75]
-    confirmation: str = Field(min_length=1, max_length=64)
+    confirmation: str = Field(default="", max_length=64)
 
 
 class ManualAddRequest(BaseModel):
@@ -10871,8 +11105,7 @@ class ManualAddRequest(BaseModel):
 async def v25_manual_protection(request: Request, body: ManualProtectionRequest) -> dict[str, Any]:
     """Manuel pozisyonda stop/hedef değiştir (yalnız MANUEL planlar)."""
     user = execution_owner(request)
-    if body.confirmation.strip().upper() != "KORUMAYI GÜNCELLE":
-        raise HTTPException(422, "Değiştirmek için KORUMAYI GÜNCELLE yazın.")
+    await require_confirmation_or_one_click(request, user, body.confirmation, "KORUMAYI GÜNCELLE", "Değiştirmek için KORUMAYI GÜNCELLE yazın.")
     targets = {index: value for index, value in ((1, body.tp1), (2, body.tp2), (3, body.tp3)) if value is not None}
     if body.stop_loss is None and not targets:
         raise HTTPException(422, "Değiştirilecek stop veya hedef yok.")
@@ -10900,20 +11133,19 @@ class PendingEntryUpdateRequest(BaseModel):
     tp2: float | None = Field(default=None, gt=0)
     tp3: float | None = Field(default=None, gt=0)
     profit_usdt: float | None = Field(default=None, gt=0, le=1_000_000)
-    confirmation: str = Field(min_length=1, max_length=64)
+    confirmation: str = Field(default="", max_length=64)
 
 
 class PendingEntryCancelRequest(BaseModel):
     plan_id: str = Field(min_length=6, max_length=64)
-    confirmation: str = Field(min_length=1, max_length=64)
+    confirmation: str = Field(default="", max_length=64)
 
 
 @router.post("/pending/update")
 async def v25_pending_update(request: Request, body: PendingEntryUpdateRequest) -> dict[str, Any]:
     """Dolum bekleyen manuel LIMIT girişinin stop/hedef/kâr hedefini değiştir."""
     user = execution_owner(request)
-    if body.confirmation.strip().upper() != "KORUMAYI GÜNCELLE":
-        raise HTTPException(422, "Değiştirmek için KORUMAYI GÜNCELLE yazın.")
+    await require_confirmation_or_one_click(request, user, body.confirmation, "KORUMAYI GÜNCELLE", "Değiştirmek için KORUMAYI GÜNCELLE yazın.")
     targets = {index: value for index, value in ((1, body.tp1), (2, body.tp2), (3, body.tp3)) if value is not None}
     if body.stop_loss is None and not targets and body.profit_usdt is None:
         raise HTTPException(422, "Değiştirilecek stop, hedef veya kâr tutarı yok.")
@@ -10932,12 +11164,37 @@ async def v25_pending_update(request: Request, body: PendingEntryUpdateRequest) 
     return {"ok": True, **result, "plan": plan}
 
 
+class PendingRepriceRequest(BaseModel):
+    plan_id: str = Field(min_length=6, max_length=64)
+    limit_price: float = Field(gt=0, allow_inf_nan=False)
+    confirmation: str = Field(default="", max_length=64)
+
+
+@router.post("/pending/reprice")
+async def v25_pending_reprice(request: Request, body: PendingRepriceRequest) -> dict[str, Any]:
+    """Bekleyen manuel LIMIT girişin fiyatını değiştirir (grafikte sürükleme)."""
+    user = execution_owner(request)
+    await require_confirmation_or_one_click(request, user, body.confirmation, "KORUMAYI GÜNCELLE", "Emri değiştirmek için KORUMAYI GÜNCELLE yazın.")
+    state = request.app.state.v25_execution
+    async with position_guard(state, _plan_symbol(state, body.plan_id)):
+        plan = state.get("plans", {}).get(body.plan_id)
+        try:
+            result = await reprice_pending_entry(client_for(request.app, request), state, plan, body.limit_price)
+        except ManualPlanActionError as exc:
+            persist_state(state)
+            raise HTTPException(exc.http_status, str(exc)) from exc
+        except LiveExchangeError as exc:
+            persist_state(state)
+            raise safe_exchange_error(exc) from exc
+        persist_state(state)
+    return {"ok": True, **result, "plan": plan}
+
+
 @router.post("/pending/cancel")
 async def v25_pending_cancel(request: Request, body: PendingEntryCancelRequest) -> dict[str, Any]:
     """Dolum bekleyen manuel LIMIT giriş emrini iptal et."""
     user = execution_owner(request)
-    if body.confirmation.strip().upper() != "EMRİ İPTAL ET":
-        raise HTTPException(422, "İptal için EMRİ İPTAL ET yazın.")
+    await require_confirmation_or_one_click(request, user, body.confirmation, "EMRİ İPTAL ET", "İptal için EMRİ İPTAL ET yazın.")
     state = request.app.state.v25_execution
     async with position_guard(state, _plan_symbol(state, body.plan_id)):
         plan = state.get("plans", {}).get(body.plan_id)
@@ -10985,7 +11242,7 @@ async def v25_manual_remove_target(request: Request, body: ManualRemoveTargetReq
 class ManualTrailRequest(BaseModel):
     plan_id: str = Field(min_length=6, max_length=64)
     pct: float | None = Field(default=None, gt=0, le=100)
-    confirmation: str = Field(min_length=1, max_length=64)
+    confirmation: str = Field(default="", max_length=64)
 
 
 @router.post("/position/trail")
@@ -10994,8 +11251,7 @@ async def v25_manual_trail(request: Request, body: ManualTrailRequest) -> dict[s
     from . import manual_trail
 
     user = execution_owner(request)
-    if body.confirmation.strip().upper() != "İZ SÜREN STOP":
-        raise HTTPException(422, "İz süren stopu değiştirmek için İZ SÜREN STOP yazın.")
+    await require_confirmation_or_one_click(request, user, body.confirmation, "İZ SÜREN STOP", "İz süren stopu değiştirmek için İZ SÜREN STOP yazın.")
     pct = None
     if body.pct is not None:
         pct = manual_trail.valid_trail_pct(body.pct)
@@ -11008,6 +11264,8 @@ async def v25_manual_trail(request: Request, body: ManualTrailRequest) -> dict[s
             _manual_plan_guard(state, plan)
         except ManualPlanActionError as exc:
             raise HTTPException(exc.http_status, str(exc)) from exc
+        if pct is not None and plan_is_user_no_stop(plan):
+            raise HTTPException(422, "İz süren stop için önce bir stop ekle.")
         if pct is None:
             plan.pop("trail", None)
             add_event(state, "MANUAL_TRAIL_OFF", f"{plan['symbol']} iz süren stop kapatıldı.", actor=user["id"], plan_id=body.plan_id)
@@ -11068,8 +11326,7 @@ async def v25_manual_close_target(request: Request, body: ManualCloseTargetReque
 async def v25_manual_reduce(request: Request, body: ManualReduceRequest) -> dict[str, Any]:
     """Manuel pozisyonun bir kısmını reduce-only kapat (yalnız MANUEL planlar)."""
     user = execution_owner(request)
-    if body.confirmation.strip().upper() != "KISMİ KAPAT":
-        raise HTTPException(422, "Kısmi kapatma için KISMİ KAPAT yazın.")
+    await require_confirmation_or_one_click(request, user, body.confirmation, "KISMİ KAPAT", "Kısmi kapatma için KISMİ KAPAT yazın.")
     state = request.app.state.v25_execution
     async with position_guard(state, _plan_symbol(state, body.plan_id)):
         plan = state.get("plans", {}).get(body.plan_id)
@@ -11104,6 +11361,219 @@ async def v25_manual_add(request: Request, body: ManualAddRequest) -> dict[str, 
             persist_state(state)
             raise safe_exchange_error(exc) from exc
         add_event(state, "MANUAL_ADD_REQUEST", "Manuel ek alım uygulandı.", actor=user["id"], plan_id=body.plan_id)
+        persist_state(state)
+    return {"ok": True, **result, "plan": plan}
+
+
+MANUAL_DAILY_AUTO_PCT = 5.0   # "Otomatik": cüzdan bakiyesinin %5'i (en az 5 USDT)
+
+
+def utc_day_key(now: datetime | None = None) -> str:
+    return (now or datetime.now(timezone.utc)).astimezone(timezone.utc).date().isoformat()
+
+
+def manual_daily_limit_today(state: dict[str, Any], now: datetime | None = None) -> dict[str, Any] | None:
+    """Kullanıcının BUGÜN manuel işlemler için seçtiği günlük zarar sınırı kaydı; bugün seçilmediyse None."""
+    record = state.get("manual_daily_limit")
+    if not isinstance(record, dict) or record.get("day") != utc_day_key(now) or record.get("mode") not in {"fixed", "auto", "none"}:
+        return None
+    return record
+
+
+def manual_daily_limit_usdt(record: dict[str, Any] | None, wallet: Any) -> float | None:
+    """Seçimin USDT karşılığı. None: bugün sınır yok (ya da seçim yapılmadı; çağıran ayırt eder)."""
+    if not record or record.get("mode") == "none":
+        return None
+    if record.get("mode") == "fixed":
+        try:
+            value = float(record.get("usdt"))
+        except (TypeError, ValueError):
+            return None
+        return value if math.isfinite(value) and value > 0 else None
+    try:
+        balance = float(wallet)
+    except (TypeError, ValueError):
+        balance = 0.0
+    if not math.isfinite(balance) or balance <= 0:
+        return 5.0
+    return round(max(5.0, balance * MANUAL_DAILY_AUTO_PCT / 100), 2)
+
+
+def manual_daily_limit_view(state: dict[str, Any]) -> dict[str, Any]:
+    record = manual_daily_limit_today(state)
+    wallet = (state.get("snapshot") or {}).get("wallet_balance")
+    return {"set_today": record is not None, "mode": record.get("mode") if record else None,
+            "usdt": manual_daily_limit_usdt(record, wallet), "auto_pct": MANUAL_DAILY_AUTO_PCT,
+            "fallback_usdt": (state.get("policy") or {}).get("daily_loss_limit")}
+
+
+def manual_daily_loss_problem(state: dict[str, Any], realized: Any, unrealized: Any) -> str | None:
+    """Manuel ek işlem için günlük zarar kontrolü. Bugün seçim yoksa genel risk limiti uygulanır; "sınır yok" seçildiyse kontrol yok."""
+    record = manual_daily_limit_today(state)
+    if record is not None:
+        limit = manual_daily_limit_usdt(record, (state.get("snapshot") or {}).get("wallet_balance"))
+        if limit is None:
+            return None
+    else:
+        try:
+            limit = float((state.get("policy") or {}).get("daily_loss_limit"))
+        except (TypeError, ValueError):
+            return "Günlük zarar sınırı okunamadı; işlem açılmadı."
+    try:
+        realized_value, unrealized_value = float(realized or 0), float(unrealized or 0)
+    except (TypeError, ValueError):
+        return "Günlük kâr/zarar okunamadı; işlem açılmadı."
+    if realized_value <= -limit:
+        return f"Bugünkü günlük zarar sınırına ({limit:.2f} USDT) ulaşıldı; yeni işlem açılmaz."
+    if unrealized_value <= -limit:
+        return f"Açık işlemlerin zararı günlük sınırı ({limit:.2f} USDT) aştı; yeni işlem açılmaz."
+    return None
+
+
+class ManualDailyLimitRequest(BaseModel):
+    mode: Literal["fixed", "auto", "none"]
+    usdt: float | None = Field(default=None, ge=5, le=HARD_MAX_DAILY_LOSS_USDT, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def _fixed_needs_amount(self) -> "ManualDailyLimitRequest":
+        if self.mode == "fixed" and self.usdt is None:
+            raise ValueError("Sabit sınır için tutar gerekli.")
+        if self.mode != "fixed":
+            self.usdt = None
+        return self
+
+
+@router.post("/manual/daily-limit")
+async def v25_manual_daily_limit(request: Request, body: ManualDailyLimitRequest) -> dict[str, Any]:
+    """Manuel işlemler için bugünün zarar sınırı. Zorunlu değil; her gün ilk emirde ekran sorar."""
+    user = execution_owner(request)
+    state = request.app.state.v25_execution
+    state["manual_daily_limit"] = {"day": utc_day_key(), "mode": body.mode, "usdt": body.usdt, "set_at": now_iso(), "user_id": user["id"]}
+    add_event(state, "MANUAL_DAILY_LIMIT", {"fixed": f"Bugün manuel zarar sınırı {body.usdt:g} USDT." if body.usdt else "",
+                                            "auto": f"Bugün manuel zarar sınırı otomatik (bakiyenin %{MANUAL_DAILY_AUTO_PCT:g}'i).",
+                                            "none": "Bugün manuel işlemler için zarar sınırı yok (kullanıcı seçimi)."}[body.mode], actor=user["id"])
+    persist_state(state)
+    return {"ok": True, "manual_daily_limit": manual_daily_limit_view(state)}
+
+
+def _ticket_plan_for_symbol(state: dict[str, Any], symbol: str) -> tuple[dict[str, Any] | None, str | None]:
+    """Coindeki etkin plan. İkinci değer: neden ek işlem açılamayacağı (yoksa None)."""
+    active = [plan for plan in state.get("plans", {}).values()
+              if isinstance(plan, dict) and str(plan.get("symbol") or "").upper() == symbol and live_plan_is_active(plan)]
+    if not active:
+        return None, None
+    if any(plan.get("source") != "MANUAL" for plan in active):
+        return active[0], "Bu coinde otomatik strateji işlemi açık; manuel işlem eklenemez."
+    if len(active) > 1:
+        return active[0], "Bu coinde birden fazla kayıt var; önce Pozisyonlar sekmesinden kontrol et."
+    plan = active[0]
+    if str(plan.get("status") or "").upper() == PENDING_ENTRY_STATUS:
+        return plan, "Bu coinde bekleyen limit emir var; dolmasını bekle ya da iptal et."
+    return plan, None
+
+
+async def manual_close_ticket(client: BinanceLiveClient, state: dict[str, Any], plan: dict[str, Any] | None, ticket_id: str) -> dict[str, Any]:
+    """Aynı coindeki işlemlerden yalnız birini reduce-only kapatır. Son işlem için tam kapatma kullanılmalıdır."""
+    _manual_plan_guard(state, plan)
+    assert plan is not None
+    symbol, direction = plan["symbol"], plan["direction"]
+    position = await live_plan_position(client, symbol)
+    if position is None or position["direction"] != direction:
+        raise ManualPlanActionError("Borsada bu plana ait açık pozisyon doğrulanamadı.", http_status=409)
+    rules = await live_symbol_rules(client, symbol, "MARKET")
+    tickets = manual_tickets.reconcile(plan, position["quantity"], position["entry_price"], now=now_iso(), step=rules["step"])
+    ticket = next((item for item in tickets if item["id"] == ticket_id), None)
+    if ticket is None:
+        persist_state(state)
+        raise ManualPlanActionError("İşlem bulunamadı; kapanmış olabilir. Liste yenilendi.", http_status=404)
+    if len(tickets) <= 1:
+        persist_state(state)
+        raise ManualPlanActionError("Bu coindeki son işlem; pozisyonun tamamını kapat.", http_status=409)
+    persist_state(state)
+    result = await manual_reduce_position(client, state, plan, quantity_to_close=Decimal(ticket["quantity"]))
+    manual_tickets.remove_ticket(plan, ticket_id)
+    manual_tickets.reconcile(plan, result.get("remaining_quantity"), position["entry_price"], now=now_iso(), step=rules["step"])
+    persist_state(state)
+    return {**result, "closed_ticket": ticket}
+
+
+class TicketCloseRequest(BaseModel):
+    plan_id: str = Field(min_length=6, max_length=64)
+    ticket_id: str = Field(pattern=r"^t[0-9]{1,4}$")
+    confirmation: str = Field(default="", max_length=64)
+
+
+@router.post("/ticket/open")
+async def v25_ticket_open(request: Request, body: ManualLiveOrderRequest) -> dict[str, Any]:
+    """MetaTrader tarzı: coinde işlem yoksa normal emir açar; aynı yönde işlem varsa ayrı bir işlem olarak ekler.
+
+    Borsada pozisyon tek kalır; stop ve hedef emirleri tüm işlemler için ortaktır ve borsada gerçek emirdir."""
+    owner = execution_owner(request)
+    await require_confirmation_or_one_click(request, owner, body.confirmation, "CANLI EMİR GÖNDER", "Canlı manuel emir için CANLI EMİR GÖNDER yazın.")
+    state = request.app.state.v25_execution
+    symbol = normalize_symbol(body.symbol)
+    plan, problem = _ticket_plan_for_symbol(state, symbol)
+    if plan is not None and str(plan.get("status") or "").upper() != PENDING_ENTRY_STATUS:
+        # Kapanışı henüz işlenmemiş eski kayıt yeni işlemi engellemesin: borsada pozisyon yoksa normal emir akışı çalışır
+        # (o akış borsadaki açık emir/pozisyonları ayrıca denetler).
+        try:
+            exchange_position = await live_plan_position(client_for(request.app, request), symbol)
+        except LiveExchangeError as exc:
+            raise safe_exchange_error(exc) from exc
+        if exchange_position is None:
+            plan, problem = None, None
+    if plan is None:
+        return {**(await v25_order(request, body)), "added": False}
+    if problem:
+        raise HTTPException(409, problem)
+    if plan.get("direction") != body.direction:
+        side = "Long" if plan.get("direction") == "LONG" else "Short"
+        raise HTTPException(409, f"Bu coinde açık {side} işlemler var; ters yönde işlem için önce onları kapat.")
+    if body.order_type != "MARKET":
+        raise HTTPException(422, "Aynı coinde ek işlemler piyasa emriyle açılır.")
+    daily_problem = manual_daily_loss_problem(state, live_daily_metrics(state).get("realized_pnl"), (state.get("snapshot") or {}).get("unrealized_pnl"))
+    if daily_problem:
+        raise HTTPException(409, daily_problem)
+    await auto_authorize_manual(request)
+    async with position_guard(state, symbol):
+        plan = state.get("plans", {}).get(plan["id"])
+        add_client = client_for(request.app, request)
+        try:
+            # Ek işlem de piyasa emridir: gönderilmeden hemen önce ekranda görülen fiyat doğrulanır (emir hiç gitmez).
+            await manual_price_guard(add_client, symbol, body.direction, body.seen_price, body.max_slippage_pct)
+            result = await manual_add_to_position(add_client, state, plan, margin_usdt=body.margin_usdt)
+        except ManualPlanActionError as exc:
+            persist_state(state)
+            raise HTTPException(exc.http_status, str(exc)) from exc
+        except LiveExchangeError as exc:
+            persist_state(state)
+            raise safe_exchange_error(exc) from exc
+        add_event(state, "MANUAL_TICKET_OPEN", f"{symbol} ayrı işlem eklendi.", actor=owner["id"], plan_id=plan["id"] if plan else None)
+        persist_state(state)
+    try:
+        added_price = float(((result.get("ticket") or {}).get("entry_price")) or 0) or None
+    except (TypeError, ValueError):
+        added_price = None
+    return {"ok": True, "added": True, **result, "plan": plan, "fill": fill_report(body.direction, body.seen_price, added_price)}
+
+
+@router.post("/ticket/close")
+async def v25_ticket_close(request: Request, body: TicketCloseRequest) -> dict[str, Any]:
+    """Aynı coindeki işlemlerden birini kapatır (reduce-only). Kalan işlemler ve borsadaki stop/hedef yerinde kalır."""
+    user = execution_owner(request)
+    await require_confirmation_or_one_click(request, user, body.confirmation, "CANLI POZİSYONU KAPAT", "Kapatmak için CANLI POZİSYONU KAPAT yazın.")
+    state = request.app.state.v25_execution
+    async with position_guard(state, _plan_symbol(state, body.plan_id)):
+        plan = state.get("plans", {}).get(body.plan_id)
+        try:
+            result = await manual_close_ticket(client_for(request.app, request), state, plan, body.ticket_id)
+        except ManualPlanActionError as exc:
+            persist_state(state)
+            raise HTTPException(exc.http_status, str(exc)) from exc
+        except LiveExchangeError as exc:
+            persist_state(state)
+            raise safe_exchange_error(exc) from exc
+        add_event(state, "MANUAL_TICKET_CLOSE", "Tek işlem kapatıldı.", actor=user["id"], plan_id=body.plan_id, ticket_id=body.ticket_id)
         persist_state(state)
     return {"ok": True, **result, "plan": plan}
 

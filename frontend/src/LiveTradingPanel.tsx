@@ -29,6 +29,8 @@ import {showToast} from '../../toast-center'
 import {CoinIcon} from '../../src/components/CoinIcon'
 import {useKaisErrorReaction} from '../../useKaisPageReactions'
 import {useTradingPreferences} from '../../useTradingPreferences'
+import MasterManualTerminal, {type ManualOrder, type ProtectionChange} from './MasterManualTerminal'
+import {accountRequest} from '../../account-settings-api'
 import {marginForLoss, preferredRiskMargin} from '../../account-risk-sizing'
 import {computeGrid, GRID_MAX_COUNT, GRID_MIN_COUNT, type GridFilters, type GridInput, type GridLimits} from './gridMath'
 import {explainGrid, suggestGridFix, maxAffordableMargin, riskSentence, liveSummary, rangeStatus, type LiveGridStats} from './gridDecision'
@@ -339,6 +341,11 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
   }, [order.symbol, order.direction, order.margin_usdt, order.leverage, manualStep])
   // Canlı kokpitteki "Manuel emir" bölümü açık mı: coin listesi ve risk önizlemesi bu bölüm açıkken de yüklenir.
   const [manualPanelOpen, setManualPanelOpen] = useState(false)
+  // Master > Canlı İşlem üstündeki Manuel | Otomatik anahtarı (tarayıcıda hatırlanır). Manuel: Meta Trade tarzı tek ekran.
+  const [liveMode, setLiveModeState] = useState<'manual' | 'auto'>(() => { try { return window.localStorage.getItem('kt-live-mode') === 'manual' ? 'manual' : 'auto' } catch { return 'auto' } })
+  const setLiveMode = (mode: 'manual' | 'auto') => { setLiveModeState(mode); try { window.localStorage.setItem('kt-live-mode', mode) } catch { /* depolama kapalı */ } }
+  const manualTerminalOn = Boolean(masterTrade && !demo && (masterTradeTab ?? 'canli') === 'canli' && liveMode === 'manual')
+  const [oneClickLocal, setOneClickLocal] = useState<boolean | null>(null)
   // Emir gönderildikten sonra manuel işlem ekranı bir sonraki açılışta en baştan, boş başlar (eski coin/stop/hedef kalmaz).
   const orderSentRef = useRef(false)
   const resetManualForm = () => {
@@ -444,7 +451,7 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
     return () => timers.forEach(timer => window.clearTimeout(timer))
   }, [orderDone]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!active || universe !== null || !(openStep === 3 || manualPanelOpen || !masterTrade)) return
+    if (!active || universe !== null || !(openStep === 3 || manualPanelOpen || manualTerminalOn || !masterTrade)) return
     const controller = new AbortController()
     void fetchWithTimeout(`${API_BASE}/markets?all=true`, {signal: controller.signal}).then(async response => {
       if (!response.ok) throw new Error('markets')
@@ -453,7 +460,7 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
       setUniverseError(false)
     }).catch(error => { if (error?.name !== 'AbortError') setUniverseError(true) })
     return () => controller.abort()
-  }, [active, masterTrade, openStep, manualPanelOpen, universe])
+  }, [active, masterTrade, openStep, manualPanelOpen, manualTerminalOn, universe])
   useEffect(() => {
     // Canlı İşlem sekmesi açıkken sinyaller önceden yüklenir (panel açılınca beklemesin); hata olursa 8 sn sonra yeniden denenir.
     if (!active) return
@@ -1168,7 +1175,7 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
   // Hata olursa kaydırıcı yedek olarak görünür; en sık 30 sn'de bir denenir (kilit açılıp kapanırsa döngüye girmesin).
   const autoPermissionAt = useRef(0)
   const autoPermissionFails = useRef(0)
-  const autoPermissionWanted = Boolean(manualPanelOpen && !freeTrial && !trialLive && statusVerified && status && connected && readinessReady && !emergency && !recoveryRequired
+  const autoPermissionWanted = Boolean((manualPanelOpen || manualTerminalOn) && !freeTrial && !trialLive && statusVerified && status && connected && readinessReady && !emergency && !recoveryRequired
     && !permissionBlocked && !(authorizationValid && liveArmed))
   useEffect(() => {
     if (!autoPermissionWanted || busy) return
@@ -2586,7 +2593,7 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
       paused: runtime?.paused === true, pauseReason: runtime?.pause_reason || null,
       entryBlocker, sessionRemainingSeconds: runtime?.session?.remaining_seconds ?? 0,
     }
-    return <PremiumWorkspace><TrialLiveGate><LiveCockpit
+    const cockpit = <LiveCockpit
       key={userId} status={status} verified={Boolean(status && statusVerified)} loading={statusLoading} guideInput={guideInput}
       wallet={snapshotVerified ? status.account.wallet_balance : null} availableBalance={snapshotVerified && Number.isFinite(available) ? available : null}
       marketBanSeconds={globalBanActive ? banCountdown : 0} externalBusy={Boolean(busy)} userId={userId}
@@ -2652,7 +2659,81 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
         })()}
         {confirmationModal}{riskEditModal}
       </>}
-    /></TrialLiveGate></PremiumWorkspace>
+    />
+    const oneClick = oneClickLocal ?? tradingDefaults.preferences?.one_click === true
+    const setOneClick = async (value: boolean) => {
+      await accountRequest('/account/preferences', {method: 'PATCH', body: JSON.stringify({one_click: value})})
+      setOneClickLocal(value)
+      window.dispatchEvent(new Event('protrebot-preferences-refresh'))
+    }
+    // Emir ve kapatma: kullanıcı onay kutusunda onayladıysa yazı gönderilir; "tek tıkla" açıksa yazı boş gider ve sunucu hesap ayarını doğrular.
+    // MetaTrader tarzı: /ticket/open coinde işlem yoksa yeni pozisyon açar, aynı yönde işlem varsa ayrı işlem olarak ekler.
+    const placeManualOrder = async (order: ManualOrder, confirmed: boolean): Promise<{added: boolean; fill?: unknown}> => {
+      let response: {added?: boolean; fill?: unknown} | null = null
+      try {
+        response = await call(V25, '/ticket/open', {method: 'POST', timeoutMs: 90000, body: JSON.stringify({...order, confirmation: confirmed ? 'CANLI EMİR GÖNDER' : ''})})
+      } catch (error) {
+        const text = error instanceof Error ? `${error.name} ${error.message}` : String(error)
+        if (/abort|timeout|zaman aşımı|failed to fetch|load failed|network/i.test(text)) {
+          void refresh()
+          throw new Error('Sunucunun cevabı gecikti; emir borsaya gitmiş olabilir. Tekrar göndermeden önce açık pozisyonlara bak.')
+        }
+        throw error
+      }
+      markOrderPending(order.symbol); requestPositionsRefresh(true)
+      const added = response?.added === true
+      if (!added && order.stop_loss !== null && order.tp1 !== undefined) { try { window.dispatchEvent(new CustomEvent(LIVE_ORDER_SENT_EVENT, {detail: {symbol: order.symbol, direction: order.direction, stop_loss: order.stop_loss, tp1: order.tp1}})) } catch { /* olay kapalı olsa da emir sonucu etkilenmez */ } }
+      void refresh()
+      return {added, fill: response?.fill}
+    }
+    const closeManualPosition = async (closeSymbol: string, side: 'LONG' | 'SHORT', confirmed: boolean) => {
+      const position = (status?.account?.positions ?? []).find(item => String(item.symbol || '').toUpperCase() === closeSymbol && String(item.direction || '').toUpperCase() === side)
+      const planId = String((position ? findActivePlanForPosition(position)?.id : '') ?? '')
+      const confirmation = confirmed ? 'CANLI POZİSYONU KAPAT' : ''
+      if (planId.length >= 6) await call(V25, '/position/close', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, confirmation})})
+      else await call(V25, '/position/close-external', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({symbol: closeSymbol, confirmation})})
+      requestPositionsRefresh(true); void refresh()
+    }
+    const changeProtection = async (planId: string, change: ProtectionChange, confirmed: boolean) => {
+      await call(V25, '/position/protection', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, ...change, confirmation: confirmed ? 'KORUMAYI GÜNCELLE' : ''})})
+      requestPositionsRefresh(true); void refresh()
+    }
+    const closeManualTicket = async (planId: string, ticketId: string, confirmed: boolean) => {
+      await call(V25, '/ticket/close', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, ticket_id: ticketId, confirmation: confirmed ? 'CANLI POZİSYONU KAPAT' : ''})})
+      requestPositionsRefresh(true); void refresh()
+    }
+    const setManualDailyLimit = async (mode: 'fixed' | 'auto' | 'none', usdt: number | null) => {
+      await call(V25, '/manual/daily-limit', {method: 'POST', timeoutMs: 30000, body: JSON.stringify({mode, usdt})})
+      void refresh()
+    }
+    const reduceManualPosition = async (planId: string, percent: 25 | 50 | 75, confirmed: boolean) => {
+      await call(V25, '/position/reduce', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, percent, confirmation: confirmed ? 'KISMİ KAPAT' : ''})})
+      requestPositionsRefresh(true); void refresh()
+    }
+    const trailManualPosition = async (planId: string, pct: number | null, confirmed: boolean) => {
+      await call(V25, '/position/trail', {method: 'POST', timeoutMs: 30000, body: JSON.stringify({plan_id: planId, pct, confirmation: confirmed ? 'İZ SÜREN STOP' : ''})})
+      void refresh()
+    }
+    const repricePendingOrder = async (planId: string, price: number, confirmed: boolean) => {
+      await call(V25, '/pending/reprice', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, limit_price: price, confirmation: confirmed ? 'KORUMAYI GÜNCELLE' : ''})})
+      requestPositionsRefresh(true); void refresh()
+    }
+    const cancelPendingOrder = async (planId: string, confirmed: boolean) => {
+      await call(V25, '/pending/cancel', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, confirmation: confirmed ? 'EMRİ İPTAL ET' : ''})})
+      requestPositionsRefresh(true); void refresh()
+    }
+    const modeSwitch = !demo ? <div className="mmtMode" role="group" aria-label="İşlem türü">
+      <button type="button" aria-pressed={liveMode === 'manual'} onClick={() => setLiveMode('manual')}>Manuel</button>
+      <button type="button" aria-pressed={liveMode !== 'manual'} onClick={() => setLiveMode('auto')}>Otomatik</button>
+    </div> : null
+    const manualTerminal = <MasterManualTerminal
+      rows={universe ?? []} initialSymbol={symbol} livePrice={liveMidFor}
+      positions={status?.account?.positions ?? []} plans={(status?.plans ?? []) as Array<Record<string, unknown>>} orders={[...(status?.account?.open_orders ?? []), ...((((status?.account as any)?.open_algo_orders as Array<Record<string, unknown>>) ?? []))] as Array<Record<string, unknown>>}
+      available={Number.isFinite(available) ? available : null}
+      ready={manualOrderReady} blocker={blocker} autoRunning={runtime?.enabled === true || status?.live_auto_trade === true}
+      oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition} onProtection={changeProtection} onCancelPending={cancelPendingOrder} onCloseTicket={closeManualTicket}
+      dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder}/>
+    return <PremiumWorkspace><TrialLiveGate>{modeSwitch}{liveMode === 'manual' && !demo ? manualTerminal : cockpit}</TrialLiveGate></PremiumWorkspace>
   }
   if (masterTrade) {
     const running = Boolean(status?.live_auto_trade)
