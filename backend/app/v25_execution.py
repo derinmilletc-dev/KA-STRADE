@@ -859,6 +859,10 @@ class LiveOrderRequest(BaseModel):
     # Yalnız MANUEL emir: hedef payları (TP1-TP2-TP3, %) ve LIMIT emrin otomatik iptal süresi (dakika; yoksa süresiz).
     tp_split: Literal["60-20-20", "50-30-20", "40-30-30", "34-33-33"] = "60-20-20"
     limit_expiry_minutes: Literal[60, 240, 1440] | None = None
+    # Yalnız MANUEL PİYASA emri: kullanıcının Al/Sat'a bastığında ekranda gördüğü fiyat (Al için satıcı/ask, Sat için alıcı/bid)
+    # ve izin verdiği en çok kayma (%). Binance'e gitmeden hemen önce güncel fiyatla karşılaştırılır; fazla kötüleştiyse emir gönderilmez.
+    seen_price: float | None = Field(default=None, gt=0)
+    max_slippage_pct: float | None = Field(default=None, ge=0.01, le=2.0)
 
     @model_validator(mode="after")
     def _stop_or_no_stop(self) -> "LiveOrderRequest":
@@ -3354,6 +3358,50 @@ def normalize_open_algo_rows(payload: Any) -> list[dict[str, Any]]:
         "quantity": row.get("quantity"),
         "reduce_only": _truthy(row.get("reduceOnly")),
     } for row in response_rows(payload)]
+
+
+DEFAULT_MANUAL_SLIPPAGE_PCT = 0.1
+
+
+def price_deviation_pct(direction: str, seen: float, reference: float) -> float:
+    """Kullanıcı aleyhine sapma (%). Pozitif: fiyat kötüleşti (Long'da yükseldi, Short'ta düştü); negatif: lehine."""
+    change = (reference - seen) / seen * 100.0
+    return change if direction == "LONG" else -change
+
+
+async def manual_price_guard(client: BinanceLiveClient, symbol: str, direction: str, seen_price: float | None,
+                             max_slippage_pct: float | None) -> dict[str, Any] | None:
+    """Manuel piyasa emri gönderilmeden hemen önce: ekranda görülen fiyat ile güncel alış/satış fiyatını karşılaştırır.
+
+    Long güncel satıcı (ask), Short güncel alıcı (bid) fiyatından dolar. Fiyat kullanıcı aleyhine izin verilenden fazla
+    kaymışsa emir Binance'e HİÇ gönderilmez (409, check_key=price_moved). Lehine sapma engellenmez.
+    seen_price yoksa (eski istemci) kontrol yapılmaz ve None döner."""
+    if seen_price is None:
+        return None
+    limit = DEFAULT_MANUAL_SLIPPAGE_PCT if max_slippage_pct is None else float(max_slippage_pct)
+    payload = await client.public_get("/fapi/v1/ticker/bookTicker", {"symbol": symbol})
+    try:
+        bid, ask = float(payload.get("bidPrice", 0)), float(payload.get("askPrice", 0))
+    except (TypeError, ValueError):
+        bid = ask = 0.0
+    if not (math.isfinite(bid) and math.isfinite(ask)) or bid <= 0 or ask <= 0 or ask < bid:
+        raise LiveExchangeError("Güncel alış/satış fiyatı alınamadı; fiyat koruması doğrulanamadığı için emir gönderilmedi.",
+                                http_status=503, check_key="price_moved")
+    reference = ask if direction == "LONG" else bid
+    deviation = price_deviation_pct(direction, float(seen_price), reference)
+    if deviation > limit + 1e-9:
+        raise LiveExchangeError(
+            f"Fiyat değişti: gördüğün {seen_price:g}, şu an {reference:g} (%{deviation:.3f} aleyhine; izin verilen %{limit:g}). Emir gönderilmedi, tekrar dene.",
+            http_status=409, check_key="price_moved")
+    return {"reference": reference, "bid": bid, "ask": ask, "deviation_pct": round(deviation, 4), "max_slippage_pct": limit}
+
+
+def fill_report(direction: str, seen_price: float | None, avg_price: float | None) -> dict[str, Any]:
+    """Dolum sonrası özet: ortalama dolum fiyatı ve gördüğün fiyata göre kayma (%; pozitif = aleyhine)."""
+    slippage = None
+    if seen_price and avg_price and seen_price > 0 and avg_price > 0:
+        slippage = round(price_deviation_pct(direction, float(seen_price), float(avg_price)), 4)
+    return {"avg_price": avg_price, "seen_price": seen_price, "slippage_pct": slippage}
 
 
 async def post_algo(client: BinanceLiveClient, params: dict[str, Any]) -> dict[str, Any]:
@@ -7420,6 +7468,13 @@ async def execute_live_order(
                     on_submission_started=mark_submission_started,
                 )
             else:
+                if source == "MANUAL" and spec["order_type"] == "MARKET":
+                    # Emir Binance'e gitmeden hemen önce: ekranda görülen fiyat hâlâ geçerli mi (gönderim öncesi hata temiz iptaldir).
+                    observation_stage = _order_mark(order_timer, "PRICE_GUARD")
+                    price_check = await manual_price_guard(client, spec["symbol"], spec["direction"], body.seen_price, body.max_slippage_pct)
+                    record_live_entry_check(entry_checks, "price_moved", True,
+                                            "Fiyat koruması yok (eski istemci)." if price_check is None else
+                                            f"Fiyat sapması %{price_check['deviation_pct']} (izin %{price_check['max_slippage_pct']}).", symbol=symbol)
                 observation_stage = _order_mark(order_timer, "ENTRY_SUBMISSION")
                 result = await submit_entry(
                     client,
@@ -7489,7 +7544,8 @@ async def execute_live_order(
             update_account_snapshot(state, await account_snapshot(client))
             persist_state(state)
             outcome, message = live_plan_execution_outcome(plan)
-            return {"ok": True, "order": {"order_id": result.get("orderId"), "client_order_id": client_id, "status": result.get("status", plan["status"])}, "plan": plan, "risk_guard": guard, "execution_outcome": outcome, "message": message, "profit_guaranteed": False}
+            return {"ok": True, "order": {"order_id": result.get("orderId"), "client_order_id": client_id, "status": result.get("status", plan["status"])}, "plan": plan, "risk_guard": guard, "execution_outcome": outcome, "message": message, "profit_guaranteed": False,
+                    "fill": fill_report(spec["direction"], body.seen_price if source == "MANUAL" and spec["order_type"] == "MARKET" else None, close_fill_price(result) if spec["order_type"] == "MARKET" else None)}
         except (LiveExchangeError, BinanceDemoError) as exc:
             if not submission_started and recorded_intent_id:
                 state["intents"].pop(recorded_intent_id, None)
@@ -7552,6 +7608,7 @@ async def execute_live_order(
                     "LEVERAGE": "leverage",
                     "LIQUIDATION_BUFFER": "liquidation_risk",
                     "ENTRY_SUBMISSION": "entry_submission",
+                    "PRICE_GUARD": "price_moved",
                 }.get(observation_stage, "live_entry")
             if not any(item["check"] == failed_check and not item["passed"] for item in entry_checks):
                 record_live_entry_check(entry_checks, failed_check, False, safe_message, symbol=body.symbol)
@@ -7608,6 +7665,7 @@ async def execute_live_order(
                 "LEVERAGE": "leverage",
                 "LIQUIDATION_BUFFER": "liquidation_risk",
                 "ENTRY_SUBMISSION": "entry_submission",
+                "PRICE_GUARD": "price_moved",
             }.get(observation_stage, "live_entry")
             if not any(item["check"] == failed_check and not item["passed"] for item in entry_checks):
                 record_live_entry_check(entry_checks, failed_check, False, safe_message, symbol=body.symbol)
@@ -11479,8 +11537,11 @@ async def v25_ticket_open(request: Request, body: ManualLiveOrderRequest) -> dic
     await auto_authorize_manual(request)
     async with position_guard(state, symbol):
         plan = state.get("plans", {}).get(plan["id"])
+        add_client = client_for(request.app, request)
         try:
-            result = await manual_add_to_position(client_for(request.app, request), state, plan, margin_usdt=body.margin_usdt)
+            # Ek işlem de piyasa emridir: gönderilmeden hemen önce ekranda görülen fiyat doğrulanır (emir hiç gitmez).
+            await manual_price_guard(add_client, symbol, body.direction, body.seen_price, body.max_slippage_pct)
+            result = await manual_add_to_position(add_client, state, plan, margin_usdt=body.margin_usdt)
         except ManualPlanActionError as exc:
             persist_state(state)
             raise HTTPException(exc.http_status, str(exc)) from exc
@@ -11489,7 +11550,11 @@ async def v25_ticket_open(request: Request, body: ManualLiveOrderRequest) -> dic
             raise safe_exchange_error(exc) from exc
         add_event(state, "MANUAL_TICKET_OPEN", f"{symbol} ayrı işlem eklendi.", actor=owner["id"], plan_id=plan["id"] if plan else None)
         persist_state(state)
-    return {"ok": True, "added": True, **result, "plan": plan}
+    try:
+        added_price = float(((result.get("ticket") or {}).get("entry_price")) or 0) or None
+    except (TypeError, ValueError):
+        added_price = None
+    return {"ok": True, "added": True, **result, "plan": plan, "fill": fill_report(body.direction, body.seen_price, added_price)}
 
 
 @router.post("/ticket/close")
