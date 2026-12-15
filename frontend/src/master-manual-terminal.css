@@ -104,3 +104,15 @@
 
 .mmtSearch input:focus-visible{outline:none}
 .mmtSearch:focus-within{outline:2px solid #2563eb}
+
+/* Sürüklenebilir stop/hedef tutamaçları ve limit emir alanları */
+.mmtChartWrap{position:relative}
+.mmtHandle{position:absolute;right:56px;z-index:3;display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:15px;background:#fff;border:1.5px solid #2563eb;color:#1d4ed8;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.14);cursor:ns-resize;touch-action:none;user-select:none}
+.mmtHandle svg{width:14px;height:14px}
+.mmtHandle b{font-weight:600}
+.mmtHandle[data-kind="stop"]{border-color:#dc2626;color:#b91c1c}
+.mmtHandle[data-ghost]{opacity:.6;border-style:dashed}
+.mmtHandle[data-active]{box-shadow:0 4px 14px rgba(0,0,0,.28);opacity:1}
+.mmtChips .mmtWide{width:96px}
+.mmtSub{margin-top:10px}
+.mmtPosHead.mmtSub h3{font-size:13px}

@@ -10870,7 +10870,7 @@ class ManualProtectionRequest(BaseModel):
     tp1: float | None = Field(default=None, gt=0)
     tp2: float | None = Field(default=None, gt=0)
     tp3: float | None = Field(default=None, gt=0)
-    confirmation: str = Field(min_length=1, max_length=64)
+    confirmation: str = Field(default="", max_length=64)
 
 
 class ManualReduceRequest(BaseModel):
@@ -10889,8 +10889,7 @@ class ManualAddRequest(BaseModel):
 async def v25_manual_protection(request: Request, body: ManualProtectionRequest) -> dict[str, Any]:
     """Manuel pozisyonda stop/hedef değiştir (yalnız MANUEL planlar)."""
     user = execution_owner(request)
-    if body.confirmation.strip().upper() != "KORUMAYI GÜNCELLE":
-        raise HTTPException(422, "Değiştirmek için KORUMAYI GÜNCELLE yazın.")
+    await require_confirmation_or_one_click(request, user, body.confirmation, "KORUMAYI GÜNCELLE", "Değiştirmek için KORUMAYI GÜNCELLE yazın.")
     targets = {index: value for index, value in ((1, body.tp1), (2, body.tp2), (3, body.tp3)) if value is not None}
     if body.stop_loss is None and not targets:
         raise HTTPException(422, "Değiştirilecek stop veya hedef yok.")
@@ -10918,20 +10917,19 @@ class PendingEntryUpdateRequest(BaseModel):
     tp2: float | None = Field(default=None, gt=0)
     tp3: float | None = Field(default=None, gt=0)
     profit_usdt: float | None = Field(default=None, gt=0, le=1_000_000)
-    confirmation: str = Field(min_length=1, max_length=64)
+    confirmation: str = Field(default="", max_length=64)
 
 
 class PendingEntryCancelRequest(BaseModel):
     plan_id: str = Field(min_length=6, max_length=64)
-    confirmation: str = Field(min_length=1, max_length=64)
+    confirmation: str = Field(default="", max_length=64)
 
 
 @router.post("/pending/update")
 async def v25_pending_update(request: Request, body: PendingEntryUpdateRequest) -> dict[str, Any]:
     """Dolum bekleyen manuel LIMIT girişinin stop/hedef/kâr hedefini değiştir."""
     user = execution_owner(request)
-    if body.confirmation.strip().upper() != "KORUMAYI GÜNCELLE":
-        raise HTTPException(422, "Değiştirmek için KORUMAYI GÜNCELLE yazın.")
+    await require_confirmation_or_one_click(request, user, body.confirmation, "KORUMAYI GÜNCELLE", "Değiştirmek için KORUMAYI GÜNCELLE yazın.")
     targets = {index: value for index, value in ((1, body.tp1), (2, body.tp2), (3, body.tp3)) if value is not None}
     if body.stop_loss is None and not targets and body.profit_usdt is None:
         raise HTTPException(422, "Değiştirilecek stop, hedef veya kâr tutarı yok.")
@@ -10954,8 +10952,7 @@ async def v25_pending_update(request: Request, body: PendingEntryUpdateRequest) 
 async def v25_pending_cancel(request: Request, body: PendingEntryCancelRequest) -> dict[str, Any]:
     """Dolum bekleyen manuel LIMIT giriş emrini iptal et."""
     user = execution_owner(request)
-    if body.confirmation.strip().upper() != "EMRİ İPTAL ET":
-        raise HTTPException(422, "İptal için EMRİ İPTAL ET yazın.")
+    await require_confirmation_or_one_click(request, user, body.confirmation, "EMRİ İPTAL ET", "İptal için EMRİ İPTAL ET yazın.")
     state = request.app.state.v25_execution
     async with position_guard(state, _plan_symbol(state, body.plan_id)):
         plan = state.get("plans", {}).get(body.plan_id)

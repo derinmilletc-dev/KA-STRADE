@@ -29,7 +29,7 @@ import {showToast} from '../../toast-center'
 import {CoinIcon} from '../../src/components/CoinIcon'
 import {useKaisErrorReaction} from '../../useKaisPageReactions'
 import {useTradingPreferences} from '../../useTradingPreferences'
-import MasterManualTerminal, {type ManualOrder} from './MasterManualTerminal'
+import MasterManualTerminal, {type ManualOrder, type ProtectionChange} from './MasterManualTerminal'
 import {accountRequest} from '../../account-settings-api'
 import {marginForLoss, preferredRiskMargin} from '../../account-risk-sizing'
 import {computeGrid, GRID_MAX_COUNT, GRID_MIN_COUNT, type GridFilters, type GridInput, type GridLimits} from './gridMath'
@@ -2690,15 +2690,24 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
       else await call(V25, '/position/close-external', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({symbol: closeSymbol, confirmation})})
       requestPositionsRefresh(true); void refresh()
     }
+    const changeProtection = async (planId: string, change: ProtectionChange, confirmed: boolean) => {
+      await call(V25, '/position/protection', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, ...change, confirmation: confirmed ? 'KORUMAYI GÜNCELLE' : ''})})
+      requestPositionsRefresh(true); void refresh()
+    }
+    const cancelPendingOrder = async (planId: string, confirmed: boolean) => {
+      await call(V25, '/pending/cancel', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, confirmation: confirmed ? 'EMRİ İPTAL ET' : ''})})
+      requestPositionsRefresh(true); void refresh()
+    }
     const modeSwitch = !demo ? <div className="mmtMode" role="group" aria-label="İşlem türü">
       <button type="button" aria-pressed={liveMode === 'manual'} onClick={() => setLiveMode('manual')}>Manuel</button>
       <button type="button" aria-pressed={liveMode !== 'manual'} onClick={() => setLiveMode('auto')}>Otomatik</button>
     </div> : null
     const manualTerminal = <MasterManualTerminal
       rows={universe ?? []} initialSymbol={symbol} livePrice={liveMidFor}
-      positions={status?.account?.positions ?? []} available={Number.isFinite(available) ? available : null}
+      positions={status?.account?.positions ?? []} plans={(status?.plans ?? []) as Array<Record<string, unknown>>} orders={[...(status?.account?.open_orders ?? []), ...((((status?.account as any)?.open_algo_orders as Array<Record<string, unknown>>) ?? []))] as Array<Record<string, unknown>>}
+      available={Number.isFinite(available) ? available : null}
       ready={manualOrderReady} blocker={blocker} autoRunning={runtime?.enabled === true || status?.live_auto_trade === true}
-      oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition}/>
+      oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition} onProtection={changeProtection} onCancelPending={cancelPendingOrder}/>
     return <PremiumWorkspace><TrialLiveGate>{modeSwitch}{liveMode === 'manual' && !demo ? manualTerminal : cockpit}</TrialLiveGate></PremiumWorkspace>
   }
   if (masterTrade) {

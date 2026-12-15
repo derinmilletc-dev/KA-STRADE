@@ -68,3 +68,69 @@ export function conflictNote(symbol: string, positions: readonly OpenPosition[],
 
 export const formatUsd = (value: number, digits = 2) => Number.isFinite(value) ? value.toLocaleString('tr-TR', {minimumFractionDigits: digits, maximumFractionDigits: digits}) : '—'
 export const formatPx = (value: number) => Number.isFinite(value) ? value.toLocaleString('tr-TR', {maximumFractionDigits: value < 1 ? 6 : value < 100 ? 4 : 2}) : '—'
+
+// ---- Limit emri ----
+export const EXPIRY_CHOICES = [[null, 'Süresiz'], [60, '1 sa'], [240, '4 sa'], [1440, '24 sa']] as const
+export type Expiry = (typeof EXPIRY_CHOICES)[number][0]
+
+/** Limit fiyatını piyasadan yüzde uzağa koyar (negatif: aşağı). */
+export const limitFromPct = (price: number, pct: number): number => Number((price * (1 + pct / 100)).toPrecision(7))
+
+/** Limit fiyatı için ekranda gösterilen bilgi: geçersizse neden, piyasanın yanlış tarafındaysa uyarı, yoksa null.
+ *  Al limiti piyasanın altında, Sat limiti üstünde beklenir; ters taraf hemen dolar. */
+export function limitProblem(side: Side, limit: number, price: number): {block: boolean; text: string} | null {
+  if (!Number.isFinite(limit) || limit <= 0) return {block: true, text: 'Limit fiyatı gir.'}
+  if (!(price > 0)) return null
+  if (side === 'LONG' && limit > price) return {block: false, text: 'Al limiti piyasanın üstünde: emir hemen dolabilir.'}
+  if (side === 'SHORT' && limit < price) return {block: false, text: 'Sat limiti piyasanın altında: emir hemen dolabilir.'}
+  return null
+}
+
+// ---- Grafikte sürüklenen seviyeler ----
+export type HandleKind = 'stop' | 'tp1' | 'tp2' | 'tp3'
+
+/** Sürüklenen seviye yöne göre doğru tarafta mı? Yanlışsa neden; doğruysa null. Sıra ve risk kuralları sunucuda denetlenir. */
+export function handleProblem(kind: HandleKind, side: Side, mark: number, price: number): string | null {
+  if (!Number.isFinite(price) || price <= 0) return 'Geçersiz fiyat.'
+  if (!(mark > 0)) return 'Güncel fiyat yok; biraz sonra tekrar dene.'
+  const below = price < mark
+  if (kind === 'stop') {
+    if (side === 'LONG' && !below) return 'Long için stop, fiyatın altında olmalı.'
+    if (side === 'SHORT' && below) return 'Short için stop, fiyatın üstünde olmalı.'
+    return null
+  }
+  if (side === 'LONG' && below) return 'Long için hedef, fiyatın üstünde olmalı.'
+  if (side === 'SHORT' && !below) return 'Short için hedef, fiyatın altında olmalı.'
+  return null
+}
+
+export type PlanView = {id: string; side: Side; stop: number | null; targets: Array<number | null>; manual: boolean}
+
+/** Sunucu planını ekranın okuyabildiği biçime çevirir. Okunamayan alan null kalır, uydurma değer yok. */
+export function readPlan(plan: Record<string, unknown>): PlanView | null {
+  const id = String(plan.id ?? '')
+  const side = String(plan.direction ?? '').toUpperCase()
+  if (id.length < 6 || (side !== 'LONG' && side !== 'SHORT')) return null
+  const stop = Number(plan.stop_loss)
+  const raw = Array.isArray(plan.targets) ? plan.targets : []
+  return {id, side, stop: Number.isFinite(stop) && stop > 0 ? stop : null,
+    targets: [0, 1, 2].map(index => { const value = Number(raw[index]); return Number.isFinite(value) && value > 0 ? value : null }),
+    manual: String(plan.source ?? '') === 'MANUAL'}
+}
+
+export type PendingView = {id: string; symbol: string; side: Side; price: number; margin: number | null; goodTill: number | null}
+
+/** Dolum bekleyen manuel limit emirleri (sunucudaki durum metni "DOLUM BEKLİYOR"). */
+export function readPending(plans: ReadonlyArray<Record<string, unknown>>): PendingView[] {
+  const result: PendingView[] = []
+  for (const plan of plans) {
+    if (String(plan.status ?? '').toUpperCase() !== 'DOLUM BEKLİYOR' || String(plan.source ?? '') !== 'MANUAL' || String(plan.order_type ?? '').toUpperCase() !== 'LIMIT') continue
+    const view = readPlan(plan)
+    const price = Number(plan.entry_price)
+    if (!view || !Number.isFinite(price) || price <= 0) continue
+    const margin = Number(plan.margin_usdt)
+    const until = Number(plan.good_till_ms)
+    result.push({id: view.id, symbol: String(plan.symbol ?? '').toUpperCase(), side: view.side, price, margin: Number.isFinite(margin) ? margin : null, goodTill: Number.isFinite(until) && until > 0 ? until : null})
+  }
+  return result
+}

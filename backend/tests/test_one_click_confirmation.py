@@ -50,3 +50,10 @@ class OneClickConfirmationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EmptyConfirmationModelsTests(unittest.TestCase):
+    def test_protection_pending_and_cancel_accept_empty_confirmation(self):
+        live.ManualProtectionRequest(plan_id="abcdef123", stop_loss=1.5)
+        live.PendingEntryCancelRequest(plan_id="abcdef123")
+        self.assertEqual(live.PendingEntryCancelRequest(plan_id="abcdef123").confirmation, "")
