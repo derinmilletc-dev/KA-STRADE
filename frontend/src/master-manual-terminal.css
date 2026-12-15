@@ -112,7 +112,7 @@
 /* Masaüstü: sol grafik, sağ sabit genişlikte emir paneli; iki kolon aynı yükseklikte hizalı */
 @media (min-width:960px){
   .mmt{grid-template-columns:minmax(0,1fr) 384px;grid-template-areas:"bar bar" "warn warn" "chart side" "trade side";align-items:stretch}
-  .mmtTrade{grid-area:trade}
+  .mmtTradeWrap{grid-area:trade}
   .mmtBar{grid-area:bar}
   .mmt>.mmtWarn{grid-area:warn}
   .mmtChartWrap{grid-area:chart;border-radius:0 0 0 12px}
@@ -313,3 +313,33 @@
 .mmtCount{font-style:normal;min-width:20px;height:20px;padding:0 7px;display:inline-grid;place-items:center;border-radius:999px;background:#1a2431;color:#c5cfdb;font-size:11px;font-weight:700}
 .mmtCount[data-pending]{background:rgba(240,180,41,.14);color:#f0b429}
 .mmtHandle{z-index:5}
+
+/* Mobil düzen v3: liste akışta, hata görünür, alt menüye yer var */
+.mmtTradeWrap{display:grid;gap:0;min-width:0}
+#root .masterTradePage .mmt .mmtTradeWrap .mmtNote{margin:0 10px 10px;padding:10px 12px;font-size:13px;line-height:1.35;border-radius:10px}
+#root .masterTradePage .mmt .mmtTradeWrap .mmtNote[data-tone=bad]{background:#2d1213!important;border-color:#8a3436;color:#ffb3b1}
+#root .masterTradePage .mmt .mmtBar{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+#root .masterTradePage .mmt .mmtBar .mmtPicker{position:static!important;grid-column:1 / -1;width:100%!important;max-height:min(340px,46dvh);margin:8px 0 0;padding:8px;border:1px solid var(--line2);border-radius:12px;background:#0f151d!important;box-shadow:none!important}
+#root .masterTradePage .mmt .mmtPicker ul{display:block;overflow:auto;-webkit-overflow-scrolling:touch}
+#root .masterTradePage .mmt .mmtPicker li button{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(72px,auto) 72px;gap:10px;text-align:left}
+#root .masterTradePage .mmt .mmtPicker li button span,#root .masterTradePage .mmt .mmtPicker li button em{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#root .masterTradePage .mmt .mmtSearch input{font-size:16px}
+#root .masterTradePage .mmt .mmtCoin b small{display:none!important}
+#root .masterTradePage .mmt .mmtCoin{display:flex!important;gap:6px;overflow:hidden}
+#root .masterTradePage .mmt .mmtCoin .mmtPrice{overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+@media (max-width:640px){
+  #root .masterTradePage .mmt .mmtCoin em{display:none!important}
+  .mmt{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .mmtDock,.mmtDockMini{bottom:calc(88px + env(safe-area-inset-bottom))}
+}
+#root .masterTradePage .mmt .mmtSearch{display:flex!important;align-items:center;gap:8px;height:42px;padding:0 12px;border:1px solid var(--line2)!important;border-radius:10px!important;background:#0b0f14!important}
+#root .masterTradePage .mmt .mmtSearch:focus-within{border-color:#3d8bfd!important}
+#root .masterTradePage .mmt .mmtSearch input{flex:1;min-width:0;height:100%;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:none!important;color:#e6edf3!important}
+#root .masterTradePage .mmt .mmtTradeWrap .mmtNote{border:1px solid #8a3436!important;border-radius:10px!important}
+#root .masterTradePage .mmt .mmtTradeWrap .mmtNote[data-tone=ok]{border-color:#1b5a52!important;background:#0d2a26!important;color:#8fe0d4}
+#root .v26App .masterTradePage[data-layout-tab="canli"] .mmt .mmtTradeWrap p.mmtNote{border:1px solid #8a3436!important;background:#2d1213!important;color:#ffb3b1!important;border-radius:10px!important}
+#root .v26App .masterTradePage[data-layout-tab="canli"] .mmt .mmtTradeWrap p.mmtNote[data-tone=ok]{border-color:#1b5a52!important;background:#0d2a26!important;color:#8fe0d4!important}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtTradeWrap p.mmtNote{border:1px solid #8a3436!important;background:#2d1213!important;color:#ffb3b1!important;border-radius:10px!important}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtTradeWrap p.mmtNote[data-tone=ok]{border-color:#1b5a52!important;background:#0d2a26!important;color:#8fe0d4!important}
+#root .masterTradePage .mmt ~ .mmtDock,.mmtDock{border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#root .masterTradePage .mmt .mmtRow{grid-template-columns:76px minmax(0,1fr)}

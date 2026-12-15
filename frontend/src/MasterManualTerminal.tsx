@@ -528,6 +528,16 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   }, [pending, open])
 
   // Klavye (masaüstü): B = Al, S = Sat, Esc = pencereyi kapat. Yazı alanındayken çalışmaz.
+  useEffect(() => {
+    if (!pickerOpen) return
+    const close = (event: PointerEvent) => {
+      const target = event.target as Node | null
+      if (target && rootRef.current && !(target instanceof Element && target.closest('.mmtBar'))) { setPickerOpen(false); setQuery('') }
+    }
+    document.addEventListener('pointerdown', close, true)
+    return () => document.removeEventListener('pointerdown', close, true)
+  }, [pickerOpen])
+
   const keyHandler = useRef<(event: KeyboardEvent) => void>(() => undefined)
   keyHandler.current = event => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
@@ -623,7 +633,10 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         {INTERVALS.map(item => <button type="button" key={item} aria-pressed={interval === item} onClick={() => setIntervalValue(item)}>{item}</button>)}
       </div>
       {pickerOpen && <div className="mmtPicker" role="listbox" aria-label="Coin seç">
-        <label className="mmtSearch"><Search aria-hidden="true"/><input autoFocus value={query} onChange={event => setQuery(event.target.value)} placeholder="BTC, ETH, SOL…" aria-label="Coin ara"/></label>
+        <label className="mmtSearch"><Search aria-hidden="true"/><input autoFocus value={query} enterKeyHint="go" autoCapitalize="characters" autoCorrect="off" spellCheck={false} onChange={event => setQuery(event.target.value)} onKeyDown={event => {
+          if (event.key === 'Escape') { event.currentTarget.blur(); setPickerOpen(false); setQuery('') }
+          else if (event.key === 'Enter' && matches.length) { event.preventDefault(); event.currentTarget.blur(); setSymbol(matches[0].symbol); setPickerOpen(false); setQuery('') }
+        }} placeholder="BTC, ETH, SOL…" aria-label="Coin ara"/></label>
         <ul>{matches.map(item => <li key={item.symbol}><button type="button" role="option" aria-selected={item.symbol === symbol} onClick={() => { setSymbol(item.symbol); setPickerOpen(false); setQuery('') }}>
           <b>{coin(item.symbol)}</b><span>{formatPx(livePrice(item.symbol) ?? item.price)}</span>
           <em data-tone={item.change >= 0 ? 'up' : 'down'}>{item.change >= 0 ? '+' : ''}{Number(item.change).toFixed(2)}%</em>
@@ -658,6 +671,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         <GripHorizontal aria-hidden="true"/><span>{edge ? (edge === 'up' ? '▲ ' : '▼ ') : ''}{handle.ghost ? 'Stop ekle' : handle.kind === 'limit' ? (english ? `${handle.side === 'LONG' ? 'Buy' : 'Sell'} limit` : `Limit ${handle.side === 'LONG' ? 'Al' : 'Sat'}`) : KIND_NAME[handle.kind]}</span><b>{formatPx(shown(handle))}</b>
       </div>)}
     </div>
+    <div className="mmtTradeWrap">
     <div className="mmtTrade" role="group" aria-label={`${buyWord} / ${sellWord}`} data-blocked={!ready || undefined} data-fresh={freshness} ref={tradeRef} data-i18n-skip>
       <button type="button" className="sell" onClick={() => press('SHORT')} aria-label={orderType === 'LIMIT' ? `${sellWord} ${limitWord}` : sellWord}>
         <span className="mmtTradeWord"><TrendingDown aria-hidden="true"/>{orderType === 'LIMIT' ? sellWord + ' ' + limitWord : sellWord}</span><b>{formatPx(orderType === 'LIMIT' ? entry : sellPx)}</b>
@@ -666,6 +680,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       <button type="button" className="buy" onClick={() => press('LONG')} aria-label={orderType === 'LIMIT' ? `${buyWord} ${limitWord}` : buyWord}>
         <span className="mmtTradeWord"><TrendingUp aria-hidden="true"/>{orderType === 'LIMIT' ? buyWord + ' ' + limitWord : buyWord}</span><b>{formatPx(orderType === 'LIMIT' ? entry : buyPx)}</b>
       </button>
+    </div>
+    {note && <p className="mmtNote" data-tone={note.tone} role={note.tone === 'bad' ? 'alert' : 'status'}>{note.text}</p>}
     </div>
 
     <aside className="mmtSide">
@@ -715,7 +731,6 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         <b>{!dailyLimit.set_today ? `Seçilmedi${dailyLimit.fallback_usdt ? ` (genel ${formatUsd(Number(dailyLimit.fallback_usdt), 0)} USDT)` : ''}` : dailyLimit.mode === 'none' ? 'Bugün yok' : `${formatUsd(Number(dailyLimit.usdt), 0)} USDT${dailyLimit.mode === 'auto' ? ' · otomatik' : ''}`}</b>
         <em>Değiştir</em>
       </button>}
-      {note && <p className="mmtNote" data-tone={note.tone} role={note.tone === 'bad' ? 'alert' : 'status'}>{note.text}</p>}
     </div>
 
     <div className="mmtPositions">
@@ -832,7 +847,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       </div>
     </div>}
 
-    {rootInView && !tradeInView && !ask && (dockHidden
+    {rootInView && !tradeInView && !ask && !pickerOpen && (dockHidden
       ? <button type="button" className="mmtDockMini" onClick={() => { setDockHidden(false); writeFlag('mmt-dock-hidden', false) }} aria-label="Al/Sat çubuğunu göster" data-blocked={!ready || undefined}>
           <ChevronUp aria-hidden="true"/><span data-i18n-skip>{buyWord} / {sellWord}</span>
         </button>
