@@ -6866,6 +6866,7 @@ def public_status(application: Any, request: Request | None = None) -> dict[str,
         ],
         "events": state.get("events", [])[:80],
         "manual_daily_limit": manual_daily_limit_view(state),
+        "manual_intro": manual_intro_view(state),
         "emergency": state.get("emergency"),
         "withdrawals_supported": False,
         "secret_inputs_in_browser": False,
@@ -11575,6 +11576,33 @@ class ManualDailyLimitRequest(BaseModel):
         if self.mode != "fixed":
             self.usdt = None
         return self
+
+
+# Manuel canlı işlem ekranının tek seferlik bilgilendirme kartı. Metin değişirse sürüm artırılır; kullanıcı yeniden onaylar.
+MANUAL_INTRO_VERSION = 1
+
+
+def manual_intro_view(state: dict[str, Any]) -> dict[str, Any]:
+    record = state.get("manual_intro_ack")
+    acked = isinstance(record, dict) and record.get("version") == MANUAL_INTRO_VERSION
+    return {"version": MANUAL_INTRO_VERSION, "acknowledged": acked, "at": record.get("at") if acked else None}
+
+
+class ManualIntroAckRequest(BaseModel):
+    version: int = Field(ge=1, le=1000)
+
+
+@router.post("/manual/intro-ack")
+async def v25_manual_intro_ack(request: Request, body: ManualIntroAckRequest) -> dict[str, Any]:
+    """Kullanıcı canlı işlem ekranındaki bilgilendirme kartını okudu. Emir ve risk kurallarını değiştirmez; yalnız kartı gizler."""
+    user = execution_owner(request)
+    state = request.app.state.v25_execution
+    if body.version != MANUAL_INTRO_VERSION:
+        raise HTTPException(409, "Bilgilendirme metni güncellendi; sayfayı yenileyip yeniden oku.")
+    state["manual_intro_ack"] = {"version": body.version, "at": now_iso(), "user_id": user["id"]}
+    add_event(state, "MANUAL_INTRO_ACK", f"Canlı işlem bilgilendirmesi okundu (sürüm {body.version}).", actor=user["id"])
+    persist_state(state)
+    return {"ok": True, "manual_intro": manual_intro_view(state)}
 
 
 @router.post("/manual/daily-limit")

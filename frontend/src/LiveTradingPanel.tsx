@@ -2706,6 +2706,10 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
       await call(V25, '/manual/daily-limit', {method: 'POST', timeoutMs: 30000, body: JSON.stringify({mode, usdt})})
       void refresh()
     }
+    const ackManualIntro = async (version: number) => {
+      await call(V25, '/manual/intro-ack', {method: 'POST', timeoutMs: 30000, body: JSON.stringify({version})})
+      void refresh()
+    }
     const reduceManualPosition = async (planId: string, percent: 25 | 50 | 75, confirmed: boolean) => {
       await call(V25, '/position/reduce', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, percent, confirmation: confirmed ? 'KISMİ KAPAT' : ''})})
       requestPositionsRefresh(true); void refresh()
@@ -2739,7 +2743,7 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
       available={Number.isFinite(available) ? available : null}
       ready={manualOrderReady} blocker={blocker} autoRunning={runtime?.enabled === true || status?.live_auto_trade === true}
       oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition} onProtection={changeProtection} onCancelPending={cancelPendingOrder} onCloseTicket={closeManualTicket}
-      dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder} onPreview={previewManualOrder}/>
+      dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} intro={status?.manual_intro ?? null} onIntroAck={ackManualIntro} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder} onPreview={previewManualOrder}/>
     return <PremiumWorkspace><TrialLiveGate>{modeSwitch}{liveMode === 'manual' && !demo ? manualTerminal : cockpit}</TrialLiveGate></PremiumWorkspace>
   }
   if (masterTrade) {

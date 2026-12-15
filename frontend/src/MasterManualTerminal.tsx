@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent} from 'react'
 import {CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi} from 'lightweight-charts'
-import {ChevronDown, ChevronUp, ChevronsRight, GripHorizontal, Maximize2, Minimize2, Pencil, Search, TrendingDown, TrendingUp, X, Zap} from 'lucide-react'
+import {ChevronDown, ChevronUp, ChevronsRight, GripHorizontal, Info, Maximize2, Minimize2, Pencil, Search, TrendingDown, TrendingUp, X, Zap} from 'lucide-react'
 import {API_BASE} from './api'
 import {fetchWithTimeout} from '../../master-trade-request'
 import {useLiveCandles} from '../../useLiveCandles'
@@ -42,6 +42,9 @@ type Props = {
   // Bugünkü günlük zarar sınırı (sunucudan). null: bilgi yok, ekran sormaz.
   dailyLimit: DailyLimit | null
   onDailyLimit: (mode: 'fixed' | 'auto' | 'none', usdt: number | null) => Promise<void>
+  // Tek seferlik bilgilendirme kartı (sunucuda saklanır). Onaylandıysa uzun açıklamalar kısa satırlara iner.
+  intro?: {version: number; acknowledged: boolean} | null
+  onIntroAck?: (version: number) => Promise<void>
   onReduce: (planId: string, percent: 25 | 50 | 75, confirmed: boolean) => Promise<void>
   onTrail: (planId: string, pct: number | null, confirmed: boolean) => Promise<void>
   onReprice: (planId: string, price: number, confirmed: boolean) => Promise<void>
@@ -110,7 +113,7 @@ type AskWhy = 'nostop' | 'large'
 type Ask = {kind: 'order'; order: ManualOrder; add: boolean; why?: AskWhy | null} | {kind: 'close'; position: OpenPosition} | {kind: 'ticket'; group: Group; ticket: Ticket} | {kind: 'closeAll'} | {kind: 'level'; handle: Handle; price: number} | {kind: 'cancel'; id: string; symbol: string}
   | {kind: 'action'; text: string; button: string; okText: string; run: (confirmed: boolean) => Promise<void>} | {kind: 'daily'}
 
-export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice, onPreview}: Props) {
+export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice, onPreview, intro, onIntroAck}: Props) {
   const [symbol, setSymbol] = useState(initialSymbol || 'BTCUSDT')
   const [interval, setIntervalValue] = useState<(typeof INTERVALS)[number]>('15m')
   const [prefs] = useState(readPrefs)
@@ -274,7 +277,10 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       layout: {background: {type: ColorType.Solid, color: '#0b0f14'}, textColor: '#8b97a7', fontSize: 11},
       grid: {vertLines: {color: '#141b24'}, horzLines: {color: '#141b24'}},
       rightPriceScale: {borderColor: '#1c2530', scaleMargins: {top: 0.22, bottom: 0.1}}, timeScale: {borderColor: '#1c2530', timeVisible: true, rightOffset: 5, fixLeftEdge: true, fixRightEdge: true, lockVisibleTimeRangeOnResize: true, minBarSpacing: 2},
-      handleScale: {axisDoubleClickReset: {time: true, price: true}},
+      // Telefonda dikey kaydırma sayfayı kaydırsın: dikey parmak sürüklemesi grafiği kaydırıp otomatik ölçeği kapatıyordu
+      // (mumlar ekranın bir köşesine kayıyordu). Fiyat ekseninden sürükleyerek ölçek değiştirme de kazayla tetiklendiği için kapalı.
+      handleScroll: {mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false},
+      handleScale: {axisDoubleClickReset: {time: true, price: true}, axisPressedMouseMove: {time: true, price: false}, mouseWheel: true, pinch: true},
       crosshair: {mode: 0, horzLine: {color: '#4b5a6c', labelBackgroundColor: '#2a3646'}, vertLine: {color: '#4b5a6c', labelBackgroundColor: '#2a3646'}},
     })
     series.current = instance.addSeries(CandlestickSeries, {upColor: '#26a69a', downColor: '#ef5350', wickUpColor: '#26a69a', wickDownColor: '#ef5350', borderVisible: false, priceLineColor: '#6b7a8c',
@@ -506,13 +512,27 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const today = new Date().toISOString().slice(0, 10)   // sunucu da UTC gününü kullanır
   // Ekrana her gün ilk girişte bir kez sorulur (Al/Sat'ı beklemez). "Şimdi değil" denirse o gün bu cihazda tekrar sorulmaz;
   // seçim yapılmazsa genel risk limiti geçerli kalır. Seçim her zaman "Günlük zarar sınırı" satırından değiştirilebilir.
+  // Bilgilendirme kartı: sunucu "okunmadı" diyorsa ilk girişte açılır; günlük sınır sorusu karttan sonra gelir.
+  const [introOpen, setIntroOpen] = useState(false)
+  const [introBusy, setIntroBusy] = useState(false)
+  const [introLocal, setIntroLocal] = useState(false)   // onay gönderildi, sunucu yenilenmeyi beklemeden kart kapansın
+  const compact = Boolean(intro?.acknowledged || introLocal)
+  const introPending = Boolean(intro && !intro.acknowledged && !introLocal)
+  useEffect(() => { if (introPending) setIntroOpen(true) }, [introPending])
+  const ackIntro = async () => {
+    if (!intro || !onIntroAck) { setIntroOpen(false); return }
+    setIntroBusy(true)
+    try { await onIntroAck(intro.version); setIntroLocal(true); setIntroOpen(false) }
+    catch (failure) { setNote({tone: 'bad', text: errorText(failure)}) }
+    finally { setIntroBusy(false) }
+  }
   const markDailyAsked = () => { try { window.localStorage.setItem('mmt-daily-asked', today) } catch { /* depolama kapalı */ } }
   const dailyAskedToday = () => { try { return window.localStorage.getItem('mmt-daily-asked') === today } catch { return false } }
   useEffect(() => {
-    if (!dailyLimit || dailyLimit.set_today || ask || dailyAskedToday()) return
+    if (!dailyLimit || dailyLimit.set_today || ask || introPending || introOpen || dailyAskedToday()) return
     markDailyAsked()
     openDaily()
-  }, [dailyLimit?.set_today, dailyLimit === null])  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dailyLimit?.set_today, dailyLimit === null, introPending, introOpen])  // eslint-disable-line react-hooks/exhaustive-deps
   const openDaily = () => {
     setDailyMode(dailyLimit?.mode ?? 'fixed')
     setDailyText(dailyLimit?.mode === 'fixed' && dailyLimit.usdt ? String(dailyLimit.usdt) : '50')
@@ -621,6 +641,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
     const target = event.target as HTMLElement | null
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return
+    if (introOpen) { if (event.key === 'Escape' && compact) setIntroOpen(false); return }   // kart açıkken kısayol yok
     if (event.key === 'Escape') { if (ask) cancelAsk(); else if (pickerOpen) setPickerOpen(false); else if (full) setFull(false); return }
     if (ask || pickerOpen) return
     const key = event.key.toLowerCase()
@@ -799,7 +820,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         </div>}
       </div>
       <div className="mmtChartBtns">
-        {awayFromLatest && <button type="button" className="mmtJump" onClick={() => chart.current?.timeScale().scrollToRealTime()} aria-label="Son muma dön" title="Son muma dön"><ChevronsRight aria-hidden="true"/><span>Güncel</span></button>}
+        {awayFromLatest && <button type="button" className="mmtJump" onClick={() => { chart.current?.priceScale('right').applyOptions({autoScale: true}); chart.current?.timeScale().scrollToRealTime() }} aria-label="Son muma dön" title="Son muma dön"><ChevronsRight aria-hidden="true"/><span>Güncel</span></button>}
         <button type="button" className="mmtSizeBtn" onClick={() => setFull(value => !value)} aria-label={full ? 'Tam ekrandan çık' : 'Tam ekran'} aria-pressed={full} title={full ? 'Tam ekrandan çık' : 'Tam ekran'}>{full ? <Minimize2 aria-hidden="true"/> : <Maximize2 aria-hidden="true"/>}</button>
       </div>
 
@@ -878,14 +899,14 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         const ratio = ratios.length ? Math.min(...ratios) : null
         const buyWordShort = english ? 'Buy' : 'Al', sellWordShort = english ? 'Sell' : 'Sat'
         return <div className="mmtSum" data-approx={approx || undefined} aria-label="Emir özeti">
-          <div className="mmtSumHead"><span>Emir özeti</span>{available !== null && Number.isFinite(available) && <em data-i18n-skip>{english ? 'Available' : 'Kullanılabilir'} {money(available)} USDT</em>}</div>
+          <div className="mmtSumHead"><span>Emir özeti{compact && <button type="button" className="mmtInfoBtn" onClick={() => setIntroOpen(true)} aria-label="Bilmen gerekenler" title="Bilmen gerekenler"><Info aria-hidden="true"/></button>}</span>{available !== null && Number.isFinite(available) && <em data-i18n-skip>{english ? 'Available' : 'Kullanılabilir'} {money(available)} USDT</em>}</div>
           <dl>
             <div><dt>Teminat · Pozisyon</dt><dd data-i18n-skip>{mark}{money(L.margin_usdt)} · {mark}{money(L.notional_usdt)} USDT</dd></div>
             {!adding && <div><dt>Tasfiye</dt><dd data-i18n-skip>{L.liquidation_price !== null && S.liquidation_price !== null
               ? `${buyWordShort} ${formatPx(L.liquidation_price)} · ${sellWordShort} ${formatPx(S.liquidation_price)}`
               : approx && !serverFailed ? '…' : '—'}</dd></div>}
             {!adding && <div><dt>{noStop ? 'En kötü durum' : 'Stopta kayıp'}</dt><dd data-i18n-skip data-tone="down" data-strong={noStop || undefined}>{noStop
-              ? `−${mark}${money(worst)} USDT`
+              ? `${compact ? (english ? 'no stop · ' : 'stop yok · ') : ''}−${mark}${money(worst)} USDT`
               : lossBoth.length ? `−${mark}${money(Math.max(...lossBoth))} USDT` : '—'}</dd></div>}
             {!adding && <div><dt>Hedefte net kazanç</dt><dd data-i18n-skip data-tone={profits.length ? 'up' : undefined}>{profits.length
               ? `+${mark}${money(Math.min(...profits))} USDT${ratio !== null ? ` · R:R 1:${ratio.toLocaleString(english ? 'en-US' : 'tr-TR', {maximumFractionDigits: 2})}` : ''}`
@@ -895,13 +916,17 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
               {`${buyWordShort} ${L.funding_8h_usdt >= 0 ? '+' : '−'}${money(Math.abs(L.funding_8h_usdt))} · ${sellWordShort} ${S.funding_8h_usdt >= 0 ? '+' : '−'}${money(Math.abs(S.funding_8h_usdt))}`}
             </dd></div>}
           </dl>
-          {noStop && <p className="mmtSumNote" data-tone="warn" data-i18n-skip>{english
+          {noStop && !compact && <p className="mmtSumNote" data-tone="warn" data-i18n-skip>{english
             ? `No stop: the position is isolated. If it is liquidated you lose this trade's margin plus the entry fee (${money(worst)} USDT); Binance's liquidation fee is taken from the same margin, so the loss does not go beyond it. Funding paid while the trade is open also comes out of this margin. The rest of your balance is not touched.`
             : `Stop yok: pozisyon ayrı teminatlı (isolated). Tasfiye olursa bu işlemin teminatı ve giriş komisyonu gider (${money(worst)} USDT); Binance'in tasfiye ücreti de aynı teminattan kesildiği için kayıp bunu aşmaz. İşlem açıkken ödenen fonlama da bu teminattan düşer. Bakiyenin geri kalanı etkilenmez.`}</p>}
-          {!adding && !noStop && lossBoth.length > 0 && <p className="mmtSumNote" data-i18n-skip>{english
+          {!adding && !noStop && !compact && lossBoth.length > 0 && <p className="mmtSumNote" data-i18n-skip>{english
             ? 'The loss at stop includes fees and a slippage allowance. The stop closes at market; in a very fast move it can fill at a worse price, so the real loss can be slightly higher.'
             : 'Stopta kayıp, komisyon ve kayma payı dahildir. Stop piyasa emriyle kapanır; çok hızlı bir harekette daha kötü fiyattan dolabilir, gerçek kayıp biraz artabilir.'}</p>}
-          {!adding && rounded && usedMargin !== null && <p className="mmtSumNote" data-i18n-skip>
+          {!adding && rounded && usedMargin !== null && compact && <p className="mmtSumNote mmtSumLine" data-i18n-skip>
+            {`${money(marginValue)} → ${money(usedMargin)} USDT`}<span>{english ? ` (step ${stepText ?? '—'} ${coin(symbol)})` : ` (adım ${stepText ?? '—'} ${coin(symbol)})`}</span>
+            {nextStep !== null && nextStep > marginValue && <button type="button" className="mmtLink" onClick={() => { setMargin(String(nextStep)); setEditing(null) }}>{english ? `Use ${money(nextStep)}` : `${money(nextStep)} yap`}</button>}
+          </p>}
+          {!adding && rounded && usedMargin !== null && !compact && <p className="mmtSumNote" data-i18n-skip>
             {english
               ? `${coin(symbol)} trades in steps of ${stepText ?? '—'}, so your ${money(marginValue)} USDT becomes ${money(usedMargin)} USDT margin. The other ${money(Math.max(0, marginValue - usedMargin))} USDT is not used and stays in your balance.`
               : `${coin(symbol)} ${stepText ?? '—'} adımlarla işlem görür; seçtiğin ${money(marginValue)} USDT, ${money(usedMargin)} USDT teminata yuvarlanır. Kalan ${money(Math.max(0, marginValue - usedMargin))} USDT kullanılmaz, bakiyende kalır.`}
@@ -939,13 +964,16 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
           {dailyUsedPct !== null && <i className="mmtDailyBar" aria-hidden="true"><i style={{width: `${dailyUsedPct}%`}}/></i>}
         </button>}
       </div>
-      {dailyLimit && resetClock && dailyLimit.mode !== 'none' && dailyCap !== null && <p className="mmtSafetyNote" data-i18n-skip>{english
+      {dailyLimit && resetClock && dailyLimit.mode !== 'none' && dailyCap !== null && compact && <p className="mmtSafetyNote" data-i18n-skip>{english
+        ? `${dailyLimit.blocked ? 'Limit reached · ' : ''}Resets at ${resetClock}`
+        : `${dailyLimit.blocked ? 'Sınır doldu · ' : ''}${resetClock}'de sıfırlanır`}</p>}
+      {dailyLimit && resetClock && dailyLimit.mode !== 'none' && dailyCap !== null && !compact && <p className="mmtSafetyNote" data-i18n-skip>{english
         ? `${dailyLimit.blocked ? 'Daily limit reached; new trades are blocked.' : `${formatUsd(dailyLimit.remaining_usdt ?? 0, 2)} USDT left today.`} Resets at ${resetClock} (00:00 UTC). Closed trades count with fees and funding; open loss also counts toward the limit.`
         : `${dailyLimit.blocked ? 'Günlük sınır doldu; yeni işlem açılmaz.' : `Bugün ${formatUsd(dailyLimit.remaining_usdt ?? 0, 2)} USDT kaldı.`} Sınır ${resetClock}'de sıfırlanır (00:00 UTC). Kapanan işlemler komisyon ve fonlamayla sayılır; açık zarar da sınıra dahildir.`}</p>}
       {oneClick && dailyLimit && (!dailyLimit.set_today || dailyLimit.mode === 'none') && <div className="mmtGuard" role="status">
         <span data-i18n-skip>{english
-          ? `One-tap is on but there is no loss limit for today${!dailyLimit.set_today && dailyLimit.fallback_usdt ? ` (general limit ${formatUsd(Number(dailyLimit.fallback_usdt), 0)} USDT)` : ''}.`
-          : `Tek tık açık ama bugün için zarar sınırı yok${!dailyLimit.set_today && dailyLimit.fallback_usdt ? ` (genel sınır ${formatUsd(Number(dailyLimit.fallback_usdt), 0)} USDT)` : ''}.`}</span>
+          ? compact ? 'One-tap on · no limit for today' : `One-tap is on but there is no loss limit for today${!dailyLimit.set_today && dailyLimit.fallback_usdt ? ` (general limit ${formatUsd(Number(dailyLimit.fallback_usdt), 0)} USDT)` : ''}.`
+          : compact ? 'Tek tık açık · bugün sınır yok' : `Tek tık açık ama bugün için zarar sınırı yok${!dailyLimit.set_today && dailyLimit.fallback_usdt ? ` (genel sınır ${formatUsd(Number(dailyLimit.fallback_usdt), 0)} USDT)` : ''}.`}</span>
         <button type="button" onClick={() => openDaily()}>{english ? 'Set limit' : 'Sınır koy'}</button>
       </div>}
     </div>
@@ -1027,6 +1055,23 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
 
     </aside>
 
+    {introOpen && <div className="mmtAsk mmtIntro" role="dialog" aria-modal="true" aria-labelledby="mmt-intro-title">
+      <div className="mmtAskCard">
+        <h3 id="mmt-intro-title">Bu ekranda bilmen gerekenler</h3>
+        <ol className="mmtIntroList">
+          <li><b>Ayrı teminat (isolated).</b> Her işlem kendi teminatıyla açılır. Stop yoksa en kötü durumda yalnız o işlemin teminatı ve komisyonu gider; tasfiye ücreti ve açıkken ödenen fonlama da bu teminattan düşer. Bakiyenin geri kalanı etkilenmez.</li>
+          <li><b>Stop piyasa emriyle kapanır.</b> Gösterilen kayıp komisyon ve kayma payı dahildir; çok hızlı bir harekette stop daha kötü fiyattan dolabilir.</li>
+          <li><b>Miktar adım adım alınır.</b> Borsa her coini belli adımlarla satar (BTC 0,001). Seçtiğin teminat aşağı yuvarlanabilir; kalan bakiyende kalır.</li>
+          <li><b>Günlük sınır her gece sıfırlanır.</b> Sıfırlanma 00:00 UTC'dedir. Kapanan işlemler komisyon ve fonlamayla, açık zarar da sınıra sayılır; sınır dolunca yeni işlem açılmaz.</li>
+          <li><b>Tek tık açıkken emir sorulmadan gider.</b> Stop'suz ya da bakiyenin dörtte birinden büyük emirlerde yine de sorulur.</li>
+        </ol>
+        <p className="mmtIntroFoot">Bu kartı özetin yanındaki <Info aria-hidden="true"/> düğmesinden tekrar açabilirsin.</p>
+        <div className="mmtAskBtns">
+          {compact && <button type="button" onClick={() => setIntroOpen(false)}>Kapat</button>}
+          <button type="button" className="go" disabled={introBusy} onClick={() => { if (compact) setIntroOpen(false); else void ackIntro() }}>{compact ? 'Tamam' : introBusy ? 'Kaydediliyor…' : 'Okudum, anladım'}</button>
+        </div>
+      </div>
+    </div>}
     {ask && ask.kind === 'daily' && <div className="mmtAsk" role="dialog" aria-modal="true" aria-labelledby="mmt-daily-title">
       <div className="mmtAskCard">
         <h3 id="mmt-daily-title">Bugün için zarar sınırı</h3>
