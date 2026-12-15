@@ -253,3 +253,85 @@ export function fillNote(fill: unknown): string | null {
   const text = rounded === 0 ? 'kayma yok' : rounded > 0 ? `gördüğün fiyattan %${rounded.toFixed(2).replace('.', ',')} kötü` : `gördüğün fiyattan %${Math.abs(rounded).toFixed(2).replace('.', ',')} iyi`
   return `Ortalama dolum ${formatPx(avg)}, ${text}.`
 }
+
+/* ---- Emir ön hesabı (sunucu /ticket/preview ile aynı alanlar). Sunucu cevabı asıl kaynaktır; yerel hesap yalnız sunucuya
+   ulaşılamazken ya da cevap beklenirken "≈" işaretiyle gösterilir ve aynı formülleri kullanır. ---- */
+export type PreviewBlocker = {code: string; text: string; need_notional_usdt?: number; need_margin_usdt?: number}
+export type PreviewSide = {
+  direction: Side; fill_price: number; quantity: number; notional_usdt: number; margin_usdt: number
+  liquidation_price: number | null; max_leverage: number | null; stop_price: number | null
+  loss_at_stop_usdt: number | null; max_loss_usdt: number | null; targets: number[]; profit_at_targets_usdt: number | null
+  reward_risk: number | null; fees_usdt: number | null; required_usdt: number | null; blockers: PreviewBlocker[]
+}
+export type Preview = {
+  orders_created: false; symbol: string; order_type: 'MARKET' | 'LIMIT'; fee_rate: number; min_notional: number
+  available_balance: number | null; long: PreviewSide; short: PreviewSide; notes?: string[]
+}
+export type PreviewRequest = {
+  symbol: string; order_type: 'MARKET' | 'LIMIT'; margin_usdt: number; leverage: number; reference_price: number
+  limit_price: number | null; stop_pct: number; tp_pcts: number[]; tp_split: '60-20-20'; max_slippage_pct: number
+}
+export const DEFAULT_FEE_RATE = 0.0005      // sunucu varsayılanı: işlem başına 5 baz puan (Binance taker)
+export const DEFAULT_EXIT_SLIP_BPS = 3      // sunucu varsayılanı: stopta çıkış kayması
+const SPLIT = [0.6, 0.2, 0.2] as const
+
+const round4 = (value: number) => Math.round(value * 10000) / 10000
+
+function localSide(side: Side, request: PreviewRequest, fill: number, available: number | null, fee: number, exitSlipBps: number, step: number): PreviewSide {
+  const sign = side === 'LONG' ? 1 : -1
+  const raw = request.margin_usdt * request.leverage / fill
+  const quantity = step > 0 ? Math.floor(raw / step + 1e-9) * step : raw
+  const notional = quantity * fill
+  const entryFee = notional * fee
+  const entrySlip = request.order_type === 'MARKET' ? notional * request.max_slippage_pct / 100 : 0
+  const required = notional / request.leverage + entryFee
+  const blockers: PreviewBlocker[] = []
+  if (available !== null && Number.isFinite(available) && available < required) {
+    blockers.push({code: 'balance', text: `Bakiye yetmiyor: ${required.toFixed(2)} USDT gerekiyor, kullanılabilir ${available.toFixed(2)} USDT.`})
+  }
+  let stop: number | null = null, loss: number | null = null, maxLoss: number
+  if (request.stop_pct > 0) {
+    stop = request.reference_price * (1 - sign * request.stop_pct / 100)
+    loss = quantity * Math.abs(fill - stop) + entryFee + quantity * stop * fee + quantity * stop * exitSlipBps / 10000 + entrySlip
+    maxLoss = loss
+  } else {
+    maxLoss = notional / request.leverage + entryFee + entrySlip
+  }
+  let targets: number[] = [], profit: number | null = null, rr: number | null = null
+  if (request.tp_pcts.length === 3) {
+    let total = -entryFee - entrySlip
+    targets = request.tp_pcts.map(pct => request.reference_price * (1 + sign * pct / 100))
+    targets.forEach((price, index) => { const part = quantity * SPLIT[index]; total += part * (price - fill) * sign - part * price * fee })
+    profit = round4(total)
+    if (loss !== null && loss > 0 && total > 0) rr = Math.round(total / round4(loss) * 100) / 100
+  }
+  return {
+    direction: side, fill_price: fill, quantity, notional_usdt: round4(notional), margin_usdt: round4(notional / request.leverage),
+    liquidation_price: null, max_leverage: null, stop_price: stop, loss_at_stop_usdt: loss === null ? null : round4(loss),
+    max_loss_usdt: round4(maxLoss), targets, profit_at_targets_usdt: profit, reward_risk: rr, fees_usdt: round4(entryFee * 2),
+    required_usdt: round4(required), blockers,
+  }
+}
+
+/** Sunucu cevabı gelene kadar (ya da gelmezse) aynı formüllerle yerel tahmin. Tasfiye fiyatı yerelde hesaplanmaz (borsa kademesi gerekir). */
+export function localPreview(request: PreviewRequest, bid: number | null, ask: number | null, available: number | null,
+  fee = DEFAULT_FEE_RATE, exitSlipBps = DEFAULT_EXIT_SLIP_BPS, step = 0): Preview | null {
+  if (!(request.reference_price > 0) || !(request.margin_usdt > 0) || !(request.leverage >= 1)) return null
+  const limit = request.order_type === 'LIMIT' ? request.limit_price : null
+  if (request.order_type === 'LIMIT' && !(limit && limit > 0)) return null
+  const longFill = limit ?? (ask && ask > 0 ? ask : request.reference_price)
+  const shortFill = limit ?? (bid && bid > 0 ? bid : request.reference_price)
+  return {
+    orders_created: false, symbol: request.symbol, order_type: request.order_type, fee_rate: fee, min_notional: 0, available_balance: available,
+    long: localSide('LONG', request, longFill, available, fee, exitSlipBps, step), short: localSide('SHORT', request, shortFill, available, fee, exitSlipBps, step),
+  }
+}
+
+/** İki yönün engellerinden ekranda gösterilecek tek satır (aynı sebep iki yönde de varsa bir kez). */
+export function blockerLine(preview: Preview | null): {long: string | null; short: string | null; text: string | null} {
+  if (!preview) return {long: null, short: null, text: null}
+  const long = preview.long.blockers[0]?.text ?? null
+  const short = preview.short.blockers[0]?.text ?? null
+  const text = long && short ? (long === short ? long : `Al: ${long} Sat: ${short}`) : long ? `Al: ${long}` : short ? `Sat: ${short}` : null
+  return {long, short, text}
+}

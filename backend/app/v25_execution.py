@@ -99,6 +99,7 @@ from .local_storage import DATA_DIR, migrate_legacy_files
 from .trade_review import write_trade_review
 from .trade_r_metrics import calculate_r_multiple, initial_entry_risk_usdt
 from .liquidation_risk import friendly_reason, isolated_liquidation_risk
+from .manual_preview import manual_ticket_preview
 from .web_security import env_flag
 from . import signal_journal as observation
 from . import live_access
@@ -874,6 +875,29 @@ class LiveOrderRequest(BaseModel):
             self.tp1 = self.tp2 = self.tp3 = None  # hedefsiz emirde gönderilen hedefler yok sayılır; belirsizlik bırakılmaz
         elif self.tp1 is None or self.tp2 is None or self.tp3 is None:
             raise ValueError("tp1, tp2 ve tp3 zorunludur (hedefsiz açmak için no_targets=true gönderin).")
+        return self
+
+
+class ManualPreviewRequest(BaseModel):
+    """Emir ön hesabı: emir göndermez. Stop ve hedefler yüzde olarak gelir; fiyata reference_price üzerinden çevrilir
+    (ekran emri gönderirken de aynı referansı kullanır)."""
+    symbol: str = Field(min_length=5, max_length=20)
+    order_type: Literal["MARKET", "LIMIT"] = "MARKET"
+    margin_usdt: float = Field(gt=0, le=MANUAL_MARGIN_REQUEST_MAX)
+    leverage: int = Field(ge=1, le=50)
+    reference_price: float = Field(gt=0)
+    limit_price: float | None = Field(default=None, gt=0)
+    stop_pct: float = Field(default=0, ge=0, le=50)
+    tp_pcts: list[float] = Field(default_factory=list, max_length=3)
+    tp_split: Literal["60-20-20", "50-30-20", "40-30-30", "34-33-33"] = "60-20-20"
+    max_slippage_pct: float = Field(default=0.1, ge=0, le=2.0)
+
+    @model_validator(mode="after")
+    def _shape(self) -> "ManualPreviewRequest":
+        if self.tp_pcts and (len(self.tp_pcts) != 3 or any(not (0 < item <= 100) for item in self.tp_pcts)):
+            raise ValueError("tp_pcts boş ya da 3 pozitif yüzde olmalı.")
+        if self.order_type == "LIMIT" and self.limit_price is None:
+            raise ValueError("LIMIT ön hesabı için limit_price gerekir.")
         return self
 
 
@@ -10302,6 +10326,75 @@ async def v25_dca_live_resume(request: Request, grid_id: str | None = Query(defa
     except grid_live.LiveGridError as exc:
         raise grid_live.http_error(exc) from exc
     return {"ok": True, **result}
+
+
+_PREVIEW_CACHE: dict[tuple[str, ...], tuple[float, Any]] = {}
+_PREVIEW_TTL_SECONDS = 300.0
+
+
+async def _preview_cached(key: tuple[str, ...], loader: Callable[[], Any]) -> Any:
+    now = time.monotonic()
+    hit = _PREVIEW_CACHE.get(key)
+    if hit and hit[0] > now:
+        return hit[1]
+    value = await loader()
+    if len(_PREVIEW_CACHE) > 512:
+        _PREVIEW_CACHE.clear()
+    _PREVIEW_CACHE[key] = (now + _PREVIEW_TTL_SECONDS, value)
+    return value
+
+
+@router.post("/ticket/preview")
+async def v25_ticket_preview(request: Request, body: ManualPreviewRequest) -> dict[str, Any]:
+    """Manuel emir ön hesabı (her iki yön): pozisyon büyüklüğü, tasfiye, komisyon, stopta kayıp, hedefte kazanç, R:R ve
+    emri engelleyecek durumlar. Hiçbir emir göndermez; borsadan yalnız okuma yapar."""
+    owner = execution_owner(request)
+    state = request.app.state.v25_execution
+    symbol = normalize_symbol(body.symbol)
+    policy = sanitize_execution_policy(state.get("policy") or {})
+    notes: list[str] = []
+    public = public_client_for(request.app)
+    try:
+        rules = await _preview_cached(("rules", symbol, body.order_type), lambda: live_symbol_rules(public, symbol, body.order_type))
+    except LiveExchangeError as exc:
+        raise safe_exchange_error(exc) from exc
+    bid = ask = None
+    if body.order_type == "MARKET":
+        try:
+            book = await public.public_get("/fapi/v1/ticker/bookTicker", {"symbol": symbol})
+            bid, ask = Decimal(str(book.get("bidPrice") or "0")), Decimal(str(book.get("askPrice") or "0"))
+        except (LiveExchangeError, TypeError, ValueError, ArithmeticError):
+            notes.append("book_unavailable")
+    fee_rate = Decimal(str(policy["fee_bps_per_side"])) / Decimal(10_000)
+    brackets = None
+    try:
+        client = client_for(request.app, request)
+        account_key = str(owner.get("id") or "")
+        brackets = await _preview_cached(("brackets", account_key, symbol), lambda: client.signed("GET", "/fapi/v1/leverageBracket", {"symbol": symbol}))
+        commission = await _preview_cached(("commission", account_key, symbol), lambda: client.signed("GET", "/fapi/v1/commissionRate", {"symbol": symbol}))
+        taker = Decimal(str((commission or {}).get("takerCommissionRate") or "0"))
+        if 0 < taker < Decimal("0.01"):
+            fee_rate = taker
+        else:
+            notes.append("fee_from_policy")
+    except (LiveExchangeError, HTTPException, TypeError, ValueError, ArithmeticError):
+        notes.append("account_data_unavailable")
+    available = (state.get("snapshot") or {}).get("available_balance")
+    try:
+        available_value = Decimal(str(available)) if available is not None else None
+    except ArithmeticError:
+        available_value = None
+    try:
+        preview = manual_ticket_preview(
+            symbol=symbol, order_type=body.order_type, bid=bid, ask=ask, limit_price=body.limit_price,
+            reference_price=body.reference_price, margin_usdt=body.margin_usdt, leverage=body.leverage,
+            stop_pct=body.stop_pct, tp_pcts=body.tp_pcts, tp_split=body.tp_split, max_slippage_pct=body.max_slippage_pct,
+            exit_slippage_bps=policy["slippage_bps_per_side"], taker_fee_rate=fee_rate, rules=rules, brackets=brackets,
+            liquidation_buffer_pct=policy["liquidation_buffer_pct"], available_balance=available_value,
+        )
+    except (ValueError, ArithmeticError) as exc:
+        raise HTTPException(422, f"Ön hesap yapılamadı: {exc}") from exc
+    return {"ok": True, **preview, "notes": notes}
 
 
 @router.post("/risk/preview")

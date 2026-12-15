@@ -18,23 +18,7 @@ def _decimal(value: Any, label: str) -> Decimal:
     return number
 
 
-def isolated_liquidation_risk(
-    spec: dict[str, Any],
-    payload: Any,
-    policy: dict[str, Any],
-) -> dict[str, Any]:
-    symbol = str(spec.get("symbol") or "").upper()
-    direction = str(spec.get("direction") or "").upper()
-    entry = _decimal(spec.get("entry_price"), "entry price")
-    quantity = _decimal(spec.get("quantity"), "quantity")
-    leverage = _decimal(spec.get("leverage"), "leverage")
-    stop = _decimal(spec.get("stop_loss"), "stop price")
-    buffer_pct = _decimal(policy.get("liquidation_buffer_pct"), "liquidation buffer")
-    fee = _decimal(policy.get("fee_bps_per_side"), "fee estimate") / Decimal(10_000)
-    if direction not in {"LONG", "SHORT"} or min(entry, quantity, stop, buffer_pct) <= 0 or leverage < 1 or leverage != leverage.to_integral_value() or fee < 0:
-        raise ValueError("Invalid isolated liquidation inputs")
-    if (direction == "LONG" and stop >= entry) or (direction == "SHORT" and stop <= entry):
-        raise ValueError("Stop is on the wrong side of entry")
+def _verified_tiers(symbol: str, payload: Any, fee: Decimal) -> list[tuple[Decimal, Decimal, Decimal, Decimal, Decimal]]:
     rows = payload if isinstance(payload, list) else [payload]
     matches = [row for row in rows if isinstance(row, dict) and str(row.get("symbol") or "").upper() == symbol]
     if len(matches) != 1:
@@ -66,7 +50,27 @@ def isolated_liquidation_risk(
         for left, right in zip(tiers, tiers[1:])
     ):
         raise ValueError("Maintenance deductions are inconsistent")
+    return tiers
 
+
+def isolated_liquidation_price(
+    symbol: str,
+    direction: str,
+    entry: Decimal,
+    quantity: Decimal,
+    leverage: Decimal,
+    fee: Decimal,
+    payload: Any,
+) -> dict[str, Decimal]:
+    """Isolated tasfiye fiyatı tahmini (giriş ve çıkış komisyon payı dahil, fonlama hariç). Stop gerektirmez.
+
+    Dönen sözlük: liquidation, rate, cumulative, max_leverage (girişin düştüğü kademenin izin verdiği en yüksek kaldıraç).
+    Kaldıraç kademe sınırını aşarsa ValueError("Entry exceeds verified maintenance/leverage bracket")."""
+    symbol = str(symbol or "").upper()
+    direction = str(direction or "").upper()
+    if direction not in {"LONG", "SHORT"} or min(entry, quantity) <= 0 or leverage < 1 or leverage != leverage.to_integral_value() or fee < 0:
+        raise ValueError("Invalid isolated liquidation inputs")
+    tiers = _verified_tiers(symbol, payload, fee)
     notional = quantity * entry
     entry_tiers = [tier for tier in tiers if tier[0] <= notional < tier[1]]
     if len(entry_tiers) != 1 or leverage > entry_tiers[0][4]:
@@ -88,6 +92,38 @@ def isolated_liquidation_risk(
     if len(solutions) != 1:
         raise ValueError("Isolated liquidation estimate cannot be verified")
     liquidation, rate, cumulative = solutions[0]
+    return {"liquidation": liquidation, "rate": rate, "cumulative": cumulative, "max_leverage": entry_tiers[0][4]}
+
+
+def max_leverage_for_notional(symbol: str, notional: Decimal, payload: Any) -> Decimal | None:
+    """Bu büyüklükteki pozisyon için kademenin izin verdiği en yüksek kaldıraç; doğrulanamazsa None."""
+    try:
+        tiers = _verified_tiers(str(symbol or "").upper(), payload, Decimal(0))
+    except ValueError:
+        return None
+    matches = [tier for tier in tiers if tier[0] <= notional < tier[1]]
+    return matches[0][4] if len(matches) == 1 else None
+
+
+def isolated_liquidation_risk(
+    spec: dict[str, Any],
+    payload: Any,
+    policy: dict[str, Any],
+) -> dict[str, Any]:
+    symbol = str(spec.get("symbol") or "").upper()
+    direction = str(spec.get("direction") or "").upper()
+    entry = _decimal(spec.get("entry_price"), "entry price")
+    quantity = _decimal(spec.get("quantity"), "quantity")
+    leverage = _decimal(spec.get("leverage"), "leverage")
+    stop = _decimal(spec.get("stop_loss"), "stop price")
+    buffer_pct = _decimal(policy.get("liquidation_buffer_pct"), "liquidation buffer")
+    fee = _decimal(policy.get("fee_bps_per_side"), "fee estimate") / Decimal(10_000)
+    if direction not in {"LONG", "SHORT"} or min(entry, quantity, stop, buffer_pct) <= 0 or leverage < 1 or leverage != leverage.to_integral_value() or fee < 0:
+        raise ValueError("Invalid isolated liquidation inputs")
+    if (direction == "LONG" and stop >= entry) or (direction == "SHORT" and stop <= entry):
+        raise ValueError("Stop is on the wrong side of entry")
+    estimate = isolated_liquidation_price(symbol, direction, entry, quantity, leverage, fee, payload)
+    liquidation, rate, cumulative = estimate["liquidation"], estimate["rate"], estimate["cumulative"]
     minimum_buffer = entry * buffer_pct / 100
     available_buffer = stop - liquidation if direction == "LONG" else liquidation - stop
     if available_buffer < minimum_buffer:

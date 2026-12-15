@@ -2718,6 +2718,13 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
       await call(V25, '/pending/reprice', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, limit_price: price, confirmation: confirmed ? 'KORUMAYI GÜNCELLE' : ''})})
       requestPositionsRefresh(true); void refresh()
     }
+    // Emir ön hesabı (yalnız okuma, emir göndermez). Genel istek fonksiyonu kullanılmaz: 429 gelirse bağlantı işlemlerini kilitlemesin.
+    const previewManualOrder = async (request: unknown, signal: AbortSignal) => {
+      const response = await fetchWithTimeout(`${V25}/ticket/preview`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(request), signal}, 15000)
+      const payload: any = await response.json().catch(() => null)
+      if (!response.ok || !payload || payload.ok !== true || !payload.long || !payload.short) throw new Error(errorMessage(payload, 'Ön hesap alınamadı.'))
+      return payload
+    }
     const cancelPendingOrder = async (planId: string, confirmed: boolean) => {
       await call(V25, '/pending/cancel', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, confirmation: confirmed ? 'EMRİ İPTAL ET' : ''})})
       requestPositionsRefresh(true); void refresh()
@@ -2732,7 +2739,7 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
       available={Number.isFinite(available) ? available : null}
       ready={manualOrderReady} blocker={blocker} autoRunning={runtime?.enabled === true || status?.live_auto_trade === true}
       oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition} onProtection={changeProtection} onCancelPending={cancelPendingOrder} onCloseTicket={closeManualTicket}
-      dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder}/>
+      dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder} onPreview={previewManualOrder}/>
     return <PremiumWorkspace><TrialLiveGate>{modeSwitch}{liveMode === 'manual' && !demo ? manualTerminal : cockpit}</TrialLiveGate></PremiumWorkspace>
   }
   if (masterTrade) {

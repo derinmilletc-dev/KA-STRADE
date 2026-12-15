@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent} from 'react'
 import {CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi} from 'lightweight-charts'
-import {ChevronDown, ChevronUp, ChevronsRight, GripHorizontal, Maximize2, Minimize2, Search, TrendingDown, TrendingUp, X, Zap} from 'lucide-react'
+import {ChevronDown, ChevronUp, ChevronsRight, GripHorizontal, Maximize2, Minimize2, Pencil, Search, TrendingDown, TrendingUp, X, Zap} from 'lucide-react'
 import {API_BASE} from './api'
 import {fetchWithTimeout} from '../../master-trade-request'
 import {useLiveCandles} from '../../useLiveCandles'
@@ -8,7 +8,7 @@ import {useBookTicker} from '../../useBookTicker'
 import {currentLang} from '../../i18n'
 import {
   EXPIRY_CHOICES, SLIPPAGE_CHOICES, DEFAULT_SLIPPAGE, priceFreshness, seenPrice, fillNote, STOP_CHOICES, TARGET_CHOICES, TRAIL_CHOICES, breakevenReady, buildDraft, liquidationGap, movingAverage, repriceProblem, checkTicket, conflictNote, formatPx, formatUsd, handleProblem, limitFromPct, limitProblem,
-  lossAtStop, pressOutcome, readPending, readPlan, readPositions, readTickets, type Expiry, type Ticket, type HandleKind, type OpenPosition, type PlanView, type Side,
+  lossAtStop, pressOutcome, readPending, readPlan, readPositions, readTickets, localPreview, DEFAULT_FEE_RATE, type Preview, type PreviewRequest, type PreviewBlocker, type Expiry, type Ticket, type HandleKind, type OpenPosition, type PlanView, type Side,
 } from './master-manual-math'
 import './master-manual-terminal.css'
 
@@ -45,6 +45,8 @@ type Props = {
   onReduce: (planId: string, percent: 25 | 50 | 75, confirmed: boolean) => Promise<void>
   onTrail: (planId: string, pct: number | null, confirmed: boolean) => Promise<void>
   onReprice: (planId: string, price: number, confirmed: boolean) => Promise<void>
+  // Emir ön hesabı (sunucu /ticket/preview). Emir göndermez. Yoksa ya da cevap vermezse ekran aynı formüllerle yerel tahmin gösterir (≈).
+  onPreview?: (request: PreviewRequest, signal: AbortSignal) => Promise<Preview>
 }
 export type DailyLimit = {set_today: boolean; mode: 'fixed' | 'auto' | 'none' | null; usdt: number | null; auto_pct: number; fallback_usdt: number | null}
 
@@ -100,10 +102,11 @@ const readPrefs = (): OrderPrefs => {
 
 type Handle = {key: string; kind: LevelKind; price: number; side: Side; planId: string; symbol: string; ghost: boolean}
 type Group = {position: OpenPosition; planId: string | null; tickets: Ticket[]}
-type Ask = {kind: 'order'; order: ManualOrder; add: boolean} | {kind: 'close'; position: OpenPosition} | {kind: 'ticket'; group: Group; ticket: Ticket} | {kind: 'closeAll'} | {kind: 'level'; handle: Handle; price: number} | {kind: 'cancel'; id: string; symbol: string}
+type AskWhy = 'nostop' | 'large'
+type Ask = {kind: 'order'; order: ManualOrder; add: boolean; why?: AskWhy | null} | {kind: 'close'; position: OpenPosition} | {kind: 'ticket'; group: Group; ticket: Ticket} | {kind: 'closeAll'} | {kind: 'level'; handle: Handle; price: number} | {kind: 'cancel'; id: string; symbol: string}
   | {kind: 'action'; text: string; button: string; okText: string; run: (confirmed: boolean) => Promise<void>} | {kind: 'daily'}
 
-export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice}: Props) {
+export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice, onPreview}: Props) {
   const [symbol, setSymbol] = useState(initialSymbol || 'BTCUSDT')
   const [interval, setIntervalValue] = useState<(typeof INTERVALS)[number]>('15m')
   const [prefs] = useState(readPrefs)
@@ -119,6 +122,9 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [query, setQuery] = useState('')
   const [ask, setAsk] = useState<Ask | null>(null)
   const [remember, setRemember] = useState(false)
+  const [editing, setEditing] = useState<'margin' | 'leverage' | null>(null)   // özel değer kutusu açık
+  const [advOpen, setAdvOpen] = useState(() => readFlag('mmt-adv-open', false))
+  const skipAsk = useRef<{nostop: boolean; large: boolean}>({nostop: false, large: false})   // bu oturumda tekrar sorma
   const [busy, setBusy] = useState(false)
   const [sending, setSending] = useState(0)   // sıradaki emir sayısı (art arda basışlar)
   const queue = useRef<Array<{order: ManualOrder; confirmed: boolean}>>([])
@@ -137,6 +143,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   // Sabit Al/Sat çubuğu: yüzen Al/Sat paneli ekrandan çıkınca (aşağı kaydırınca) görünür; istenirse küçültülür.
   const rootRef = useRef<HTMLElement | null>(null)
   const tradeRef = useRef<HTMLDivElement | null>(null)
+  const positionsRef = useRef<HTMLDivElement | null>(null)
   const [rootInView, setRootInView] = useState(true)
   const [tradeInView, setTradeInView] = useState(true)
   const [dockHidden, setDockHidden] = useState(() => readFlag('mmt-dock-hidden', false))
@@ -178,7 +185,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const row = rows.find(item => item.symbol === symbol)
   const marginValue = Number(margin)
   const leverageValue = Number(leverage)
-  const check = checkTicket(marginValue, leverageValue, available)
+  // Bakiye burada değil, ön hesapta (komisyon dahil gereken tutarla) denetlenir; çift ve farklı mesaj olmasın.
+  const check = checkTicket(marginValue, leverageValue, null)
   const conflict = conflictNote(symbol, open, autoRunning)
   const loss = lossAtStop(marginValue, leverageValue, stopPct)
   const pendingOnCoin = minePending.length > 0
@@ -217,6 +225,34 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const targetPct = noTargets ? null : TARGET_CHOICES[targetSet]
   const draftLong = buildDraft(entry, 'LONG', stopPct, targetPct)
   const draftShort = buildDraft(entry, 'SHORT', stopPct, targetPct)
+
+  // ---- Emir ön hesabı: sunucu asıl kaynak; ayar değişince, fiyat %0,2'den fazla oynayınca ya da 15 sn'de bir yenilenir ----
+  const effectiveLeverage = adding ? (mine[0]?.leverage ?? leverageValue) : leverageValue
+  const previewRequest: PreviewRequest | null = Number.isFinite(entry) && entry > 0 && marginValue > 0 && Number.isFinite(effectiveLeverage) && effectiveLeverage >= 1 ? {
+    symbol, order_type: adding ? 'MARKET' : orderType, margin_usdt: marginValue, leverage: effectiveLeverage, reference_price: entry,
+    limit_price: !adding && orderType === 'LIMIT' ? entry : null, stop_pct: adding ? 0 : stopPct,
+    tp_pcts: adding || targetPct === null ? [] : [...targetPct], tp_split: '60-20-20', max_slippage_pct: slippage,
+  } : null
+  const previewKey = previewRequest ? JSON.stringify({...previewRequest, reference_price: 0, limit_price: previewRequest.limit_price}) : ''
+  const [server, setServer] = useState<{key: string; ref: number; at: number; data: Preview} | null>(null)
+  const [serverFailed, setServerFailed] = useState(false)
+  const needFetch = Boolean(previewRequest && onPreview) && (!server || server.key !== previewKey || Math.abs(entry - server.ref) / server.ref > 0.002 || clock - server.at > 15000)
+  const retryTick = serverFailed ? Math.floor(clock / 15000) : 0
+  useEffect(() => {
+    if (!needFetch || !previewRequest || !onPreview) return
+    const request = previewRequest, key = previewKey
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
+      onPreview(request, controller.signal)
+        .then(data => { if (!controller.signal.aborted) { setServer({key, ref: request.reference_price, at: Date.now(), data}); setServerFailed(false) } })
+        .catch(failure => { if (failure?.name !== 'AbortError' && !controller.signal.aborted) setServerFailed(true) })
+    }, 350)
+    return () => { window.clearTimeout(timer); controller.abort() }
+  }, [needFetch, previewKey, retryTick])  // eslint-disable-line react-hooks/exhaustive-deps
+  const serverPreview = server && server.key === previewKey ? server.data : null
+  const localEstimate = previewRequest ? localPreview(previewRequest, quote?.bid ?? null, quote?.ask ?? null, available, serverPreview?.fee_rate ?? DEFAULT_FEE_RATE) : null
+  const summaryPreview = serverPreview ?? localEstimate
+  const approx = !serverPreview
 
   // Coin değişince limit fiyatı eskimesin.
   useEffect(() => { setLimitText(''); setDrag(null); dragging.current = null }, [symbol])
@@ -503,13 +539,20 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const outcome = pressOutcome(side, orderType, mine, pendingOnCoin, foreignOrders)
     if (outcome.kind === 'blocked') { setNote({tone: 'bad', text: outcome.text}); return }
     if (!check.ok) { setNote({tone: 'bad', text: check.reason}); return }
+    const sideStop = side === 'LONG' ? longStop : shortStop
+    if (sideStop) { setNote({tone: 'bad', text: sideStop}); return }   // düğme zaten pasif; klavye kısayolu da aynı kurala uyar
     const crossing = orderType === 'LIMIT' ? limitProblem(side, limitValue, price) : null
     if (crossing?.block) { setNote({tone: 'bad', text: crossing.text}); return }
     if (orderType === 'MARKET' && freshness === 'stale') { setNote({tone: 'bad', text: 'Fiyat yenileniyor, canlı fiyat gelince tekrar dene. Emir gönderilmedi.'}); return }
     const order = buildOrder(side)
     if (!order) { setNote({tone: 'bad', text: 'Fiyat henüz gelmedi. Birkaç saniye sonra tekrar dene.'}); return }
-    // Tek tıkla açıksa, çakışma yoksa ve limit ters tarafta değilse doğrudan sıraya girer; aksi halde önce sorar.
-    if (oneClick && !conflict && !crossing) enqueue(order, false); else { setRemember(false); setAsk({kind: 'order', order, add: outcome.kind === 'add'}) }
+    // Tek tıkla açıksa doğrudan sıraya girer; şu durumlarda yine sorar: çakışma, ters taraftaki limit, stopsuz emir,
+    // kullanılabilir bakiyenin dörtte birinden büyük marjin (bu ikisi "bu oturumda tekrar sorma" ile geçilebilir).
+    const large = available !== null && available > 0 && marginValue > available * 0.25
+    const why: AskWhy | null = outcome.kind !== 'add' && order.stop_loss === null && !skipAsk.current.nostop ? 'nostop'
+      : large && !skipAsk.current.large ? 'large' : null
+    if (oneClick && !conflict && !crossing && !why) enqueue(order, false)
+    else { setRemember(false); setAsk({kind: 'order', order, add: outcome.kind === 'add', why: oneClick ? why : null}) }
   }
   const pressTicket = (group: Group, ticket: Ticket) => { if (busy) return; if (oneClick) void closeTicketNow(group, ticket, false); else { setRemember(false); setAsk({kind: 'ticket', group, ticket}) } }
   const pressCloseAll = () => { if (busy || !open.length) return; if (oneClick) void closeAllNow(false); else { setRemember(false); setAsk({kind: 'closeAll'}) } }
@@ -520,6 +563,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     if (!current) return
     setAsk(null)
     if (remember && !oneClick) { try { await onOneClick(true) } catch (failure) { setNote({tone: 'bad', text: `Tek tıkla ayarı kaydedilemedi. ${errorText(failure)}`}) } }
+    if (remember && oneClick && current.kind === 'order' && current.why) skipAsk.current[current.why] = true
     if (current.kind === 'order') enqueue(current.order, true)
     else if (current.kind === 'close') await closeOne(current.position, true)
     else if (current.kind === 'ticket') await closeTicketNow(current.group, current.ticket, true)
@@ -650,6 +694,32 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   }
   const english = currentLang() === 'en'
   const money = (value: number) => Number.isFinite(value) ? value.toLocaleString(english ? 'en-US' : 'tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—'
+  // Engeller: bakiye her an güncel bakiyeyle yerelde, diğerleri (en küçük tutar, kaldıraç kademesi, stop/tasfiye) sunucudan.
+  const sideBlockers = (key: 'long' | 'short'): PreviewBlocker[] => {
+    const side = summaryPreview?.[key]
+    const list = (side?.blockers ?? []).filter(item => item.code !== 'balance').map(item => item.code === 'min_notional' && item.need_notional_usdt !== undefined && item.need_margin_usdt !== undefined
+      ? {...item, text: `Emir çok küçük: bu coinde en az ${money(item.need_notional_usdt)} USDT pozisyon gerekir (bu kaldıraçla en az ${money(item.need_margin_usdt)} USDT marjin).`}
+      : item)
+    const need = side?.required_usdt
+    if (available !== null && Number.isFinite(available) && need !== null && need !== undefined && available < need) {
+      list.unshift({code: 'balance', text: `Bakiye yetmiyor: ${money(need)} USDT gerekiyor, kullanılabilir ${money(available)} USDT.`})
+    }
+    return list
+  }
+  const longBlockers = sideBlockers('long'), shortBlockers = sideBlockers('short')
+  const ticketProblem = !check.ok ? check.reason : null
+  const longStop = ticketProblem ?? longBlockers[0]?.text ?? null
+  const shortStop = ticketProblem ?? shortBlockers[0]?.text ?? null
+  const whoBuy = english ? 'Buy' : 'Al', whoSell = english ? 'Sell' : 'Sat'
+  const whyLines: Array<{who: string | null; text: string}> = longStop && shortStop
+    ? (longStop === shortStop ? [{who: null, text: longStop}] : [{who: whoBuy, text: longStop}, {who: whoSell, text: shortStop}])
+    : longStop ? [{who: whoBuy, text: longStop}] : shortStop ? [{who: whoSell, text: shortStop}] : []
+  const buyOff = Boolean(longStop), sellOff = Boolean(shortStop)
+  const marginPreset = MARGINS.some(value => String(value) === margin)
+  const leveragePreset = LEVERAGES.some(value => String(value) === leverage)
+  const advSummary = [orderType === 'LIMIT' ? 'Limit' : english ? 'Market' : 'Piyasa',
+    orderType === 'MARKET' ? `${english ? 'slippage' : 'kayma'} %${String(slippage).replace('.', ',')}` : null,
+    noTargets ? (english ? 'no targets' : 'hedef yok') : `${english ? 'targets' : 'hedef'} ${targetPct?.join('-')}%`].filter(Boolean).join(' · ')
   const sellWord = english ? 'SELL' : 'SAT'
   const buyWord = english ? 'BUY' : 'AL'
   const limitWord = english ? 'LIMIT' : 'LİMİT'
@@ -718,32 +788,49 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         <GripHorizontal aria-hidden="true"/><span>{edge ? (edge === 'up' ? '▲ ' : '▼ ') : ''}{handle.ghost ? 'Stop ekle' : handle.kind === 'limit' ? (english ? `${handle.side === 'LONG' ? 'Buy' : 'Sell'} limit` : `Limit ${handle.side === 'LONG' ? 'Al' : 'Sat'}`) : KIND_NAME[handle.kind]}</span><b>{formatPx(shown(handle))}</b>
       </div>)}
       {full && <div className="mmtFullTrade" data-i18n-skip data-blocked={!ready || undefined} data-fresh={freshness}>
-        <button type="button" className="sell" onClick={() => press('SHORT')} aria-label={orderType === 'LIMIT' ? `${sellWord} ${limitWord}` : sellWord}><span>{orderType === 'LIMIT' ? sellWord + ' ' + limitWord : sellWord}</span><b>{formatPx(orderType === 'LIMIT' ? entry : sellPx)}</b></button>
+        <button type="button" className="sell" disabled={sellOff} onClick={() => press('SHORT')} aria-label={orderType === 'LIMIT' ? `${sellWord} ${limitWord}` : sellWord}><span>{orderType === 'LIMIT' ? sellWord + ' ' + limitWord : sellWord}</span><b>{formatPx(orderType === 'LIMIT' ? entry : sellPx)}</b></button>
         <div className="mmtSize"><b>{Number.isFinite(marginValue) ? marginValue : '–'}</b><small>USDT · {leverageValue}x</small></div>
-        <button type="button" className="buy" onClick={() => press('LONG')} aria-label={orderType === 'LIMIT' ? `${buyWord} ${limitWord}` : buyWord}><span>{orderType === 'LIMIT' ? buyWord + ' ' + limitWord : buyWord}</span><b>{formatPx(orderType === 'LIMIT' ? entry : buyPx)}</b></button>
+        <button type="button" className="buy" disabled={buyOff} onClick={() => press('LONG')} aria-label={orderType === 'LIMIT' ? `${buyWord} ${limitWord}` : buyWord}><span>{orderType === 'LIMIT' ? buyWord + ' ' + limitWord : buyWord}</span><b>{formatPx(orderType === 'LIMIT' ? entry : buyPx)}</b></button>
       </div>}
+      {full && !note && whyLines[0] && <p className="mmtNote mmtFullNote" data-tone="bad" role="status">{whyLines[0].text}</p>}
       {full && note && <p className="mmtNote mmtFullNote" data-tone={note.tone} role={note.tone === 'bad' ? 'alert' : 'status'}>{note.text}</p>}
     </div>
     <div className="mmtTradeWrap">
     <div className="mmtTrade" role="group" aria-label={`${buyWord} / ${sellWord}`} data-blocked={!ready || undefined} data-fresh={freshness} ref={tradeRef} data-i18n-skip>
-      <button type="button" className="sell" onClick={() => press('SHORT')} aria-label={orderType === 'LIMIT' ? `${sellWord} ${limitWord}` : sellWord}>
+      <button type="button" className="sell" disabled={sellOff} onClick={() => press('SHORT')} aria-label={orderType === 'LIMIT' ? `${sellWord} ${limitWord}` : sellWord}>
         <span className="mmtTradeWord"><TrendingDown aria-hidden="true"/>{orderType === 'LIMIT' ? sellWord + ' ' + limitWord : sellWord}</span><b>{formatPx(orderType === 'LIMIT' ? entry : sellPx)}</b>
       </button>
       <div className="mmtSize">{sending > 0 ? <><b>{sending}</b><small>{sendingWord}</small></> : <><b>{Number.isFinite(marginValue) ? marginValue : '—'}</b><small>USDT · {adding && mine[0].leverage ? mine[0].leverage : Number.isFinite(leverageValue) ? leverageValue : '—'}x</small></>}</div>
-      <button type="button" className="buy" onClick={() => press('LONG')} aria-label={orderType === 'LIMIT' ? `${buyWord} ${limitWord}` : buyWord}>
+      <button type="button" className="buy" disabled={buyOff} onClick={() => press('LONG')} aria-label={orderType === 'LIMIT' ? `${buyWord} ${limitWord}` : buyWord}>
         <span className="mmtTradeWord"><TrendingUp aria-hidden="true"/>{orderType === 'LIMIT' ? buyWord + ' ' + limitWord : buyWord}</span><b>{formatPx(orderType === 'LIMIT' ? entry : buyPx)}</b>
       </button>
     </div>
+    {whyLines.map(line => <p key={`${line.who}-${line.text}`} className="mmtWhy" role="status">{line.who && <b data-i18n-skip>{line.who}</b>}<span>{line.text}</span></p>)}
     {note && <p className="mmtNote" data-tone={note.tone} role={note.tone === 'bad' ? 'alert' : 'status'}>{note.text}</p>}
+    {open.length > 0 && <button type="button" className="mmtOpenStrip" onClick={() => { if (!listOpen) { setListOpen(true); writeFlag('mmt-list-open', true) } window.requestAnimationFrame(() => positionsRef.current?.scrollIntoView({behavior: 'smooth', block: 'start'})) }}>
+      <span>Açık işlemler</span><em className="mmtCount" data-i18n-skip>{ticketCount}</em>
+      <strong data-i18n-skip data-tone={totalPnl >= 0 ? 'up' : 'down'}>{totalPnl >= 0 ? '+' : ''}{money(totalPnl)} USDT</strong><ChevronDown aria-hidden="true"/>
+    </button>}
     </div>
 
     <aside className="mmtSide">
     <div className="mmtTicket">
-      <div className="mmtRow"><span>Emir</span><div className="mmtChips" style={cols(4)}>
-        <button type="button" aria-pressed={orderType === 'MARKET'} onClick={() => switchType('MARKET')}>Piyasa</button>
-        <button type="button" aria-pressed={orderType === 'LIMIT'} onClick={() => switchType('LIMIT')}>Limit</button>
+      <div className="mmtRow"><span>Marjin</span><div className="mmtChips" style={cols(MARGINS.length + 1)}>
+        {MARGINS.map(value => <button type="button" key={value} aria-pressed={margin === String(value)} onClick={() => { setMargin(String(value)); setEditing(null) }}>{value}</button>)}
+        {editing === 'margin'
+          ? <input className="mmtCustom" autoFocus inputMode="decimal" value={margin} onChange={event => setMargin(event.target.value.replace(',', '.'))} onBlur={() => setEditing(null)} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} aria-label="Özel marjin (USDT)"/>
+          : <button type="button" className="mmtCustomBtn" aria-pressed={!marginPreset} onClick={() => setEditing('margin')} aria-label="Özel marjin" title="Özel marjin">{marginPreset ? <Pencil aria-hidden="true"/> : <span data-i18n-skip>{margin}</span>}</button>}
       </div></div>
-      {orderType === 'LIMIT' && <>
+      <div className="mmtRow" data-off={adding || undefined}><span>Kaldıraç</span><div className="mmtChips" style={cols(LEVERAGES.length + 1)}>
+        {LEVERAGES.map(value => <button type="button" key={value} aria-pressed={leverage === String(value)} onClick={() => { setLeverage(String(value)); setEditing(null) }}>{value}x</button>)}
+        {editing === 'leverage'
+          ? <input className="mmtCustom" autoFocus inputMode="numeric" value={leverage} onChange={event => setLeverage(event.target.value.replace(/\D/g, ''))} onBlur={() => setEditing(null)} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }} aria-label="Özel kaldıraç"/>
+          : <button type="button" className="mmtCustomBtn" aria-pressed={!leveragePreset} onClick={() => setEditing('leverage')} aria-label="Özel kaldıraç" title="Özel kaldıraç">{leveragePreset ? <Pencil aria-hidden="true"/> : <span data-i18n-skip>{leverage}x</span>}</button>}
+      </div></div>
+      <div className="mmtRow" data-off={adding || undefined}><span>Stop</span><div className="mmtChips" style={cols(5)}>
+        {STOP_CHOICES.map(value => <button type="button" key={value} aria-pressed={stopPct === value} data-warn={value === 0 && stopPct === 0 || undefined} onClick={() => setStopPct(value)}>{value === 0 ? 'Yok' : `%${value}`}</button>)}
+      </div></div>
+      {orderType === 'LIMIT' && !adding && <>
         <div className="mmtRow"><span>Fiyat %</span><div className="mmtChips" style={cols(6)}>
           {LIMIT_STEPS.map(step => <button type="button" key={step} onClick={() => Number.isFinite(price) && setLimitText(String(limitFromPct(price, step)))}>{step > 0 ? '+' : '−'}{String(Math.abs(step)).replace('.', ',')}</button>)}
           <input className="mmtWide" inputMode="decimal" value={limitText} onChange={event => setLimitText(event.target.value.replace(',', '.'))} aria-label="Limit fiyatı"/>
@@ -753,46 +840,69 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         </div></div>
         {limitBlock ? <p className="mmtWarn" role="status">{limitBlock.text}</p> : <p className="mmtHint">Al limiti piyasanın altında, Sat limiti üstünde beklenir; ters tarafta emir hemen dolar.</p>}
       </>}
-      {orderType === 'MARKET' && <div className="mmtRow"><span>Kayma</span><div className="mmtChips" style={cols(4)} title="Gönderim anında fiyat bu kadardan fazla aleyhine kaymışsa emir gitmez">
-        {SLIPPAGE_CHOICES.map(value => <button type="button" key={value} aria-pressed={slippage === value} onClick={() => setSlippage(value)}>%{String(value).replace('.', ',')}</button>)}
-      </div></div>}
-      <div className="mmtRow"><span>Marjin</span><div className="mmtChips" style={cols(5)}>
-        {MARGINS.map(value => <button type="button" key={value} aria-pressed={margin === String(value)} onClick={() => setMargin(String(value))}>{value}</button>)}
-        <input inputMode="decimal" value={margin} onChange={event => setMargin(event.target.value.replace(',', '.'))} aria-label="Marjin (USDT)"/>
-      </div></div>
-      <div className="mmtRow" data-off={adding || undefined}><span>Kaldıraç</span><div className="mmtChips" style={cols(6)}>
-        {LEVERAGES.map(value => <button type="button" key={value} aria-pressed={leverage === String(value)} onClick={() => setLeverage(String(value))}>{value}x</button>)}
-        <input inputMode="numeric" value={leverage} onChange={event => setLeverage(event.target.value.replace(/\D/g, ''))} aria-label="Kaldıraç"/>
-      </div></div>
-      <div className="mmtRow" data-off={adding || undefined}><span>Stop</span><div className="mmtChips" style={cols(5)}>
-        {STOP_CHOICES.map(value => <button type="button" key={value} aria-pressed={stopPct === value} onClick={() => setStopPct(value)}>{value === 0 ? 'Yok' : `%${value}`}</button>)}
-      </div></div>
-      <div className="mmtRow" data-off={adding || undefined}><span>Hedef</span><div className="mmtChips" style={cols(4)}>
-        {TARGET_CHOICES.map((set, index) => <button type="button" key={set.join('-')} aria-pressed={targetSet === index} onClick={() => setTargetSet(index)}>{set.join('-')}%</button>)}
-        <button type="button" aria-pressed={noTargets} onClick={() => setTargetSet(TARGET_CHOICES.length)}>Yok</button>
-      </div></div>
-      {Number.isFinite(marginValue) && Number.isFinite(leverageValue) && <dl className="mmtSummary" aria-label="Emir özeti">
-        <div><dt>Kullanılabilir</dt><dd data-i18n-skip data-low={available !== null && Number.isFinite(available) && marginValue > available || undefined}>{available !== null && Number.isFinite(available) ? `${money(available)} USDT` : '–'}</dd></div>
-        <div><dt>Teminat</dt><dd data-i18n-skip>{money(marginValue)} USDT</dd></div>
-        <div><dt>Pozisyon</dt><dd data-i18n-skip>{money(marginValue * leverageValue)} USDT</dd></div>
-        <div><dt>Risk</dt><dd data-i18n-skip>{loss !== null ? `−${money(loss)} USDT` : (english ? 'No stop' : 'Stop yok')}</dd></div>
-      </dl>}
-      {!adding && <p className="mmtHint">{loss !== null ? `Stopta yaklaşık ${formatUsd(loss)} USDT kaybedersin.` : 'Stop yok: zarar sınırı olmaz. İstersen stop seç.'}{noTargets ? ' Hedef yok: kâr emri konmaz, pozisyonu sen kapatırsın.' : ''}</p>}
+
+      {summaryPreview && (() => {
+        const L = summaryPreview.long, S = summaryPreview.short
+        const mark = approx ? '≈' : ''
+        const noStop = !adding && stopPct === 0
+        const lossBoth = [L.loss_at_stop_usdt, S.loss_at_stop_usdt].filter((value): value is number => value !== null)
+        const worst = Math.max(L.max_loss_usdt ?? 0, S.max_loss_usdt ?? 0)
+        const profits = [L.profit_at_targets_usdt, S.profit_at_targets_usdt].filter((value): value is number => value !== null)
+        const ratios = [L.reward_risk, S.reward_risk].filter((value): value is number => value !== null)
+        const ratio = ratios.length ? Math.min(...ratios) : null
+        const buyWordShort = english ? 'Buy' : 'Al', sellWordShort = english ? 'Sell' : 'Sat'
+        return <div className="mmtSum" data-approx={approx || undefined} aria-label="Emir özeti">
+          <div className="mmtSumHead"><span>Emir özeti</span>{available !== null && Number.isFinite(available) && <em data-i18n-skip>{english ? 'Available' : 'Kullanılabilir'} {money(available)} USDT</em>}</div>
+          <dl>
+            <div><dt>Pozisyon</dt><dd data-i18n-skip>{mark}{money(L.notional_usdt)} USDT</dd></div>
+            {!adding && <div><dt>Tasfiye</dt><dd data-i18n-skip>{L.liquidation_price !== null && S.liquidation_price !== null
+              ? `${buyWordShort} ${formatPx(L.liquidation_price)} · ${sellWordShort} ${formatPx(S.liquidation_price)}`
+              : approx && !serverFailed ? '…' : '—'}</dd></div>}
+            {!adding && <div><dt>{noStop ? 'En kötü durum' : 'Stopta kayıp'}</dt><dd data-i18n-skip data-tone="down" data-strong={noStop || undefined}>{noStop
+              ? `${english ? 'whole margin' : 'teminatın tamamı'} · −${mark}${money(worst)} USDT`
+              : lossBoth.length ? `−${mark}${money(Math.max(...lossBoth))} USDT` : '—'}</dd></div>}
+            {!adding && <div><dt>Hedefte kazanç</dt><dd data-i18n-skip data-tone={profits.length ? 'up' : undefined}>{profits.length
+              ? `+${mark}${money(Math.min(...profits))} USDT${ratio !== null ? ` · R:R 1:${ratio.toLocaleString(english ? 'en-US' : 'tr-TR', {maximumFractionDigits: 2})}` : ''}`
+              : english ? 'No targets' : 'Hedef yok'}</dd></div>}
+            <div><dt>Komisyon</dt><dd data-i18n-skip>{L.fees_usdt !== null ? `${mark}${money(L.fees_usdt)} USDT` : '—'}</dd></div>
+          </dl>
+          {approx && <p className="mmtSumNote">{serverFailed ? 'Sunucu hesabı alınamadı; rakamlar tahmini, tasfiye gösterilemiyor.' : 'Rakamlar güncelleniyor…'}</p>}
+        </div>
+      })()}
       {!adding && noTargets && stopPct === 0 && <p className="mmtWarn" role="status">Stop da hedef de yok: pozisyon kendiliğinden kapanmaz, yalnız sen kapatırsın.</p>}
-      {adding && <p className="mmtInfo" role="status">{`${coin(symbol)}: ${sideWord(mine[0].side)} işlemler açık. Aynı yöne her basış yeni bir işlem açar (${margin} USDT, kaldıraç ${mine[0].leverage ?? '—'}x). Stop ve hedef bu coindeki tüm işlemler için ortak; grafikte sürükleyerek değiştir.`}</p>}
+      {adding && <p className="mmtInfo" role="status">{`${coin(symbol)}: ${sideWord(mine[0].side)} işlemler açık. Her basış yeni işlem ekler (${margin} USDT, ${mine[0].leverage ?? '—'}x); stop ve hedef ortak, grafikte sürükle.`}</p>}
       {!adding && pendingOnCoin && <p className="mmtWarn" role="status">{coin(symbol)} için bekleyen limit emir var; dolmasını bekle ya da iptal et.</p>}
       {conflict && <p className="mmtWarn" role="status">{conflict}</p>}
-      <button type="button" role="switch" aria-checked={oneClick} className="mmtSwitchRow" onClick={() => { void onOneClick(!oneClick).catch(failure => setNote({tone: 'bad', text: errorText(failure)})) }}>
-        <Zap aria-hidden="true"/><span>Tek tıkla işlem</span><i className="mmtSwitch" aria-hidden="true"/>
-      </button>
-      {dailyLimit && <button type="button" className="mmtDaily" onClick={() => openDaily()}>
-        <span>Günlük zarar sınırı</span>
-        <b>{!dailyLimit.set_today ? `Seçilmedi${dailyLimit.fallback_usdt ? ` (genel ${formatUsd(Number(dailyLimit.fallback_usdt), 0)} USDT)` : ''}` : dailyLimit.mode === 'none' ? 'Bugün yok' : `${formatUsd(Number(dailyLimit.usdt), 0)} USDT${dailyLimit.mode === 'auto' ? ' · otomatik' : ''}`}</b>
-        <em>Değiştir</em>
-      </button>}
+
+      <details className="mmtAdv" open={advOpen} onToggle={event => { const next = event.currentTarget.open; if (next !== advOpen) { setAdvOpen(next); writeFlag('mmt-adv-open', next) } }}>
+        <summary><span>Gelişmiş</span><em data-i18n-skip>{advSummary}</em><ChevronDown aria-hidden="true"/></summary>
+        <div className="mmtAdvBody">
+          <div className="mmtRow" data-off={adding || undefined}><span>Emir</span><div className="mmtChips" style={cols(4)}>
+            <button type="button" aria-pressed={orderType === 'MARKET'} onClick={() => switchType('MARKET')}>Piyasa</button>
+            <button type="button" aria-pressed={orderType === 'LIMIT'} onClick={() => switchType('LIMIT')}>Limit</button>
+          </div></div>
+          {orderType === 'MARKET' && <div className="mmtRow"><span>Kayma</span><div className="mmtChips" style={cols(4)} title="Gönderim anında fiyat bu kadardan fazla aleyhine kaymışsa emir gitmez">
+            {SLIPPAGE_CHOICES.map(value => <button type="button" key={value} aria-pressed={slippage === value} onClick={() => setSlippage(value)}>%{String(value).replace('.', ',')}</button>)}
+          </div></div>}
+          <div className="mmtRow" data-off={adding || undefined}><span>Hedef %</span><div className="mmtChips" style={cols(4)}>
+            {TARGET_CHOICES.map((set, index) => <button type="button" key={set.join('-')} aria-pressed={targetSet === index} onClick={() => setTargetSet(index)}>{set.join('-')}</button>)}
+            <button type="button" aria-pressed={noTargets} onClick={() => setTargetSet(TARGET_CHOICES.length)}>Yok</button>
+          </div></div>
+        </div>
+      </details>
+
+      <div className="mmtSafety" role="group" aria-label="Güvenlik">
+        <button type="button" role="switch" aria-checked={oneClick} className="mmtSwitchRow" onClick={() => { void onOneClick(!oneClick).catch(failure => setNote({tone: 'bad', text: errorText(failure)})) }}>
+          <Zap aria-hidden="true"/><span>Tek tık</span><i className="mmtSwitch" aria-hidden="true"/>
+        </button>
+        {dailyLimit && <button type="button" className="mmtDaily" onClick={() => openDaily()} aria-label="Günlük zarar sınırını değiştir">
+          <span>Günlük sınır</span>
+          <b data-i18n-skip>{!dailyLimit.set_today ? (english ? 'Not set' : 'Seçilmedi') : dailyLimit.mode === 'none' ? (english ? 'None today' : 'Bugün yok') : `${formatUsd(Number(dailyLimit.usdt), 0)} USDT${dailyLimit.mode === 'auto' ? (english ? ' · auto' : ' · otomatik') : ''}`}</b>
+        </button>}
+      </div>
     </div>
 
-    <div className="mmtPositions">
+    <div className="mmtPositions" ref={positionsRef}>
       <div className="mmtPosHead">
         <button type="button" className="mmtListToggle" aria-expanded={listOpen} onClick={() => { const next = !listOpen; setListOpen(next); writeFlag('mmt-list-open', next) }}>
           <ChevronDown aria-hidden="true" data-open={listOpen || undefined}/><h3>Açık işlemler</h3>{ticketCount > 0 && <em className="mmtCount">{ticketCount}</em>}{pending.length > 0 && <em className="mmtCount" data-pending>{pending.length} bekleyen</em>}
@@ -890,18 +1000,36 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       <div className="mmtAskCard">
         <h3 id="mmt-ask-title">Emin misin?</h3>
         {ask.kind === 'order' && (ask.add
-          ? <p>{coin(ask.order.symbol)} · {sideWord(ask.order.direction)} · yeni işlem · {ask.order.margin_usdt} USDT · stop ve hedef mevcut işlemlerle ortak</p>
-          : <p>{coin(ask.order.symbol)} · {sideWord(ask.order.direction)} · {ask.order.order_type === 'LIMIT' ? `limit ${formatPx(ask.order.limit_price ?? NaN)}` : 'piyasa'} · {ask.order.margin_usdt} USDT · {ask.order.leverage}x · {ask.order.stop_loss !== null ? `stop ${formatPx(ask.order.stop_loss)}` : 'stop yok'} · {ask.order.no_targets ? 'hedef yok' : 'hedefli'}</p>)}
+          ? <p data-i18n-skip>{[coin(ask.order.symbol), sideWord(ask.order.direction), english ? 'new trade' : 'yeni işlem', `${ask.order.margin_usdt} USDT`, english ? 'stop and targets shared with open trades' : 'stop ve hedef mevcut işlemlerle ortak'].join(' · ')}</p>
+          : <p data-i18n-skip>{[coin(ask.order.symbol), sideWord(ask.order.direction),
+              ask.order.order_type === 'LIMIT' ? `limit ${formatPx(ask.order.limit_price ?? NaN)}` : english ? 'market' : 'piyasa',
+              `${ask.order.margin_usdt} USDT`, `${ask.order.leverage}x`,
+              ask.order.stop_loss !== null ? `stop ${formatPx(ask.order.stop_loss)}` : english ? 'no stop' : 'stop yok',
+              ask.order.no_targets ? (english ? 'no targets' : 'hedef yok') : (english ? 'with targets' : 'hedefli')].join(' · ')}</p>)}
         {ask.kind === 'ticket' && <p>{coin(ask.group.position.symbol)} #{ask.ticket.id.slice(1)} ({formatQty(ask.ticket.quantity)}) kapatılacak; diğer işlemler açık kalır.</p>}
         {ask.kind === 'closeAll' && <p>Tüm coinlerdeki açık işlemler ({ticketCount}) piyasa fiyatından kapatılacak.</p>}
         {ask.kind === 'close' && <p>{coin(ask.position.symbol)} {sideWord(ask.position.side)} pozisyonu kapatılacak.</p>}
         {ask.kind === 'level' && <p>{coin(ask.handle.symbol)} {sideWord(ask.handle.side)}: {KIND_NAME[ask.handle.kind].toLowerCase()} {ask.handle.ghost ? 'eklenecek:' : `${formatPx(ask.handle.price)} yerine`} {formatPx(ask.price)} olacak.</p>}
         {ask.kind === 'cancel' && <p>{coin(ask.symbol)} bekleyen emri iptal edilecek.</p>}
         {ask.kind === 'action' && <p>{ask.text}</p>}
+        {ask.kind === 'order' && !ask.add && (() => {
+          const side = summaryPreview?.[ask.order.direction === 'LONG' ? 'long' : 'short']
+          if (!side) return null
+          const parts = [`${english ? 'Position' : 'Pozisyon'} ${approx ? '≈' : ''}${money(side.notional_usdt)} USDT`]
+          if (side.liquidation_price !== null) parts.push(`${english ? 'liquidation' : 'tasfiye'} ${formatPx(side.liquidation_price)}`)
+          parts.push(side.loss_at_stop_usdt !== null ? `${english ? 'loss at stop' : 'stopta kayıp'} −${money(side.loss_at_stop_usdt)} USDT`
+            : `${english ? 'worst case' : 'en kötü durum'} −${money(side.max_loss_usdt ?? NaN)} USDT`)
+          return <p className="mmtAskSum" data-i18n-skip>{parts.join(' · ')}</p>
+        })()}
+        {ask.kind === 'order' && ask.why === 'nostop' && <p className="mmtWarn">Stop yok: fiyat ters giderse teminatın tamamını kaybedebilirsin.</p>}
+        {ask.kind === 'order' && ask.why === 'large' && <p className="mmtWarn" data-i18n-skip>{english
+          ? `This order uses ${Math.round(ask.order.margin_usdt / Math.max(available ?? 1, 1e-9) * 100)}% of your available balance.`
+          : `Bu emir kullanılabilir bakiyenin %${Math.round(ask.order.margin_usdt / Math.max(available ?? 1, 1e-9) * 100)}'ini kullanıyor.`}</p>}
         {conflict && ask.kind === 'order' && <p className="mmtWarn">{conflict}</p>}
         {ask.kind === 'order' && ask.order.order_type === 'LIMIT' && limitProblem(ask.order.direction, ask.order.limit_price ?? NaN, price)?.text && <p className="mmtWarn">{limitProblem(ask.order.direction, ask.order.limit_price ?? NaN, price)?.text}</p>}
         {ask.kind === 'order' && <p className="mmtReal">Gerçek para kullanılır.</p>}
         {!oneClick && <label className="mmtRemember"><input type="checkbox" checked={remember} onChange={event => setRemember(event.target.checked)}/> Bundan sonra sorma, tek tıkla yap</label>}
+        {oneClick && ask.kind === 'order' && ask.why && <label className="mmtRemember"><input type="checkbox" checked={remember} onChange={event => setRemember(event.target.checked)}/> Bu oturumda tekrar sorma</label>}
         <div className="mmtAskBtns"><button type="button" onClick={cancelAsk}>Vazgeç</button><button type="button" className="go" onClick={() => void confirmAsk()}>{ask.kind === 'order' ? 'Onayla ve aç' : ask.kind === 'close' || ask.kind === 'ticket' || ask.kind === 'closeAll' ? 'Onayla ve kapat' : ask.kind === 'cancel' ? 'Onayla ve iptal et' : ask.kind === 'action' ? ask.button : 'Onayla ve değiştir'}</button></div>
       </div>
     </div>}
@@ -911,9 +1039,9 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
           <ChevronUp aria-hidden="true"/><span data-i18n-skip>{buyWord} / {sellWord}</span>
         </button>
       : <div className="mmtDock" role="group" aria-label="Hızlı Al ve Sat" data-blocked={!ready || undefined}>
-          <button type="button" className="sell" onClick={() => press('SHORT')} data-i18n-skip aria-label={orderType === 'LIMIT' ? `${sellWord} ${limitWord}` : sellWord}><span>{orderType === 'LIMIT' ? sellWord + ' ' + limitWord : sellWord}</span><small>{formatPx(orderType === 'LIMIT' ? entry : sellPx)}</small></button>
+          <button type="button" className="sell" disabled={sellOff} onClick={() => press('SHORT')} data-i18n-skip aria-label={orderType === 'LIMIT' ? `${sellWord} ${limitWord}` : sellWord}><span>{orderType === 'LIMIT' ? sellWord + ' ' + limitWord : sellWord}</span><small>{formatPx(orderType === 'LIMIT' ? entry : sellPx)}</small></button>
           <div className="mmtDockSize">{sending > 0 ? <><b>{sending}</b><small>{sendingWord}</small></> : <><b>{Number.isFinite(marginValue) ? marginValue : '—'}</b><small>USDT · {adding && mine[0].leverage ? mine[0].leverage : Number.isFinite(leverageValue) ? leverageValue : '—'}x</small></>}</div>
-          <button type="button" className="buy" onClick={() => press('LONG')} data-i18n-skip aria-label={orderType === 'LIMIT' ? `${buyWord} ${limitWord}` : buyWord}><span>{orderType === 'LIMIT' ? buyWord + ' ' + limitWord : buyWord}</span><small>{formatPx(orderType === 'LIMIT' ? entry : buyPx)}</small></button>
+          <button type="button" className="buy" disabled={buyOff} onClick={() => press('LONG')} data-i18n-skip aria-label={orderType === 'LIMIT' ? `${buyWord} ${limitWord}` : buyWord}><span>{orderType === 'LIMIT' ? buyWord + ' ' + limitWord : buyWord}</span><small>{formatPx(orderType === 'LIMIT' ? entry : buyPx)}</small></button>
           <button type="button" className="mmtDockHide" onClick={() => { setDockHidden(true); writeFlag('mmt-dock-hidden', true) }} aria-label="Al/Sat çubuğunu küçült"><ChevronDown aria-hidden="true"/></button>
         </div>)}
   </section>

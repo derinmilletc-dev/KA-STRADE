@@ -372,14 +372,7 @@ html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data
 .mmtChartWrap[data-full] .mmtChartBtns{bottom:auto;top:58px;right:68px}
 .mmtChartWrap[data-full] .mmtHandle{translate:0 var(--mmt-top,0px)}
 
-.mmtSummary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#0d131b}
-.mmtSummary div{display:flex;justify-content:space-between;gap:8px;min-width:0}
-.mmtSummary dt{font-size:12px;color:#8b97a7;white-space:nowrap}
-.mmtSummary dd{margin:0;font-size:12px;font-weight:600;color:#e6edf3;font-variant-numeric:tabular-nums;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mmtSummary dd[data-low]{color:#ff9a98}
-@media (max-width:360px){.mmtSummary{grid-template-columns:minmax(0,1fr)}}
 .mmtChartWrap[data-flash]{box-shadow:inset 0 0 0 2px rgba(80,160,255,.55);transition:box-shadow .25s}
-@media (max-width:480px){.mmtSummary{grid-template-columns:minmax(0,1fr);gap:4px}}
 
 /* Küçük ekran düzeltmeleri (320-360px) */
 #root .masterTradePage .mmt .mmtChartBtns{position:absolute;inset:0;right:0;bottom:0;display:block;pointer-events:none}
@@ -410,3 +403,53 @@ html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data
 body.mmt-full-open #root *,body.mmt-full-open>:not(#root){visibility:hidden!important}
 body.mmt-full-open #root .mmtChartWrap[data-full],body.mmt-full-open #root .mmtChartWrap[data-full] *,body.mmt-full-open #root .mmtAsk,body.mmt-full-open #root .mmtAsk *{visibility:visible!important}
 body.mmt-full-open #root .mmtChartWrap[data-full] .mmtSizeBtn{visibility:hidden!important}
+
+/* ---- Emir formu v3: özet, gelişmiş, güvenlik, sebep satırı ---- */
+#root .masterTradePage .mmt .mmtTrade button:disabled,#root .masterTradePage .mmt .mmtFullTrade button:disabled,.mmtDock button:disabled{opacity:.42;filter:saturate(.35);cursor:not-allowed}
+.mmtWhy{display:flex;gap:8px;align-items:baseline;margin:0 10px 8px;padding:9px 12px;border:1px solid #5a4510;border-radius:10px;background:#211a08;color:#f3cf72;font-size:13px;line-height:1.35}
+.mmtWhy b{flex:none;font-weight:700;color:#ffd98a}
+.mmtOpenStrip{display:flex;align-items:center;gap:8px;margin:0 10px 10px;width:calc(100% - 20px);min-height:40px;padding:0 12px;cursor:pointer;font:inherit}
+#root .masterTradePage .mmt .mmtOpenStrip{border:1px solid var(--line2)!important;border-radius:10px!important;background:#101722!important;color:#c9d3df!important;box-shadow:none!important}
+.mmtOpenStrip span{font-size:13px;font-weight:600}
+.mmtOpenStrip strong{margin-left:auto;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mmtOpenStrip strong[data-tone=up]{color:#3fcf9b}.mmtOpenStrip strong[data-tone=down]{color:#f0787a}
+.mmtOpenStrip svg{width:16px;height:16px;flex:none;color:#8b97a7}
+
+.mmtSum{display:grid;gap:8px;padding:12px;border:1px solid #1e2a38;border-radius:12px;background:#0d141d}
+.mmtSumHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.mmtSumHead span{font-size:12px;font-weight:700;letter-spacing:.02em;color:#c9d3df}
+.mmtSumHead em{font-style:normal;font-size:12px;color:#8b97a7;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mmtSum dl{display:grid;gap:6px;margin:0}
+.mmtSum dl div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-width:0}
+.mmtSum dt{font-size:12.5px;color:#8b97a7;white-space:nowrap}
+.mmtSum dd{margin:0;font-size:13px;font-weight:600;color:#e6edf3;font-variant-numeric:tabular-nums;text-align:right;min-width:0;overflow-wrap:anywhere}
+.mmtSum dd[data-tone=down]{color:#f0a0a0}.mmtSum dd[data-tone=up]{color:#6fd3ad}
+.mmtSum dd[data-strong]{color:#ff8f8c}
+.mmtSum[data-approx] dd{color:#b8c2ce}
+.mmtSumNote{margin:0;font-size:11.5px;color:#8b97a7}
+
+.mmtAdv{border:1px solid #1e2a38;border-radius:12px;background:#0c121a}
+.mmtAdv summary{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;cursor:pointer;list-style:none;user-select:none}
+.mmtAdv summary::-webkit-details-marker{display:none}
+.mmtAdv summary span{font-size:13px;font-weight:600;color:#c9d3df}
+.mmtAdv summary em{margin-left:auto;font-style:normal;font-size:12px;color:#8b97a7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mmtAdv summary svg{width:16px;height:16px;flex:none;color:#8b97a7;transition:transform .15s}
+.mmtAdv[open] summary svg{transform:rotate(180deg)}
+.mmtAdvBody{display:grid;gap:10px;padding:2px 12px 12px}
+
+.mmtSafety{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px}
+#root .masterTradePage .mmt .mmtSafety .mmtSwitchRow,#root .masterTradePage .mmt .mmtSafety .mmtDaily{margin:0;min-height:44px;height:44px;padding:0 12px;width:100%}
+#root .masterTradePage .mmt .mmtSafety .mmtDaily{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line2)!important;border-radius:12px!important;background:#101722!important;color:#e6edf3!important;box-shadow:none!important}
+.mmtSafety .mmtDaily span{font-size:12.5px;color:#8b97a7;white-space:nowrap}
+.mmtSafety .mmtDaily b{font-size:13px;color:#7fb8ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mmtSafety .mmtSwitchRow span{font-size:13px}
+@media (max-width:360px){.mmtSafety{grid-template-columns:minmax(0,1fr)}}
+
+#root .masterTradePage .mmt .mmtChips .mmtCustomBtn{border-style:dashed!important;color:#9fb0c3!important}
+#root .masterTradePage .mmt .mmtChips .mmtCustomBtn[aria-pressed=true]{border-style:solid!important;color:#7ff0cd!important}
+#root .masterTradePage .mmt .mmtChips input.mmtCustom{min-width:0;width:100%;height:34px;padding:0 6px;text-align:center;border:1px solid #3d8bfd!important;border-radius:10px!important;background:#0b0f14!important;color:#e6edf3!important;font:inherit;font-size:16px;box-shadow:none!important}
+#root .masterTradePage .mmt .mmtChips button[data-warn]{border-color:#7a5a1a!important;background:#231b09!important;color:#f3cf72!important}
+.mmtAskSum{margin:0;padding:8px 10px;border-radius:8px;background:#0d141d;border:1px solid #1e2a38;font-size:12.5px;color:#c9d3df;font-variant-numeric:tabular-nums}
+.mmtAdv summary span{white-space:nowrap;flex:none}
+#root .masterTradePage .mmt .mmtChips .mmtCustomBtn svg{width:15px;height:15px}
+@media (max-width:360px){.mmtSumHead{flex-wrap:wrap}.mmtSumHead em{white-space:normal}.mmtSum dt{white-space:normal;font-size:12px}.mmtSum dl div{align-items:flex-start}}
