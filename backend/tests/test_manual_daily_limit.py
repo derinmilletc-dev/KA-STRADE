@@ -145,3 +145,25 @@ class DailyLimitViewTests(unittest.TestCase):
         now = datetime(2026, 12, 15, 23, 59, tzinfo=timezone.utc)
         self.assertEqual(self.view(now=now)["resets_at"], "2026-12-16T00:00:00Z")
         self.assertEqual(live.next_utc_reset(datetime(2026, 12, 31, 0, 0, tzinfo=timezone.utc)), "2027-01-01T00:00:00Z")
+
+
+class ManualIntroAckTests(unittest.TestCase):
+    def call(self, s, version):
+        request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(v25_execution=s)))
+        with patch.object(live, "execution_owner", lambda r: {"id": "u"}), patch.object(live, "persist_state", lambda st: None):
+            return asyncio.run(live.v25_manual_intro_ack(request, live.ManualIntroAckRequest(version=version)))
+
+    def test_ack_flow_and_version(self):
+        s = state()
+        self.assertFalse(live.manual_intro_view(s)["acknowledged"])
+        result = self.call(s, live.MANUAL_INTRO_VERSION)
+        self.assertTrue(result["manual_intro"]["acknowledged"])
+        self.assertTrue(live.manual_intro_view(s)["acknowledged"])
+        s["manual_intro_ack"]["version"] = live.MANUAL_INTRO_VERSION - 1   # eski metin onaylanmış: yeniden sorulur
+        self.assertFalse(live.manual_intro_view(s)["acknowledged"])
+
+    def test_wrong_version_rejected(self):
+        from fastapi import HTTPException
+        with self.assertRaises(HTTPException) as caught:
+            self.call(state(), live.MANUAL_INTRO_VERSION + 1)
+        self.assertEqual(caught.exception.status_code, 409)
