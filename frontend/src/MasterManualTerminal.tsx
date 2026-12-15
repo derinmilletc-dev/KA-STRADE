@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent} from 'react'
 import {CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi} from 'lightweight-charts'
-import {ChevronDown, GripHorizontal, Search, X} from 'lucide-react'
+import {ChevronDown, ChevronUp, GripHorizontal, Search, X} from 'lucide-react'
 import {API_BASE} from './api'
 import {fetchWithTimeout} from '../../master-trade-request'
 import {useLiveCandles} from '../../useLiveCandles'
@@ -116,6 +116,26 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   useEffect(() => {
     try { window.localStorage.setItem(PREFS_KEY, JSON.stringify({margin, leverage, stopPct, targetSet})) } catch { /* depolama kapalı */ }
   }, [margin, leverage, stopPct, targetSet])
+  // Sabit Al/Sat çubuğu: yüzen Al/Sat paneli ekrandan çıkınca (aşağı kaydırınca) görünür; istenirse küçültülür.
+  const rootRef = useRef<HTMLElement | null>(null)
+  const tradeRef = useRef<HTMLDivElement | null>(null)
+  const [rootInView, setRootInView] = useState(true)
+  const [tradeInView, setTradeInView] = useState(true)
+  const [dockHidden, setDockHidden] = useState(() => readFlag('mmt-dock-hidden', false))
+  const [listOpen, setListOpen] = useState(() => readFlag('mmt-list-open', true))
+  const [groupOpen, setGroupOpen] = useState<Record<string, boolean>>({})
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return
+    const watch = (element: Element | null, apply: (value: boolean) => void) => {
+      if (!element) return null
+      const observer = new IntersectionObserver(entries => { const last = entries[entries.length - 1]; if (last) apply(last.isIntersecting) }, {threshold: [0, 0.6]})
+      observer.observe(element)
+      return observer
+    }
+    const a = watch(rootRef.current, setRootInView)
+    const b = watch(tradeRef.current, setTradeInView)
+    return () => { a?.disconnect(); b?.disconnect() }
+  }, [])
   const [dailyMode, setDailyMode] = useState<'fixed' | 'auto' | 'none'>('fixed')
   const [dailyText, setDailyText] = useState('50')
   const audio = useRef<AudioContext | null>(null)
@@ -553,7 +573,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const limitIssue = orderType === 'LIMIT' ? limitProblem('LONG', limitValue, price) : null
   const limitBlock = limitIssue && limitIssue.block ? limitIssue : null
 
-  return <section className="mmt" lang="tr" aria-label="Manuel işlem">
+  return <section className="mmt" lang="tr" aria-label="Manuel işlem" ref={rootRef}>
     <header className="mmtBar">
       <button type="button" className="mmtCoin" aria-haspopup="listbox" aria-expanded={pickerOpen} onClick={() => setPickerOpen(value => !value)}>
         <b>{coin(symbol)}<small>/USDT</small></b>
@@ -589,7 +609,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         onPointerUp={() => endDrag(handle, false)} onPointerCancel={() => endDrag(handle, true)}>
         <GripHorizontal aria-hidden="true"/><span>{edge ? (edge === 'up' ? '▲ ' : '▼ ') : ''}{handle.ghost ? 'Stop ekle' : handle.kind === 'limit' ? `Limit ${handle.side === 'LONG' ? 'Al' : 'Sat'}` : KIND_NAME[handle.kind]}</span><b>{formatPx(shown(handle))}</b>
       </div>)}
-      <div className="mmtTrade" role="group" aria-label="Al ve sat" data-blocked={!ready || undefined}>
+      <div className="mmtTrade" role="group" aria-label="Al ve sat" data-blocked={!ready || undefined} ref={tradeRef}>
         <button type="button" className="sell" onClick={() => press('SHORT')}><span>{orderType === 'LIMIT' ? 'Sat limit' : 'Sat'}</span><small>{formatPx(orderType === 'LIMIT' ? entry : price)}</small></button>
         <div className="mmtSize">{sending > 0 ? <><b>{sending}</b><small>gönderiliyor</small></> : <><b>{Number.isFinite(marginValue) ? marginValue : '—'}</b><small>USDT · {adding && mine[0].leverage ? mine[0].leverage : Number.isFinite(leverageValue) ? leverageValue : '—'}x</small></>}</div>
         <button type="button" className="buy" onClick={() => press('LONG')}><span>{orderType === 'LIMIT' ? 'Al limit' : 'Al'}</span><small>{formatPx(orderType === 'LIMIT' ? entry : price)}</small></button>
@@ -642,7 +662,9 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
 
     <div className="mmtPositions">
       <div className="mmtPosHead">
-        <h3>Açık işlemler{ticketCount ? ` · ${ticketCount}` : ''}</h3>
+        <button type="button" className="mmtListToggle" aria-expanded={listOpen} onClick={() => { const next = !listOpen; setListOpen(next); writeFlag('mmt-list-open', next) }}>
+          <ChevronDown aria-hidden="true" data-open={listOpen || undefined}/><h3>Açık işlemler{ticketCount ? ` · ${ticketCount}` : ''}{pending.length ? ` · ${pending.length} bekleyen` : ''}</h3>
+        </button>
         <label className="mmtOneClick"><input type="checkbox" checked={oneClick} onChange={event => { void onOneClick(event.target.checked).catch(failure => setNote({tone: 'bad', text: errorText(failure)})) }}/><span>Tek tıkla</span></label>
       </div>
       {open.length > 0 && <div className="mmtTotal">
@@ -650,9 +672,11 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         <strong data-tone={totalPnl >= 0 ? 'up' : 'down'}>{totalPnl >= 0 ? '+' : ''}{formatUsd(totalPnl)} USDT</strong>
         <button type="button" className="mmtCloseAll" onClick={pressCloseAll} disabled={busy}>Hepsini kapat</button>
       </div>}
-      {open.length === 0 ? <p className="mmtEmpty">Açık işlem yok.</p> : groups.map(group => {
+      {open.length === 0 ? <p className="mmtEmpty">Açık işlem yok.</p> : listOpen && groups.map(group => {
         const item = group.position
         const many = group.tickets.length > 1
+        const hasDetail = many || (item.symbol === symbol && group.planId !== null)
+        const expanded = hasDetail && (groupOpen[item.planKey] ?? (item.symbol === symbol || groups.length === 1))
         return <div className="mmtGroup" key={item.planKey}>
           <div className="mmtGroupRow">
             <button type="button" className="mmtPosMain" onClick={() => setSymbol(item.symbol)}>
@@ -665,7 +689,10 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
               ? <button type="button" className="mmtX mmtXText" aria-label={`${coin(item.symbol)} tüm işlemleri kapat`} onClick={() => pressClose(item)} disabled={busy}>Tümü</button>
               : <button type="button" className="mmtX" aria-label={`${coin(item.symbol)} pozisyonunu kapat`} onClick={() => pressClose(item)} disabled={busy}><X aria-hidden="true"/></button>}
           </div>
-          {item.symbol === symbol && group.planId && (() => {
+          {hasDetail && <button type="button" className="mmtMore" aria-expanded={expanded} onClick={() => setGroupOpen(current => ({...current, [item.planKey]: !expanded}))}>
+            <ChevronDown aria-hidden="true" data-open={expanded || undefined}/>{expanded ? 'Detayı gizle' : many ? `${group.tickets.length} işlem ve araçlar` : 'Pozisyon araçları'}
+          </button>}
+          {expanded && item.symbol === symbol && group.planId && (() => {
             const planId = group.planId
             const record = plans.find(entry => String(entry.id ?? '') === planId)
             const view = record ? readPlan(record) : null
@@ -688,7 +715,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
               {view?.stop === null && <p className="mmtHint">İz süren stop için önce grafikten stop ekle.</p>}
             </div>
           })()}
-          {many && <ul className="mmtTickets">{group.tickets.map(ticket => <li key={ticket.id}>
+          {expanded && many && <ul className="mmtTickets">{group.tickets.map(ticket => <li key={ticket.id}>
             <span className="mmtTicketId">#{ticket.id.slice(1)}</span>
             <span className="mmtTicketBody"><b>{formatQty(ticket.quantity)}</b><small>{formatPx(ticket.entry)}{ticket.unmatched ? ' · eşleşmeyen' : ''}</small></span>
             <strong data-tone={ticket.pnl >= 0 ? 'up' : 'down'}>{ticket.pnl >= 0 ? '+' : ''}{formatUsd(ticket.pnl)}</strong>
@@ -696,7 +723,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
           </li>)}</ul>}
         </div>
       })}
-      {pending.length > 0 && <>
+      {listOpen && pending.length > 0 && <>
         <div className="mmtPosHead mmtSub"><h3>Bekleyen emirler</h3></div>
         <ul>{pending.map(item => <li key={item.id}>
           <button type="button" className="mmtPosMain" onClick={() => setSymbol(item.symbol)}>
@@ -747,5 +774,16 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         <div className="mmtAskBtns"><button type="button" onClick={cancelAsk}>Vazgeç</button><button type="button" className="go" onClick={() => void confirmAsk()}>{ask.kind === 'order' ? 'Onayla ve aç' : ask.kind === 'close' || ask.kind === 'ticket' || ask.kind === 'closeAll' ? 'Onayla ve kapat' : ask.kind === 'cancel' ? 'Onayla ve iptal et' : ask.kind === 'action' ? ask.button : 'Onayla ve değiştir'}</button></div>
       </div>
     </div>}
+
+    {rootInView && !tradeInView && !ask && (dockHidden
+      ? <button type="button" className="mmtDockMini" onClick={() => { setDockHidden(false); writeFlag('mmt-dock-hidden', false) }} aria-label="Al/Sat çubuğunu göster" data-blocked={!ready || undefined}>
+          <ChevronUp aria-hidden="true"/><span>Al / Sat</span>
+        </button>
+      : <div className="mmtDock" role="group" aria-label="Hızlı Al ve Sat" data-blocked={!ready || undefined}>
+          <button type="button" className="sell" onClick={() => press('SHORT')}><span>{orderType === 'LIMIT' ? 'Sat limit' : 'Sat'}</span><small>{formatPx(orderType === 'LIMIT' ? entry : price)}</small></button>
+          <div className="mmtDockSize">{sending > 0 ? <><b>{sending}</b><small>gönderiliyor</small></> : <><b>{Number.isFinite(marginValue) ? marginValue : '—'}</b><small>USDT · {adding && mine[0].leverage ? mine[0].leverage : Number.isFinite(leverageValue) ? leverageValue : '—'}x</small></>}</div>
+          <button type="button" className="buy" onClick={() => press('LONG')}><span>{orderType === 'LIMIT' ? 'Al limit' : 'Al'}</span><small>{formatPx(orderType === 'LIMIT' ? entry : price)}</small></button>
+          <button type="button" className="mmtDockHide" onClick={() => { setDockHidden(true); writeFlag('mmt-dock-hidden', true) }} aria-label="Al/Sat çubuğunu küçült"><ChevronDown aria-hidden="true"/></button>
+        </div>)}
   </section>
 }
