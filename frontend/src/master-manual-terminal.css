@@ -237,3 +237,10 @@
 @media (max-width:1024px){
   .mmtDock{left:10px;transform:none;width:min(calc(100vw - 74px),440px)}
 }
+
+/* Canlı fiyat göstergesi: yeşil = akıyor, sarı = birkaç sn sessiz, kırmızı = fiyat yok (Al/Sat kilitli) */
+.mmtLiveDot{width:7px;height:7px;border-radius:50%;flex:none;background:#2ebd85;box-shadow:0 0 0 0 rgba(46,189,133,.5);animation:mmtPulse 2s ease-out infinite}
+.mmtLiveDot[data-state='quiet']{background:#f0b90b;box-shadow:none;animation:none}
+.mmtLiveDot[data-state='stale']{background:#f6465d;box-shadow:none;animation:none}
+@keyframes mmtPulse{0%{box-shadow:0 0 0 0 rgba(46,189,133,.5)}70%,100%{box-shadow:0 0 0 6px rgba(46,189,133,0)}}
+@media (prefers-reduced-motion:reduce){.mmtLiveDot{animation:none}}

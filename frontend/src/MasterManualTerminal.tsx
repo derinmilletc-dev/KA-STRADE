@@ -4,8 +4,9 @@ import {ChevronDown, ChevronUp, GripHorizontal, Search, X} from 'lucide-react'
 import {API_BASE} from './api'
 import {fetchWithTimeout} from '../../master-trade-request'
 import {useLiveCandles} from '../../useLiveCandles'
+import {useBookTicker} from '../../useBookTicker'
 import {
-  EXPIRY_CHOICES, STOP_CHOICES, TARGET_CHOICES, TRAIL_CHOICES, breakevenReady, buildDraft, liquidationGap, movingAverage, repriceProblem, checkTicket, conflictNote, formatPx, formatUsd, handleProblem, limitFromPct, limitProblem,
+  EXPIRY_CHOICES, SLIPPAGE_CHOICES, DEFAULT_SLIPPAGE, priceFreshness, seenPrice, fillNote, STOP_CHOICES, TARGET_CHOICES, TRAIL_CHOICES, breakevenReady, buildDraft, liquidationGap, movingAverage, repriceProblem, checkTicket, conflictNote, formatPx, formatUsd, handleProblem, limitFromPct, limitProblem,
   lossAtStop, pressOutcome, readPending, readPlan, readPositions, readTickets, type Expiry, type Ticket, type HandleKind, type OpenPosition, type PlanView, type Side,
 } from './master-manual-math'
 import './master-manual-terminal.css'
@@ -19,6 +20,8 @@ export type CoinRow = {symbol: string; display: string; price: number; change: n
 export type ManualOrder = {
   symbol: string; direction: Side; order_type: 'MARKET' | 'LIMIT'; margin_usdt: number; leverage: number; limit_price: number | null
   stop_loss: number | null; no_stop?: true; no_targets?: true; tp1?: number; tp2?: number; tp3?: number; tp_split: '60-20-20'; limit_expiry_minutes: 60 | 240 | 1440 | null; intent_id: string
+  // Piyasa emrinde: ekranda görülen alış/satış fiyatı ve izin verilen en kötü kayma (%). Sunucu gönderimden hemen önce doğrular.
+  seen_price?: number; max_slippage_pct?: number
 }
 export type ProtectionChange = {stop_loss?: number; tp1?: number; tp2?: number; tp3?: number}
 type Candle = {time: number; open: number; high: number; low: number; close: number; volume: number}
@@ -29,7 +32,7 @@ type Props = {
   oneClick: boolean; onOneClick: (value: boolean) => Promise<void>
   // confirmed=true: kullanıcı az önce onay kutusunda onayladı. false: "tek tıkla" ayarına güvenilir (sunucu ayarı doğrular).
   // Sonuç: added=true ise aynı coine ayrı işlem eklendi; false ise yeni pozisyon açıldı.
-  onOrder: (order: ManualOrder, confirmed: boolean) => Promise<{added: boolean}>
+  onOrder: (order: ManualOrder, confirmed: boolean) => Promise<{added: boolean; fill?: unknown}>
   onClose: (symbol: string, side: Side, confirmed: boolean) => Promise<void>
   onProtection: (planId: string, change: ProtectionChange, confirmed: boolean) => Promise<void>
   onCancelPending: (planId: string, confirmed: boolean) => Promise<void>
@@ -67,9 +70,9 @@ const writeFlag = (name: string, value: boolean) => { try { window.localStorage.
 
 // Son seçimler (marjin, kaldıraç, stop, hedef) bu cihazda hatırlanır; bozuk/eski kayıt varsayılana düşer.
 const PREFS_KEY = 'mmt-order-prefs'
-type OrderPrefs = {margin: string; leverage: string; stopPct: number; targetSet: number}
+type OrderPrefs = {margin: string; leverage: string; stopPct: number; targetSet: number; slippage: number}
 const readPrefs = (): OrderPrefs => {
-  const fallback: OrderPrefs = {margin: '25', leverage: '5', stopPct: 0, targetSet: 0}
+  const fallback: OrderPrefs = {margin: '25', leverage: '5', stopPct: 0, targetSet: 0, slippage: DEFAULT_SLIPPAGE}
   try {
     const raw = JSON.parse(window.localStorage.getItem(PREFS_KEY) || 'null') as Partial<OrderPrefs> | null
     if (!raw || typeof raw !== 'object') return fallback
@@ -77,7 +80,8 @@ const readPrefs = (): OrderPrefs => {
     const leverage = typeof raw.leverage === 'string' && /^\d+$/.test(raw.leverage) && Number(raw.leverage) >= 1 && Number(raw.leverage) <= 50 ? raw.leverage : fallback.leverage
     const stopPct = (STOP_CHOICES as readonly number[]).includes(Number(raw.stopPct)) ? Number(raw.stopPct) : fallback.stopPct
     const targetSet = Number.isInteger(raw.targetSet) && Number(raw.targetSet) >= 0 && Number(raw.targetSet) <= TARGET_CHOICES.length ? Number(raw.targetSet) : fallback.targetSet
-    return {margin, leverage, stopPct, targetSet}
+    const slippage = (SLIPPAGE_CHOICES as readonly number[]).includes(Number(raw.slippage)) ? Number(raw.slippage) : fallback.slippage
+    return {margin, leverage, stopPct, targetSet, slippage}
   } catch { return fallback }
 }
 
@@ -93,6 +97,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [margin, setMargin] = useState(prefs.margin)
   const [leverage, setLeverage] = useState(prefs.leverage)
   const [stopPct, setStopPct] = useState<number>(prefs.stopPct)
+  const [slippage, setSlippage] = useState<number>(prefs.slippage)   // piyasa emrinde izin verilen en kötü kayma, %
   const [targetSet, setTargetSet] = useState(prefs.targetSet)   // TARGET_CHOICES sırası; TARGET_CHOICES.length = hedefsiz
   const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT'>('MARKET')
   const [limitText, setLimitText] = useState('')
@@ -114,8 +119,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [showVol, setShowVol] = useState(() => readFlag('mmt-vol', true))
   const [sound, setSound] = useState(() => readFlag('mmt-sound', true))
   useEffect(() => {
-    try { window.localStorage.setItem(PREFS_KEY, JSON.stringify({margin, leverage, stopPct, targetSet})) } catch { /* depolama kapalı */ }
-  }, [margin, leverage, stopPct, targetSet])
+    try { window.localStorage.setItem(PREFS_KEY, JSON.stringify({margin, leverage, stopPct, targetSet, slippage})) } catch { /* depolama kapalı */ }
+  }, [margin, leverage, stopPct, targetSet, slippage])
   // Sabit Al/Sat çubuğu: yüzen Al/Sat paneli ekrandan çıkınca (aşağı kaydırınca) görünür; istenirse küçültülür.
   const rootRef = useRef<HTMLElement | null>(null)
   const tradeRef = useRef<HTMLDivElement | null>(null)
@@ -181,6 +186,14 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   // Fiyat: canlı akan son mum; yoksa panelin canlı fiyatı; o da yoksa liste fiyatı.
   const lastClose = live.candles.length ? live.candles[live.candles.length - 1].close : NaN
   const price = Number.isFinite(lastClose) ? lastClose : livePrice(symbol) ?? (row && Number.isFinite(row.price) ? row.price : NaN)
+  // Canlılık: kline ve alış/satış (bookTicker) yayınlarından en yenisi. 5 sn sessizlik "sessiz", 15 sn veya bağlantı yoksa "bayat" (Al/Sat kilitlenir).
+  const {book, open: bookOpen} = useBookTicker(symbol)
+  const [clock, setClock] = useState(() => Date.now())
+  useEffect(() => { const timer = window.setInterval(() => setClock(Date.now()), 1000); return () => window.clearInterval(timer) }, [])
+  const freshness = priceFreshness(Math.max(live.updatedAt, book?.at ?? 0), clock, live.connected || bookOpen)
+  const quote = freshness === 'stale' ? null : book
+  const buyPx = quote ? quote.ask : price
+  const sellPx = quote ? quote.bid : price
   const limitValue = Number(limitText.replace(',', '.'))
   const entry = orderType === 'LIMIT' && Number.isFinite(limitValue) && limitValue > 0 ? limitValue : price
   const noTargets = targetSet >= TARGET_CHOICES.length
@@ -330,6 +343,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       ...(draft.targets === null ? {no_targets: true as const} : {tp1: draft.targets[0], tp2: draft.targets[1], tp3: draft.targets[2]}), tp_split: '60-20-20',
       limit_expiry_minutes: orderType === 'LIMIT' ? expiry : null,
       intent_id: `ui-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+      ...(orderType === 'MARKET' ? {seen_price: sig(seenPrice(side, quote?.bid ?? null, quote?.ask ?? null, price)), max_slippage_pct: slippage} : {}),
     }
   }
   const drain = async () => {
@@ -343,8 +357,9 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         try {
           const result = await onOrder(job.order, job.confirmed)
           if (job.order.order_type === 'MARKET') chimeRef.current()
+          const filled = job.order.order_type === 'MARKET' ? fillNote(result.fill) : null
           setNote({tone: 'ok', text: job.order.order_type === 'LIMIT' ? `${coin(job.order.symbol)} ${job.order.direction === 'LONG' ? 'Al' : 'Sat'} limit emri gönderildi. Fiyata gelince dolacak.`
-            : result.added ? `${label}: yeni işlem eklendi.` : `${label} işlemi açıldı.`})
+            : `${result.added ? `${label}: yeni işlem eklendi.` : `${label} işlemi açıldı.`}${filled ? ` ${filled}` : ''}`})
         } catch (failure) {
           const skipped = queue.current.length
           queue.current = []   // bir emir reddedildiyse sıradakiler gönderilmez (çoğu aynı sebeple reddedilirdi)
@@ -459,6 +474,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     if (!check.ok) { setNote({tone: 'bad', text: check.reason}); return }
     const crossing = orderType === 'LIMIT' ? limitProblem(side, limitValue, price) : null
     if (crossing?.block) { setNote({tone: 'bad', text: crossing.text}); return }
+    if (orderType === 'MARKET' && freshness === 'stale') { setNote({tone: 'bad', text: 'Fiyat yenileniyor, canlı fiyat gelince tekrar dene. Emir gönderilmedi.'}); return }
     const order = buildOrder(side)
     if (!order) { setNote({tone: 'bad', text: 'Fiyat henüz gelmedi. Birkaç saniye sonra tekrar dene.'}); return }
     // Tek tıkla açıksa, çakışma yoksa ve limit ters tarafta değilse doğrudan sıraya girer; aksi halde önce sorar.
@@ -578,6 +594,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       <button type="button" className="mmtCoin" aria-haspopup="listbox" aria-expanded={pickerOpen} onClick={() => setPickerOpen(value => !value)}>
         <b>{coin(symbol)}<small>/USDT</small></b>
         <span className="mmtPrice">{formatPx(price)}</span>
+        <i className="mmtLiveDot" data-state={freshness} role="img" aria-label={freshness === 'live' ? 'Fiyat canlı' : freshness === 'quiet' ? 'Fiyat sessiz' : 'Fiyat yenileniyor'} title={freshness === 'live' ? 'Fiyat canlı akıyor' : freshness === 'quiet' ? 'Birkaç saniyedir yeni fiyat gelmedi' : 'Canlı fiyat yok, yenileniyor'}/>
         {row && Number.isFinite(row.change) && <em data-tone={row.change >= 0 ? 'up' : 'down'}>{row.change >= 0 ? '+' : ''}{row.change.toFixed(2)}%</em>}
         <ChevronDown aria-hidden="true"/>
       </button>
@@ -610,9 +627,9 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         <GripHorizontal aria-hidden="true"/><span>{edge ? (edge === 'up' ? '▲ ' : '▼ ') : ''}{handle.ghost ? 'Stop ekle' : handle.kind === 'limit' ? `Limit ${handle.side === 'LONG' ? 'Al' : 'Sat'}` : KIND_NAME[handle.kind]}</span><b>{formatPx(shown(handle))}</b>
       </div>)}
       <div className="mmtTrade" role="group" aria-label="Al ve sat" data-blocked={!ready || undefined} ref={tradeRef}>
-        <button type="button" className="sell" onClick={() => press('SHORT')}><span>{orderType === 'LIMIT' ? 'Sat limit' : 'Sat'}</span><small>{formatPx(orderType === 'LIMIT' ? entry : price)}</small></button>
+        <button type="button" className="sell" onClick={() => press('SHORT')}><span>{orderType === 'LIMIT' ? 'Sat limit' : 'Sat'}</span><small>{formatPx(orderType === 'LIMIT' ? entry : sellPx)}</small></button>
         <div className="mmtSize">{sending > 0 ? <><b>{sending}</b><small>gönderiliyor</small></> : <><b>{Number.isFinite(marginValue) ? marginValue : '—'}</b><small>USDT · {adding && mine[0].leverage ? mine[0].leverage : Number.isFinite(leverageValue) ? leverageValue : '—'}x</small></>}</div>
-        <button type="button" className="buy" onClick={() => press('LONG')}><span>{orderType === 'LIMIT' ? 'Al limit' : 'Al'}</span><small>{formatPx(orderType === 'LIMIT' ? entry : price)}</small></button>
+        <button type="button" className="buy" onClick={() => press('LONG')}><span>{orderType === 'LIMIT' ? 'Al limit' : 'Al'}</span><small>{formatPx(orderType === 'LIMIT' ? entry : buyPx)}</small></button>
       </div>
     </div>
 
@@ -632,6 +649,9 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         </div></div>
         {limitBlock ? <p className="mmtWarn" role="status">{limitBlock.text}</p> : <p className="mmtHint">Al limiti piyasanın altında, Sat limiti üstünde beklenir; ters tarafta emir hemen dolar.</p>}
       </>}
+      {orderType === 'MARKET' && <div className="mmtRow"><span>Kayma %</span><div className="mmtChips" style={cols(4)} title="Gönderim anında fiyat bu kadardan fazla aleyhine kaymışsa emir gitmez">
+        {SLIPPAGE_CHOICES.map(value => <button type="button" key={value} aria-pressed={slippage === value} onClick={() => setSlippage(value)}>{String(value).replace('.', ',')}</button>)}
+      </div></div>}
       <div className="mmtRow"><span>Marjin</span><div className="mmtChips" style={cols(5)}>
         {MARGINS.map(value => <button type="button" key={value} aria-pressed={margin === String(value)} onClick={() => setMargin(String(value))}>{value}</button>)}
         <input inputMode="decimal" value={margin} onChange={event => setMargin(event.target.value.replace(',', '.'))} aria-label="Marjin (USDT)"/>
@@ -780,9 +800,9 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
           <ChevronUp aria-hidden="true"/><span>Al / Sat</span>
         </button>
       : <div className="mmtDock" role="group" aria-label="Hızlı Al ve Sat" data-blocked={!ready || undefined}>
-          <button type="button" className="sell" onClick={() => press('SHORT')}><span>{orderType === 'LIMIT' ? 'Sat limit' : 'Sat'}</span><small>{formatPx(orderType === 'LIMIT' ? entry : price)}</small></button>
+          <button type="button" className="sell" onClick={() => press('SHORT')}><span>{orderType === 'LIMIT' ? 'Sat limit' : 'Sat'}</span><small>{formatPx(orderType === 'LIMIT' ? entry : sellPx)}</small></button>
           <div className="mmtDockSize">{sending > 0 ? <><b>{sending}</b><small>gönderiliyor</small></> : <><b>{Number.isFinite(marginValue) ? marginValue : '—'}</b><small>USDT · {adding && mine[0].leverage ? mine[0].leverage : Number.isFinite(leverageValue) ? leverageValue : '—'}x</small></>}</div>
-          <button type="button" className="buy" onClick={() => press('LONG')}><span>{orderType === 'LIMIT' ? 'Al limit' : 'Al'}</span><small>{formatPx(orderType === 'LIMIT' ? entry : price)}</small></button>
+          <button type="button" className="buy" onClick={() => press('LONG')}><span>{orderType === 'LIMIT' ? 'Al limit' : 'Al'}</span><small>{formatPx(orderType === 'LIMIT' ? entry : buyPx)}</small></button>
           <button type="button" className="mmtDockHide" onClick={() => { setDockHidden(true); writeFlag('mmt-dock-hidden', true) }} aria-label="Al/Sat çubuğunu küçült"><ChevronDown aria-hidden="true"/></button>
         </div>)}
   </section>

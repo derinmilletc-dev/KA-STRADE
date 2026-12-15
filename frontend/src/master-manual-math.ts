@@ -218,3 +218,38 @@ export function movingAverage(closes: readonly number[], length: number): Array<
   }
   return out
 }
+
+// ---- Canlı fiyat tazeliği ve kayma koruması ----
+export const SLIPPAGE_CHOICES = [0.05, 0.1, 0.3, 0.5] as const   // % cinsinden izin verilen en kötü kayma
+export const DEFAULT_SLIPPAGE = 0.1
+export const PRICE_QUIET_MS = 5000     // bundan sonra "sessiz" (sarı)
+export const PRICE_STALE_MS = 15000    // bundan sonra fiyat bayat sayılır: Al/Sat kilitlenir
+export type Freshness = 'live' | 'quiet' | 'stale'
+
+// En son fiyat mesajının yaşına göre durum. Hiç mesaj yoksa ya da bağlantı yoksa bayat.
+export function priceFreshness(lastUpdate: number, now: number, connected: boolean): Freshness {
+  if (!connected || !(lastUpdate > 0)) return 'stale'
+  const age = now - lastUpdate
+  if (age > PRICE_STALE_MS) return 'stale'
+  return age > PRICE_QUIET_MS ? 'quiet' : 'live'
+}
+
+// Emrin "gördüğün fiyatı": Al için satış (ask), Sat için alış (bid); yayın yoksa son işlem fiyatı.
+export function seenPrice(side: Side, bid: number | null, ask: number | null, last: number): number {
+  const picked = side === 'LONG' ? ask : bid
+  return picked !== null && Number.isFinite(picked) && picked > 0 ? picked : last
+}
+
+// Dolumdaki kayma, % (artı = senin aleyhine). Sunucudan gelen değer geçersizse null.
+export type Fill = {avg_price: number | null; seen_price: number | null; slippage_pct: number | null}
+export function fillNote(fill: unknown): string | null {
+  if (!fill || typeof fill !== 'object') return null
+  const raw = fill as Record<string, unknown>
+  const avg = Number(raw.avg_price)
+  if (!(avg > 0)) return null
+  const slip = raw.slippage_pct === null || raw.slippage_pct === undefined ? NaN : Number(raw.slippage_pct)
+  if (!Number.isFinite(slip)) return `Ortalama dolum ${formatPx(avg)}.`
+  const rounded = Math.abs(slip) < 0.005 ? 0 : slip
+  const text = rounded === 0 ? 'kayma yok' : rounded > 0 ? `gördüğün fiyattan %${rounded.toFixed(2).replace('.', ',')} kötü` : `gördüğün fiyattan %${Math.abs(rounded).toFixed(2).replace('.', ',')} iyi`
+  return `Ortalama dolum ${formatPx(avg)}, ${text}.`
+}

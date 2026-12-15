@@ -2668,8 +2668,8 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
     }
     // Emir ve kapatma: kullanıcı onay kutusunda onayladıysa yazı gönderilir; "tek tıkla" açıksa yazı boş gider ve sunucu hesap ayarını doğrular.
     // MetaTrader tarzı: /ticket/open coinde işlem yoksa yeni pozisyon açar, aynı yönde işlem varsa ayrı işlem olarak ekler.
-    const placeManualOrder = async (order: ManualOrder, confirmed: boolean): Promise<{added: boolean}> => {
-      let response: {added?: boolean} | null = null
+    const placeManualOrder = async (order: ManualOrder, confirmed: boolean): Promise<{added: boolean; fill?: unknown}> => {
+      let response: {added?: boolean; fill?: unknown} | null = null
       try {
         response = await call(V25, '/ticket/open', {method: 'POST', timeoutMs: 90000, body: JSON.stringify({...order, confirmation: confirmed ? 'CANLI EMİR GÖNDER' : ''})})
       } catch (error) {
@@ -2684,7 +2684,7 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
       const added = response?.added === true
       if (!added && order.stop_loss !== null && order.tp1 !== undefined) { try { window.dispatchEvent(new CustomEvent(LIVE_ORDER_SENT_EVENT, {detail: {symbol: order.symbol, direction: order.direction, stop_loss: order.stop_loss, tp1: order.tp1}})) } catch { /* olay kapalı olsa da emir sonucu etkilenmez */ } }
       void refresh()
-      return {added}
+      return {added, fill: response?.fill}
     }
     const closeManualPosition = async (closeSymbol: string, side: 'LONG' | 'SHORT', confirmed: boolean) => {
       const position = (status?.account?.positions ?? []).find(item => String(item.symbol || '').toUpperCase() === closeSymbol && String(item.direction || '').toUpperCase() === side)

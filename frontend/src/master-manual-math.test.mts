@@ -172,3 +172,26 @@ test('reprice problem', () => {
 test('moving average', () => {
   assert.deepEqual(movingAverage([1, 2, 3, 4], 2), [null, 1.5, 2.5, 3.5])
 })
+
+import {priceFreshness, seenPrice, fillNote, PRICE_QUIET_MS, PRICE_STALE_MS} from './master-manual-math.ts'
+test('priceFreshness: canlı, sessiz, bayat', () => {
+  assert.equal(priceFreshness(1000, 1000 + 1000, true), 'live')
+  assert.equal(priceFreshness(1000, 1000 + PRICE_QUIET_MS + 1, true), 'quiet')
+  assert.equal(priceFreshness(1000, 1000 + PRICE_STALE_MS + 1, true), 'stale')
+  assert.equal(priceFreshness(1000, 1500, false), 'stale')
+  assert.equal(priceFreshness(0, 1500, true), 'stale')
+})
+test('seenPrice: Al=ask, Sat=bid, yayın yoksa son fiyat', () => {
+  assert.equal(seenPrice('LONG', 99, 101, 100), 101)
+  assert.equal(seenPrice('SHORT', 99, 101, 100), 99)
+  assert.equal(seenPrice('LONG', null, null, 100), 100)
+  assert.equal(seenPrice('SHORT', 0, 101, 100), 100)
+})
+test('fillNote: kayma metni', () => {
+  assert.match(String(fillNote({avg_price: 100.04, seen_price: 100, slippage_pct: 0.04})), /%0,04 kötü/)
+  assert.match(String(fillNote({avg_price: 99.9, seen_price: 100, slippage_pct: -0.1})), /%0,10 iyi/)
+  assert.match(String(fillNote({avg_price: 100, seen_price: 100, slippage_pct: 0.001})), /kayma yok/)
+  assert.match(String(fillNote({avg_price: 100, slippage_pct: null})), /^Ortalama dolum 100\.$/)
+  assert.equal(fillNote(null), null)
+  assert.equal(fillNote({avg_price: 0}), null)
+})
