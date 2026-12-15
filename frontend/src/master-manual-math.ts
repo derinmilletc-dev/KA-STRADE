@@ -262,10 +262,12 @@ export type PreviewSide = {
   liquidation_price: number | null; max_leverage: number | null; stop_price: number | null
   loss_at_stop_usdt: number | null; max_loss_usdt: number | null; targets: number[]; profit_at_targets_usdt: number | null
   reward_risk: number | null; fees_usdt: number | null; required_usdt: number | null; blockers: PreviewBlocker[]
+  next_step_margin_usdt?: number | null; funding_8h_usdt?: number | null
 }
 export type Preview = {
   orders_created: false; symbol: string; order_type: 'MARKET' | 'LIMIT'; fee_rate: number; min_notional: number
   available_balance: number | null; long: PreviewSide; short: PreviewSide; notes?: string[]
+  qty_step?: number; funding_rate?: number | null
 }
 export type PreviewRequest = {
   symbol: string; order_type: 'MARKET' | 'LIMIT'; margin_usdt: number; leverage: number; reference_price: number

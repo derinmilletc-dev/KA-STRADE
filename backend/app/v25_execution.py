@@ -10365,6 +10365,14 @@ async def v25_ticket_preview(request: Request, body: ManualPreviewRequest) -> di
             bid, ask = Decimal(str(book.get("bidPrice") or "0")), Decimal(str(book.get("askPrice") or "0"))
         except (LiveExchangeError, TypeError, ValueError, ArithmeticError):
             notes.append("book_unavailable")
+    funding_rate: Decimal | None = None
+    try:
+        premium = await _preview_cached(("funding", symbol), lambda: public.public_get("/fapi/v1/premiumIndex", {"symbol": symbol}))
+        rate = Decimal(str((premium or {}).get("lastFundingRate")))
+        if rate.is_finite() and abs(rate) < Decimal("0.05"):
+            funding_rate = rate
+    except (LiveExchangeError, TypeError, ValueError, ArithmeticError):
+        notes.append("funding_unavailable")
     fee_rate = Decimal(str(policy["fee_bps_per_side"])) / Decimal(10_000)
     brackets = None
     try:
@@ -10391,6 +10399,7 @@ async def v25_ticket_preview(request: Request, body: ManualPreviewRequest) -> di
             stop_pct=body.stop_pct, tp_pcts=body.tp_pcts, tp_split=body.tp_split, max_slippage_pct=body.max_slippage_pct,
             exit_slippage_bps=policy["slippage_bps_per_side"], taker_fee_rate=fee_rate, rules=rules, brackets=brackets,
             liquidation_buffer_pct=policy["liquidation_buffer_pct"], available_balance=available_value,
+            funding_rate=funding_rate,
         )
     except (ValueError, ArithmeticError) as exc:
         raise HTTPException(422, f"Ön hesap yapılamadı: {exc}") from exc

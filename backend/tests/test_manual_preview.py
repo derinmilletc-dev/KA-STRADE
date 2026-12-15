@@ -111,6 +111,20 @@ class PreviewNumbers(unittest.TestCase):
         self.assertIsNone(side["liquidation_price"])
         self.assertIsNotNone(side["loss_at_stop_usdt"])
 
+    def test_step_rounding_and_next_step_margin(self):
+        side = preview(margin_usdt=Decimal("25"), leverage=5)["long"]
+        self.assertAlmostEqual(side["quantity"], 0.002)              # 125/45001 = 0.00277 -> 0.002
+        self.assertAlmostEqual(side["margin_usdt"], 0.002 * 45001 / 5, places=3)
+        self.assertAlmostEqual(side["next_step_margin_usdt"], 27.01, places=2)   # 0.003*45001/5 = 27.0006 -> yukarı
+        again = preview(margin_usdt=Decimal(str(side["next_step_margin_usdt"])), leverage=5)["long"]
+        self.assertAlmostEqual(again["quantity"], 0.003)
+
+    def test_funding_sign(self):
+        result = preview(funding_rate=Decimal("-0.0002"))
+        self.assertGreater(result["long"]["funding_8h_usdt"], 0)
+        self.assertLess(result["short"]["funding_8h_usdt"], 0)
+        self.assertIsNone(preview()["long"]["funding_8h_usdt"])
+
     def test_no_targets(self):
         side = preview(tp_pcts=[])["long"]
         self.assertEqual(side["targets"], [])
@@ -125,6 +139,8 @@ class FakeClient:
         self.calls.append(("GET", path))
         if path.endswith("bookTicker"):
             return {"bidPrice": "45000", "askPrice": "45001"}
+        if path.endswith("premiumIndex"):
+            return {"symbol": "BTCUSDT", "lastFundingRate": "0.0001"}
         raise AssertionError(path)
 
     async def signed(self, method, path, params=None):
@@ -161,6 +177,9 @@ class PreviewEndpoint(unittest.TestCase):
         self.assertEqual(result["available_balance"], 500.0)
         self.assertTrue(all(method == "GET" for method, _ in calls))
         self.assertIsNotNone(result["long"]["liquidation_price"])
+        self.assertEqual(result["funding_rate"], 0.0001)
+        self.assertLess(result["long"]["funding_8h_usdt"], 0)     # pozitif oranda Long öder
+        self.assertGreater(result["short"]["funding_8h_usdt"], 0)  # Short alır
 
     def test_request_validation(self):
         with self.assertRaises(ValueError):

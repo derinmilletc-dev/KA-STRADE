@@ -453,3 +453,23 @@ body.mmt-full-open #root .mmtChartWrap[data-full] .mmtSizeBtn{visibility:hidden!
 .mmtAdv summary span{white-space:nowrap;flex:none}
 #root .masterTradePage .mmt .mmtChips .mmtCustomBtn svg{width:15px;height:15px}
 @media (max-width:360px){.mmtSumHead{flex-wrap:wrap}.mmtSumHead em{white-space:normal}.mmtSum dt{white-space:normal;font-size:12px}.mmtSum dl div{align-items:flex-start}}
+
+/* ---- v4: net özet, yuvarlama notu, güvenlik uyarısı, tam ekran durum satırı ---- */
+.mmtSumNote[data-tone=warn]{color:#f3cf72}
+.mmtSumNote{line-height:1.4}
+#root .masterTradePage .mmt .mmtLink{display:inline;min-height:0;height:auto;margin-left:6px;padding:0;border:0!important;background:none!important;color:#7fb8ff!important;font:inherit;font-weight:600;text-decoration:underline;box-shadow:none!important;cursor:pointer}
+.mmtGuard{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid #5a4510;border-radius:10px;background:#211a08}
+.mmtGuard span{flex:1;min-width:0;font-size:12.5px;line-height:1.35;color:#f3cf72}
+#root .masterTradePage .mmt .mmtGuard button{flex:none;min-height:0;height:32px;padding:0 12px;border:1px solid #7a5a1a!important;border-radius:8px!important;background:#2e240c!important;color:#ffd98a!important;font-size:12.5px;font-weight:700;box-shadow:none!important}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt p.mmtWhy{display:flex;gap:8px;align-items:baseline;margin:0 10px 8px;padding:8px 12px;border:1px solid #5a4510!important;border-radius:10px!important;background:#211a08!important;color:#f3cf72!important;font-size:12.5px;line-height:1.35}
+/* Tam ekran: durum/uyarı satırı grafiğin üstüne binmez; grafik ile Sat/Al arasında kendi yerini alır. */
+.mmtChartWrap[data-full] .mmtFullTrade{order:3}
+.mmtChartWrap[data-full] .mmtFullNote{order:2}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt p.mmtFullNote{position:static!important;flex:none;margin:6px 10px 0!important;padding:6px 10px!important;font-size:12px!important;line-height:1.3;border-radius:8px!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt p.mmtFullNote[data-tone=warn]{border-color:#5a4510!important;background:#211a08!important;color:#f3cf72!important}
+.mmtChartWrap[data-full] .mmtFullTrade{padding-top:6px}
+/* Uygulama zaten alt menü için boşluk bırakıyor; ekran ayrıca büyük boşluk eklemesin. */
+@media (max-width:640px){.mmt{padding-bottom:12px}}
+.mmtPositions .mmtEmpty,.mmtPositions>p{margin:4px 0 0}
+@media (max-width:640px){.mmt[data-dock=bar]{padding-bottom:84px}.mmt[data-dock=mini]{padding-bottom:64px}}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtGuard{border:1px solid #5a4510!important;border-radius:10px!important;background:#211a08!important}
