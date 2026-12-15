@@ -380,3 +380,28 @@ html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data
 @media (max-width:360px){.mmtSummary{grid-template-columns:minmax(0,1fr)}}
 .mmtChartWrap[data-flash]{box-shadow:inset 0 0 0 2px rgba(80,160,255,.55);transition:box-shadow .25s}
 @media (max-width:480px){.mmtSummary{grid-template-columns:minmax(0,1fr);gap:4px}}
+
+/* Küçük ekran düzeltmeleri (320-360px) */
+#root .masterTradePage .mmt .mmtChartBtns{position:absolute;inset:0;right:0;bottom:0;display:block;pointer-events:none}
+#root .masterTradePage .mmt .mmtChartBtns button{position:absolute;pointer-events:auto}
+#root .masterTradePage .mmt .mmtChartBtns .mmtSizeBtn{top:8px;right:62px}
+#root .masterTradePage .mmt .mmtChartBtns .mmtJump{bottom:34px;right:68px}
+.mmtChartWrap[data-full] .mmtChartBtns .mmtJump{bottom:auto;top:58px}
+.mmtLegend{right:100px}
+.mmtOhlc{flex-wrap:wrap;row-gap:0;column-gap:8px}
+@media (max-width:360px){
+  #root .masterTradePage .mmt .mmtCoin svg{display:none}
+  #root .masterTradePage .mmt .mmtCoin{gap:6px;padding:0 8px!important}
+  #root .masterTradePage .mmt .mmtBar{gap:6px}
+  #root .masterTradePage .mmt .mmtFrames button{padding:0 6px!important;min-width:0}
+  #root .masterTradePage .mmt .mmtRow{grid-template-columns:62px minmax(0,1fr)}
+  #root .masterTradePage .mmt .mmtRow>span{font-size:11px}
+}
+@media (max-width:360px){
+  #root .masterTradePage .mmt .mmtCoin{position:relative}
+  #root .masterTradePage .mmt .mmtCoin .mmtLiveDot{position:absolute;top:4px;right:4px;width:7px;height:7px}
+  .mmtOhlc span:first-child{display:none}
+  #root .masterTradePage .mmt .mmtChips button{padding:0 4px!important;font-size:12.5px!important}
+}
+@media (max-width:360px){.mmtOhlc{flex-wrap:nowrap;column-gap:6px;font-size:9.5px}.mmtOhlc span{white-space:nowrap}}
+@media (max-width:360px){.mmtLegend{right:8px}.mmtPills{max-width:calc(100% - 100px)}}
