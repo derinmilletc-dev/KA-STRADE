@@ -68,7 +68,7 @@ const writeFlag = (name: string, value: boolean) => { try { window.localStorage.
 type Handle = {key: string; kind: LevelKind; price: number; side: Side; planId: string; symbol: string; ghost: boolean}
 type Group = {position: OpenPosition; planId: string | null; tickets: Ticket[]}
 type Ask = {kind: 'order'; order: ManualOrder; add: boolean} | {kind: 'close'; position: OpenPosition} | {kind: 'ticket'; group: Group; ticket: Ticket} | {kind: 'closeAll'} | {kind: 'level'; handle: Handle; price: number} | {kind: 'cancel'; id: string; symbol: string}
-  | {kind: 'action'; text: string; button: string; okText: string; run: (confirmed: boolean) => Promise<void>} | {kind: 'daily'; then: Side | null}
+  | {kind: 'action'; text: string; button: string; okText: string; run: (confirmed: boolean) => Promise<void>} | {kind: 'daily'}
 
 export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice}: Props) {
   const [symbol, setSymbol] = useState(initialSymbol || 'BTCUSDT')
@@ -98,7 +98,6 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [sound, setSound] = useState(() => readFlag('mmt-sound', true))
   const [dailyMode, setDailyMode] = useState<'fixed' | 'auto' | 'none'>('fixed')
   const [dailyText, setDailyText] = useState('50')
-  const dailyAsked = useRef('')   // bugün soruldu mu (sunucu yanıtı gecikse bile aynı gün ikinci kez sorma)
   const audio = useRef<AudioContext | null>(null)
   const maSeries = useRef<Array<ISeriesApi<'Line'>>>([])
   const volSeries = useRef<ISeriesApi<'Histogram'> | null>(null)
@@ -376,28 +375,34 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     if (oneClick) void runAction(run, false, okText); else { setRemember(false); setAsk({kind: 'action', text, button, okText, run}) }
   }
   const today = new Date().toISOString().slice(0, 10)   // sunucu da UTC gününü kullanır
-  const needsDaily = dailyLimit !== null && !dailyLimit.set_today && dailyAsked.current !== today
-  const openDaily = (then: Side | null) => {
+  // Ekrana her gün ilk girişte bir kez sorulur (Al/Sat'ı beklemez). "Şimdi değil" denirse o gün bu cihazda tekrar sorulmaz;
+  // seçim yapılmazsa genel risk limiti geçerli kalır. Seçim her zaman "Günlük zarar sınırı" satırından değiştirilebilir.
+  const markDailyAsked = () => { try { window.localStorage.setItem('mmt-daily-asked', today) } catch { /* depolama kapalı */ } }
+  const dailyAskedToday = () => { try { return window.localStorage.getItem('mmt-daily-asked') === today } catch { return false } }
+  useEffect(() => {
+    if (!dailyLimit || dailyLimit.set_today || ask || dailyAskedToday()) return
+    markDailyAsked()
+    openDaily()
+  }, [dailyLimit?.set_today, dailyLimit === null])  // eslint-disable-line react-hooks/exhaustive-deps
+  const openDaily = () => {
     setDailyMode(dailyLimit?.mode ?? 'fixed')
     setDailyText(dailyLimit?.mode === 'fixed' && dailyLimit.usdt ? String(dailyLimit.usdt) : '50')
-    setAsk({kind: 'daily', then})
+    setAsk({kind: 'daily'})
   }
-  const saveDaily = async (then: Side | null) => {
+  const saveDaily = async () => {
     const amount = Number(dailyText.replace(',', '.'))
     if (dailyMode === 'fixed' && !(amount >= 5)) { setNote({tone: 'bad', text: 'Günlük sınır en az 5 USDT olmalı.'}); return }
     setAsk(null); setBusy(true)
     try {
       await onDailyLimit(dailyMode, dailyMode === 'fixed' ? amount : null)
-      dailyAsked.current = today
+      markDailyAsked()
       setNote({tone: 'ok', text: dailyMode === 'none' ? 'Bugün için günlük zarar sınırı yok.' : dailyMode === 'auto' ? `Bugün günlük zarar sınırı otomatik (bakiyenin %${dailyLimit?.auto_pct ?? 5}'i).` : `Bugün günlük zarar sınırı ${amount} USDT.`})
     } catch (failure) { setNote({tone: 'bad', text: `Günlük sınır kaydedilemedi. ${errorText(failure)}`}); return } finally { setBusy(false) }
-    if (then) press(then, true)
   }
 
-  const press = (side: Side, skipDaily = false) => {
+  const press = (side: Side) => {
     if (!ready) return  // sebep ekranın üstündeki uyarıda yazıyor
     unlockAudio()
-    if (!skipDaily && needsDaily) { openDaily(side); return }
     const outcome = pressOutcome(side, orderType, mine, pendingOnCoin, foreignOrders)
     if (outcome.kind === 'blocked') { setNote({tone: 'bad', text: outcome.text}); return }
     if (!check.ok) { setNote({tone: 'bad', text: check.reason}); return }
@@ -593,7 +598,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       {adding && <p className="mmtInfo" role="status">{coin(symbol)}: {sideWord(mine[0].side)} işlemler açık. Aynı yöne her basış yeni bir işlem açar ({margin} USDT, kaldıraç {mine[0].leverage ?? '—'}x). Stop ve hedef bu coindeki tüm işlemler için ortak; grafikte sürükleyerek değiştir.</p>}
       {!adding && pendingOnCoin && <p className="mmtWarn" role="status">{coin(symbol)} için bekleyen limit emir var; dolmasını bekle ya da iptal et.</p>}
       {conflict && <p className="mmtWarn" role="status">{conflict}</p>}
-      {dailyLimit && <button type="button" className="mmtDaily" onClick={() => openDaily(null)}>
+      {dailyLimit && <button type="button" className="mmtDaily" onClick={() => openDaily()}>
         <span>Günlük zarar sınırı</span>
         <b>{!dailyLimit.set_today ? `Seçilmedi${dailyLimit.fallback_usdt ? ` (genel ${formatUsd(Number(dailyLimit.fallback_usdt), 0)} USDT)` : ''}` : dailyLimit.mode === 'none' ? 'Bugün yok' : `${formatUsd(Number(dailyLimit.usdt), 0)} USDT${dailyLimit.mode === 'auto' ? ' · otomatik' : ''}`}</b>
         <em>Değiştir</em>
@@ -675,7 +680,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     {ask && ask.kind === 'daily' && <div className="mmtAsk" role="dialog" aria-modal="true" aria-labelledby="mmt-daily-title">
       <div className="mmtAskCard">
         <h3 id="mmt-daily-title">Bugün için zarar sınırı</h3>
-        <p>Bugünkü toplam zararın bu tutara ulaşırsa yeni manuel işlem açılmaz. İstemezsen sınır koymayabilirsin; yarın tekrar sorulur.</p>
+        <p>Bugünkü toplam zararın bu tutara ulaşırsa yeni manuel işlem açılmaz. Zorunlu değil; seçmezsen genel risk limitin geçerli olur. Yarın tekrar sorulur.</p>
         <div className="mmtDailyOptions" role="radiogroup" aria-label="Günlük zarar sınırı">
           <button type="button" role="radio" aria-checked={dailyMode === 'fixed'} onClick={() => setDailyMode('fixed')}><b>Tutar seç</b><small>USDT olarak</small></button>
           <button type="button" role="radio" aria-checked={dailyMode === 'auto'} onClick={() => setDailyMode('auto')}><b>Otomatik</b><small>bakiyenin %{dailyLimit?.auto_pct ?? 5}'i</small></button>
@@ -686,7 +691,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
           <input inputMode="decimal" value={dailyText} onChange={event => setDailyText(event.target.value.replace(',', '.'))} aria-label="Günlük zarar sınırı (USDT)"/>
         </div>}
         {dailyMode === 'none' && <p className="mmtWarn">Bugün manuel işlemlerde günlük zarar durdurması olmaz.</p>}
-        <div className="mmtAskBtns"><button type="button" onClick={cancelAsk}>Vazgeç</button><button type="button" className="go" onClick={() => void saveDaily(ask.then)}>{ask.then ? 'Kaydet ve devam et' : 'Kaydet'}</button></div>
+        <div className="mmtAskBtns"><button type="button" onClick={cancelAsk}>Şimdi değil</button><button type="button" className="go" onClick={() => void saveDaily()}>Kaydet</button></div>
       </div>
     </div>}
     {ask && ask.kind !== 'daily' && <div className="mmtAsk" role="dialog" aria-modal="true" aria-labelledby="mmt-ask-title">
