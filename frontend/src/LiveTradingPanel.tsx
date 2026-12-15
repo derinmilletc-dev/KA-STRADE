@@ -2702,6 +2702,22 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
       await call(V25, '/ticket/close', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, ticket_id: ticketId, confirmation: confirmed ? 'CANLI POZİSYONU KAPAT' : ''})})
       requestPositionsRefresh(true); void refresh()
     }
+    const setManualDailyLimit = async (mode: 'fixed' | 'auto' | 'none', usdt: number | null) => {
+      await call(V25, '/manual/daily-limit', {method: 'POST', timeoutMs: 30000, body: JSON.stringify({mode, usdt})})
+      void refresh()
+    }
+    const reduceManualPosition = async (planId: string, percent: 25 | 50 | 75, confirmed: boolean) => {
+      await call(V25, '/position/reduce', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, percent, confirmation: confirmed ? 'KISMİ KAPAT' : ''})})
+      requestPositionsRefresh(true); void refresh()
+    }
+    const trailManualPosition = async (planId: string, pct: number | null, confirmed: boolean) => {
+      await call(V25, '/position/trail', {method: 'POST', timeoutMs: 30000, body: JSON.stringify({plan_id: planId, pct, confirmation: confirmed ? 'İZ SÜREN STOP' : ''})})
+      void refresh()
+    }
+    const repricePendingOrder = async (planId: string, price: number, confirmed: boolean) => {
+      await call(V25, '/pending/reprice', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, limit_price: price, confirmation: confirmed ? 'KORUMAYI GÜNCELLE' : ''})})
+      requestPositionsRefresh(true); void refresh()
+    }
     const cancelPendingOrder = async (planId: string, confirmed: boolean) => {
       await call(V25, '/pending/cancel', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, confirmation: confirmed ? 'EMRİ İPTAL ET' : ''})})
       requestPositionsRefresh(true); void refresh()
@@ -2715,7 +2731,8 @@ export default function LiveTradingPanel({active, symbol, analysis, masterTrade,
       positions={status?.account?.positions ?? []} plans={(status?.plans ?? []) as Array<Record<string, unknown>>} orders={[...(status?.account?.open_orders ?? []), ...((((status?.account as any)?.open_algo_orders as Array<Record<string, unknown>>) ?? []))] as Array<Record<string, unknown>>}
       available={Number.isFinite(available) ? available : null}
       ready={manualOrderReady} blocker={blocker} autoRunning={runtime?.enabled === true || status?.live_auto_trade === true}
-      oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition} onProtection={changeProtection} onCancelPending={cancelPendingOrder} onCloseTicket={closeManualTicket}/>
+      oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition} onProtection={changeProtection} onCancelPending={cancelPendingOrder} onCloseTicket={closeManualTicket}
+      dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder}/>
     return <PremiumWorkspace><TrialLiveGate>{modeSwitch}{liveMode === 'manual' && !demo ? manualTerminal : cockpit}</TrialLiveGate></PremiumWorkspace>
   }
   if (masterTrade) {

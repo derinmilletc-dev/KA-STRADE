@@ -39,7 +39,7 @@ export function checkTicket(margin: number, leverage: number, available: number 
   return {ok: true}
 }
 
-export type OpenPosition = {symbol: string; side: Side; quantity: number; entry: number; mark: number; pnl: number; leverage: number | null; planKey: string}
+export type OpenPosition = {symbol: string; side: Side; quantity: number; liquidation: number; entry: number; mark: number; pnl: number; leverage: number | null; planKey: string}
 
 const num = (value: unknown) => { const n = Number(value); return Number.isFinite(n) ? n : NaN }
 
@@ -51,7 +51,8 @@ export function readPositions(rows: ReadonlyArray<Record<string, unknown>>): Ope
     const side = String(row.direction ?? '').toUpperCase()
     if (!symbol || (side !== 'LONG' && side !== 'SHORT')) continue
     const leverage = num(row.leverage)
-    result.push({symbol, side, quantity: Math.abs(num(row.quantity)), entry: num(row.entry_price), mark: num(row.mark_price), pnl: num(row.unrealized_pnl), leverage: Number.isFinite(leverage) ? leverage : null, planKey: `${symbol}|${side}`})
+    const liquidation = num(row.liquidation_price)
+    result.push({symbol, side, quantity: Math.abs(num(row.quantity)), liquidation: liquidation > 0 ? liquidation : NaN, entry: num(row.entry_price), mark: num(row.mark_price), pnl: num(row.unrealized_pnl), leverage: Number.isFinite(leverage) ? leverage : null, planKey: `${symbol}|${side}`})
   }
   return result
 }
@@ -104,7 +105,7 @@ export function handleProblem(kind: HandleKind, side: Side, mark: number, price:
   return null
 }
 
-export type PlanView = {id: string; side: Side; stop: number | null; targets: Array<number | null>; manual: boolean}
+export type PlanView = {id: string; side: Side; stop: number | null; targets: Array<number | null>; manual: boolean; trailPct: number | null}
 
 /** Sunucu planını ekranın okuyabildiği biçime çevirir. Okunamayan alan null kalır, uydurma değer yok. */
 export function readPlan(plan: Record<string, unknown>): PlanView | null {
@@ -115,7 +116,8 @@ export function readPlan(plan: Record<string, unknown>): PlanView | null {
   const raw = Array.isArray(plan.targets) ? plan.targets : []
   return {id, side, stop: Number.isFinite(stop) && stop > 0 ? stop : null,
     targets: [0, 1, 2].map(index => { const value = Number(raw[index]); return Number.isFinite(value) && value > 0 ? value : null }),
-    manual: String(plan.source ?? '') === 'MANUAL'}
+    manual: String(plan.source ?? '') === 'MANUAL',
+    trailPct: (() => { const trail = plan.trail as Record<string, unknown> | undefined; const pct = Number(trail?.pct); return trail && Number.isFinite(pct) && pct > 0 ? pct : null })()}
 }
 
 export type PendingView = {id: string; symbol: string; side: Side; price: number; margin: number | null; goodTill: number | null}
@@ -178,4 +180,41 @@ export function pressOutcome(side: Side, orderType: 'MARKET' | 'LIMIT', open: re
   if (position.side !== side) return {kind: 'blocked', text: `Bu coinde açık ${position.side === 'LONG' ? 'Long' : 'Short'} işlemler var; ters yön için önce onları kapat.`}
   if (orderType === 'LIMIT') return {kind: 'blocked', text: 'Aynı coinde ek işlemler piyasa emriyle açılır; Piyasa seç.'}
   return {kind: 'add'}
+}
+
+// ---- Pozisyon araçları ----
+/** Likidasyona güncel fiyattan yüzde uzaklık; bilinmiyorsa null. */
+export function liquidationGap(position: OpenPosition): number | null {
+  if (!(position.liquidation > 0) || !(position.mark > 0)) return null
+  return Math.abs(position.mark - position.liquidation) / position.mark * 100
+}
+
+/** Stopu girişe çekmek ancak pozisyon kârdayken mümkün (yoksa stop hemen tetiklenir). */
+export function breakevenReady(position: OpenPosition, stop: number | null): boolean {
+  if (!(position.entry > 0) || !(position.mark > 0)) return false
+  const inProfit = position.side === 'LONG' ? position.mark > position.entry : position.mark < position.entry
+  const alreadyThere = stop !== null && (position.side === 'LONG' ? stop >= position.entry : stop <= position.entry)
+  return inProfit && !alreadyThere
+}
+
+export const TRAIL_CHOICES = [0.5, 1, 2] as const
+
+/** Bekleyen limit emrin yeni fiyatı: stopun ve ilk hedefin arasında kalmalı. Sorun yoksa null. */
+export function repriceProblem(side: Side, price: number, stop: number | null, firstTarget: number | null): string | null {
+  if (!Number.isFinite(price) || price <= 0) return 'Geçersiz fiyat.'
+  if (stop !== null && (side === 'LONG' ? stop >= price : stop <= price)) return 'Limit fiyatı stopun öbür tarafında olmalı.'
+  if (firstTarget !== null && (side === 'LONG' ? firstTarget <= price : firstTarget >= price)) return 'Limit fiyatı ilk hedefin önünde kalmalı.'
+  return null
+}
+
+/** Basit hareketli ortalama (kapanışlar). İlk (length-1) mum için değer üretilmez. */
+export function movingAverage(closes: readonly number[], length: number): Array<number | null> {
+  const out: Array<number | null> = []
+  let sum = 0
+  for (let index = 0; index < closes.length; index++) {
+    sum += closes[index]
+    if (index >= length) sum -= closes[index - length]
+    out.push(index >= length - 1 ? sum / length : null)
+  }
+  return out
 }

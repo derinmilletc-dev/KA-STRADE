@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {pressOutcome, readTickets, buildDraft, checkTicket, conflictNote, levelFrom, lossAtStop, readPositions} from './master-manual-math.ts'
+import {breakevenReady, liquidationGap, movingAverage, repriceProblem, pressOutcome, readTickets, buildDraft, checkTicket, conflictNote, levelFrom, lossAtStop, readPositions} from './master-manual-math.ts'
 
 test('stop ters, hedef aynı tarafta; LONG ve SHORT ayna', () => {
   assert.equal(levelFrom(100, 'LONG', 2, 'stop'), 98)
@@ -89,7 +89,8 @@ test('sürüklenen seviye yöne göre doğru tarafta olmalı', () => {
 
 test('plan okuma: eksik alan null, bozuk plan atılır', () => {
   const plan = readPlan({id: 'plan-123456', direction: 'long', stop_loss: '99', targets: ['101', '102'], source: 'MANUAL'})
-  assert.deepEqual(plan, {id: 'plan-123456', side: 'LONG', stop: 99, targets: [101, 102, null], manual: true})
+  assert.deepEqual(plan, {id: 'plan-123456', side: 'LONG', stop: 99, targets: [101, 102, null], manual: true, trailPct: null})
+  assert.equal(readPlan({id: 'plan-123456', direction: 'LONG', trail: {pct: 1}})?.trailPct, 1)
   assert.equal(readPlan({id: 'x', direction: 'LONG'}), null)
   assert.equal(readPlan({id: 'plan-123456', direction: 'BOTH'}), null)
   assert.equal(readPlan({id: 'plan-123456', direction: 'SHORT', stop_loss: null, no_stop: true})?.stop, null)
@@ -107,7 +108,7 @@ test('bekleyen emir: yalnız dolum bekleyen manuel limit planları', () => {
   assert.equal(rows[0].price, 3400)
 })
 
-const pos = (over: Record<string, unknown> = {}) => ({symbol: 'BTCUSDT', side: 'LONG' as const, quantity: 2, entry: 105, mark: 110, pnl: 10, leverage: 5, planKey: 'BTCUSDT|LONG', ...over})
+const pos = (over: Record<string, unknown> = {}) => ({symbol: 'BTCUSDT', side: 'LONG' as const, quantity: 2, liquidation: NaN, entry: 105, mark: 110, pnl: 10, leverage: 5, planKey: 'BTCUSDT|LONG', ...over})
 
 test('tickets: no list = one ticket with position pnl', () => {
   const rows = readTickets(null, pos())
@@ -146,4 +147,28 @@ test('press outcome', () => {
   assert.equal(pressOutcome('LONG', 'MARKET', [], true, false).kind, 'blocked')
   assert.equal(pressOutcome('LONG', 'MARKET', [], false, true).kind, 'blocked')
   assert.deepEqual(pressOutcome('LONG', 'LIMIT', [], false, false), {kind: 'new'})
+})
+
+test('liquidation gap', () => {
+  assert.equal(liquidationGap(pos({liquidation: 99, mark: 110})), 10)
+  assert.equal(liquidationGap(pos()), null)
+})
+
+test('breakeven only in profit and not already there', () => {
+  assert.equal(breakevenReady(pos(), null), true)
+  assert.equal(breakevenReady(pos({mark: 100}), null), false)
+  assert.equal(breakevenReady(pos(), 105), false)
+  assert.equal(breakevenReady(pos({side: 'SHORT', entry: 105, mark: 100}), 110), true)
+})
+
+test('reprice problem', () => {
+  assert.equal(repriceProblem('LONG', 100, 95, 105), null)
+  assert.ok(repriceProblem('LONG', 94, 95, 105))
+  assert.ok(repriceProblem('LONG', 106, 95, 105))
+  assert.equal(repriceProblem('SHORT', 100, null, null), null)
+  assert.ok(repriceProblem('SHORT', 100, 99, null))
+})
+
+test('moving average', () => {
+  assert.deepEqual(movingAverage([1, 2, 3, 4], 2), [null, 1.5, 2.5, 3.5])
 })

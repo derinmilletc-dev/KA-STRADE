@@ -1,11 +1,11 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent} from 'react'
-import {CandlestickSeries, ColorType, createChart, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi} from 'lightweight-charts'
+import {CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi} from 'lightweight-charts'
 import {ChevronDown, GripHorizontal, Search, X} from 'lucide-react'
 import {API_BASE} from './api'
 import {fetchWithTimeout} from '../../master-trade-request'
 import {useLiveCandles} from '../../useLiveCandles'
 import {
-  EXPIRY_CHOICES, STOP_CHOICES, TARGET_CHOICES, buildDraft, checkTicket, conflictNote, formatPx, formatUsd, handleProblem, limitFromPct, limitProblem,
+  EXPIRY_CHOICES, STOP_CHOICES, TARGET_CHOICES, TRAIL_CHOICES, breakevenReady, buildDraft, liquidationGap, movingAverage, repriceProblem, checkTicket, conflictNote, formatPx, formatUsd, handleProblem, limitFromPct, limitProblem,
   lossAtStop, pressOutcome, readPending, readPlan, readPositions, readTickets, type Expiry, type Ticket, type HandleKind, type OpenPosition, type PlanView, type Side,
 } from './master-manual-math'
 import './master-manual-terminal.css'
@@ -35,7 +35,14 @@ type Props = {
   onCancelPending: (planId: string, confirmed: boolean) => Promise<void>
   // Aynı coindeki işlemlerden yalnız birini kapatır (sunucu: /ticket/close).
   onCloseTicket: (planId: string, ticketId: string, confirmed: boolean) => Promise<void>
+  // Bugünkü günlük zarar sınırı (sunucudan). null: bilgi yok, ekran sormaz.
+  dailyLimit: DailyLimit | null
+  onDailyLimit: (mode: 'fixed' | 'auto' | 'none', usdt: number | null) => Promise<void>
+  onReduce: (planId: string, percent: 25 | 50 | 75, confirmed: boolean) => Promise<void>
+  onTrail: (planId: string, pct: number | null, confirmed: boolean) => Promise<void>
+  onReprice: (planId: string, price: number, confirmed: boolean) => Promise<void>
 }
+export type DailyLimit = {set_today: boolean; mode: 'fixed' | 'auto' | 'none' | null; usdt: number | null; auto_pct: number; fallback_usdt: number | null}
 
 const INTERVALS = ['1m', '5m', '15m', '1h', '4h'] as const
 const MARGINS = [10, 25, 50, 100]
@@ -52,13 +59,18 @@ const coin = (symbol: string) => symbol.replace('USDT', '')
 const formatQty = (value: number) => Number.isFinite(value) ? value.toLocaleString('tr-TR', {maximumFractionDigits: 6}) : '—'
 const sideWord = (side: Side) => side === 'LONG' ? 'Long' : 'Short'
 const cols = (count: number) => ({'--n': count} as CSSProperties)
-const KIND_NAME: Record<HandleKind, string> = {stop: 'Stop', tp1: 'Hedef 1', tp2: 'Hedef 2', tp3: 'Hedef 3'}
+type LevelKind = HandleKind | 'limit'
+const KIND_NAME: Record<LevelKind, string> = {stop: 'Stop', tp1: 'Hedef 1', tp2: 'Hedef 2', tp3: 'Hedef 3', limit: 'Limit'}
+const DAILY_CHOICES = [20, 50, 100] as const
+const readFlag = (name: string, fallback: boolean) => { try { const value = window.localStorage.getItem(name); return value === null ? fallback : value === '1' } catch { return fallback } }
+const writeFlag = (name: string, value: boolean) => { try { window.localStorage.setItem(name, value ? '1' : '0') } catch { /* tarayıcı depolaması kapalı olabilir */ } }
 
-type Handle = {key: string; kind: HandleKind; price: number; side: Side; planId: string; symbol: string; ghost: boolean}
+type Handle = {key: string; kind: LevelKind; price: number; side: Side; planId: string; symbol: string; ghost: boolean}
 type Group = {position: OpenPosition; planId: string | null; tickets: Ticket[]}
 type Ask = {kind: 'order'; order: ManualOrder; add: boolean} | {kind: 'close'; position: OpenPosition} | {kind: 'ticket'; group: Group; ticket: Ticket} | {kind: 'closeAll'} | {kind: 'level'; handle: Handle; price: number} | {kind: 'cancel'; id: string; symbol: string}
+  | {kind: 'action'; text: string; button: string; okText: string; run: (confirmed: boolean) => Promise<void>} | {kind: 'daily'; then: Side | null}
 
-export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket}: Props) {
+export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice}: Props) {
   const [symbol, setSymbol] = useState(initialSymbol || 'BTCUSDT')
   const [interval, setIntervalValue] = useState<(typeof INTERVALS)[number]>('15m')
   const [margin, setMargin] = useState('25')
@@ -75,11 +87,21 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [busy, setBusy] = useState(false)
   const [sending, setSending] = useState(0)   // sıradaki emir sayısı (art arda basışlar)
   const queue = useRef<Array<{order: ManualOrder; confirmed: boolean}>>([])
+  const chimeRef = useRef<() => void>(() => undefined)
   const draining = useRef(false)
   const [note, setNote] = useState<{tone: 'ok' | 'bad'; text: string} | null>(null)
   const [base, setBase] = useState<{key: string; candles: Candle[]; error: boolean} | null>(null)
   const [drag, setDrag] = useState<{key: string; price: number} | null>(null)
   const [layoutTick, setLayoutTick] = useState(0)
+  const [showMa, setShowMa] = useState(() => readFlag('mmt-ma', false))
+  const [showVol, setShowVol] = useState(() => readFlag('mmt-vol', true))
+  const [sound, setSound] = useState(() => readFlag('mmt-sound', true))
+  const [dailyMode, setDailyMode] = useState<'fixed' | 'auto' | 'none'>('fixed')
+  const [dailyText, setDailyText] = useState('50')
+  const dailyAsked = useRef('')   // bugün soruldu mu (sunucu yanıtı gecikse bile aynı gün ikinci kez sorma)
+  const audio = useRef<AudioContext | null>(null)
+  const maSeries = useRef<Array<ISeriesApi<'Line'>>>([])
+  const volSeries = useRef<ISeriesApi<'Histogram'> | null>(null)
   const box = useRef<HTMLDivElement | null>(null)
   const chart = useRef<IChartApi | null>(null)
   const series = useRef<ISeriesApi<'Candlestick'> | null>(null)
@@ -151,19 +173,35 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         if (!base || !base.priceRange || !extra) return base
         return {...base, priceRange: {minValue: Math.min(base.priceRange.minValue, extra.min), maxValue: Math.max(base.priceRange.maxValue, extra.max)}}
       }})
+    maSeries.current = [['#f0b429', 20], ['#a78bfa', 50]].map(([color]) => instance.addSeries(LineSeries, {color: color as string, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false}))
+    volSeries.current = instance.addSeries(HistogramSeries, {priceScaleId: 'vol', priceFormat: {type: 'volume'}, priceLineVisible: false, lastValueVisible: false})
+    instance.priceScale('vol').applyOptions({scaleMargins: {top: 0.84, bottom: 0}, visible: false})
     chart.current = instance
     const bump = () => setLayoutTick(value => value + 1)
     instance.timeScale().subscribeVisibleLogicalRangeChange(bump)
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(bump) : null
     observer?.observe(container)
     const timer = window.setInterval(bump, 500)   // dikey ölçek değişimi için olay yok; tutamaçlar buradan yerini bulur
-    return () => { window.clearInterval(timer); observer?.disconnect(); instance.remove(); chart.current = null; series.current = null; lines.current = [] }
+    return () => { window.clearInterval(timer); observer?.disconnect(); instance.remove(); chart.current = null; series.current = null; lines.current = []; maSeries.current = []; volSeries.current = null }
   }, [])
   useEffect(() => {
     if (!series.current || !live.candles.length) return
     series.current.setData(live.candles.map(item => ({time: item.time as never, open: item.open, high: item.high, low: item.low, close: item.close})))
     setLayoutTick(value => value + 1)
   }, [live.candles])
+  // Göstergeler: 20 ve 50 mumluk ortalama, hacim çubukları (açılıp kapanır, tercih saklanır).
+  useEffect(() => {
+    const candles = live.candles
+    const closes = candles.map(item => item.close)
+    ;[20, 50].forEach((length, index) => {
+      const target = maSeries.current[index]
+      if (!target) return
+      const values = movingAverage(closes, length)
+      target.setData(showMa ? candles.flatMap((item, at) => values[at] === null ? [] : [{time: item.time as never, value: values[at] as number}]) : [])
+    })
+    volSeries.current?.setData(showVol ? candles.map(item => ({time: item.time as never, value: Number.isFinite(item.volume) ? item.volume : 0,
+      color: item.close >= item.open ? 'rgba(38,166,154,.35)' : 'rgba(239,83,80,.35)'})) : [])
+  }, [live.candles, showMa, showVol])
   const firstFit = useRef('')
   useEffect(() => { if (base && base.key === key && base.candles.length && firstFit.current !== key) { firstFit.current = key; chart.current?.timeScale().fitContent() } }, [base, key])
 
@@ -193,8 +231,10 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       else if (Number.isFinite(position.entry)) add('stop', sig(position.entry * (plan.side === 'LONG' ? 0.98 : 1.02)), true)
       add('tp1', plan.targets[0]); add('tp2', plan.targets[1]); add('tp3', plan.targets[2])
     }
+    // Bekleyen limit emir: çizgisi sürüklenerek fiyatı değiştirilir.
+    for (const item of minePending) result.push({key: `${item.id}:limit`, kind: 'limit', price: item.price, side: item.side, planId: item.id, symbol: item.symbol, ghost: false})
     return result
-  }, [mine.map(item => item.planKey).join(','), planRecordFor, symbol])  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mine.map(item => item.planKey).join(','), minePending.map(item => item.id + item.price).join(','), planRecordFor, symbol])  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const values = [...handles.map(item => item.price), ...mine.map(item => item.entry), ...minePending.map(item => item.price)].filter(value => Number.isFinite(value) && value > 0)
     const next = values.length ? {min: Math.min(...values), max: Math.max(...values)} : null
@@ -207,7 +247,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const shown = (handle: Handle) => drag && drag.key === handle.key ? drag.price : handle.price
 
   // Çizgiler: açık pozisyonun girişi, stop/hedefler (sürüklerken önizleme), bekleyen limit emirleri ve taslak limit fiyatı.
-  const lineSignature = [mine.map(item => item.planKey + item.entry).join(','), mineTickets.map(item => item.id + item.entry).join(','), handles.map(item => `${item.key}${shown(item)}`).join(','), minePending.map(item => item.id + item.price).join(','), orderType === 'LIMIT' ? entry : ''].join('|')
+  const lineSignature = [mine.map(item => item.planKey + item.entry + item.liquidation).join(','), mineTickets.map(item => item.id + item.entry).join(','), handles.map(item => `${item.key}${shown(item)}`).join(','), minePending.map(item => item.id + item.price).join(','), orderType === 'LIMIT' ? entry : ''].join('|')
   useEffect(() => {
     const target = series.current
     if (!target) return
@@ -219,8 +259,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     }
     mineTickets.slice(0, 20).forEach(item => add(item.entry, 'rgba(139,151,167,.45)', '', LineStyle.Dotted, false))   // her işlemin girişi: sade, etiketsiz
     mine.forEach(item => add(item.entry, '#cbd5e1', mineTickets.length > 1 ? 'Ortalama' : `${sideWord(item.side)} giriş`, LineStyle.Solid))
-    handles.forEach(item => { if (!item.ghost || (drag && drag.key === item.key)) add(shown(item), item.kind === 'stop' ? '#ef5350' : '#4aa3ff', KIND_NAME[item.kind]) })
-    minePending.forEach(item => add(item.price, '#f0b429', `Limit ${item.side === 'LONG' ? 'Al' : 'Sat'}`))
+    mine.forEach(item => { if (item.liquidation > 0) add(item.liquidation, '#ff8a3d', 'Likidasyon', LineStyle.SparseDotted) })
+    handles.forEach(item => { if (!item.ghost || (drag && drag.key === item.key)) add(shown(item), item.kind === 'stop' ? '#ef5350' : item.kind === 'limit' ? '#f0b429' : '#4aa3ff', '') })   // adı tutamaçta yazıyor
     if (orderType === 'LIMIT' && Number.isFinite(entry)) add(entry, '#f0b429', 'Limit (taslak)')
   }, [lineSignature])  // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -252,6 +292,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         const label = `${coin(job.order.symbol)} ${sideWord(job.order.direction)}`
         try {
           const result = await onOrder(job.order, job.confirmed)
+          if (job.order.order_type === 'MARKET') chimeRef.current()
           setNote({tone: 'ok', text: job.order.order_type === 'LIMIT' ? `${coin(job.order.symbol)} ${job.order.direction === 'LONG' ? 'Al' : 'Sat'} limit emri gönderildi. Fiyata gelince dolacak.`
             : result.added ? `${label}: yeni işlem eklendi.` : `${label} işlemi açıldı.`})
         } catch (failure) {
@@ -271,7 +312,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   }, [onClose])
 
   const applyLevel = useCallback(async (handle: Handle, value: number, confirmed: boolean) => {
-    const change: ProtectionChange = handle.kind === 'stop' ? {stop_loss: value} : {[handle.kind]: value}
+    const change: ProtectionChange = handle.kind === 'stop' ? {stop_loss: value} : {[handle.kind]: value}   // limit tutamacı buraya gelmez (act ile)
     setBusy(true); setNote(null)
     try { await onProtection(handle.planId, change, confirmed); setNote({tone: 'ok', text: `${coin(handle.symbol)} ${KIND_NAME[handle.kind].toLowerCase()} ${formatPx(value)} olarak güncellendi.`}) }
     catch (failure) { setNote({tone: 'bad', text: errorText(failure)}) } finally { setBusy(false); setDrag(null) }
@@ -302,8 +343,61 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     catch (failure) { setNote({tone: 'bad', text: errorText(failure)}) } finally { setBusy(false) }
   }, [onCancelPending])
 
-  const press = (side: Side) => {
+  // Dolum bildirimi: kısa ses + titreşim (kapatılabilir). Ses bağlamı ilk dokunuşta açılır (tarayıcı kuralı).
+  const unlockAudio = () => {
+    if (!sound || audio.current) return
+    try { const Context = window.AudioContext || (window as unknown as {webkitAudioContext?: typeof AudioContext}).webkitAudioContext; if (Context) audio.current = new Context() } catch { audio.current = null }
+  }
+  const chime = () => {
+    if (!sound) return
+    try { navigator.vibrate?.(35) } catch { /* titreşim desteklenmiyor */ }
+    const context = audio.current
+    if (!context) return
+    try {
+      void context.resume()
+      const oscillator = context.createOscillator(), gain = context.createGain()
+      oscillator.type = 'sine'; oscillator.frequency.value = 880
+      gain.gain.setValueAtTime(0.0001, context.currentTime)
+      gain.gain.exponentialRampToValueAtTime(0.18, context.currentTime + 0.01)
+      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.18)
+      oscillator.connect(gain).connect(context.destination)
+      oscillator.start(); oscillator.stop(context.currentTime + 0.2)
+    } catch { /* ses çalınamadı: işlem etkilenmez */ }
+  }
+  chimeRef.current = chime
+
+  // Onay gerektiren tek adımlık işlemler (kısmi kapat, başa baş, iz süren stop, limit fiyatı): tek tıkla açıksa doğrudan.
+  const runAction = async (run: (confirmed: boolean) => Promise<void>, confirmed: boolean, okText: string) => {
+    setBusy(true); setNote(null)
+    try { await run(confirmed); setNote({tone: 'ok', text: okText}) } catch (failure) { setNote({tone: 'bad', text: errorText(failure)}) } finally { setBusy(false); setDrag(null) }
+  }
+  const act = (text: string, button: string, okText: string, run: (confirmed: boolean) => Promise<void>) => {
+    if (busy) { setDrag(null); return }
+    if (oneClick) void runAction(run, false, okText); else { setRemember(false); setAsk({kind: 'action', text, button, okText, run}) }
+  }
+  const today = new Date().toISOString().slice(0, 10)   // sunucu da UTC gününü kullanır
+  const needsDaily = dailyLimit !== null && !dailyLimit.set_today && dailyAsked.current !== today
+  const openDaily = (then: Side | null) => {
+    setDailyMode(dailyLimit?.mode ?? 'fixed')
+    setDailyText(dailyLimit?.mode === 'fixed' && dailyLimit.usdt ? String(dailyLimit.usdt) : '50')
+    setAsk({kind: 'daily', then})
+  }
+  const saveDaily = async (then: Side | null) => {
+    const amount = Number(dailyText.replace(',', '.'))
+    if (dailyMode === 'fixed' && !(amount >= 5)) { setNote({tone: 'bad', text: 'Günlük sınır en az 5 USDT olmalı.'}); return }
+    setAsk(null); setBusy(true)
+    try {
+      await onDailyLimit(dailyMode, dailyMode === 'fixed' ? amount : null)
+      dailyAsked.current = today
+      setNote({tone: 'ok', text: dailyMode === 'none' ? 'Bugün için günlük zarar sınırı yok.' : dailyMode === 'auto' ? `Bugün günlük zarar sınırı otomatik (bakiyenin %${dailyLimit?.auto_pct ?? 5}'i).` : `Bugün günlük zarar sınırı ${amount} USDT.`})
+    } catch (failure) { setNote({tone: 'bad', text: `Günlük sınır kaydedilemedi. ${errorText(failure)}`}); return } finally { setBusy(false) }
+    if (then) press(then, true)
+  }
+
+  const press = (side: Side, skipDaily = false) => {
     if (!ready) return  // sebep ekranın üstündeki uyarıda yazıyor
+    unlockAudio()
+    if (!skipDaily && needsDaily) { openDaily(side); return }
     const outcome = pressOutcome(side, orderType, mine, pendingOnCoin, foreignOrders)
     if (outcome.kind === 'blocked') { setNote({tone: 'bad', text: outcome.text}); return }
     if (!check.ok) { setNote({tone: 'bad', text: check.reason}); return }
@@ -327,12 +421,51 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     else if (current.kind === 'close') await closeOne(current.position, true)
     else if (current.kind === 'ticket') await closeTicketNow(current.group, current.ticket, true)
     else if (current.kind === 'closeAll') await closeAllNow(true)
+    else if (current.kind === 'action') await runAction(current.run, true, current.okText)
+    else if (current.kind === 'daily') return
     else if (current.kind === 'level') await applyLevel(current.handle, current.price, true)
     else await cancelOne(current.id, current.symbol, true)
   }
   const cancelAsk = () => { setAsk(null); setDrag(null) }
 
+  // Bekleyen limit emir dolunca (listeden düşüp aynı coinde pozisyon belirince) bildir.
+  const lastPending = useRef<Map<string, string>>(new Map())
+  useEffect(() => {
+    const now = new Map(pending.map(item => [item.id, item.symbol]))
+    for (const [id, pendingSymbol] of lastPending.current) {
+      if (!now.has(id) && open.some(item => item.symbol === pendingSymbol)) {
+        chimeRef.current()
+        setNote({tone: 'ok', text: `${coin(pendingSymbol)} limit emri doldu.`})
+      }
+    }
+    lastPending.current = now
+  }, [pending, open])
+
+  // Klavye (masaüstü): B = Al, S = Sat, Esc = pencereyi kapat. Yazı alanındayken çalışmaz.
+  const keyHandler = useRef<(event: KeyboardEvent) => void>(() => undefined)
+  keyHandler.current = event => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
+    const target = event.target as HTMLElement | null
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return
+    if (event.key === 'Escape') { if (ask) cancelAsk(); else if (pickerOpen) setPickerOpen(false); return }
+    if (ask || pickerOpen) return
+    const key = event.key.toLowerCase()
+    if (key === 'b') { event.preventDefault(); press('LONG') }
+    else if (key === 's') { event.preventDefault(); press('SHORT') }
+  }
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => keyHandler.current(event)
+    window.addEventListener('keydown', listener)
+    return () => window.removeEventListener('keydown', listener)
+  }, [])
+
   // ---- Tutamaç sürükleme ----
+  const plotHeight = () => {
+    const total = box.current?.clientHeight ?? 0
+    let axis = 28
+    try { axis = chart.current?.timeScale().height() ?? 28 } catch { axis = 28 }
+    return Math.max(40, total - axis)
+  }
   const markFor = (handle: Handle) => { const position = mine.find(item => item.side === handle.side); return position && Number.isFinite(position.mark) ? position.mark : price }
   const startDrag = (event: ReactPointerEvent<HTMLDivElement>, handle: Handle) => {
     if (busy || ask) return
@@ -343,7 +476,9 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const moveDrag = (event: ReactPointerEvent<HTMLDivElement>, handle: Handle) => {
     if (dragging.current !== handle.key || !box.current || !series.current) return
     const top = box.current.getBoundingClientRect().top
-    const value = series.current.coordinateToPrice(event.clientY - top)
+    // Grafik alanının içinde kal: tutamaç dışarı çekilse de ekranda kalır, sürükleme yarıda kesilmez.
+    const y = Math.min(Math.max(event.clientY - top, 10), plotHeight() - 10)
+    const value = series.current.coordinateToPrice(y)
     if (value !== null && Number.isFinite(value) && value > 0) setDrag({key: handle.key, price: sig(value)})
   }
   const endDrag = (handle: Handle, cancelled: boolean) => {
@@ -351,6 +486,15 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     dragging.current = null
     const value = drag && drag.key === handle.key ? drag.price : handle.price
     if (cancelled || Math.abs(value - handle.price) / handle.price < 0.0002) { setDrag(null); return }   // dokunuş ya da çok küçük kayma: değişiklik yok
+    if (handle.kind === 'limit') {
+      const record = plans.find(item => String(item.id ?? '') === handle.planId)
+      const view = record ? readPlan(record) : null
+      const issue = repriceProblem(handle.side, value, view?.stop ?? null, view?.targets[0] ?? null)
+      if (issue) { setDrag(null); setNote({tone: 'bad', text: issue}); return }
+      act(`${coin(handle.symbol)} limit emri ${formatPx(handle.price)} yerine ${formatPx(value)} olacak.`, 'Onayla ve değiştir', `${coin(handle.symbol)} limit fiyatı ${formatPx(value)} oldu.`,
+        confirmed => onReprice(handle.planId, sig(value), confirmed))
+      return
+    }
     const problem = handleProblem(handle.kind, handle.side, markFor(handle), value)
     if (problem) { setDrag(null); setNote({tone: 'bad', text: problem}); return }
     if (oneClick) void applyLevel(handle, value, false); else { setRemember(false); setAsk({kind: 'level', handle, price: value}) }
@@ -358,10 +502,14 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
 
   void layoutTick  // tutamaç konumları her turda yeniden hesaplanır
   const positioned: Array<{handle: Handle; y: number}> = []
+  const height = plotHeight()
   for (const handle of handles) {
     const y = series.current?.priceToCoordinate(shown(handle))
-    const height = box.current?.clientHeight ?? 0
-    if (y !== null && y !== undefined && Number.isFinite(Number(y)) && Number(y) >= 8 && Number(y) <= height - 8) positioned.push({handle, y: Number(y)})
+    if (y === null || y === undefined || !Number.isFinite(Number(y))) continue
+    const active = drag?.key === handle.key
+    // Görünür alanın dışındaki seviye gösterilmez; sürüklenen tutamaç her zaman görünür kalır.
+    if (active) positioned.push({handle, y: Math.min(Math.max(Number(y), 10), height - 10)})
+    else if (Number(y) >= 8 && Number(y) <= height - 8) positioned.push({handle, y: Number(y)})
   }
   const limitIssue = orderType === 'LIMIT' ? limitProblem('LONG', limitValue, price) : null
   const limitBlock = limitIssue && limitIssue.block ? limitIssue : null
@@ -376,6 +524,11 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       </button>
       <div className="mmtFrames" role="group" aria-label="Zaman dilimi">
         {INTERVALS.map(item => <button type="button" key={item} aria-pressed={interval === item} onClick={() => setIntervalValue(item)}>{item}</button>)}
+      </div>
+      <div className="mmtFrames mmtToggles" role="group" aria-label="Göstergeler ve ses">
+        <button type="button" aria-pressed={showMa} title="20 ve 50 mumluk ortalama" onClick={() => { setShowMa(!showMa); writeFlag('mmt-ma', !showMa) }}>MA</button>
+        <button type="button" aria-pressed={showVol} title="Hacim" onClick={() => { setShowVol(!showVol); writeFlag('mmt-vol', !showVol) }}>Hacim</button>
+        <button type="button" aria-pressed={sound} title="Dolunca ses ve titreşim" onClick={() => { setSound(!sound); writeFlag('mmt-sound', !sound) }}>Ses</button>
       </div>
       {pickerOpen && <div className="mmtPicker" role="listbox" aria-label="Coin seç">
         <label className="mmtSearch"><Search aria-hidden="true"/><input autoFocus value={query} onChange={event => setQuery(event.target.value)} placeholder="BTC, ETH, SOL…" aria-label="Coin ara"/></label>
@@ -395,7 +548,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         style={{top: Math.max(0, y - 10)}} role="slider" tabIndex={0} aria-label={`${KIND_NAME[handle.kind]} seviyesi, sürükle`} aria-valuenow={shown(handle)}
         onPointerDown={event => startDrag(event, handle)} onPointerMove={event => moveDrag(event, handle)}
         onPointerUp={() => endDrag(handle, false)} onPointerCancel={() => endDrag(handle, true)}>
-        <GripHorizontal aria-hidden="true"/><span>{handle.ghost ? 'Stop ekle' : KIND_NAME[handle.kind]}</span><b>{formatPx(shown(handle))}</b>
+        <GripHorizontal aria-hidden="true"/><span>{handle.ghost ? 'Stop ekle' : handle.kind === 'limit' ? `Limit ${handle.side === 'LONG' ? 'Al' : 'Sat'}` : KIND_NAME[handle.kind]}</span><b>{formatPx(shown(handle))}</b>
       </div>)}
       <div className="mmtTrade" role="group" aria-label="Al ve sat">
         <button type="button" className="sell" onClick={() => press('SHORT')}><span>{orderType === 'LIMIT' ? 'Sat limit' : 'Sat'}</span><small>{formatPx(orderType === 'LIMIT' ? entry : price)}</small></button>
@@ -440,6 +593,11 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       {adding && <p className="mmtInfo" role="status">{coin(symbol)}: {sideWord(mine[0].side)} işlemler açık. Aynı yöne her basış yeni bir işlem açar ({margin} USDT, kaldıraç {mine[0].leverage ?? '—'}x). Stop ve hedef bu coindeki tüm işlemler için ortak; grafikte sürükleyerek değiştir.</p>}
       {!adding && pendingOnCoin && <p className="mmtWarn" role="status">{coin(symbol)} için bekleyen limit emir var; dolmasını bekle ya da iptal et.</p>}
       {conflict && <p className="mmtWarn" role="status">{conflict}</p>}
+      {dailyLimit && <button type="button" className="mmtDaily" onClick={() => openDaily(null)}>
+        <span>Günlük zarar sınırı</span>
+        <b>{!dailyLimit.set_today ? `Seçilmedi${dailyLimit.fallback_usdt ? ` (genel ${formatUsd(Number(dailyLimit.fallback_usdt), 0)} USDT)` : ''}` : dailyLimit.mode === 'none' ? 'Bugün yok' : `${formatUsd(Number(dailyLimit.usdt), 0)} USDT${dailyLimit.mode === 'auto' ? ' · otomatik' : ''}`}</b>
+        <em>Değiştir</em>
+      </button>}
       {note && <p className="mmtNote" data-tone={note.tone} role={note.tone === 'bad' ? 'alert' : 'status'}>{note.text}</p>}
     </div>
 
@@ -461,13 +619,36 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
             <button type="button" className="mmtPosMain" onClick={() => setSymbol(item.symbol)}>
               <b>{coin(item.symbol)}</b><i data-side={item.side}>{sideWord(item.side)}{item.leverage ? ` ${item.leverage}x` : ''}</i>
               {many && <em>{group.tickets.length} işlem</em>}
-              <small>{many ? 'ort. ' : ''}{formatPx(item.entry)} → {formatPx(item.mark)}</small>
+              <small>{many ? 'ort. ' : ''}{formatPx(item.entry)} → {formatPx(item.mark)}{liquidationGap(item) !== null ? <> · <span className="mmtLiq" data-near={(liquidationGap(item) as number) < 5 || undefined}>lik. {formatPx(item.liquidation)} (%{(liquidationGap(item) as number).toFixed(1).replace('.', ',')})</span></> : null}</small>
             </button>
             <strong data-tone={item.pnl >= 0 ? 'up' : 'down'}>{item.pnl >= 0 ? '+' : ''}{formatUsd(item.pnl)}</strong>
             {many
               ? <button type="button" className="mmtX mmtXText" aria-label={`${coin(item.symbol)} tüm işlemleri kapat`} onClick={() => pressClose(item)} disabled={busy}>Tümü</button>
               : <button type="button" className="mmtX" aria-label={`${coin(item.symbol)} pozisyonunu kapat`} onClick={() => pressClose(item)} disabled={busy}><X aria-hidden="true"/></button>}
           </div>
+          {item.symbol === symbol && group.planId && (() => {
+            const planId = group.planId
+            const record = plans.find(entry => String(entry.id ?? '') === planId)
+            const view = record ? readPlan(record) : null
+            const label = coin(item.symbol)
+            return <div className="mmtTools" role="group" aria-label={`${label} pozisyon araçları`}>
+              <div className="mmtToolRow"><span>Kısmi kapat</span><div className="mmtChips" style={cols(3)}>
+                {([25, 50, 75] as const).map(percent => <button type="button" key={percent} disabled={busy}
+                  onClick={() => act(`${label} pozisyonunun %${percent}'i kapatılacak.`, 'Onayla ve kapat', `${label} pozisyonunun %${percent}'i kapatıldı.`, confirmed => onReduce(planId, percent, confirmed))}>%{percent}</button>)}
+              </div></div>
+              <div className="mmtToolRow"><span>Stop</span><div className="mmtChips" style={cols(1)}>
+                <button type="button" disabled={busy || !breakevenReady(item, view?.stop ?? null)} title="Pozisyon kârdayken stopu giriş fiyatına taşır"
+                  onClick={() => act(`${label} stopu giriş fiyatına (${formatPx(item.entry)}) taşınacak.`, 'Onayla ve taşı', `${label} stopu girişe taşındı.`, confirmed => onProtection(planId, {stop_loss: sig(item.entry)}, confirmed))}>Başa baş (girişe çek)</button>
+              </div></div>
+              <div className="mmtToolRow"><span>İz süren</span><div className="mmtChips" style={cols(4)}>
+                <button type="button" aria-pressed={view?.trailPct === null} disabled={busy}
+                  onClick={() => view?.trailPct !== null && act(`${label} iz süren stop kapatılacak.`, 'Onayla', `${label} iz süren stop kapandı.`, confirmed => onTrail(planId, null, confirmed))}>Kapalı</button>
+                {TRAIL_CHOICES.map(pct => <button type="button" key={pct} aria-pressed={view?.trailPct === pct} disabled={busy || view?.stop === null}
+                  onClick={() => view?.trailPct !== pct && act(`${label} stopu fiyatı %${String(pct).replace('.', ',')} geriden takip edecek (yalnız kâr yönünde).`, 'Onayla', `${label} iz süren stop %${String(pct).replace('.', ',')} açıldı.`, confirmed => onTrail(planId, pct, confirmed))}>%{String(pct).replace('.', ',')}</button>)}
+              </div></div>
+              {view?.stop === null && <p className="mmtHint">İz süren stop için önce grafikten stop ekle.</p>}
+            </div>
+          })()}
           {many && <ul className="mmtTickets">{group.tickets.map(ticket => <li key={ticket.id}>
             <span className="mmtTicketId">#{ticket.id.slice(1)}</span>
             <span className="mmtTicketBody"><b>{formatQty(ticket.quantity)}</b><small>{formatPx(ticket.entry)}{ticket.unmatched ? ' · eşleşmeyen' : ''}</small></span>
@@ -491,7 +672,24 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
 
     </aside>
 
-    {ask && <div className="mmtAsk" role="dialog" aria-modal="true" aria-labelledby="mmt-ask-title">
+    {ask && ask.kind === 'daily' && <div className="mmtAsk" role="dialog" aria-modal="true" aria-labelledby="mmt-daily-title">
+      <div className="mmtAskCard">
+        <h3 id="mmt-daily-title">Bugün için zarar sınırı</h3>
+        <p>Bugünkü toplam zararın bu tutara ulaşırsa yeni manuel işlem açılmaz. İstemezsen sınır koymayabilirsin; yarın tekrar sorulur.</p>
+        <div className="mmtDailyOptions" role="radiogroup" aria-label="Günlük zarar sınırı">
+          <button type="button" role="radio" aria-checked={dailyMode === 'fixed'} onClick={() => setDailyMode('fixed')}><b>Tutar seç</b><small>USDT olarak</small></button>
+          <button type="button" role="radio" aria-checked={dailyMode === 'auto'} onClick={() => setDailyMode('auto')}><b>Otomatik</b><small>bakiyenin %{dailyLimit?.auto_pct ?? 5}'i</small></button>
+          <button type="button" role="radio" aria-checked={dailyMode === 'none'} onClick={() => setDailyMode('none')}><b>Bugün yok</b><small>sınır koyma</small></button>
+        </div>
+        {dailyMode === 'fixed' && <div className="mmtChips" style={cols(4)}>
+          {DAILY_CHOICES.map(value => <button type="button" key={value} aria-pressed={dailyText === String(value)} onClick={() => setDailyText(String(value))}>{value}</button>)}
+          <input inputMode="decimal" value={dailyText} onChange={event => setDailyText(event.target.value.replace(',', '.'))} aria-label="Günlük zarar sınırı (USDT)"/>
+        </div>}
+        {dailyMode === 'none' && <p className="mmtWarn">Bugün manuel işlemlerde günlük zarar durdurması olmaz.</p>}
+        <div className="mmtAskBtns"><button type="button" onClick={cancelAsk}>Vazgeç</button><button type="button" className="go" onClick={() => void saveDaily(ask.then)}>{ask.then ? 'Kaydet ve devam et' : 'Kaydet'}</button></div>
+      </div>
+    </div>}
+    {ask && ask.kind !== 'daily' && <div className="mmtAsk" role="dialog" aria-modal="true" aria-labelledby="mmt-ask-title">
       <div className="mmtAskCard">
         <h3 id="mmt-ask-title">Emin misin?</h3>
         {ask.kind === 'order' && (ask.add
@@ -502,11 +700,12 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         {ask.kind === 'close' && <p>{coin(ask.position.symbol)} {sideWord(ask.position.side)} pozisyonu kapatılacak.</p>}
         {ask.kind === 'level' && <p>{coin(ask.handle.symbol)} {sideWord(ask.handle.side)}: {KIND_NAME[ask.handle.kind].toLowerCase()} {ask.handle.ghost ? 'eklenecek:' : `${formatPx(ask.handle.price)} yerine`} {formatPx(ask.price)} olacak.</p>}
         {ask.kind === 'cancel' && <p>{coin(ask.symbol)} bekleyen emri iptal edilecek.</p>}
+        {ask.kind === 'action' && <p>{ask.text}</p>}
         {conflict && ask.kind === 'order' && <p className="mmtWarn">{conflict}</p>}
         {ask.kind === 'order' && ask.order.order_type === 'LIMIT' && limitProblem(ask.order.direction, ask.order.limit_price ?? NaN, price)?.text && <p className="mmtWarn">{limitProblem(ask.order.direction, ask.order.limit_price ?? NaN, price)?.text}</p>}
         {ask.kind === 'order' && <p className="mmtReal">Gerçek para kullanılır.</p>}
         {!oneClick && <label className="mmtRemember"><input type="checkbox" checked={remember} onChange={event => setRemember(event.target.checked)}/> Bundan sonra sorma, tek tıkla yap</label>}
-        <div className="mmtAskBtns"><button type="button" onClick={cancelAsk}>Vazgeç</button><button type="button" className="go" onClick={() => void confirmAsk()}>{ask.kind === 'order' ? 'Onayla ve aç' : ask.kind === 'close' || ask.kind === 'ticket' || ask.kind === 'closeAll' ? 'Onayla ve kapat' : ask.kind === 'cancel' ? 'Onayla ve iptal et' : 'Onayla ve değiştir'}</button></div>
+        <div className="mmtAskBtns"><button type="button" onClick={cancelAsk}>Vazgeç</button><button type="button" className="go" onClick={() => void confirmAsk()}>{ask.kind === 'order' ? 'Onayla ve aç' : ask.kind === 'close' || ask.kind === 'ticket' || ask.kind === 'closeAll' ? 'Onayla ve kapat' : ask.kind === 'cancel' ? 'Onayla ve iptal et' : ask.kind === 'action' ? ask.button : 'Onayla ve değiştir'}</button></div>
       </div>
     </div>}
   </section>

@@ -3213,6 +3213,71 @@ async def cancel_pending_entry(client: BinanceLiveClient, state: dict[str, Any],
 
 
 
+async def reprice_pending_entry(client: BinanceLiveClient, state: dict[str, Any], plan: dict[str, Any], new_price: float) -> dict[str, Any]:
+    """Hiç dolmamış manuel LIMIT girişin fiyatını Binance'te yerinde değiştirir (PUT /fapi/v1/order).
+
+    Yalnız durum NEW iken; yeni fiyat stopun ve hedeflerin doğru tarafında olmalı, stopta zarar işlem başı sınırı aşamaz.
+    Binance değişikliği reddederse emir olduğu gibi kalır; plan ancak borsadan okunan yeni fiyatla güncellenir."""
+    _pending_entry_guard(state, plan)
+    symbol = normalize_symbol(str(plan.get("symbol") or ""))
+    direction = str(plan.get("direction") or "").upper()
+    client_id = str(plan.get("entry_client_order_id") or "")
+    if not client_id.startswith(LIVE_CLIENT_PREFIX):
+        raise ManualPlanActionError("Emir kimliği doğrulanamadı; fiyat değiştirilmedi.", http_status=423)
+    rules = await live_symbol_rules(client, symbol, "LIMIT")
+    price = round_tick(Decimal(str(new_price)), rules["tick"])
+    try:
+        quantity = Decimal(str(plan.get("requested_quantity", plan.get("quantity"))))
+        old_price = Decimal(str(plan.get("entry_price")))
+    except (TypeError, ValueError, ArithmeticError) as exc:
+        raise ManualPlanActionError("Emir bilgisi okunamadı; fiyat değiştirilmedi.", http_status=503) from exc
+    if not price.is_finite() or price <= 0 or not quantity.is_finite() or quantity <= 0:
+        raise ManualPlanActionError("Geçersiz fiyat.", http_status=422)
+    if price == old_price:
+        return {"changed": False, "limit_price": decimal_text(price)}
+    long_side = direction == "LONG"
+    stop = Decimal(str(plan["stop_loss"])) if plan.get("stop_loss") else None
+    targets = [Decimal(str(value)) for value in plan.get("targets") or []]
+    if stop is not None and ((long_side and stop >= price) or (not long_side and stop <= price)):
+        raise ManualPlanActionError("Yeni fiyat stopun öbür tarafında olmalı.", http_status=422)
+    if targets and ((long_side and targets[0] <= price) or (not long_side and targets[0] >= price)):
+        raise ManualPlanActionError("Yeni fiyat ilk hedefin önünde kalmalı; önce hedefi taşı.", http_status=422)
+    if stop is not None:
+        limit = Decimal(str(sanitize_execution_policy(state.get("policy") or {})["max_loss_per_trade"]))
+        loss = quantity * abs(price - stop)
+        if loss > limit + Decimal("0.01"):
+            raise ManualPlanActionError(f"Bu fiyatta stopta zarar yaklaşık {loss:.2f} USDT olur; işlem başı sınır {limit:.2f} USDT.", http_status=422)
+    if quantity * price < rules["min_notional"]:
+        raise ManualPlanActionError("Bu fiyatta emir Binance alt tutarının altında kalır.", http_status=422)
+    order = await find_order(client, symbol, client_id)
+    if order is None or str(order.get("status") or "").upper() != "NEW":
+        raise ManualPlanActionError("Emir artık beklemede değil (doldu, kısmen doldu ya da iptal oldu); fiyat değiştirilmedi.", http_status=409)
+    try:
+        await client.signed("PUT", "/fapi/v1/order", {
+            "symbol": symbol, "orderId": order.get("orderId"), "side": "BUY" if long_side else "SELL",
+            "quantity": decimal_text(quantity), "price": decimal_text(price),
+        })
+    except LiveExchangeError as exc:
+        if not exc.unknown_execution:
+            raise ManualPlanActionError(f"Binance fiyat değişikliğini reddetti; emir olduğu gibi duruyor. {sanitized_exception_message(exc)}", http_status=409) from exc
+    verified = await find_order(client, symbol, client_id)
+    try:
+        exchange_price = Decimal(str((verified or {}).get("price")))
+    except (TypeError, ValueError, ArithmeticError):
+        exchange_price = Decimal(0)
+    if verified is None or not exchange_price.is_finite() or exchange_price <= 0:
+        raise ManualPlanActionError("Değişiklik borsadan doğrulanamadı; birkaç saniye sonra emri kontrol et.", http_status=503)
+    plan["entry_price"] = decimal_text(exchange_price)
+    if verified.get("goodTillDate"):
+        try:
+            plan["good_till_ms"] = int(verified["goodTillDate"])
+        except (TypeError, ValueError):
+            pass
+    plan["pending_edited_at"] = now_iso()
+    add_event(state, "PENDING_ENTRY_REPRICED", f"{symbol} bekleyen limit emir {decimal_text(old_price)} → {decimal_text(exchange_price)}.", symbol=symbol, plan_id=plan.get("id"))
+    return {"changed": exchange_price != old_price, "limit_price": decimal_text(exchange_price), "status": str(verified.get("status") or "")}
+
+
 async def submit_entry(
     client: BinanceLiveClient,
     spec: dict[str, Any],
@@ -6728,6 +6793,7 @@ def public_status(application: Any, request: Request | None = None) -> dict[str,
             for plan in list(state.get("plans", {}).values())[:50]
         ],
         "events": state.get("events", [])[:80],
+        "manual_daily_limit": manual_daily_limit_view(state),
         "emergency": state.get("emergency"),
         "withdrawals_supported": False,
         "secret_inputs_in_browser": False,
@@ -6947,6 +7013,12 @@ async def execute_live_order(
             # Manuel emirde günlük işlem SAYISI ve ardışık kayıp SAYISI sınırı yok (Original V2 LIVE ile aynı);
             # günlük kayıp kilidi, açık zarar kilidi ve diğer kapılar aynen kalır.
             entry_policy = {**state["policy"], "daily_trade_limit": 0, "consecutive_loss_limit": 0} if source == "MANUAL" else state["policy"]
+            # Manuel: kullanıcı bugün kendi günlük zarar sınırını seçtiyse o geçerli; "sınır yok" seçtiyse günlük zarar kapıları uygulanmaz.
+            manual_day_record = manual_daily_limit_today(state) if source == "MANUAL" else None
+            manual_day_limit: float | None = None
+            if manual_day_record is not None:
+                manual_day_limit = manual_daily_limit_usdt(manual_day_record, (state.get("snapshot") or {}).get("wallet_balance"))
+                entry_policy = {**entry_policy, "daily_loss_limit": manual_day_limit if manual_day_limit is not None else HARD_MAX_DAILY_LOSS_USDT}
             if original_entry:
                 observation_stage = _order_mark(order_timer, "ORIGINAL_ACCOUNT_AUTHORIZATION")
                 await original_v2_live.check_entry(application, client, state, snapshot)
@@ -7089,7 +7161,8 @@ async def execute_live_order(
             reservation_owner_id = live_reservation_owner(state, request)
             try:
                 await reconcile_account_reservations(client, state, reservation_owner_id, snapshot)
-                budget = shared_daily_budget(application, state, request, snapshot)
+                budget = shared_daily_budget(application, state, request, snapshot,
+                                             limit_override=(manual_day_limit if manual_day_limit is not None else 0.0) if manual_day_record is not None else None)
                 breakdown = budget.pop("breakdown", None)
                 reservation_token = account_reservations.reserve(
                     reservation_owner_id, source, spec["symbol"], float(spec["estimated_stop_loss_usdt"]),
@@ -9672,12 +9745,14 @@ def grid_start_account_open_risk(state: dict[str, Any], snapshot: dict[str, Any]
         raise HTTPException(503, f"Açık pozisyon riski doğrulanamadı; grid başlatılmadı ({exc}).") from exc
 
 
-def shared_daily_budget(application: Any, state: dict[str, Any], request: Request | None, snapshot: dict[str, Any] | None = None) -> dict[str, Any]:
+def shared_daily_budget(application: Any, state: dict[str, Any], request: Request | None, snapshot: dict[str, Any] | None = None,
+                        limit_override: float | None = None) -> dict[str, Any]:
     """Ortak günlük zarar bütçesi. Eski davranış (bayrak kapalı): bugün kalan hak + Grid'in ayırdığı risk. Bayrak açıkken ek olarak
     açık pozisyon riski düşülür, kontrol tek başına işlem için de yapılır (strict). Limit kullanıcının/stratejinin kendi günlük zarar limitidir (sabit 100 tavanı yok).
     Limit yoksa budget_left None (kontrol yok)."""
+    # limit_override: manuel emirde kullanıcının bugünkü seçimi (0 = bugün sınır yok -> kontrol yok).
     try:
-        limit = float((state.get("policy") or {}).get("daily_loss_limit"))
+        limit = float(limit_override) if limit_override is not None else float((state.get("policy") or {}).get("daily_loss_limit"))
     except (TypeError, ValueError):
         return {"budget_left": None, "committed": 0.0}
     if limit <= 0:
@@ -10959,7 +11034,7 @@ class ManualProtectionRequest(BaseModel):
 class ManualReduceRequest(BaseModel):
     plan_id: str = Field(min_length=6, max_length=64)
     percent: Literal[25, 50, 75]
-    confirmation: str = Field(min_length=1, max_length=64)
+    confirmation: str = Field(default="", max_length=64)
 
 
 class ManualAddRequest(BaseModel):
@@ -11031,6 +11106,32 @@ async def v25_pending_update(request: Request, body: PendingEntryUpdateRequest) 
     return {"ok": True, **result, "plan": plan}
 
 
+class PendingRepriceRequest(BaseModel):
+    plan_id: str = Field(min_length=6, max_length=64)
+    limit_price: float = Field(gt=0, allow_inf_nan=False)
+    confirmation: str = Field(default="", max_length=64)
+
+
+@router.post("/pending/reprice")
+async def v25_pending_reprice(request: Request, body: PendingRepriceRequest) -> dict[str, Any]:
+    """Bekleyen manuel LIMIT girişin fiyatını değiştirir (grafikte sürükleme)."""
+    user = execution_owner(request)
+    await require_confirmation_or_one_click(request, user, body.confirmation, "KORUMAYI GÜNCELLE", "Emri değiştirmek için KORUMAYI GÜNCELLE yazın.")
+    state = request.app.state.v25_execution
+    async with position_guard(state, _plan_symbol(state, body.plan_id)):
+        plan = state.get("plans", {}).get(body.plan_id)
+        try:
+            result = await reprice_pending_entry(client_for(request.app, request), state, plan, body.limit_price)
+        except ManualPlanActionError as exc:
+            persist_state(state)
+            raise HTTPException(exc.http_status, str(exc)) from exc
+        except LiveExchangeError as exc:
+            persist_state(state)
+            raise safe_exchange_error(exc) from exc
+        persist_state(state)
+    return {"ok": True, **result, "plan": plan}
+
+
 @router.post("/pending/cancel")
 async def v25_pending_cancel(request: Request, body: PendingEntryCancelRequest) -> dict[str, Any]:
     """Dolum bekleyen manuel LIMIT giriş emrini iptal et."""
@@ -11083,7 +11184,7 @@ async def v25_manual_remove_target(request: Request, body: ManualRemoveTargetReq
 class ManualTrailRequest(BaseModel):
     plan_id: str = Field(min_length=6, max_length=64)
     pct: float | None = Field(default=None, gt=0, le=100)
-    confirmation: str = Field(min_length=1, max_length=64)
+    confirmation: str = Field(default="", max_length=64)
 
 
 @router.post("/position/trail")
@@ -11092,8 +11193,7 @@ async def v25_manual_trail(request: Request, body: ManualTrailRequest) -> dict[s
     from . import manual_trail
 
     user = execution_owner(request)
-    if body.confirmation.strip().upper() != "İZ SÜREN STOP":
-        raise HTTPException(422, "İz süren stopu değiştirmek için İZ SÜREN STOP yazın.")
+    await require_confirmation_or_one_click(request, user, body.confirmation, "İZ SÜREN STOP", "İz süren stopu değiştirmek için İZ SÜREN STOP yazın.")
     pct = None
     if body.pct is not None:
         pct = manual_trail.valid_trail_pct(body.pct)
@@ -11106,6 +11206,8 @@ async def v25_manual_trail(request: Request, body: ManualTrailRequest) -> dict[s
             _manual_plan_guard(state, plan)
         except ManualPlanActionError as exc:
             raise HTTPException(exc.http_status, str(exc)) from exc
+        if pct is not None and plan_is_user_no_stop(plan):
+            raise HTTPException(422, "İz süren stop için önce bir stop ekle.")
         if pct is None:
             plan.pop("trail", None)
             add_event(state, "MANUAL_TRAIL_OFF", f"{plan['symbol']} iz süren stop kapatıldı.", actor=user["id"], plan_id=body.plan_id)
@@ -11166,8 +11268,7 @@ async def v25_manual_close_target(request: Request, body: ManualCloseTargetReque
 async def v25_manual_reduce(request: Request, body: ManualReduceRequest) -> dict[str, Any]:
     """Manuel pozisyonun bir kısmını reduce-only kapat (yalnız MANUEL planlar)."""
     user = execution_owner(request)
-    if body.confirmation.strip().upper() != "KISMİ KAPAT":
-        raise HTTPException(422, "Kısmi kapatma için KISMİ KAPAT yazın.")
+    await require_confirmation_or_one_click(request, user, body.confirmation, "KISMİ KAPAT", "Kısmi kapatma için KISMİ KAPAT yazın.")
     state = request.app.state.v25_execution
     async with position_guard(state, _plan_symbol(state, body.plan_id)):
         plan = state.get("plans", {}).get(body.plan_id)
@@ -11204,6 +11305,97 @@ async def v25_manual_add(request: Request, body: ManualAddRequest) -> dict[str, 
         add_event(state, "MANUAL_ADD_REQUEST", "Manuel ek alım uygulandı.", actor=user["id"], plan_id=body.plan_id)
         persist_state(state)
     return {"ok": True, **result, "plan": plan}
+
+
+MANUAL_DAILY_AUTO_PCT = 5.0   # "Otomatik": cüzdan bakiyesinin %5'i (en az 5 USDT)
+
+
+def utc_day_key(now: datetime | None = None) -> str:
+    return (now or datetime.now(timezone.utc)).astimezone(timezone.utc).date().isoformat()
+
+
+def manual_daily_limit_today(state: dict[str, Any], now: datetime | None = None) -> dict[str, Any] | None:
+    """Kullanıcının BUGÜN manuel işlemler için seçtiği günlük zarar sınırı kaydı; bugün seçilmediyse None."""
+    record = state.get("manual_daily_limit")
+    if not isinstance(record, dict) or record.get("day") != utc_day_key(now) or record.get("mode") not in {"fixed", "auto", "none"}:
+        return None
+    return record
+
+
+def manual_daily_limit_usdt(record: dict[str, Any] | None, wallet: Any) -> float | None:
+    """Seçimin USDT karşılığı. None: bugün sınır yok (ya da seçim yapılmadı; çağıran ayırt eder)."""
+    if not record or record.get("mode") == "none":
+        return None
+    if record.get("mode") == "fixed":
+        try:
+            value = float(record.get("usdt"))
+        except (TypeError, ValueError):
+            return None
+        return value if math.isfinite(value) and value > 0 else None
+    try:
+        balance = float(wallet)
+    except (TypeError, ValueError):
+        balance = 0.0
+    if not math.isfinite(balance) or balance <= 0:
+        return 5.0
+    return round(max(5.0, balance * MANUAL_DAILY_AUTO_PCT / 100), 2)
+
+
+def manual_daily_limit_view(state: dict[str, Any]) -> dict[str, Any]:
+    record = manual_daily_limit_today(state)
+    wallet = (state.get("snapshot") or {}).get("wallet_balance")
+    return {"set_today": record is not None, "mode": record.get("mode") if record else None,
+            "usdt": manual_daily_limit_usdt(record, wallet), "auto_pct": MANUAL_DAILY_AUTO_PCT,
+            "fallback_usdt": (state.get("policy") or {}).get("daily_loss_limit")}
+
+
+def manual_daily_loss_problem(state: dict[str, Any], realized: Any, unrealized: Any) -> str | None:
+    """Manuel ek işlem için günlük zarar kontrolü. Bugün seçim yoksa genel risk limiti uygulanır; "sınır yok" seçildiyse kontrol yok."""
+    record = manual_daily_limit_today(state)
+    if record is not None:
+        limit = manual_daily_limit_usdt(record, (state.get("snapshot") or {}).get("wallet_balance"))
+        if limit is None:
+            return None
+    else:
+        try:
+            limit = float((state.get("policy") or {}).get("daily_loss_limit"))
+        except (TypeError, ValueError):
+            return "Günlük zarar sınırı okunamadı; işlem açılmadı."
+    try:
+        realized_value, unrealized_value = float(realized or 0), float(unrealized or 0)
+    except (TypeError, ValueError):
+        return "Günlük kâr/zarar okunamadı; işlem açılmadı."
+    if realized_value <= -limit:
+        return f"Bugünkü günlük zarar sınırına ({limit:.2f} USDT) ulaşıldı; yeni işlem açılmaz."
+    if unrealized_value <= -limit:
+        return f"Açık işlemlerin zararı günlük sınırı ({limit:.2f} USDT) aştı; yeni işlem açılmaz."
+    return None
+
+
+class ManualDailyLimitRequest(BaseModel):
+    mode: Literal["fixed", "auto", "none"]
+    usdt: float | None = Field(default=None, ge=5, le=HARD_MAX_DAILY_LOSS_USDT, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def _fixed_needs_amount(self) -> "ManualDailyLimitRequest":
+        if self.mode == "fixed" and self.usdt is None:
+            raise ValueError("Sabit sınır için tutar gerekli.")
+        if self.mode != "fixed":
+            self.usdt = None
+        return self
+
+
+@router.post("/manual/daily-limit")
+async def v25_manual_daily_limit(request: Request, body: ManualDailyLimitRequest) -> dict[str, Any]:
+    """Manuel işlemler için bugünün zarar sınırı. Zorunlu değil; her gün ilk emirde ekran sorar."""
+    user = execution_owner(request)
+    state = request.app.state.v25_execution
+    state["manual_daily_limit"] = {"day": utc_day_key(), "mode": body.mode, "usdt": body.usdt, "set_at": now_iso(), "user_id": user["id"]}
+    add_event(state, "MANUAL_DAILY_LIMIT", {"fixed": f"Bugün manuel zarar sınırı {body.usdt:g} USDT." if body.usdt else "",
+                                            "auto": f"Bugün manuel zarar sınırı otomatik (bakiyenin %{MANUAL_DAILY_AUTO_PCT:g}'i).",
+                                            "none": "Bugün manuel işlemler için zarar sınırı yok (kullanıcı seçimi)."}[body.mode], actor=user["id"])
+    persist_state(state)
+    return {"ok": True, "manual_daily_limit": manual_daily_limit_view(state)}
 
 
 def _ticket_plan_for_symbol(state: dict[str, Any], symbol: str) -> tuple[dict[str, Any] | None, str | None]:
@@ -11281,6 +11473,9 @@ async def v25_ticket_open(request: Request, body: ManualLiveOrderRequest) -> dic
         raise HTTPException(409, f"Bu coinde açık {side} işlemler var; ters yönde işlem için önce onları kapat.")
     if body.order_type != "MARKET":
         raise HTTPException(422, "Aynı coinde ek işlemler piyasa emriyle açılır.")
+    daily_problem = manual_daily_loss_problem(state, live_daily_metrics(state).get("realized_pnl"), (state.get("snapshot") or {}).get("unrealized_pnl"))
+    if daily_problem:
+        raise HTTPException(409, daily_problem)
     await auto_authorize_manual(request)
     async with position_guard(state, symbol):
         plan = state.get("plans", {}).get(plan["id"])

@@ -48,6 +48,14 @@ class OneClickConfirmationTests(unittest.TestCase):
             self.assertFalse(asyncio.run(live.one_click_enabled(request, {"id": "u"})))
 
 
+
+class ReduceTrailOneClickTests(unittest.TestCase):
+    def test_models_accept_empty_confirmation(self):
+        self.assertEqual(live.ManualReduceRequest(plan_id="abcdef123", percent=50).confirmation, "")
+        self.assertEqual(live.ManualTrailRequest(plan_id="abcdef123", pct=1.0).confirmation, "")
+        self.assertEqual(live.TicketCloseRequest(plan_id="abcdef123", ticket_id="t2").confirmation, "")
+
+
 if __name__ == "__main__":
     unittest.main()
 
