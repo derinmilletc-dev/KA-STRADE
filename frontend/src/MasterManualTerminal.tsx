@@ -1,10 +1,11 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent} from 'react'
 import {CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi} from 'lightweight-charts'
-import {ChevronDown, ChevronUp, GripHorizontal, Search, X} from 'lucide-react'
+import {ChevronDown, ChevronUp, ChevronsRight, GripHorizontal, Maximize2, Minimize2, Search, TrendingDown, TrendingUp, X, Zap} from 'lucide-react'
 import {API_BASE} from './api'
 import {fetchWithTimeout} from '../../master-trade-request'
 import {useLiveCandles} from '../../useLiveCandles'
 import {useBookTicker} from '../../useBookTicker'
+import {currentLang} from '../../i18n'
 import {
   EXPIRY_CHOICES, SLIPPAGE_CHOICES, DEFAULT_SLIPPAGE, priceFreshness, seenPrice, fillNote, STOP_CHOICES, TARGET_CHOICES, TRAIL_CHOICES, breakevenReady, buildDraft, liquidationGap, movingAverage, repriceProblem, checkTicket, conflictNote, formatPx, formatUsd, handleProblem, limitFromPct, limitProblem,
   lossAtStop, pressOutcome, readPending, readPlan, readPositions, readTickets, type Expiry, type Ticket, type HandleKind, type OpenPosition, type PlanView, type Side,
@@ -58,11 +59,13 @@ const parse = (rows: unknown): Candle[] => (Array.isArray(rows) ? rows : []).map
   return {time: Number(item.time), open: Number(item.open), high: Number(item.high), low: Number(item.low), close: Number(item.close), volume: Number(item.volume ?? 0)}
 }).filter(candle => [candle.time, candle.open, candle.high, candle.low, candle.close].every(Number.isFinite))
 const errorText = (error: unknown) => error instanceof Error && error.message ? error.message : 'İşlem tamamlanamadı. Tekrar dene.'
+const legendPx = (value: number) => value >= 1000 ? value.toLocaleString('tr-TR', {maximumFractionDigits: 1}) : formatPx(value)
 const coin = (symbol: string) => symbol.replace('USDT', '')
 const formatQty = (value: number) => Number.isFinite(value) ? value.toLocaleString('tr-TR', {maximumFractionDigits: 6}) : '—'
 const sideWord = (side: Side) => side === 'LONG' ? 'Long' : 'Short'
 const cols = (count: number) => ({'--n': count} as CSSProperties)
 type LevelKind = HandleKind | 'limit'
+const EN = () => currentLang() === 'en'
 const KIND_NAME: Record<LevelKind, string> = {stop: 'Stop', tp1: 'Hedef 1', tp2: 'Hedef 2', tp3: 'Hedef 3', limit: 'Limit'}
 const DAILY_CHOICES = [20, 50, 100] as const
 const readFlag = (name: string, fallback: boolean) => { try { const value = window.localStorage.getItem(name); return value === null ? fallback : value === '1' } catch { return fallback } }
@@ -128,6 +131,9 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [tradeInView, setTradeInView] = useState(true)
   const [dockHidden, setDockHidden] = useState(() => readFlag('mmt-dock-hidden', false))
   const [listOpen, setListOpen] = useState(() => readFlag('mmt-list-open', true))
+  const [tall, setTall] = useState(() => readFlag('mmt-chart-tall', false))   // grafiği büyüt
+  const [awayFromLatest, setAwayFromLatest] = useState(false)   // grafik son muma bakmıyorsa "güncele dön" çıkar
+  const [hoverBar, setHoverBar] = useState<{open: number; high: number; low: number; close: number} | null>(null)
   const [groupOpen, setGroupOpen] = useState<Record<string, boolean>>({})
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return
@@ -216,18 +222,19 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       autoSize: true,
       layout: {background: {type: ColorType.Solid, color: '#0b0f14'}, textColor: '#8b97a7', fontSize: 11},
       grid: {vertLines: {color: '#141b24'}, horzLines: {color: '#141b24'}},
-      rightPriceScale: {borderColor: '#1c2530', scaleMargins: {top: 0.22, bottom: 0.1}}, timeScale: {borderColor: '#1c2530', timeVisible: true, rightOffset: 6},
+      rightPriceScale: {borderColor: '#1c2530', scaleMargins: {top: 0.22, bottom: 0.1}}, timeScale: {borderColor: '#1c2530', timeVisible: true, rightOffset: 5, fixLeftEdge: true, fixRightEdge: true, lockVisibleTimeRangeOnResize: true, minBarSpacing: 2},
+      handleScale: {axisDoubleClickReset: {time: true, price: true}},
       crosshair: {mode: 0, horzLine: {color: '#4b5a6c', labelBackgroundColor: '#2a3646'}, vertLine: {color: '#4b5a6c', labelBackgroundColor: '#2a3646'}},
     })
     series.current = instance.addSeries(CandlestickSeries, {upColor: '#26a69a', downColor: '#ef5350', wickUpColor: '#26a69a', wickDownColor: '#ef5350', borderVisible: false, priceLineColor: '#6b7a8c',
       autoscaleInfoProvider: (original: () => {priceRange: {minValue: number; maxValue: number} | null; margins?: {above: number; below: number}} | null) => {
         const base = original(); const extra = levelRange.current
         if (!base || !base.priceRange || !extra) return base
-        // Stop, hedef 1, giriş ve bekleyen emir her zaman ölçeğe girer. Uzak hedefler (2-3) yalnız mumlar grafiğin üçte birinden az
+        // Giriş ve bekleyen emir her zaman ölçeğe girer. Stop ve hedefler en yakından başlayarak, mumlar grafiğin yarısından az
         // kalmayacaksa girer; girmeyenler grafiğin kenarında ok işaretiyle durur (aşağıda), mumlar ezilmez.
         let low = Math.min(base.priceRange.minValue, extra.min), high = Math.max(base.priceRange.maxValue, extra.max)
         const mid = (base.priceRange.minValue + base.priceRange.maxValue) / 2
-        const allowed = Math.max((base.priceRange.maxValue - base.priceRange.minValue) * 3, high - low)
+        const allowed = Math.max((base.priceRange.maxValue - base.priceRange.minValue) * 2.2, high - low)
         for (const value of [...extra.far].sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))) {
           const nextLow = Math.min(low, value), nextHigh = Math.max(high, value)
           if (nextHigh - nextLow <= allowed) { low = nextLow; high = nextHigh }
@@ -238,8 +245,15 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     volSeries.current = instance.addSeries(HistogramSeries, {priceScaleId: 'vol', priceFormat: {type: 'volume'}, priceLineVisible: false, lastValueVisible: false})
     instance.priceScale('vol').applyOptions({scaleMargins: {top: 0.84, bottom: 0}, visible: false})
     chart.current = instance
-    const bump = () => setLayoutTick(value => value + 1)
+    const bump = () => {
+      setLayoutTick(value => value + 1)
+      try { const offset = instance.timeScale().scrollPosition(); setAwayFromLatest(offset < -1.5 || offset > 8) } catch { /* grafik kapanıyor */ }
+    }
     instance.timeScale().subscribeVisibleLogicalRangeChange(bump)
+    instance.subscribeCrosshairMove(param => {
+      const bar = series.current ? param.seriesData.get(series.current) as {open?: number; high?: number; low?: number; close?: number} | undefined : undefined
+      setHoverBar(bar && Number.isFinite(bar.open) && Number.isFinite(bar.close) ? {open: bar.open as number, high: bar.high as number, low: bar.low as number, close: bar.close as number} : null)
+    })
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(bump) : null
     observer?.observe(container)
     const timer = window.setInterval(bump, 500)   // dikey ölçek değişimi için olay yok; tutamaçlar buradan yerini bulur
@@ -298,8 +312,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   }, [mine.map(item => item.planKey).join(','), minePending.map(item => item.id + item.price).join(','), planRecordFor, symbol])  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const good = (value: number) => Number.isFinite(value) && value > 0
-    const core = [...handles.filter(item => item.kind !== 'tp2' && item.kind !== 'tp3').map(item => item.price), ...mine.map(item => item.entry), ...minePending.map(item => item.price)].filter(good)
-    const far = handles.filter(item => item.kind === 'tp2' || item.kind === 'tp3').map(item => item.price).filter(good)
+    const core = [...mine.map(item => item.entry), ...minePending.map(item => item.price), ...handles.filter(item => item.kind === 'limit').map(item => item.price)].filter(good)
+    const far = handles.filter(item => item.kind !== 'limit').map(item => item.price).filter(good)
     const next = core.length || far.length ? {min: core.length ? Math.min(...core) : Math.min(...far), max: core.length ? Math.max(...core) : Math.max(...far), far: core.length ? far : []} : null
     const before = levelRange.current
     if (before?.min === next?.min && before?.max === next?.max && before?.far.join() === next?.far.join()) return
@@ -321,10 +335,10 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       lines.current.push(target.createPriceLine({price: value, color, lineWidth: 1, lineStyle: style, axisLabelVisible: label, title}))
     }
     mineTickets.slice(0, 20).forEach(item => add(item.entry, 'rgba(139,151,167,.45)', '', LineStyle.Dotted, false))   // her işlemin girişi: sade, etiketsiz
-    mine.forEach(item => add(item.entry, '#cbd5e1', mineTickets.length > 1 ? 'Ortalama' : `${sideWord(item.side)} giriş`, LineStyle.Solid))
-    mine.forEach(item => { if (item.liquidation > 0) add(item.liquidation, '#ff8a3d', 'Likidasyon', LineStyle.SparseDotted) })
+    mine.forEach(item => add(item.entry, '#cbd5e1', mineTickets.length > 1 ? (EN() ? 'Average' : 'Ortalama') : `${sideWord(item.side)} ${EN() ? 'entry' : 'giriş'}`, LineStyle.Solid))
+    mine.forEach(item => { if (item.liquidation > 0) add(item.liquidation, '#ff8a3d', EN() ? 'Liquidation' : 'Likidasyon', LineStyle.SparseDotted) })
     handles.forEach(item => { if (!item.ghost || (drag && drag.key === item.key)) add(shown(item), item.kind === 'stop' ? '#ef5350' : item.kind === 'limit' ? '#f0b429' : '#4aa3ff', '') })   // adı tutamaçta yazıyor
-    if (orderType === 'LIMIT' && Number.isFinite(entry)) add(entry, '#f0b429', 'Limit (taslak)')
+    if (orderType === 'LIMIT' && Number.isFinite(entry)) add(entry, '#f0b429', EN() ? 'Limit (draft)' : 'Limit (taslak)')
   }, [lineSignature])  // eslint-disable-line react-hooks/exhaustive-deps
 
   const matches = useMemo(() => {
@@ -358,7 +372,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
           const result = await onOrder(job.order, job.confirmed)
           if (job.order.order_type === 'MARKET') chimeRef.current()
           const filled = job.order.order_type === 'MARKET' ? fillNote(result.fill) : null
-          setNote({tone: 'ok', text: job.order.order_type === 'LIMIT' ? `${coin(job.order.symbol)} ${job.order.direction === 'LONG' ? 'Al' : 'Sat'} limit emri gönderildi. Fiyata gelince dolacak.`
+          setNote({tone: 'ok', text: job.order.order_type === 'LIMIT' ? `${coin(job.order.symbol)} ${job.order.direction === 'LONG' ? (currentLang() === 'en' ? 'Buy' : 'Al') : (currentLang() === 'en' ? 'Sell' : 'Sat')} limit emri gönderildi. Fiyata gelince dolacak.`
             : `${result.added ? `${label}: yeni işlem eklendi.` : `${label} işlemi açıldı.`}${filled ? ` ${filled}` : ''}`})
         } catch (failure) {
           const skipped = queue.current.length
@@ -582,14 +596,21 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const active = drag?.key === handle.key
     // Sürüklenen tutamaç her zaman görünür kalır. Görünür alanın dışındaki (uzak) seviye grafiğin kenarında ok ile durur; üst üste binmez.
     if (active) positioned.push({handle, y: Math.min(Math.max(Number(y), 10), height - 10)})
-    else if (Number(y) < 8) { positioned.push({handle, y: 14 + edgeUp * 24, edge: 'up'}); edgeUp += 1 }
+    else if (Number(y) < 8) { positioned.push({handle, y: 62 + edgeUp * 24, edge: 'up'}); edgeUp += 1 }
     else if (Number(y) > height - 8) { positioned.push({handle, y: height - 14 - edgeDown * 24, edge: 'down'}); edgeDown += 1 }
     else positioned.push({handle, y: Number(y)})
   }
+  const english = currentLang() === 'en'
+  const sellWord = english ? 'SELL' : 'SAT'
+  const buyWord = english ? 'BUY' : 'AL'
+  const limitWord = english ? 'LIMIT' : 'LİMİT'
+  const sendingWord = english ? 'sending' : 'gönderiliyor'
+  const lastBar = live.candles.length ? live.candles[live.candles.length - 1] : null
+  const legend = hoverBar ?? (lastBar ? {open: lastBar.open, high: lastBar.high, low: lastBar.low, close: lastBar.close} : null)
   const limitIssue = orderType === 'LIMIT' ? limitProblem('LONG', limitValue, price) : null
   const limitBlock = limitIssue && limitIssue.block ? limitIssue : null
 
-  return <section className="mmt" lang="tr" aria-label="Manuel işlem" ref={rootRef}>
+  return <section className="mmt" lang={currentLang()} aria-label="Manuel işlem" ref={rootRef}>
     <header className="mmtBar">
       <button type="button" className="mmtCoin" aria-haspopup="listbox" aria-expanded={pickerOpen} onClick={() => setPickerOpen(value => !value)}>
         <b>{coin(symbol)}<small>/USDT</small></b>
@@ -600,11 +621,6 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       </button>
       <div className="mmtFrames" role="group" aria-label="Zaman dilimi">
         {INTERVALS.map(item => <button type="button" key={item} aria-pressed={interval === item} onClick={() => setIntervalValue(item)}>{item}</button>)}
-      </div>
-      <div className="mmtFrames mmtToggles" role="group" aria-label="Göstergeler ve ses">
-        <button type="button" aria-pressed={showMa} title="20 ve 50 mumluk ortalama" onClick={() => { setShowMa(!showMa); writeFlag('mmt-ma', !showMa) }}>MA</button>
-        <button type="button" aria-pressed={showVol} title="Hacim" onClick={() => { setShowVol(!showVol); writeFlag('mmt-vol', !showVol) }}>Hacim</button>
-        <button type="button" aria-pressed={sound} title="Dolunca ses ve titreşim" onClick={() => { setSound(!sound); writeFlag('mmt-sound', !sound) }}>Ses</button>
       </div>
       {pickerOpen && <div className="mmtPicker" role="listbox" aria-label="Coin seç">
         <label className="mmtSearch"><Search aria-hidden="true"/><input autoFocus value={query} onChange={event => setQuery(event.target.value)} placeholder="BTC, ETH, SOL…" aria-label="Coin ara"/></label>
@@ -617,20 +633,39 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
 
     {!ready && <p className="mmtWarn" role="status">{blocker || 'Canlı işlem şu an hazır değil.'}</p>}
 
-    <div className="mmtChartWrap">
+    <div className="mmtChartWrap" data-tall={tall || undefined}>
       <div ref={box} className="mmtChart" aria-label={`${symbol} mum grafiği`}/>
       {base?.error && <p className="mmtChartNote">Grafik verisi alınamadı.</p>}
+      <div className="mmtLegend" aria-hidden={legend ? undefined : true}>
+        <div className="mmtPills" role="group" aria-label="Göstergeler ve ses">
+          <button type="button" aria-pressed={showMa} title="20 ve 50 mumluk ortalama" onClick={() => { setShowMa(!showMa); writeFlag('mmt-ma', !showMa) }}>MA</button>
+          <button type="button" aria-pressed={showVol} title="Hacim" onClick={() => { setShowVol(!showVol); writeFlag('mmt-vol', !showVol) }}>Hacim</button>
+          <button type="button" aria-pressed={sound} title="Dolunca ses ve titreşim" onClick={() => { setSound(!sound); writeFlag('mmt-sound', !sound) }}>Ses</button>
+        </div>
+        {legend && <div className="mmtOhlc" data-dir={legend.close >= legend.open ? 'up' : 'down'}>
+          <span><i>O</i>{legendPx(legend.open)}</span><span><i>H</i>{legendPx(legend.high)}</span><span><i>L</i>{legendPx(legend.low)}</span><span><i>C</i>{legendPx(legend.close)}</span>
+        </div>}
+      </div>
+      <div className="mmtChartBtns">
+        {awayFromLatest && <button type="button" className="mmtJump" onClick={() => chart.current?.timeScale().scrollToRealTime()} aria-label="Son muma dön" title="Son muma dön"><ChevronsRight aria-hidden="true"/><span>Güncel</span></button>}
+        <button type="button" className="mmtSizeBtn" onClick={() => { const next = !tall; setTall(next); writeFlag('mmt-chart-tall', next) }} aria-label={tall ? 'Grafiği küçült' : 'Grafiği büyüt'} aria-pressed={tall} title={tall ? 'Grafiği küçült' : 'Grafiği büyüt'}>{tall ? <Minimize2 aria-hidden="true"/> : <Maximize2 aria-hidden="true"/>}</button>
+      </div>
+
       {positioned.map(({handle, y, edge}) => <div key={handle.key} className="mmtHandle" data-edge={edge} data-kind={handle.kind} data-ghost={handle.ghost || undefined} data-active={drag?.key === handle.key || undefined}
         style={{top: Math.max(0, y - 10)}} role="slider" tabIndex={0} aria-label={`${KIND_NAME[handle.kind]} seviyesi, sürükle`} aria-valuenow={shown(handle)}
         onPointerDown={event => startDrag(event, handle)} onPointerMove={event => moveDrag(event, handle)}
         onPointerUp={() => endDrag(handle, false)} onPointerCancel={() => endDrag(handle, true)}>
-        <GripHorizontal aria-hidden="true"/><span>{edge ? (edge === 'up' ? '▲ ' : '▼ ') : ''}{handle.ghost ? 'Stop ekle' : handle.kind === 'limit' ? `Limit ${handle.side === 'LONG' ? 'Al' : 'Sat'}` : KIND_NAME[handle.kind]}</span><b>{formatPx(shown(handle))}</b>
+        <GripHorizontal aria-hidden="true"/><span>{edge ? (edge === 'up' ? '▲ ' : '▼ ') : ''}{handle.ghost ? 'Stop ekle' : handle.kind === 'limit' ? (english ? `${handle.side === 'LONG' ? 'Buy' : 'Sell'} limit` : `Limit ${handle.side === 'LONG' ? 'Al' : 'Sat'}`) : KIND_NAME[handle.kind]}</span><b>{formatPx(shown(handle))}</b>
       </div>)}
-      <div className="mmtTrade" role="group" aria-label="Al ve sat" data-blocked={!ready || undefined} ref={tradeRef}>
-        <button type="button" className="sell" onClick={() => press('SHORT')}><span>{orderType === 'LIMIT' ? 'Sat limit' : 'Sat'}</span><small>{formatPx(orderType === 'LIMIT' ? entry : sellPx)}</small></button>
-        <div className="mmtSize">{sending > 0 ? <><b>{sending}</b><small>gönderiliyor</small></> : <><b>{Number.isFinite(marginValue) ? marginValue : '—'}</b><small>USDT · {adding && mine[0].leverage ? mine[0].leverage : Number.isFinite(leverageValue) ? leverageValue : '—'}x</small></>}</div>
-        <button type="button" className="buy" onClick={() => press('LONG')}><span>{orderType === 'LIMIT' ? 'Al limit' : 'Al'}</span><small>{formatPx(orderType === 'LIMIT' ? entry : buyPx)}</small></button>
-      </div>
+    </div>
+    <div className="mmtTrade" role="group" aria-label={`${buyWord} / ${sellWord}`} data-blocked={!ready || undefined} data-fresh={freshness} ref={tradeRef} data-i18n-skip>
+      <button type="button" className="sell" onClick={() => press('SHORT')} aria-label={orderType === 'LIMIT' ? `${sellWord} ${limitWord}` : sellWord}>
+        <span className="mmtTradeWord"><TrendingDown aria-hidden="true"/>{orderType === 'LIMIT' ? sellWord + ' ' + limitWord : sellWord}</span><b>{formatPx(orderType === 'LIMIT' ? entry : sellPx)}</b>
+      </button>
+      <div className="mmtSize">{sending > 0 ? <><b>{sending}</b><small>{sendingWord}</small></> : <><b>{Number.isFinite(marginValue) ? marginValue : '—'}</b><small>USDT · {adding && mine[0].leverage ? mine[0].leverage : Number.isFinite(leverageValue) ? leverageValue : '—'}x</small></>}</div>
+      <button type="button" className="buy" onClick={() => press('LONG')} aria-label={orderType === 'LIMIT' ? `${buyWord} ${limitWord}` : buyWord}>
+        <span className="mmtTradeWord"><TrendingUp aria-hidden="true"/>{orderType === 'LIMIT' ? buyWord + ' ' + limitWord : buyWord}</span><b>{formatPx(orderType === 'LIMIT' ? entry : buyPx)}</b>
+      </button>
     </div>
 
     <aside className="mmtSide">
@@ -649,8 +684,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         </div></div>
         {limitBlock ? <p className="mmtWarn" role="status">{limitBlock.text}</p> : <p className="mmtHint">Al limiti piyasanın altında, Sat limiti üstünde beklenir; ters tarafta emir hemen dolar.</p>}
       </>}
-      {orderType === 'MARKET' && <div className="mmtRow"><span>Kayma %</span><div className="mmtChips" style={cols(4)} title="Gönderim anında fiyat bu kadardan fazla aleyhine kaymışsa emir gitmez">
-        {SLIPPAGE_CHOICES.map(value => <button type="button" key={value} aria-pressed={slippage === value} onClick={() => setSlippage(value)}>{String(value).replace('.', ',')}</button>)}
+      {orderType === 'MARKET' && <div className="mmtRow"><span>Kayma</span><div className="mmtChips" style={cols(4)} title="Gönderim anında fiyat bu kadardan fazla aleyhine kaymışsa emir gitmez">
+        {SLIPPAGE_CHOICES.map(value => <button type="button" key={value} aria-pressed={slippage === value} onClick={() => setSlippage(value)}>%{String(value).replace('.', ',')}</button>)}
       </div></div>}
       <div className="mmtRow"><span>Marjin</span><div className="mmtChips" style={cols(5)}>
         {MARGINS.map(value => <button type="button" key={value} aria-pressed={margin === String(value)} onClick={() => setMargin(String(value))}>{value}</button>)}
@@ -669,9 +704,12 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       </div></div>
       {!adding && <p className="mmtHint">{loss !== null ? `Stopta yaklaşık ${formatUsd(loss)} USDT kaybedersin.` : 'Stop yok: zarar sınırı olmaz. İstersen stop seç.'}{noTargets ? ' Hedef yok: kâr emri konmaz, pozisyonu sen kapatırsın.' : ''}</p>}
       {!adding && noTargets && stopPct === 0 && <p className="mmtWarn" role="status">Stop da hedef de yok: pozisyon kendiliğinden kapanmaz, yalnız sen kapatırsın.</p>}
-      {adding && <p className="mmtInfo" role="status">{coin(symbol)}: {sideWord(mine[0].side)} işlemler açık. Aynı yöne her basış yeni bir işlem açar ({margin} USDT, kaldıraç {mine[0].leverage ?? '—'}x). Stop ve hedef bu coindeki tüm işlemler için ortak; grafikte sürükleyerek değiştir.</p>}
+      {adding && <p className="mmtInfo" role="status">{`${coin(symbol)}: ${sideWord(mine[0].side)} işlemler açık. Aynı yöne her basış yeni bir işlem açar (${margin} USDT, kaldıraç ${mine[0].leverage ?? '—'}x). Stop ve hedef bu coindeki tüm işlemler için ortak; grafikte sürükleyerek değiştir.`}</p>}
       {!adding && pendingOnCoin && <p className="mmtWarn" role="status">{coin(symbol)} için bekleyen limit emir var; dolmasını bekle ya da iptal et.</p>}
       {conflict && <p className="mmtWarn" role="status">{conflict}</p>}
+      <button type="button" role="switch" aria-checked={oneClick} className="mmtSwitchRow" onClick={() => { void onOneClick(!oneClick).catch(failure => setNote({tone: 'bad', text: errorText(failure)})) }}>
+        <Zap aria-hidden="true"/><span>Tek tıkla işlem</span><i className="mmtSwitch" aria-hidden="true"/>
+      </button>
       {dailyLimit && <button type="button" className="mmtDaily" onClick={() => openDaily()}>
         <span>Günlük zarar sınırı</span>
         <b>{!dailyLimit.set_today ? `Seçilmedi${dailyLimit.fallback_usdt ? ` (genel ${formatUsd(Number(dailyLimit.fallback_usdt), 0)} USDT)` : ''}` : dailyLimit.mode === 'none' ? 'Bugün yok' : `${formatUsd(Number(dailyLimit.usdt), 0)} USDT${dailyLimit.mode === 'auto' ? ' · otomatik' : ''}`}</b>
@@ -683,9 +721,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     <div className="mmtPositions">
       <div className="mmtPosHead">
         <button type="button" className="mmtListToggle" aria-expanded={listOpen} onClick={() => { const next = !listOpen; setListOpen(next); writeFlag('mmt-list-open', next) }}>
-          <ChevronDown aria-hidden="true" data-open={listOpen || undefined}/><h3>Açık işlemler{ticketCount ? ` · ${ticketCount}` : ''}{pending.length ? ` · ${pending.length} bekleyen` : ''}</h3>
+          <ChevronDown aria-hidden="true" data-open={listOpen || undefined}/><h3>Açık işlemler</h3>{ticketCount > 0 && <em className="mmtCount">{ticketCount}</em>}{pending.length > 0 && <em className="mmtCount" data-pending>{pending.length} bekleyen</em>}
         </button>
-        <label className="mmtOneClick"><input type="checkbox" checked={oneClick} onChange={event => { void onOneClick(event.target.checked).catch(failure => setNote({tone: 'bad', text: errorText(failure)})) }}/><span>Tek tıkla</span></label>
       </div>
       {open.length > 0 && <div className="mmtTotal">
         <span>Toplam</span>
@@ -702,7 +739,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
             <button type="button" className="mmtPosMain" onClick={() => setSymbol(item.symbol)}>
               <b>{coin(item.symbol)}</b><i data-side={item.side}>{sideWord(item.side)}{item.leverage ? ` ${item.leverage}x` : ''}</i>
               {many && <em>{group.tickets.length} işlem</em>}
-              <small>{many ? 'ort. ' : ''}{formatPx(item.entry)} → {formatPx(item.mark)}{liquidationGap(item) !== null ? <> · <span className="mmtLiq" data-near={(liquidationGap(item) as number) < 5 || undefined}>lik. {formatPx(item.liquidation)} (%{(liquidationGap(item) as number).toFixed(1).replace('.', ',')})</span></> : null}</small>
+              <small>{many ? (EN() ? 'avg. ' : 'ort. ') : ''}{formatPx(item.entry)} → {formatPx(item.mark)}{liquidationGap(item) !== null ? <> · <span className="mmtLiq" data-near={(liquidationGap(item) as number) < 5 || undefined}>{EN() ? 'liq.' : 'lik.'} {formatPx(item.liquidation)} (%{(liquidationGap(item) as number).toFixed(1).replace('.', ',')})</span></> : null}</small>
             </button>
             <strong data-tone={item.pnl >= 0 ? 'up' : 'down'}>{item.pnl >= 0 ? '+' : ''}{formatUsd(item.pnl)}</strong>
             {many
@@ -747,7 +784,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         <div className="mmtPosHead mmtSub"><h3>Bekleyen emirler</h3></div>
         <ul>{pending.map(item => <li key={item.id}>
           <button type="button" className="mmtPosMain" onClick={() => setSymbol(item.symbol)}>
-            <b>{coin(item.symbol)}</b><i data-side={item.side}>{item.side === 'LONG' ? 'Al limit' : 'Sat limit'}</i>
+            <b>{coin(item.symbol)}</b><i data-side={item.side}>{english ? (item.side === 'LONG' ? 'Buy limit' : 'Sell limit') : (item.side === 'LONG' ? 'Al limit' : 'Sat limit')}</i>
             <small>{formatPx(item.price)}{item.margin !== null ? ` · ${item.margin} USDT` : ''}</small>
           </button>
           <span aria-hidden="true"/>
@@ -797,12 +834,12 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
 
     {rootInView && !tradeInView && !ask && (dockHidden
       ? <button type="button" className="mmtDockMini" onClick={() => { setDockHidden(false); writeFlag('mmt-dock-hidden', false) }} aria-label="Al/Sat çubuğunu göster" data-blocked={!ready || undefined}>
-          <ChevronUp aria-hidden="true"/><span>Al / Sat</span>
+          <ChevronUp aria-hidden="true"/><span data-i18n-skip>{buyWord} / {sellWord}</span>
         </button>
       : <div className="mmtDock" role="group" aria-label="Hızlı Al ve Sat" data-blocked={!ready || undefined}>
-          <button type="button" className="sell" onClick={() => press('SHORT')}><span>{orderType === 'LIMIT' ? 'Sat limit' : 'Sat'}</span><small>{formatPx(orderType === 'LIMIT' ? entry : sellPx)}</small></button>
-          <div className="mmtDockSize">{sending > 0 ? <><b>{sending}</b><small>gönderiliyor</small></> : <><b>{Number.isFinite(marginValue) ? marginValue : '—'}</b><small>USDT · {adding && mine[0].leverage ? mine[0].leverage : Number.isFinite(leverageValue) ? leverageValue : '—'}x</small></>}</div>
-          <button type="button" className="buy" onClick={() => press('LONG')}><span>{orderType === 'LIMIT' ? 'Al limit' : 'Al'}</span><small>{formatPx(orderType === 'LIMIT' ? entry : buyPx)}</small></button>
+          <button type="button" className="sell" onClick={() => press('SHORT')} data-i18n-skip aria-label={orderType === 'LIMIT' ? `${sellWord} ${limitWord}` : sellWord}><span>{orderType === 'LIMIT' ? sellWord + ' ' + limitWord : sellWord}</span><small>{formatPx(orderType === 'LIMIT' ? entry : sellPx)}</small></button>
+          <div className="mmtDockSize">{sending > 0 ? <><b>{sending}</b><small>{sendingWord}</small></> : <><b>{Number.isFinite(marginValue) ? marginValue : '—'}</b><small>USDT · {adding && mine[0].leverage ? mine[0].leverage : Number.isFinite(leverageValue) ? leverageValue : '—'}x</small></>}</div>
+          <button type="button" className="buy" onClick={() => press('LONG')} data-i18n-skip aria-label={orderType === 'LIMIT' ? `${buyWord} ${limitWord}` : buyWord}><span>{orderType === 'LIMIT' ? buyWord + ' ' + limitWord : buyWord}</span><small>{formatPx(orderType === 'LIMIT' ? entry : buyPx)}</small></button>
           <button type="button" className="mmtDockHide" onClick={() => { setDockHidden(true); writeFlag('mmt-dock-hidden', true) }} aria-label="Al/Sat çubuğunu küçült"><ChevronDown aria-hidden="true"/></button>
         </div>)}
   </section>
