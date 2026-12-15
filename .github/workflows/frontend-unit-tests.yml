@@ -12,6 +12,8 @@ on:
       - 'frontend/src/coin-ranking.test.mts'
       - 'frontend/src/manual-order-state.ts'
       - 'frontend/src/manual-order-state.test.mts'
+      - 'frontend/src/master-manual-math.ts'
+      - 'frontend/src/master-manual-math.test.mts'
       - '.github/workflows/frontend-unit-tests.yml'
   push:
     branches: [main]
@@ -24,6 +26,8 @@ on:
       - 'frontend/src/coin-ranking.test.mts'
       - 'frontend/src/manual-order-state.ts'
       - 'frontend/src/manual-order-state.test.mts'
+      - 'frontend/src/master-manual-math.ts'
+      - 'frontend/src/master-manual-math.test.mts'
       - '.github/workflows/frontend-unit-tests.yml'
   workflow_dispatch:
 
@@ -58,6 +62,8 @@ jobs:
           node --test frontend/src/coin-ranking.test.mts 2>&1 | tee -a node-test-out.txt
           [ ${PIPESTATUS[0]} -eq 0 ] || status=1
           node --test frontend/src/manual-order-state.test.mts 2>&1 | tee -a node-test-out.txt
+          [ ${PIPESTATUS[0]} -eq 0 ] || status=1
+          node --test frontend/src/master-manual-math.test.mts 2>&1 | tee -a node-test-out.txt
           [ ${PIPESTATUS[0]} -eq 0 ] || status=1
           node --test tools/site-tour.test.mjs 2>&1 | tee -a node-test-out.txt
           [ ${PIPESTATUS[0]} -eq 0 ] || status=1

@@ -885,12 +885,13 @@ class AdoptExternalPositionRequest(BaseModel):
 
 
 class ManualLiveOrderRequest(LiveOrderRequest):
-    confirmation: str = Field(min_length=1, max_length=64)
+    # Boş olabilir: hesapta "tek tıkla" ayarı açıksa sunucu yazı beklemez (bkz. require_confirmation_or_one_click).
+    confirmation: str = Field(default="", max_length=64)
 
 
 class CloseRequest(BaseModel):
     plan_id: str = Field(min_length=6, max_length=64)
-    confirmation: str = Field(min_length=1, max_length=64)
+    confirmation: str = Field(default="", max_length=64)
     # Kullanıcının kapat'a bastığında ekranda gördüğü canlı fiyat. Varsa önce bu fiyattan limit (reduce-only) gider.
     limit_price: float | None = Field(default=None, gt=0, allow_inf_nan=False)
 
@@ -10605,6 +10606,26 @@ async def v25_recovery_check(request: Request, body: Confirmation) -> dict[str, 
     return public_status(request.app, request)
 
 
+async def one_click_enabled(request: Request, user: dict[str, Any]) -> bool:
+    """Hesabın "tek tıkla" ayarı: kullanıcı kendi hesabında açmıştır (Master > Canlı İşlem > Manuel)."""
+    from . import account_settings, account_store
+    try:
+        doc = await account_store.read(request, str(user.get("id") or "")) or {}
+        return account_settings.preferences(request, user, doc).get("one_click") is True
+    except Exception:  # ayar okunamazsa güvenli taraf: yazı istenir
+        return False
+
+
+async def require_confirmation_or_one_click(request: Request, user: dict[str, Any], given: str, phrase: str, message: str) -> None:
+    """Onay yazısı doğruysa geçer; yazı yoksa yalnız hesapta tek tıkla açıksa geçer. Yanlış yazı her zaman reddedilir."""
+    typed = (given or "").strip().upper()
+    if typed == phrase:
+        return
+    if typed == "" and await one_click_enabled(request, user):
+        return
+    raise HTTPException(422, message)
+
+
 async def auto_authorize_manual(request: Request) -> None:
     """Sahibin isteğiyle ayrı "izin ver" adımı yok: manuel emir gönderilirken izin (24 sa risk izni) ya da ARM kapalıysa
     sunucu bunları sahibin hesabı için kendisi açar. Emri gönderen kişi "CANLI EMİR GÖNDER" onayını zaten vermiştir.
@@ -10651,9 +10672,8 @@ async def auto_authorize_manual(request: Request) -> None:
 
 @router.post("/order")
 async def v25_order(request: Request, body: ManualLiveOrderRequest) -> dict[str, Any]:
-    execution_owner(request)
-    if body.confirmation.strip().upper() != "CANLI EMİR GÖNDER":
-        raise HTTPException(422, "Canlı manuel emir için CANLI EMİR GÖNDER yazın.")
+    owner = execution_owner(request)
+    await require_confirmation_or_one_click(request, owner, body.confirmation, "CANLI EMİR GÖNDER", "Canlı manuel emir için CANLI EMİR GÖNDER yazın.")
     await auto_authorize_manual(request)
     payload = body.model_dump(exclude={"confirmation"})
     return await execute_live_order(request.app, LiveOrderRequest(**payload), source="MANUAL", request=request)
@@ -10755,8 +10775,7 @@ async def v25_auto_stop(request: Request) -> dict[str, Any]:
 @router.post("/position/close")
 async def v25_close(request: Request, body: CloseRequest) -> dict[str, Any]:
     user = execution_owner(request)
-    if body.confirmation.strip().upper() != "CANLI POZİSYONU KAPAT":
-        raise HTTPException(422, "Kapatmak için CANLI POZİSYONU KAPAT yazın.")
+    await require_confirmation_or_one_click(request, user, body.confirmation, "CANLI POZİSYONU KAPAT", "Kapatmak için CANLI POZİSYONU KAPAT yazın.")
     state = request.app.state.v25_execution
     # Süre ölçümü: kullanıcı "bastığım an ile dolduğu an" farkını görebilsin (kilit beklemesi + borsa süresi).
     started = time.monotonic()
@@ -10815,7 +10834,7 @@ async def v25_close(request: Request, body: CloseRequest) -> dict[str, Any]:
 
 class CloseExternalRequest(BaseModel):
     symbol: str = Field(min_length=6, max_length=24, pattern=r"^[A-Z0-9]{2,20}USDT$")
-    confirmation: str = Field(min_length=1, max_length=64)
+    confirmation: str = Field(default="", max_length=64)
     limit_price: float | None = Field(default=None, gt=0, allow_inf_nan=False)
 
 
@@ -10824,8 +10843,7 @@ async def v25_close_external(request: Request, body: CloseExternalRequest) -> di
     """Planı olmayan (dış) açık pozisyonu kullanıcının isteğiyle kapatır: borsada gerçekten açık olan miktar,
     reduce-only piyasa emriyle kapanır (ters yönde yeni pozisyon açılmaz). Başka emre dokunulmaz."""
     user = execution_owner(request)
-    if body.confirmation.strip().upper() != "CANLI POZİSYONU KAPAT":
-        raise HTTPException(422, "Kapatmak için CANLI POZİSYONU KAPAT yazın.")
+    await require_confirmation_or_one_click(request, user, body.confirmation, "CANLI POZİSYONU KAPAT", "Kapatmak için CANLI POZİSYONU KAPAT yazın.")
     state = request.app.state.v25_execution
     started = time.monotonic()
     async with position_guard(state, body.symbol.upper()):

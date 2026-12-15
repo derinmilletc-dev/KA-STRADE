@@ -33,7 +33,7 @@ from .registration_consent import MarketingConsentUpdate, public_marketing, upda
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v22", tags=["Account settings"])
 DEFAULT_PREFERENCES = {"trading_mode": "MANUAL", "timeframe": "15m", "exchange": "BINANCE",
-                       "risk_per_trade": 1.0, "symbols": []}
+                       "risk_per_trade": 1.0, "symbols": [], "one_click": False}
 auth.AUTH_LIMITS.update({"account": (12, 300), "account-mail": (3, 300), "mfa": (8, 300)})
 
 
@@ -66,6 +66,8 @@ class Preferences(StrictModel):
     exchange: Literal["BINANCE"] | None = None
     risk_per_trade: float | None = Field(default=None, ge=0.1, le=1, allow_inf_nan=False, strict=True)
     symbols: list[str] | None = Field(default=None, max_length=100)
+    # Master Canlı İşlem manuel ekranı: açıkken Al/Sat ve kapatma yazı yazdırmadan tek dokunuşla çalışır.
+    one_click: bool | None = Field(default=None, strict=True)
 
     @field_validator("symbols")
     @classmethod

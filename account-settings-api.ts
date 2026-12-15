@@ -7,6 +7,7 @@ export const TRADING_TIMEFRAMES = ['1m', '3m', '5m', '15m', '30m', '1h', '2h', '
 export type TradingPreferences = {
   trading_mode: 'MANUAL' | 'AUTO'; timeframe: string; exchange: 'BINANCE';
   risk_per_trade: number; symbols: string[];
+  one_click?: boolean;
 }
 export type AccountSession = {id: string; current: boolean; device: string; browser: string; created_at: string; last_seen_at: string; expires_at: string}
 export type AccountActivity = {id: string; kind: string; message: string; created_at: string}

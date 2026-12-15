@@ -26,6 +26,10 @@ function readPreferences(value: unknown): Partial<TradingPreferences> {
     if (!Array.isArray(row.symbols) || !row.symbols.every(symbol => typeof symbol === 'string' && /^[A-Z0-9]{1,30}USDT$/.test(symbol))) throw new Error('Kaydedilmiş semboller geçersiz.')
     result.symbols = row.symbols
   }
+  if (row.one_click !== undefined) {
+    if (typeof row.one_click !== 'boolean') throw new Error('Kaydedilmiş tek tıkla ayarı geçersiz.')
+    result.one_click = row.one_click
+  }
   return result
 }
 
