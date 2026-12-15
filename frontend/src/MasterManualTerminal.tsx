@@ -241,11 +241,10 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       autoscaleInfoProvider: (original: () => {priceRange: {minValue: number; maxValue: number} | null; margins?: {above: number; below: number}} | null) => {
         const base = original(); const extra = levelRange.current
         if (!base || !base.priceRange || !extra) return base
-        // Giriş ve bekleyen emir her zaman ölçeğe girer. Stop ve hedefler en yakından başlayarak, mumlar grafiğin yarısından az
-        // kalmayacaksa girer; girmeyenler grafiğin kenarında ok işaretiyle durur (aşağıda), mumlar ezilmez.
-        let low = Math.min(base.priceRange.minValue, extra.min), high = Math.max(base.priceRange.maxValue, extra.max)
+        // Giriş, emir, stop ve hedefler en yakından başlayarak, mumlar grafiğin yarısından az kalmayacaksa ölçeğe girer; girmeyenler grafiğin kenarında ok işaretiyle durur (aşağıda), mumlar ezilmez.
+        let low = base.priceRange.minValue, high = base.priceRange.maxValue
         const mid = (base.priceRange.minValue + base.priceRange.maxValue) / 2
-        const allowed = Math.max((base.priceRange.maxValue - base.priceRange.minValue) * 2.2, high - low)
+        const allowed = Math.max((base.priceRange.maxValue - base.priceRange.minValue) * 1.7, high - low)
         for (const value of [...extra.far].sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))) {
           const nextLow = Math.min(low, value), nextHigh = Math.max(high, value)
           if (nextHigh - nextLow <= allowed) { low = nextLow; high = nextHigh }
@@ -325,9 +324,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const good = (value: number) => Number.isFinite(value) && value > 0
     const core = [...mine.map(item => item.entry), ...minePending.map(item => item.price), ...handles.filter(item => item.kind === 'limit').map(item => item.price)].filter(good)
     const far = handles.filter(item => item.kind !== 'limit').map(item => item.price).filter(good)
-    const next = core.length || far.length ? {min: core.length ? Math.min(...core) : Math.min(...far), max: core.length ? Math.max(...core) : Math.max(...far), far: core.length ? far : []} : null
-    const before = levelRange.current
-    if (before?.min === next?.min && before?.max === next?.max && before?.far.join() === next?.far.join()) return
+    const all = [...core, ...far]
+    const next = all.length ? {min: Math.min(...all), max: Math.max(...all), far: all} : null
     levelRange.current = next
     chart.current?.priceScale('right').applyOptions({autoScale: true})
     setLayoutTick(value => value + 1)
@@ -561,12 +559,13 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     if (!full) return
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
+    document.body.classList.add('mmt-full-open')
     const wrap = box.current?.parentElement ?? null
     const sync = () => { if (wrap && box.current) wrap.style.setProperty('--mmt-top', `${box.current.offsetTop}px`) }
     sync()
     const frame = requestAnimationFrame(sync)
     window.addEventListener('resize', sync)
-    return () => { document.body.style.overflow = previous; cancelAnimationFrame(frame); window.removeEventListener('resize', sync); wrap?.style.removeProperty('--mmt-top') }
+    return () => { document.body.style.overflow = previous; document.body.classList.remove('mmt-full-open'); cancelAnimationFrame(frame); window.removeEventListener('resize', sync); wrap?.style.removeProperty('--mmt-top') }
   }, [full])
 
   const keyHandler = useRef<(event: KeyboardEvent) => void>(() => undefined)

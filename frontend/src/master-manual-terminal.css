@@ -405,3 +405,8 @@ html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data
 }
 @media (max-width:360px){.mmtOhlc{flex-wrap:nowrap;column-gap:6px;font-size:9.5px}.mmtOhlc span{white-space:nowrap}}
 @media (max-width:360px){.mmtLegend{right:8px}.mmtPills{max-width:calc(100% - 100px)}}
+
+/* Tam ekran: uygulamanın başlığı, sekmeleri, alt menüsü ve yüzen göz simgesi grafiğin önüne geçmesin */
+body.mmt-full-open #root *,body.mmt-full-open>:not(#root){visibility:hidden!important}
+body.mmt-full-open #root .mmtChartWrap[data-full],body.mmt-full-open #root .mmtChartWrap[data-full] *,body.mmt-full-open #root .mmtAsk,body.mmt-full-open #root .mmtAsk *{visibility:visible!important}
+body.mmt-full-open #root .mmtChartWrap[data-full] .mmtSizeBtn{visibility:hidden!important}
