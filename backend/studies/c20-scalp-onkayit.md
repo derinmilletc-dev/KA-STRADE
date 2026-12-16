@@ -156,3 +156,7 @@ Data pre-check report; universe list and hash; count report; TRAIN, walk-forward
 4. The strict ATR-versus-cost gate may leave too few events. If so the result is INSUFFICIENT_SAMPLE, and the next step would be a new registered version, not a loosened gate.
 5. Data download is about 3 timeframes × 100 symbols × 7 months. It runs on your computer after approval (a downloader derived from `c19_download.py` is the next step and is not written yet).
 6. Survivorship bias cannot be fully removed.
+
+## 14. Addendum reference (added after the v4 lock)
+
+Addendum 1 (`c20-scalp-onkayit-addendum-1.md`, SHA-256 `0e92d38b25757159d3827f5a4a48c57fef088fee766049d11ab473df285b6ca2`) states the primary test execution assumptions (no tick rounding, no lot-step rounding, no minimum-notional filter, because no historical exchange metadata exists) and eight hypothetical stress sensitivities that are reported separately and never decide anything. It changes no rule of sections 0 to 13. The v4 text before this section is archived byte for byte as `c20-scalp-onkayit-v4-locked.md` (SHA-256 `1115dec4e92f0532f1287621eae33b6082dc481f80d917bebd7d17544811294e`); that hash is kept and not replaced. Hash history: `c20-hash-history.json`.

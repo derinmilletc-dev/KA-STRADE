@@ -676,10 +676,12 @@ def test_locked_c20_record_files_match_their_recorded_hashes():
     from app.research.c20 import universe as u
     st = Path(__file__).resolve().parents[1] / "studies"
     ref = json.loads((st / "c20-research-reference.json").read_text(encoding="utf-8"))
-    for name, side in (("c20-scalp-onkayit.md", "c20-scalp-onkayit.sha256"), ("c20-scalp-protocol.json", "c20-scalp-protocol.sha256")):
+    # v4 belgesi artık arşiv kopyasında (aynı baytlar); ana belge ek referansı bölümüyle büyüdü (ek-1 testleri aşağıda)
+    for name, key, side in (("c20-scalp-onkayit-v4-locked.md", "c20-scalp-onkayit.md", "c20-scalp-onkayit-v4-locked.sha256"),
+                            ("c20-scalp-protocol.json", "c20-scalp-protocol.json", "c20-scalp-protocol.sha256")):
         actual = hashlib.sha256((st / name).read_bytes()).hexdigest()
         recorded = (st / side).read_text(encoding="utf-8").split()
-        assert recorded == [actual, name] and ref["files"][name] == actual, name
+        assert recorded == [actual, name] and ref["files"][key] == actual, name
     assert ref["status"] == "LOCKED" and ref["universe_version"] == u.VERSION == "c20-universe-v2"
     assert ref["protocol_constants_sha256"] == json.loads((st / "c20-scalp-protocol.json").read_text(encoding="utf-8"))["sha256"]
 
@@ -920,3 +922,76 @@ def test_count_report_matches_count_events_and_exposes_no_performance_fields():
     sd2, d2 = build(tail="up", funding_offset_h=0.2)                               # uzlaşma tutma içinde → ret, olay yok
     r2 = sim.count_report(sd2, cfg, d2 - 1, d2 + 1)
     assert r2["events"] == 0 and r2["rejected_by_reason"] == {"FUNDING_WINDOW": 1}
+
+
+# ------------------------------------------------------------------ ek-1: varsayımsal stres senaryoları ve ek–protokol tutarlılığı
+def _studies():
+    from pathlib import Path
+    return Path(__file__).resolve().parents[1] / "studies"
+
+
+def test_addendum_defaults_reproduce_the_primary_test_and_tick_frac_sets_the_tick(monkeypatch):
+    sd, d = build(tail="up")
+    base = run(sd, d)[0]
+    same = run(sd, d, sim.SimConfig(tick_frac=0.0, min_notional=0.0))[0]
+    assert [(t.entry, t.exit, t.qty, t.net_usdt) for t in base] == [(t.entry, t.exit, t.qty, t.net_usdt) for t in same] and len(base) == 1
+    seen = []
+    orig = sim.exits.plan_exit
+    monkeypatch.setattr(sim.exits, "plan_exit", lambda **kw: (seen.append(kw["tick"]), orig(**kw))[1])
+    run(sd, d)
+    run(sd, d, sim.SimConfig(tick_frac=0.001))
+    i = max(k for k, t in enumerate(sd.f1.t) if t <= d)
+    assert seen[0] == sd.tick and seen[1] == pytest.approx(0.001 * sd.f1.o[i])           # tick = oran x giriş referans fiyatı (1m açılış)
+
+
+def test_min_notional_rejects_below_threshold_only_and_is_off_by_default():
+    sd, d = build(tail="up")
+    t = run(sd, d)[0][0]
+    notional = t.qty * t.entry
+    ok = run(sd, d, sim.SimConfig(min_notional=notional * 0.999))
+    assert len(ok[0]) == 1
+    cut = run(sd, d, sim.SimConfig(min_notional=notional * 1.001))
+    assert cut[0] == [] and [r.reason for r in cut[1]] == ["MIN_NOTIONAL"]
+
+
+def test_addendum_scenarios_match_the_code_and_are_labelled_hypothetical():
+    import re
+    text = (_studies() / "c20-scalp-onkayit-addendum-1.md").read_text(encoding="utf-8")
+    rows = re.findall(r"^\| (S\d_[A-Z0-9_.]+) \| ([^|]+) \| ([^|]+) \|$", text, re.M)
+    parsed = []
+    for sid, tick, mn in rows:
+        tf = float(tick.split("×")[0]) if "×" in tick else 0.0
+        parsed.append((sid, tf, float(mn.split()[0]) if mn.strip() != "none" else 0.0))
+    assert tuple(parsed) == sim.STRESS_SCENARIOS and len(parsed) == 8
+    assert "hypothetical" in text and "not historical Binance rules" in text
+    assert "No tick-size rounding" in text and "No lot-step rounding" in text and "No minimum-notional filter" in text
+    assert "not an exact representation of real exchange conditions" in text
+
+
+def test_addendum_hashes_references_and_unchanged_protocol_are_consistent():
+    import hashlib
+    import json
+    from app.farmer_engine.scalp import protocol as P
+    st = _studies()
+    sha = lambda n: hashlib.sha256((st / n).read_bytes()).hexdigest()
+    v4, ad, main = sha("c20-scalp-onkayit-v4-locked.md"), sha("c20-scalp-onkayit-addendum-1.md"), sha("c20-scalp-onkayit.md")
+    assert v4 == "1115dec4e92f0532f1287621eae33b6082dc481f80d917bebd7d17544811294e"             # v4 hash korunur, silinmez
+    assert (st / "c20-scalp-onkayit-addendum-1.sha256").read_text().split() == [ad, "c20-scalp-onkayit-addendum-1.md"]
+    assert (st / "c20-scalp-onkayit.sha256").read_text().split() == [main, "c20-scalp-onkayit.md"]
+    v4_bytes, main_bytes = (st / "c20-scalp-onkayit-v4-locked.md").read_bytes(), (st / "c20-scalp-onkayit.md").read_bytes()
+    assert main_bytes.startswith(v4_bytes)                                                       # ana belge = v4 + yalnız ek referansı
+    tail = main_bytes[len(v4_bytes):].decode()
+    assert tail.lstrip().startswith("## 14. Addendum reference") and ad in tail and v4 in tail
+    adt = (st / "c20-scalp-onkayit-addendum-1.md").read_text(encoding="utf-8")
+    consts = json.loads((st / "c20-scalp-protocol.json").read_text(encoding="utf-8"))["sha256"]
+    assert v4 in adt and consts in adt and consts == P.protocol_hash()                            # ek, değişmeyen v4 ve sabitlere bağlı
+    assert sha("c20-scalp-protocol.json") == "f9441a81ee38abd8c8d3350a8236f0faa9c7d18198f409046dc4cd09b7a72707"
+    hist = json.loads((st / "c20-hash-history.json").read_text(encoding="utf-8"))["history"]
+    assert [h["version"] for h in hist] == ["c20-onkayit-v4", "c20-onkayit-v4-addendum-1"]         # önceki sürüm silinmedi
+    assert hist[0]["document_sha256"] == v4 and hist[1]["document_sha256"] == ad and hist[1]["main_document_sha256"] == main
+    ref2 = json.loads((st / "c20-research-reference-v2.json").read_text(encoding="utf-8"))
+    assert ref2["files"] == {"c20-scalp-onkayit.md": main, "c20-scalp-onkayit-addendum-1.md": ad, "c20-scalp-onkayit-v4-locked.md": v4,
+                             "c20-scalp-protocol.json": sha("c20-scalp-protocol.json")} and ref2["protocol_constants_sha256"] == consts
+    assert ref2["stress_scenarios_hypothetical_not_decision_bearing"] == [x[0] for x in sim.STRESS_SCENARIOS]
+    old = json.loads((st / "c20-research-reference.json").read_text(encoding="utf-8"))
+    assert old["status"] == "LOCKED" and old["files"]["c20-scalp-onkayit.md"] == v4                # eski referans dokunulmadı

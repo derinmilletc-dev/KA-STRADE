@@ -26,6 +26,10 @@ EVENT, RANDOM, REVERSE = "EVENT", "RANDOM", "REVERSE"
 HOUR_MS = 3_600_000
 FUNDING_HOURS = (1, 2, 4, 8)                 # Binance'te görülen funding aralıkları (saat); başka değer = güvenilir belirlenemedi = bilinmiyor
 DAY_MS = 86_400_000
+# EK-1 (c20-scalp-onkayit-addendum-1.md) varsayımsal STRES senaryoları: (kimlik, tick_frac, min_notional). Tarihsel Binance kuralı DEĞİL; ana karar testine girmez.
+STRESS_SCENARIOS = (("S1_TICK_0.01PCT", 0.0001, 0.0), ("S2_TICK_0.05PCT", 0.0005, 0.0), ("S3_MINNOTIONAL_5", 0.0, 5.0), ("S4_MINNOTIONAL_100", 0.0, 100.0),
+                    ("S5_TICK_0.01PCT_MINNOTIONAL_5", 0.0001, 5.0), ("S6_TICK_0.01PCT_MINNOTIONAL_100", 0.0001, 100.0),
+                    ("S7_TICK_0.05PCT_MINNOTIONAL_5", 0.0005, 5.0), ("S8_TICK_0.05PCT_MINNOTIONAL_100", 0.0005, 100.0))
 
 
 @dataclass(frozen=True)
@@ -38,6 +42,8 @@ class SimConfig:
     leverage: float = 5.0
     max_loss_usdt: float = 1.5
     limit_timeout_bars: int = 2
+    tick_frac: float = 0.0                    # EK-1 STRES SENARYOSU: tick = tick_frac x giriş referans fiyatı; 0 = yuvarlama YOK (ana test)
+    min_notional: float = 0.0                 # EK-1 STRES SENARYOSU: miktar x dolum fiyatı bunun altındaysa MIN_NOTIONAL reti; 0 = filtre YOK (ana test)
     participation: float = 0.10
     min_fill_fraction: float = 0.25
 
@@ -188,6 +194,7 @@ def execute(sd: SymbolData, i: int, side: str, kind: str, metrics: dict[str, Any
     ref = f1.o[k_entry]
     frac = 1.0
     start_k = k_entry
+    tick = cfg.tick_frac * ref if cfg.tick_frac > 0 else sd.tick           # ana testte sd.tick (yuvarlama kapalı); ek-1 stres senaryosunda fiyatın oranı
     if cfg.entry_kind == costs.LIMIT:
         limit = ref * (1 - s * half / 10_000.0)                      # kendi tarafında bekleyen emir (alışta bid)
         fill = None
@@ -205,7 +212,7 @@ def execute(sd: SymbolData, i: int, side: str, kind: str, metrics: dict[str, Any
         fill = ref * (1 + s * (slip + half) / 10_000.0)
     lo, hi = max(0, i - p.structure_lookback_bars + 1), i + 1
     plan = exits.plan_exit(side=side, entry=fill, atr=atr, recent_highs=f5.h[lo:hi], recent_lows=f5.l[lo:hi], cost_frac=cost.round_trip_frac,
-                           tick=sd.tick, protocol=p)
+                           tick=tick, protocol=p)
     if isinstance(plan, exits.PlanRejection):
         return rej(plan.reason)
     qty = exits.size_position(max_loss_usdt=cfg.max_loss_usdt, margin_usdt=cfg.margin_usdt, leverage=cfg.leverage, entry=fill,
@@ -213,6 +220,8 @@ def execute(sd: SymbolData, i: int, side: str, kind: str, metrics: dict[str, Any
     qty = math.floor(qty / sd.step + 1e-9) * sd.step
     if qty <= 0:
         return rej("QTY_ZERO")
+    if cfg.min_notional > 0 and qty * fill < cfg.min_notional:
+        return rej("MIN_NOTIONAL")                                       # ek-1 stres senaryosu (varsayımsal eşik, tarihsel kural DEĞİL)
     entry_ms = f1.t[start_k]
     entry_fee = qty * fill * (p.maker_bps if cfg.entry_kind == costs.LIMIT else p.taker_bps) / 10_000.0
     # ---- çıkış döngüsü (1m)
@@ -237,7 +246,7 @@ def execute(sd: SymbolData, i: int, side: str, kind: str, metrics: dict[str, Any
             break
         best = max(state.best_price, hi_k) if s > 0 else min(state.best_price, lo_k)
         state = replace(state, best_price=best)
-        act = exits.manage(plan, state, close_ms, f1.c[k], atr, sd.tick, p)
+        act = exits.manage(plan, state, close_ms, f1.c[k], atr, tick, p)
         if act.kind == "MOVE_STOP":
             state = replace(state, stop=act.new_stop, be_done=True)
         elif act.kind in ("CLOSE_TIME", "CLOSE_STALE"):
