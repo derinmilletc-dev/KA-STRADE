@@ -141,8 +141,8 @@ def test_controls_are_deterministic_and_reverse_flips_direction():
     sd, d = build(tail="up")
     trades, _, _ = run(sd, d)
     W = (0, 2 ** 62)
-    r1, v1, _ = sim.run_controls(sd, trades, sim.SimConfig(), 5, W)
-    r2, v2, _ = sim.run_controls(sd, trades, sim.SimConfig(), 5, W)
+    r1, v1, _ = sim.run_controls(sd, trades, sim.SimConfig(), 5, W, 'TRAIN')
+    r2, v2, _ = sim.run_controls(sd, trades, sim.SimConfig(), 5, W, 'TRAIN')
     assert [(t.decision_ms, t.side, t.net_r) for t in r1] == [(t.decision_ms, t.side, t.net_r) for t in r2]
     assert all(t.side == "SHORT" and t.kind == "REVERSE" for t in v1)
     assert all(t.kind == "RANDOM" for t in r1)
@@ -356,7 +356,8 @@ def test_universe_is_deterministic_independent_of_input_order_and_ties_break_by_
 def test_universe_rolling_24h_score_is_exact_and_missing_data_policy_is_applied():
     from decimal import Decimal
     from app.research.c20 import universe as u
-    s, why = u.score_symbol(_rows_for(2))
+    s, why, present = u.score_symbol(_rows_for(2))
+    assert present == u.SLOTS
     assert why == "OK" and s == Decimal(2) * 96 * u.POINTS                     # 2.881 nokta x (96 mum x 2)
     assert u.score_symbol(_rows_for(2, missing=range(12)))[1] == "OK"          # 12 eksik: kabul, hacim 0 sayılır, doldurulmaz
     s12 = u.score_symbol(_rows_for(2, missing=range(12)))[0]
@@ -396,9 +397,9 @@ def _control_setup():
 def test_random_control_matches_symbol_hour_side_stays_in_window_has_no_overlap_and_is_seeded():
     sd, evs = _control_setup()
     W = (evs[0].decision_ms - 2 * sim.DAY_MS, evs[-1].decision_ms + 2 * sim.DAY_MS)
-    r1, v1, rep = sim.run_controls(sd, evs, sim.SimConfig(), 20, W)
-    r2, _, _ = sim.run_controls(sd, evs, sim.SimConfig(), 20, W)
-    r3, _, _ = sim.run_controls(sd, evs, sim.SimConfig(), 21, W)
+    r1, v1, rep = sim.run_controls(sd, evs, sim.SimConfig(), 20, W, 'TRAIN')
+    r2, _, _ = sim.run_controls(sd, evs, sim.SimConfig(), 20, W, 'TRAIN')
+    r3, _, _ = sim.run_controls(sd, evs, sim.SimConfig(), 21, W, 'TRAIN')
     assert [(t.decision_ms, t.side) for t in r1] == [(t.decision_ms, t.side) for t in r2]            # aynı tohum → aynı örnek
     assert [t.decision_ms for t in r1] != [t.decision_ms for t in r3]                                 # farklı tohum → farklı
     assert rep["events"] == 4 and rep["random_matched"] + rep["random_unmatched"] == 4
@@ -418,7 +419,7 @@ def test_random_control_matches_symbol_hour_side_stays_in_window_has_no_overlap_
 def test_random_control_never_reads_outside_the_window_and_reports_unmatched_instead_of_inventing():
     sd, evs = _control_setup()
     W = (evs[0].decision_ms - 600_000, evs[0].decision_ms + 600_000)                                   # 20 dk: aynı saat havuzu boş
-    r, _, rep = sim.run_controls(sd, evs[:1], sim.SimConfig(), 20, W)
+    r, _, rep = sim.run_controls(sd, evs[:1], sim.SimConfig(), 20, W, 'TRAIN')
     assert r == [] and rep["random_unmatched"] == 1                                                    # uydurma yok
 
 
@@ -431,3 +432,104 @@ def test_decision_requires_comparable_control_counts():
     assert out_few["verdict"] == "NO_EDGE" and out_few["controls_comparable"] is False
     out_full = sim.decide(train, valid, full, full, (0, 400 * sim.DAY_MS))
     assert out_full["controls_comparable"] is True
+
+
+# ------------------------------------------------------------------ v4: funding, evren girdileri, SHA-256 sıralı kontrol
+def _with_funding(sd, rows):
+    import dataclasses
+    return dataclasses.replace(sd, funding=tuple(rows))
+
+
+@pytest.mark.parametrize("sign,rate,expected", [(1, 0.001, +1), (1, -0.001, -1), (-1, 0.001, -1), (-1, -0.001, +1)])
+def test_funding_sign_binance_positive_rate_long_pays_short_receives_and_negative_is_the_opposite(sign, rate, expected):
+    sd, _ = build(tail="up")
+    sd = _with_funding(sd, [(0, rate)])
+    cost = sim.funding_cost_usdt(sd, sign, qty=2.0, fill=100.0, entry_ms=1_000, exit_ms=sim.FUNDING_INTERVAL_MS * 2 + 5, interval_ms=sim.FUNDING_INTERVAL_MS)
+    assert cost == pytest.approx(expected * 0.001 * 2.0 * 100.0 * 2)           # iki uzlaşma, her biri qty x fill x |oran|; + = pozisyon öder
+    assert sim.funding_cost_usdt(sd, sign, 2.0, 100.0, 1_000, 5_000, sim.FUNDING_INTERVAL_MS) == 0.0   # uzlaşma yok → 0
+
+
+def test_funding_is_charged_exactly_once_in_the_pnl(monkeypatch):
+    """Kapı uzlaşmayı görmesin diye yamalanır (üretimde kapı bunu engeller); K/Z kimliği: net = brüt − ücret − funding, funding TEK kez."""
+    from app.farmer_engine.scalp import gates
+    orig = gates.check_entry_gates
+    monkeypatch.setattr(sim.gates, "check_entry_gates", lambda **kw: orig(**{**kw, "next_funding_ms": 10 ** 15}))
+    for sign_side, rate in (("up", 0.0005), ("up", -0.0005)):
+        sd, d = build(tail=sign_side)
+        sd = _with_funding(sd, [(0, rate)])
+        cfg = sim.SimConfig(funding_interval_ms=600_000)
+        t = run(sd, d, cfg)[0][0]
+        s = 1 if t.side == "LONG" else -1
+        n_settle = len([x for x in range(t.entry_ms + 1, t.exit_ms + 1) if x % 600_000 == 0 and (x - t.entry_ms) % 60_000 == 0])
+        from app.farmer_engine.scalp.protocol import PROTOCOL_V1 as P
+        gross = s * (t.exit - t.entry) * t.qty
+        fees = P.taker_bps / 1e4 * t.qty * (t.entry + t.exit)
+        fund = s * rate * t.qty * t.entry * n_settle
+        assert n_settle >= 1 and t.funding_usdt == pytest.approx(fund)
+        assert t.net_usdt == pytest.approx(gross - fees - fund, abs=1e-9)         # ne eksik ne fazla
+
+
+def test_planning_cost_has_no_funding_term_when_no_settlement_is_inside_the_hold():
+    from app.farmer_engine.scalp import gates
+    g = gates.check_entry_gates(signal_metrics={"atr_pct": 0.01, "quote_volume_24h": 5e7}, entry_kind="MARKET", order_notional=250.0, spread_bps=2.0,
+                                depth_notional=None, funding_rate=0.01, next_funding_ms=10 ** 15, now_ms=0)
+    assert g.ok and g.cost.funding_frac == 0.0 and g.cost.round_trip_frac == pytest.approx(17 / 1e4)   # büyük oran bile planlama maliyetine girmez
+
+
+def test_listing_hash_uses_only_sorted_unique_symbol_folder_names_and_is_order_independent():
+    import hashlib
+    from app.research.c20 import universe as u
+    names = ["BBBUSDT", "AAAUSDT", "AAAUSDT", "CCCUSDT"]
+    assert u.listing_hash(names) == hashlib.sha256(b"AAAUSDT\nBBBUSDT\nCCCUSDT").hexdigest()     # sonda satır sonu yok, tekilleştirilmiş, ASCII sıralı
+    assert u.listing_hash(reversed(names)) == u.listing_hash(names)
+    assert u.zip_name("AAAUSDT") == "AAAUSDT-15m-2025-03.zip"
+
+
+def test_universe_hash_covers_every_input_file_not_only_the_top_100_and_report_shows_missing_counts():
+    from app.research.c20 import universe as u
+    rows = _universe_inputs(130)
+    rows["GAPUSDT"] = _rows_for(1, missing=range(5))
+    rows["BADUSDT"] = _rows_for(1, missing=range(40))
+    zips = {k: "ab" * 32 for k in rows}
+    a = u.build_universe(list(rows), rows, zips)
+    zips2 = dict(zips)
+    zips2["S000USDT"] = "cd" * 32                                              # sıralamanın DIŞINDA kalan sembolün dosyası değişti
+    assert "S000USDT" not in a["symbols"] and u.build_universe(list(rows), rows, zips2)["hash"] != a["hash"]
+    rep = {r["symbol"]: r for r in a["report"]}
+    assert rep["GAPUSDT"]["missing_15m"] == 5 and rep["GAPUSDT"]["status"] == "OK"
+    assert rep["BADUSDT"]["missing_15m"] == 40 and rep["BADUSDT"]["status"] == "TOO_MANY_MISSING"
+    assert rep["S001USDT"]["missing_15m"] == 0
+    with pytest.raises(ValueError):
+        u.build_universe(list(rows), rows, {k: v for k, v in zips.items() if k != "S001USDT"})
+
+
+def test_control_order_is_sha256_based_with_a_golden_vector_and_inputs_change_the_order():
+    import hashlib
+    assert sim.control_rank(20, "BTCUSDT", "TRAIN", 1000, 2000) == hashlib.sha256(b"c20-random-v1|20|BTCUSDT|TRAIN|1000|2000").hexdigest()
+    assert sim.control_rank(20, "BTCUSDT", "TRAIN", 1000, 2000) == "147b7318cb2f4f8db14b780d5e581ae6d7dab53aac9de30154a9891435ce3651"
+    base = sim.control_rank(20, "BTCUSDT", "TRAIN", 1000, 2000)
+    assert len({base, sim.control_rank(21, "BTCUSDT", "TRAIN", 1000, 2000), sim.control_rank(20, "ETHUSDT", "TRAIN", 1000, 2000),
+                sim.control_rank(20, "BTCUSDT", "VALID", 1000, 2000), sim.control_rank(20, "BTCUSDT", "TRAIN", 1001, 2000),
+                sim.control_rank(20, "BTCUSDT", "TRAIN", 1000, 2001)}) == 6      # seed, sembol, split, olay ve aday zamanı hash'e girer
+
+
+def test_control_selection_does_not_use_python_random_and_split_changes_the_draw(monkeypatch):
+    import random as _r
+    sd, evs = _control_setup()
+    W = (evs[0].decision_ms - 2 * sim.DAY_MS, evs[-1].decision_ms + 2 * sim.DAY_MS)
+    monkeypatch.setattr(_r.Random, "shuffle", lambda *a, **k: (_ for _ in ()).throw(AssertionError("random kullanılamaz")))
+    a, _, _ = sim.run_controls(sd, evs, sim.SimConfig(), 20, W, "TRAIN")
+    b, _, _ = sim.run_controls(sd, evs, sim.SimConfig(), 20, W, "VALID")
+    assert [t.decision_ms for t in a] != [t.decision_ms for t in b]
+
+
+def test_control_balance_report_matches_side_hour_symbol_and_reports_weekday_difference():
+    sd, evs = _control_setup()
+    W = (evs[0].decision_ms - 2 * sim.DAY_MS, evs[-1].decision_ms + 2 * sim.DAY_MS)
+    r, _, rep = sim.run_controls(sd, evs, sim.SimConfig(), 20, W, "TRAIN")
+    assert rep["random_matched"] == len(evs)
+    b = sim.control_balance_report(evs, r)
+    assert b["side"]["tv_distance"] == 0 and b["utc_hour"]["tv_distance"] == 0 and b["symbol"]["tv_distance"] == 0   # tasarımla eşleşir
+    assert set(b["weekday_utc"]) == {"events", "randoms", "tv_distance"} and 0 <= b["weekday_utc"]["tv_distance"] <= 1
+    assert sim._weekday(0) == 3 and sim._weekday(4 * sim.DAY_MS) == 0            # 1970-01-01 Perşembe; 1970-01-05 Pazartesi
+    assert sim.control_balance_report([], [])["events"] == 0

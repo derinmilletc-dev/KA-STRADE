@@ -10,6 +10,7 @@ Modelleme kararları (ön kayıtta sabit; sonuca bakılarak değiştirilmez):
 from __future__ import annotations
 
 import bisect
+import hashlib
 import math
 import random
 from dataclasses import dataclass, field, replace
@@ -101,6 +102,17 @@ def _base_metrics(f: Frame, i: int) -> dict[str, Any] | None:
     if i < 287 or not math.isfinite(atr) or atr <= 0:
         return None
     return {"atr": atr, "atr_pct": atr / f.c[i], "quote_volume_24h": sum(f.q[i - 287:i + 1]), "close": f.c[i]}
+
+
+def funding_cost_usdt(sd: "SymbolData", sign: int, qty: float, fill: float, entry_ms: int, exit_ms: int, interval_ms: int) -> float:
+    """Funding NAKİT AKIŞI, işaretli maliyet (USDT; + = pozisyon öder, − = pozisyon alır). Binance: oran > 0 iken LONG öder SHORT alır;
+    oran < 0 iken SHORT öder LONG alır. Ödeme = pozisyon tutarı x oran; her uzlaşma `t` için (entry_ms, exit_ms] içinde bir kez: sign x oran(t) x qty x fill
+    (sign +1 long, −1 short). Uzlaşmadaki mark yerine giriş fiyatı kullanılır (yaklaşım, belgede yazılı). Net K/Z'den TEK kez çıkarılır."""
+    total, t = 0.0, _next_funding(entry_ms, interval_ms)
+    while t <= exit_ms:
+        total += sign * _funding_rate(sd, t) * qty * fill
+        t += interval_ms
+    return total
 
 
 def _funding_rate(sd: SymbolData, at_ms: int) -> float:
@@ -201,11 +213,7 @@ def execute(sd: SymbolData, i: int, side: str, kind: str, metrics: dict[str, Any
         return rej("DATA_END")
     gross = s * (exit_price - fill) * qty
     fees = entry_fee + qty * exit_price * p.taker_bps / 10_000.0
-    fund_cost = 0.0
-    t = _next_funding(entry_ms, cfg.funding_interval_ms)
-    while t <= exit_ms:                                                # kapı bunu engellemeli; yine de gerçek oranla yazılır
-        fund_cost += s * _funding_rate(sd, t) * qty * fill
-        t += cfg.funding_interval_ms
+    fund_cost = funding_cost_usdt(sd, s, qty, fill, entry_ms, exit_ms, cfg.funding_interval_ms)
     net = gross - fees - fund_cost
     r_unit = qty * plan.stop_distance
     return Trade(kind, sd.symbol, side, decision_ms, entry_ms, exit_ms, fill, exit_price, qty, reason, net, net / r_unit, (exit_ms - entry_ms) / 1000.0,
@@ -246,17 +254,22 @@ def _history_ok(f: Frame, i: int, p: ScalpProtocol) -> bool:
     return i >= need_back and contiguous(f, i - need_back, i, p.bar_ms)
 
 
-def run_controls(sd: SymbolData, event_trades: list[Trade], cfg: SimConfig, seed: int, window: tuple[int, int],
+def control_rank(seed: int, symbol: str, split: str, event_decision_ms: int, candidate_decision_ms: int) -> str:
+    """Aday sırası anahtarı: SHA-256("c20-random-v1|seed|sembol|split|olay_karar_ms|aday_karar_ms") onaltılık özeti. Python sürümünden BAĞIMSIZDIR."""
+    text = f"c20-random-v1|{seed}|{symbol}|{split}|{event_decision_ms}|{candidate_decision_ms}"
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def run_controls(sd: SymbolData, event_trades: list[Trade], cfg: SimConfig, seed: int, window: tuple[int, int], split: str,
                  p: ScalpProtocol = PROTOCOL_V1) -> tuple[list[Trade], list[Trade], dict[str, int]]:
     """Rastgele giriş ve ters yön kontrolleri (ön kayıt bölüm 9).
     RASTGELE: her EVENT için, AYNI sembolde, AYNI UTC saatinde (karar anının günün saati), AYNI yönde, SİNYALSİZ bir karar mumu;
       havuz YALNIZ değerlendirilen pencere `window` (karar anı [başlangıç, bitiş)) içindedir; gap-free sinyal geçmişi şart;
       her olayın ±12 mumu (1 saat) havuzdan çıkar; seçilen rastgele anlar arasında en az `signal_cooldown_bars` mum olur (çakışma yok);
       aynı kapılar, plan, boyut, maliyet ve çıkış kuralı (`execute`). 1m zamanlama ve sinyal dedupe uygulanmaz (olay tarafı daha ağır filtrelenir).
-      Tohum sabit: random.Random(f"{seed}:{sembol}"); olaylar karar zamanına göre sıralı; havuz karar zamanına göre sıralı, tohumlu karıştırılır
-      ve kapıdan geçen ilk aday alınır; bir olay için hiç aday geçmezse o olay EŞLEŞMEZ (rapor edilir, uydurulmaz).
+      Sıra: her olay için adaylar `control_rank(seed, sembol, split, olay_karar_ms, aday_karar_ms)` (SHA-256) anahtarına göre artan sıralanır; olaylar karar
+      zamanına göre sıralı işlenir; kapıdan geçen ilk aday alınır (rastgele sayı üreteci YOK); bir olay için hiç aday geçmezse o olay EŞLEŞMEZ (rapor edilir, uydurulmaz).
     TERS: aynı karar anı, zıt yön, aynı kurallar."""
-    rnd = random.Random(f"{seed}:{sd.symbol}")
     idx1 = {t: k for k, t in enumerate(sd.f1.t)}
     t5 = {t: k for k, t in enumerate(sd.f5.t)}
     start, end = window
@@ -279,8 +292,8 @@ def run_controls(sd: SymbolData, event_trades: list[Trade], cfg: SimConfig, seed
             out = execute(sd, i, SHORT if tr.side == LONG else LONG, REVERSE, m, cfg, p, False, idx1)
             if isinstance(out, Trade):
                 reverses.append(out)
-        pool = list(pools.get((tr.decision_ms // 3_600_000) % 24, []))
-        rnd.shuffle(pool)
+        pool = sorted(pools.get((tr.decision_ms // 3_600_000) % 24, []),
+                      key=lambda j: control_rank(seed, sd.symbol, split, tr.decision_ms, sd.f5.t[j] + p.bar_ms))
         for j in pool:
             if any(abs(j - c) < p.signal_cooldown_bars for c in chosen):
                 continue
@@ -295,6 +308,30 @@ def run_controls(sd: SymbolData, event_trades: list[Trade], cfg: SimConfig, seed
     report = {"events": len(events), "random_matched": len(randoms), "random_unmatched": len(events) - len(randoms),
               "reverse_matched": len(reverses), "reverse_unmatched": len(events) - len(reverses)}
     return randoms, reverses, report
+
+
+def _weekday(ms: int) -> int:
+    return (ms // DAY_MS + 3) % 7                                       # 1970-01-01 Perşembe; 0 = Pazartesi (UTC)
+
+
+def control_balance_report(events: list[Trade], randoms: list[Trade]) -> dict[str, Any]:
+    """Olay ↔ rastgele kontrol dağılımları: yön, UTC saat, haftanın günü (UTC), sembol. Her boyut için olay ve rastgele SAYI/PAYI ve toplam
+    değişim uzaklığı (TV = ½ Σ|pay farkı|; 0 = aynı dağılım). Yön, saat ve sembol tasarımla eşleşir (TV ≈ 0 beklenir); hafta günü eşleştirilmez, farkı raporlanır."""
+    def dist(items: list[Trade], key) -> dict[Any, int]:
+        out: dict[Any, int] = {}
+        for t in items:
+            k = key(t)
+            out[k] = out.get(k, 0) + 1
+        return out
+    dims = {"side": lambda t: t.side, "utc_hour": lambda t: (t.decision_ms // 3_600_000) % 24, "weekday_utc": lambda t: _weekday(t.decision_ms),
+            "symbol": lambda t: t.symbol}
+    out: dict[str, Any] = {"events": len(events), "randoms": len(randoms)}
+    for name, key in dims.items():
+        e, r = dist(events, key), dist(randoms, key)
+        ne, nr = max(len(events), 1), max(len(randoms), 1)
+        tv = 0.5 * sum(abs(e.get(k, 0) / ne - r.get(k, 0) / nr) for k in set(e) | set(r))
+        out[name] = {"events": {str(k): e[k] for k in sorted(e)}, "randoms": {str(k): r[k] for k in sorted(r)}, "tv_distance": round(tv, 6)}
+    return out
 
 
 # ------------------------------------------------------------------ istatistik
