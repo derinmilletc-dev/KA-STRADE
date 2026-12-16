@@ -126,7 +126,7 @@ export type SharedConnectionStatus = ConnectionStatus
 
 const normalizeCredentialFingerprint = (value: string | null | undefined) => (value || '').trim().toUpperCase().replace(/^SHA256:/, '')
 
-type Props = {exchangeSlot?: ReactNode; demo?: boolean; active: boolean; symbol: string; analysis?: {direction?: string | null; confidence?: number; entry?: number; stop_loss?: number; tp1?: number; tp2?: number; tp3?: number} | null; masterTrade?: boolean; masterTradeTab?: 'analiz' | 'canli' | 'pozisyonlar' | 'baglanti'; sharedStatus?: LiveStatus | null; sharedStatusVerified?: boolean; sharedStatusError?: string; sharedStatusLoading?: boolean; sharedConnections?: ConnectionStatus | null; onRefreshStatus?: (force?: boolean) => Promise<void>}
+type Props = {exchangeSlot?: ReactNode; demo?: boolean; onOpenManual?: () => void; active: boolean; symbol: string; analysis?: {direction?: string | null; confidence?: number; entry?: number; stop_loss?: number; tp1?: number; tp2?: number; tp3?: number} | null; masterTrade?: boolean; masterTradeTab?: 'analiz' | 'canli' | 'pozisyonlar' | 'baglanti'; sharedStatus?: LiveStatus | null; sharedStatusVerified?: boolean; sharedStatusError?: string; sharedStatusLoading?: boolean; sharedConnections?: ConnectionStatus | null; onRefreshStatus?: (force?: boolean) => Promise<void>}
 
 const LIVE_V25 = `${API_BASE}/v25`
 // Demo ikizi: aynı ekran, adresler demo motoruna gider (/binance-demo/cockpit = canlı /v25'in demo karşılığı).
@@ -264,7 +264,7 @@ function errorMessage(payload: unknown, fallback: string): string {
 
 const showInView = (el: HTMLElement | null) => { el?.scrollIntoView?.({block: 'center', behavior: 'smooth'}) }
 
-export default function LiveTradingPanel({exchangeSlot = null, active, symbol, analysis, masterTrade, masterTradeTab, sharedStatus, sharedStatusVerified = true, sharedStatusError = '', sharedStatusLoading, sharedConnections, onRefreshStatus, demo = false}: Props) {
+export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, active, symbol, analysis, masterTrade, masterTradeTab, sharedStatus, sharedStatusVerified = true, sharedStatusError = '', sharedStatusLoading, sharedConnections, onRefreshStatus, demo = false}: Props) {
   const V25 = demo ? DEMO_TWIN : LIVE_V25
   const GRID = demo ? DEMO_BASE : V25
   const gridPath = (path: string) => demo ? path.replace('/grid/live', '/grid') : path
@@ -2596,7 +2596,7 @@ export default function LiveTradingPanel({exchangeSlot = null, active, symbol, a
       entryBlocker, sessionRemainingSeconds: runtime?.session?.remaining_seconds ?? 0,
     }
     const cockpit = <LiveCockpit
-      key={userId} status={status} verified={Boolean(status && statusVerified)} loading={statusLoading} guideInput={guideInput}
+      onOpenManual={onOpenManual} demo={demo} key={userId} status={status} verified={Boolean(status && statusVerified)} loading={statusLoading} guideInput={guideInput}
       wallet={snapshotVerified ? status.account.wallet_balance : null} availableBalance={snapshotVerified && Number.isFinite(available) ? available : null}
       marketBanSeconds={globalBanActive ? banCountdown : 0} externalBusy={Boolean(busy)} userId={userId}
       request={(path, body) => call(V25, path, {method: 'POST', timeoutMs: 60000, ...(body ? {body: JSON.stringify(body)} : {})})}
