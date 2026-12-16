@@ -247,6 +247,25 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
   useLiveEventNotifications((liveStatus as {events?: unknown} | null)?.events)
   const [liveConnections, setLiveConnections] = useState<SharedConnectionStatus | null>(null)
   const [selectedTrade, setSelectedTrade] = useState<TradeHistoryRow | null>(null)
+  // Geçmiş filtresi: Hepsi / Manuel (kaynağı MANUAL olanlar) / Otomatik (geri kalan). Liste 5 satırdan sonra kendi içinde kayar.
+  const [historyFilter, setHistoryFilter] = useState<'all' | 'manual' | 'auto'>('all')
+  const isManualTrade = (trade: TradeHistoryRow) => /MANUAL|MANUEL/i.test(trade.source)
+  const shownHistory = historyFilter === 'all' ? history : history.filter(trade => historyFilter === 'manual' ? isManualTrade(trade) : !isManualTrade(trade))
+  const historyWrap = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const wrap = historyWrap.current
+    if (!wrap) return
+    const apply = () => {
+      wrap.style.removeProperty('--hist-max')
+      const rows = Array.from(wrap.querySelectorAll<HTMLElement>('tbody tr.historyRow'))
+      if (rows.length <= 5) return
+      const bottom = rows[4].getBoundingClientRect().bottom - wrap.getBoundingClientRect().top + wrap.scrollTop
+      wrap.style.setProperty('--hist-max', `${Math.ceil(bottom)}px`)
+    }
+    apply()
+    window.addEventListener('resize', apply)
+    return () => window.removeEventListener('resize', apply)
+  }, [shownHistory.length, historyFilter, layoutTab])
   const [markets, setMarkets] = useState<MarketRow[]>([])
   const [scannerCandidates, setScannerCandidates] = useState<ScannerCandidate[]>([])
   const [marketQuery, setMarketQuery] = useState('')
@@ -1287,13 +1306,11 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
                 <h3>PERSISTENT HISTORY</h3>
               </div>
               <div className="historyControls">
-                <button type="button" className="chip active">All</button>
-                <button type="button" className="chip">Manual</button>
-                <button type="button" className="chip">Auto</button>
+                {([['all', 'All'], ['manual', 'Manual'], ['auto', 'Auto']] as const).map(([key, label]) => <button type="button" key={key} className={`chip${historyFilter === key ? ' active' : ''}`} aria-pressed={historyFilter === key} onClick={() => setHistoryFilter(key)}>{label}</button>)}
               </div>
             </div>
 
-            <div className="tableWrap">
+            <div className="tableWrap" ref={historyWrap}>
               <table>
                 <thead>
                   <tr>
@@ -1310,7 +1327,7 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
                   </tr>
                 </thead>
                 <tbody>
-                  {historySyncState === 'UNAVAILABLE' ? <tr><td colSpan={10} className="emptyState">TRADE HISTORY UNAVAILABLE</td></tr> : historySyncState === 'DISCONNECTED' ? <tr><td colSpan={10} className="emptyState">ACCOUNT DISCONNECTED</td></tr> : history.length ? history.map((trade) => (
+                  {historySyncState === 'UNAVAILABLE' ? <tr><td colSpan={10} className="emptyState">TRADE HISTORY UNAVAILABLE</td></tr> : historySyncState === 'DISCONNECTED' ? <tr><td colSpan={10} className="emptyState">ACCOUNT DISCONNECTED</td></tr> : shownHistory.length ? shownHistory.map((trade) => (
                     <tr key={trade.id} onClick={() => setSelectedTrade(trade)} className="historyRow">
                       <td data-cell="date">{new Date(trade.closeTime).toLocaleDateString('en-GB')}</td>
                       <td data-cell="symbol"><strong>{trade.symbol}</strong></td>
@@ -1323,7 +1340,7 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
                       <td data-cell="source">{trade.source}</td>
                       <td data-cell="result"><span className={`statusBadge ${trade.realizedPnl > 0 ? 'win' : trade.realizedPnl < 0 ? 'loss' : 'open'}`}>{trade.realizedPnl > 0 ? 'WIN' : trade.realizedPnl < 0 ? 'LOSS' : '--'}</span></td>
                     </tr>
-                  )) : <tr><td colSpan={10} className="emptyState">NO TRADE HISTORY</td></tr>}
+                  )) : <tr><td colSpan={10} className="emptyState">{history.length ? 'NO TRADES IN THIS FILTER' : 'NO TRADE HISTORY'}</td></tr>}
                 </tbody>
               </table>
             </div>

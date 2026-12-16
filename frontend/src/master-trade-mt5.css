@@ -144,3 +144,7 @@ html body #root > main.v26App.v26App.v26App.v26App.v26App.v26App.v26App.masterTr
 
 /* Pozisyonlar: üstteki bağlantı/canlı durum şeridi yok (Bağlantı sekmesinde durur) */
 html body #root > main.v26App.v26App.v26App.v26App.v26App.v26App.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade.masterTrade.masterTrade.masterTrade.masterTrade.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .terminalStatusStrip{display:none!important}
+
+/* Geçmiş listesi 5 satırdan sonra kendi içinde kayar (yükseklik MasterTrade.tsx'te ölçülüp --hist-max'a yazılır) */
+html body #root > main.v26App.v26App.v26App.v26App.v26App.v26App.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade.masterTrade.masterTrade.masterTrade.masterTrade.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .historyPanel .tableWrap{max-height:var(--hist-max,none)!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html body #root > main.v26App.v26App.v26App.v26App.v26App.v26App.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade.masterTrade.masterTrade.masterTrade.masterTrade.masterTrade.masterTrade[data-layout-tab="pozisyonlar"] .historyPanel .tableWrap thead th{position:sticky;top:0;background:#000!important;z-index:1}
