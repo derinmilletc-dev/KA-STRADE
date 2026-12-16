@@ -844,3 +844,62 @@ def test_funding_schedule_is_causal_future_records_do_not_change_the_decision_vi
     sd_a, sd_b = _sd(base[:5]), _sd(base + [(DAY0 + 99 * HR, 0.5, 4)])
     at = base[4][0] + 600_000
     assert sim.funding_schedule_at(sd_a, at) == sim.funding_schedule_at(sd_b, at)
+
+
+# ------------------------------------------------------------------ v5 son kanıt: look-ahead, aralık değişimi, kontrol tarafı
+@pytest.mark.parametrize("hours", [8, 4, 2, 1])
+def test_settlement_exactly_at_entry_exit_and_between_for_every_interval(hours):
+    sd = _sd(_rows(hours, rate=0.001, n=40))
+    t = DAY0 + 20 * hours * HR                                                     # kayıtlı uzlaşma, öncesinde çok kayıt var
+    d = t - 600_000
+    cost = lambda a, b: sim.funding_cost_usdt(sd, +1, 2.0, 100.0, a, b)
+    assert sim.hold_settlements(sd, d, t, t + 60_000) == [] and cost(t, t + 60_000) == 0.0                         # tam giriş: UYGULANMAZ
+    assert sim.hold_settlements(sd, d, t - 60_000, t) == [(t, 0.001)] and cost(t - 60_000, t) == pytest.approx(0.2)  # tam çıkış: UYGULANIR
+    assert sim.hold_settlements(sd, d, t - 60_000, t + 60_000) == [(t, 0.001)] and cost(t - 60_000, t + 60_000) == pytest.approx(0.2)  # arası
+
+
+def test_interval_change_uses_only_records_known_at_each_decision_time():
+    rows = _rows(0, n=10, ivs=[4, 4, 4, 4, 1, 1, 1, 1, 1, 1])                        # 4s ... sonra 1s
+    sd = _sd(rows)
+    t = [r[0] for r in sd.funding]
+    change = t[4]                                                                      # ilk 1s-sütunlu kayıt
+    before = change - 1                                                                # değişim kaydından 1 ms önce: yalnız eski 4s kayıtlar görülür
+    assert sim.next_settlement(sd, before) == t[3] + 4 * HR                            # gelecekteki 1s bilgisi sızmaz: hâlâ 4s takvim
+    assert sim.next_settlement(sd, t[2] + 1) == t[2] + 4 * HR                          # değişimden önce kesin 4s
+    assert sim.funding_schedule_at(sd, change) is None                                 # değişim anı: iki kayıt farklı aralıkta → bilinmiyor
+    assert sim.funding_schedule_at(sd, t[5] - 1) is None                               # t[4] ve t[3] hâlâ farklı (t[5] henüz yok)
+    assert sim.next_settlement(sd, t[5] + 1) == t[5] + HR                              # iki ardışık 1s kaydından sonra 1s takvimi
+
+
+def test_future_interval_records_do_not_leak_into_an_earlier_decision_end_to_end():
+    sd, d = build(tail="up", funding_offset_h=3.0)                                    # karar, sonraki uzlaşmadan 3 saat önce
+    r5 = [[t] for t in sd.f5.t]
+    rows4 = [(t - t % 1000, 0.0001, 4 * HR) for t, _, _ in _funding_grid(r5, hours=4)]
+    future = [(d + 2 * HR + k * HR, 0.0001, HR) for k in range(10)]                  # kararın SONRASINDA 1s aralıklı kayıtlar
+    full = _with_funding(sd, sorted(set(r for r in rows4 if r[0] <= d + 2 * HR) | set(future)))
+    trunc = _with_funding(sd, [r for r in full.funding if r[0] <= d])                  # kararda gerçekten bilinenler
+    assert sim.funding_schedule_at(full, d) == sim.funding_schedule_at(trunc, d)
+    assert sim.next_settlement(full, d) == sim.next_settlement(trunc, d)
+    a, b = run(full, d), run(trunc, d)
+    strip = lambda tr: [(x.decision_ms, x.side, x.entry_ms, x.exit_ms, x.entry, x.exit, x.reason) for x in tr]
+    assert len(a[0]) == 1 and strip(a[0]) == strip(b[0]) and [r.reason for r in a[1]] == [r.reason for r in b[1]]   # aynı karar
+
+
+def test_controls_use_the_same_calendar_and_the_same_unknown_data_rule_as_events():
+    sd, evs = _control_setup()
+    W = (evs[0].decision_ms - 2 * sim.DAY_MS, evs[-1].decision_ms + 2 * sim.DAY_MS)
+    r5 = [[t] for t in sd.f5.t]
+    sd4 = _with_funding(sd, [(t - t % 1000, 0.0001, 4 * HR) for t, _, _ in _funding_grid(r5, hours=4)])
+    rnd, rev, _ = sim.run_controls(sd4, evs, sim.SimConfig(), 20, W, "TRAIN")
+    assert rnd and rev
+    for tr in rnd + rev:                                                              # her kontrol işleminin kararı 4s takvimde bilinen, 30 dk içinde uzlaşma yok
+        ns = sim.next_settlement(sd4, tr.decision_ms)
+        assert ns is not None and ns - tr.decision_ms >= 1_800_000
+        assert sim.hold_settlements(sd4, tr.decision_ms, tr.entry_ms, tr.exit_ms) is not None
+    none = _with_funding(sd, [])                                                      # bilinmeyen veri: kontroller de işlem açmaz (olay tarafıyla aynı kural)
+    rnd0, rev0, rep0 = sim.run_controls(none, evs, sim.SimConfig(), 20, W, "TRAIN")
+    assert rnd0 == [] and rev0 == [] and rep0["random_unmatched"] == 4
+    i = max(k for k, t in enumerate(none.f5.t) if t + 300_000 <= evs[0].decision_ms)
+    m = sim._base_metrics(none.f5, i)
+    outs = [sim.execute(none, i, "LONG", k, m, sim.SimConfig(), sim.PROTOCOL_V1, False) for k in (sim.EVENT, sim.RANDOM, sim.REVERSE)]
+    assert {o.reason for o in outs} == {"NO_FUNDING_DATA"}                            # EVENT, RANDOM, REVERSE: aynı ret nedeni
