@@ -22,8 +22,8 @@ from app.farmer_engine.scalp.protocol import PROTOCOL_V1, ScalpProtocol
 
 LONG, SHORT = "LONG", "SHORT"
 EVENT, RANDOM, REVERSE = "EVENT", "RANDOM", "REVERSE"
-FUNDING_INTERVAL_MS = 8 * 3_600_000
-FUNDING_MAX_AGE_MS = 8 * 3_600_000          # funding 'bilinen' sayılır: karardan önceki son kayıt en çok 8 saat (en uzun Binance aralığı) eskidir
+HOUR_MS = 3_600_000
+FUNDING_HOURS = (1, 2, 4, 8)                 # Binance'te görülen funding aralıkları (saat); başka değer = güvenilir belirlenemedi = bilinmiyor
 DAY_MS = 86_400_000
 
 
@@ -39,7 +39,6 @@ class SimConfig:
     limit_timeout_bars: int = 2
     participation: float = 0.10
     min_fill_fraction: float = 0.25
-    funding_interval_ms: int = FUNDING_INTERVAL_MS
 
     def __post_init__(self) -> None:
         if not 0 <= self.entry_delay_bars <= 1:
@@ -56,16 +55,17 @@ class SymbolData:
     f1: Frame
     tick: float
     step: float
-    funding: tuple[tuple[int, float], ...] = ()          # (zaman_ms, oran) artan
+    funding: tuple[tuple[int, float, int], ...] = ()     # (uzlaşma_ms, oran, aralık_ms) artan; aralık_ms=0: aralık bilinmiyor
 
 
 def build_symbol_data(symbol: str, rows5: list, rows15: list, rows1: list, tick: float, step: float,
-                      funding: Iterable[tuple[int, float]] = ()) -> SymbolData | None:
+                      funding: Iterable[tuple] = ()) -> SymbolData | None:
+    """`funding`: (calc_time_ms, oran, funding_interval_hours) üçlüleri (arşivdeki sütunlar). İki elemanlı (zaman, oran) satırda aralık BİLİNMİYOR sayılır."""
     f5, f15, f1 = make_frame(rows5), make_frame(rows15), make_frame(rows1)
     if f5 is None or f15 is None or f1 is None:
         return None
     # Arşivdeki calc_time bazen uzlaşmadan 1 ms sonradır (…00:00:00.001); saniyeye aşağı yuvarlanır ki 8s ızgarasındaki uzlaşmayla eşleşsin.
-    norm = sorted((t - t % 1000, r) for t, r in funding)
+    norm = sorted((row[0] - row[0] % 1000, row[1], int(row[2]) * HOUR_MS if len(row) > 2 else 0) for row in funding)
     return SymbolData(symbol, f5, signal.Context15.build(f15), f1, tick, step, tuple(norm))
 
 
@@ -96,10 +96,6 @@ class Rejected:
     reason: str
 
 
-def _next_funding(now_ms: int, interval: int) -> int:
-    return (now_ms // interval + 1) * interval
-
-
 def _base_metrics(f: Frame, i: int) -> dict[str, Any] | None:
     atr = f.atr[i]
     if i < 287 or not math.isfinite(atr) or atr <= 0:
@@ -107,31 +103,56 @@ def _base_metrics(f: Frame, i: int) -> dict[str, Any] | None:
     return {"atr": atr, "atr_pct": atr / f.c[i], "quote_volume_24h": sum(f.q[i - 287:i + 1]), "close": f.c[i]}
 
 
-def funding_cost_usdt(sd: "SymbolData", sign: int, qty: float, fill: float, entry_ms: int, exit_ms: int, interval_ms: int) -> float:
-    """Funding NAKİT AKIŞI, işaretli maliyet (USDT; + = pozisyon öder, − = pozisyon alır). Binance: oran > 0 iken LONG öder SHORT alır;
-    oran < 0 iken SHORT öder LONG alır. Ödeme = pozisyon tutarı x oran; her uzlaşma `t` için (entry_ms, exit_ms] içinde bir kez: sign x oran(t) x qty x fill
-    (sign +1 long, −1 short). Uzlaşmadaki mark yerine giriş fiyatı kullanılır (yaklaşım, belgede yazılı). Net K/Z'den TEK kez çıkarılır."""
-    total, t = 0.0, _next_funding(entry_ms, interval_ms)
-    while t <= exit_ms:
-        total += sign * _funding_rate(sd, t) * qty * fill
-        t += interval_ms
-    return total
+def funding_schedule_at(sd: "SymbolData", at_ms: int) -> tuple[int, int, float] | None:
+    """`at_ms` anında BİLİNEN funding takvimi: (son_uzlaşma_ms, aralık_ms, son_oran); aksi halde None (BİLİNMİYOR: tahmin yok, sıfır yok).
+    Yalnız `at_ms` veya öncesindeki kayıtlar kullanılır (nedensel). Takvim, sembolün O ANKİ aralığına göre kurulur (1/2/4/8 saat), sabit 8s ızgara DEĞİL:
+    sonraki uzlaşma = son_uzlaşma + aralık. Bilinmiyor sayılan durumlar:
+      - 2 kayıttan az, aralık sütunu {1,2,4,8} dışında;
+      - aralık güvenilir belirlenemedi: son iki kaydın aralık sütunu farklı veya aralarındaki fark aralığa eşit değil (aralık değişimi / eksik kayıt);
+      - beklenen kayıt eksik: son uzlaşmadan bu yana en az bir tam aralık geçti ama o uzlaşmanın kaydı yok (veri eski)."""
+    k = bisect.bisect_right(sd.funding, at_ms, key=lambda r: r[0]) - 1
+    if k < 1:
+        return None
+    t, rate, iv = sd.funding[k]
+    pt, _, piv = sd.funding[k - 1]
+    if iv not in tuple(h * HOUR_MS for h in FUNDING_HOURS) or piv != iv or t - pt != iv:
+        return None
+    if at_ms - t >= iv:
+        return None
+    return t, iv, rate
 
 
 def funding_known_rate(sd: "SymbolData", at_ms: int) -> float | None:
-    """`at_ms` anında BİLİNEN funding oranı: `at_ms` veya öncesindeki son kayıt, en çok `FUNDING_MAX_AGE_MS` eskiyse. Yoksa None (BİLİNMİYOR):
-    tahmin edilmez, sıfır sayılmaz; kapı NO_FUNDING_DATA ile reddeder (ön kayıt: bilinmeyen veri = ret)."""
-    times = [t for t, _ in sd.funding]
-    k = bisect.bisect_right(times, at_ms) - 1
-    if k < 0 or at_ms - sd.funding[k][0] > FUNDING_MAX_AGE_MS:
+    s = funding_schedule_at(sd, at_ms)
+    return None if s is None else s[2]
+
+
+def next_settlement(sd: "SymbolData", at_ms: int) -> int | None:
+    """`at_ms` sonrası ilk uzlaşma (kapı bunu 30 dk tutma penceresiyle karşılaştırır); takvim bilinmiyorsa None."""
+    s = funding_schedule_at(sd, at_ms)
+    return None if s is None else s[0] + s[1]
+
+
+def hold_settlements(sd: "SymbolData", t_decision_ms: int, entry_ms: int, exit_ms: int) -> list[tuple[int, float]] | None:
+    """(giriş, çıkış] içindeki uzlaşmalar [(zaman, oran)]. Kapıyla AYNI takvim: karar anındaki aralıktan beklenen her uzlaşmanın kaydı bulunmalı, yoksa None
+    (NO_FUNDING_DATA). Takvim dışı gerçek kayıtlar (aralık değişimi) da (giriş, çıkış] içindeyse nakit akışı olarak EKLENİR."""
+    s = funding_schedule_at(sd, t_decision_ms)
+    if s is None:
         return None
-    return sd.funding[k][1]
+    actual = {r[0]: r[1] for r in sd.funding if entry_ms < r[0] <= exit_ms}
+    t = s[0] + s[1]
+    while t <= exit_ms:
+        if t > entry_ms and t not in actual:
+            return None
+        t += s[1]
+    return sorted(actual.items())
 
 
-def _funding_rate(sd: SymbolData, at_ms: int) -> float:
-    times = [t for t, _ in sd.funding]
-    k = bisect.bisect_right(times, at_ms) - 1
-    return sd.funding[k][1] if k >= 0 else 0.0
+def funding_cost_usdt(sd: "SymbolData", sign: int, qty: float, fill: float, entry_ms: int, exit_ms: int) -> float:
+    """Funding NAKİT AKIŞI, işaretli maliyet (USDT; + = pozisyon öder, − = pozisyon alır). Binance: oran > 0 iken LONG öder SHORT alır;
+    oran < 0 iken SHORT öder LONG alır. Ödeme = pozisyon tutarı x oran; (entry_ms, exit_ms] içindeki HER gerçek uzlaşma için bir kez: sign x oran x qty x fill
+    (sign +1 long, −1 short). Uzlaşmadaki mark yerine giriş fiyatı kullanılır (yaklaşım, belgede yazılı). Net K/Z'den TEK kez çıkarılır."""
+    return sum(sign * rate * qty * fill for t, rate, _ in sd.funding if entry_ms < t <= exit_ms)
 
 
 def execute(sd: SymbolData, i: int, side: str, kind: str, metrics: dict[str, Any], cfg: SimConfig, p: ScalpProtocol,
@@ -152,7 +173,7 @@ def execute(sd: SymbolData, i: int, side: str, kind: str, metrics: dict[str, Any
         if why != signal.OK:
             return rej(why)
     est_notional = cfg.margin_usdt * cfg.leverage
-    next_fund = _next_funding(T, cfg.funding_interval_ms)
+    next_fund = next_settlement(sd, T)                                   # None = takvim bilinmiyor → kapı NO_FUNDING_DATA ile reddeder
     g = gates.check_entry_gates(signal_metrics=metrics, entry_kind=cfg.entry_kind, order_notional=est_notional, spread_bps=cfg.spread_bps,
                                 depth_notional=None, funding_rate=funding_known_rate(sd, T), next_funding_ms=next_fund, now_ms=T, protocol=p)
     if not g.ok:
@@ -226,12 +247,9 @@ def execute(sd: SymbolData, i: int, side: str, kind: str, metrics: dict[str, Any
         return rej("DATA_END")
     gross = s * (exit_price - fill) * qty
     fees = entry_fee + qty * exit_price * p.taker_bps / 10_000.0
-    t_f = _next_funding(entry_ms, cfg.funding_interval_ms)
-    while t_f <= exit_ms:                                              # tutma süresince geçilen her uzlaşmada oran BİLİNMELİ; yoksa işlem sayılmaz
-        if funding_known_rate(sd, t_f) is None:
-            return rej("NO_FUNDING_DATA")
-        t_f += cfg.funding_interval_ms
-    fund_cost = funding_cost_usdt(sd, s, qty, fill, entry_ms, exit_ms, cfg.funding_interval_ms)
+    if hold_settlements(sd, T, entry_ms, exit_ms) is None:             # tutma süresince beklenen her uzlaşmada kayıt BİLİNMELİ; yoksa işlem sayılmaz
+        return rej("NO_FUNDING_DATA")
+    fund_cost = funding_cost_usdt(sd, s, qty, fill, entry_ms, exit_ms)
     net = gross - fees - fund_cost
     r_unit = qty * plan.stop_distance
     return Trade(kind, sd.symbol, side, decision_ms, entry_ms, exit_ms, fill, exit_price, qty, reason, net, net / r_unit, (exit_ms - entry_ms) / 1000.0,

@@ -1,7 +1,7 @@
 """C20 veri kapsamı (YALNIZ zaman damgaları ve funding aralığı/zamanı; fiyat, hacim, getiri, sinyal HESAPLANMAZ; count_events DEĞİL).
 
 Her sembol ve her dönem (TRAIN, VALID) için: 1m/5m/15m beklenen-mevcut-eksik mum, en uzun boşluk, 5m gap-free (1.447 mum) şartını sağlayan karar mumu sayısı,
-funding'in BİLİNDİĞİ karar mumu sayısı (son kayıt en çok 8 saat eski) ve 1m verisi tam olan karar mumu sayısı. Eksik veri doldurulmaz.
+funding'in BİLİNDİĞİ karar mumu sayısı (sembolün O ANKİ aralığına göre takvim: `sim.funding_schedule_at`, simülatörle AYNI kod) ve 1m verisi tam olan karar mumu sayısı. Eksik veri doldurulmaz.
 
   python c20_coverage.py --data /home/claude/c20-data --out /home/claude/c20-data/coverage.json
 """
@@ -11,6 +11,7 @@ import argparse
 import json
 import sys
 import zipfile
+from types import SimpleNamespace
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,6 +19,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from app.research.c20 import sim as SIM  # noqa: E402
 from app.research.c20 import universe as U  # noqa: E402
 
 UTC = timezone.utc
@@ -27,7 +29,6 @@ PERIODS = {"TRAIN": (ms(2025, 4, 13), ms(2025, 10, 1), [(2025, m) for m in range
 STEP = {"1m": 60_000, "5m": 300_000, "15m": 900_000}
 BACK = 1446                                   # signal.history_back: karar mumu + 1.446 önceki mum = 1.447
 HOLD_MIN = 32                                 # 1m verisi: karardan 1 dk önce … en çok 30 dk tutma + 2 dk pay
-MAX_AGE = 8 * 3_600_000
 FORBID = ms(2026, 6, 1)
 
 
@@ -115,12 +116,11 @@ def one(args):
         r["funding_files"] = fm
         r["funding_records"] = len(rec)
         r["funding_interval_hours"] = sorted({h for _, h in rec})
-        times = np.array(sorted(t for t, _ in rec), dtype=np.int64)
-        if usable.size and times.size:
-            k = np.searchsorted(times, usable, side="right") - 1
-            known = (k >= 0) & (usable - times[np.maximum(k, 0)] <= MAX_AGE)
-        else:
-            known = np.zeros(usable.size, dtype=bool)
+        # simülatörle AYNI kural: calc_time saniyeye yuvarlanır, takvim karar anındaki aralıktan kurulur (1/2/4/8 saat), beklenen kayıt eksik/aralık belirsiz = bilinmiyor
+        fund = SimpleNamespace(funding=tuple(sorted((t - t % 1000, 0.0, h * SIM.HOUR_MS) for t, h in set(rec))))
+        known = np.array([SIM.funding_schedule_at(fund, int(t)) is not None for t in usable], dtype=bool)
+        r["funding_interval_changes"] = sum(1 for a_, b_ in zip(fund.funding, fund.funding[1:]) if a_[2] != b_[2])
+        r["decisions_funding_unknown"] = int((~known).sum())
         r["usable_and_funding_known"] = int(known.sum())
         # 1m tam: [T-1m, T+HOLD_MIN dk] içindeki her dakika var
         t1 = ts["1m"]
