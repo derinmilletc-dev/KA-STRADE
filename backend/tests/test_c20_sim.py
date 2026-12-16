@@ -648,3 +648,13 @@ def test_signal_reads_exactly_the_documented_index_ranges():
     h = rec["h"].reads
     assert (i - 20, i - 1) in h or (i - 20, i - 1) in rec["l"].reads                # çıkış kırılımı: i−20 … i−1
     assert (i - 2, i) in rec["o"].reads or (i - 2, i - 2) in rec["o"].reads        # hareket: i−2 … i
+
+
+def test_history_margin_is_two_candles_and_atr_start_value_decays_to_negligible_not_zero():
+    from app.farmer_engine.scalp import signal
+    from app.farmer_engine.scalp.protocol import PROTOCOL_V1 as P
+    required = signal.history_back(P) + 1                                          # i−1446 … i
+    minimum = (P.volume_baseline_bars + 2 * P.window_bars - 2) + 1                 # i−1444 … i = 1.445 mum
+    assert (required, minimum, required - minimum) == (1447, 1445, 2)              # bilinçli tampon = 2 mum
+    decay = ((P.atr_period - 1) / P.atr_period) ** signal.history_back(P)
+    assert 2.8e-47 < decay < 3.0e-47 and decay > 0                                  # ihmal edilebilir, sıfır DEĞİL
