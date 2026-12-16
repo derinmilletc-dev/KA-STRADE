@@ -507,3 +507,33 @@ def count_report(sd: SymbolData, cfg: SimConfig, start_ms: int, end_ms: int, p: 
     return {"symbol": sd.symbol, "signals": len(signals), "events": len(trades), "long": sum(t.side == LONG for t in trades),
             "short": sum(t.side == SHORT for t in trades), "rejected_by_reason": reasons, "events_by_month": by_month, "rejected_by_month_reason": reasons_month,
             "signal_stage_not_signal_by_reason": stage}
+
+
+def train_criteria(train: list[Trade], random_c: list[Trade], reverse_c: list[Trade], window: tuple[int, int]) -> dict[str, Any]:
+    """Kilitli TRAIN karar ölçütleri (ön kayıt bölüm 9), `decide` ile AYNI ifadeler; VALID'e hiç bakmaz. Her ölçüt için değer, eşik ve PASS/FAIL döner.
+    `train_pass` = hepsi PASS (ve örnek ≥ 300). Bu ASLA 'kârlı' demez; geçerse sonraki adım yalnızca ayrıca onaylanacak VALID'dir."""
+    s = summarize(train)
+    if s["n"] < 300:
+        return {"verdict": "INSUFFICIENT_SAMPLE", "train": s, "train_pass": False, "criteria": []}
+    lo, hi = day_cluster_bootstrap(train)
+    folds = walk_forward_folds(train, *window)
+    pos = sum(1 for f in folds if f.get("n", 0) >= 10 and f["mean_r"] > 0)
+    conc = concentration(train)
+    controls = {"random": summarize(random_c), "reverse": summarize(reverse_c)}
+    comparable = {k: len(c) >= 0.9 * len(train) for k, c in (("random", random_c), ("reverse", reverse_c))}
+    beats = {k: bool(comparable[k] and controls[k].get("n", 0) > 0 and s["mean_r"] > controls[k]["mean_r"]) for k in controls}
+    crit = [
+        ("N >= 300", s["n"], ">= 300", s["n"] >= 300),
+        ("mean net R > +0.05", s["mean_r"], "> 0.05", s["mean_r"] > 0.05),
+        ("day-cluster bootstrap lower bound (2.5%) > 0", lo, "> 0", lo > 0),
+        ("profit factor >= 1.10", s["pf"], ">= 1.10", s["pf"] >= 1.10),
+        ("positive mean in >= 2 of 3 walk-forward folds", pos, ">= 2", pos >= 2),
+        ("no symbol above 10% of events", s["max_symbol_share"], "<= 0.10", s["max_symbol_share"] <= 0.10),
+        ("mean net R > 0 after removing the 5 best symbols", conc["mean_r_without_top"], "> 0", conc["mean_r_without_top"] > 0),
+        ("event mean beats RANDOM control (comparable >= 90%)", controls["random"].get("mean_r"), f"< {s['mean_r']}", beats["random"]),
+        ("event mean beats REVERSE control (comparable >= 90%)", controls["reverse"].get("mean_r"), f"< {s['mean_r']}", beats["reverse"]),
+    ]
+    ok = all(c[3] for c in crit)
+    return {"verdict": "TRAIN_CRITERIA_ALL_PASS" if ok else "NO_EDGE", "stage": "TRAIN", "train_pass": ok, "train": s, "boot_lower": lo, "boot_upper": hi, "folds": folds,
+            "concentration": conc, "controls": controls, "controls_comparable": comparable, "controls_beaten": beats,
+            "criteria": [{"criterion": c[0], "value": c[1], "threshold": c[2], "pass": c[3]} for c in crit]}
