@@ -294,6 +294,16 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   }
 
   // Grafik bir kez kurulur; veri, çizgiler ve tutamaçlar aşağıda güncellenir.
+  // Fiyat ekseninin genişliği (coin fiyatına göre değişir); tam ekran düğmesi ve göstergeler eksenin üstüne binmesin diye CSS değişkenine yazılır.
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      const width = chart.current?.priceScale('right').width()
+      const wrap = box.current?.parentElement
+      if (wrap && width && width > 0) wrap.style.setProperty('--axis', `${Math.ceil(width)}px`)
+    })
+    return () => cancelAnimationFrame(id)
+  }, [live.candles, full, showMa, showVol])
+
   useEffect(() => {
     if (!box.current) return
     const container = box.current
@@ -539,6 +549,11 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   // seçim yapılmazsa genel risk limiti geçerli kalır. Seçim her zaman "Günlük zarar sınırı" satırından değiştirilebilir.
   // Bilgilendirme kartı: sunucu "okunmadı" diyorsa ilk girişte açılır; günlük sınır sorusu karttan sonra gelir.
   const [introOpen, setIntroOpen] = useState(false)
+  // Kart/onay penceresi açıkken uygulamanın alt menüsü gizlenir; pencerenin düğmelerinin üstüne binmesin.
+  useEffect(() => {
+    document.body.classList.toggle('mmt-sheet-open', introOpen || Boolean(ask))
+    return () => document.body.classList.remove('mmt-sheet-open')
+  }, [introOpen, ask])
   const [introBusy, setIntroBusy] = useState(false)
   const [introLocal, setIntroLocal] = useState(false)   // onay gönderildi, sunucu yenilenmeyi beklemeden kart kapansın
   const compact = Boolean(intro?.acknowledged || introLocal)

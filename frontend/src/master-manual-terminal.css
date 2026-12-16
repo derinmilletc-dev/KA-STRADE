@@ -912,3 +912,32 @@ html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtSet .mmtStepperSm button{width:26px!important}
 }
 @media (max-width:340px){html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtCardChips{gap:4px!important}html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtCardChips button{padding:0 4px!important;font-size:12.5px!important}}
+
+/* ===== Tam ekran düğmesi fiyat ekseninin üstüne binmez ===== */
+#root .masterTradePage .mmt .mmtChartBtns .mmtSizeBtn{top:8px;right:calc(var(--axis,72px) + 8px)}
+#root .masterTradePage .mmt .mmtChartBtns .mmtJump{right:calc(var(--axis,72px) + 8px)}
+#root .masterTradePage .mmt .mmtLegend,.mmtLegend{right:calc(var(--axis,72px) + 52px)}
+.mmtChartWrap[data-full] .mmtChartBtns .mmtJump{right:calc(var(--axis,72px) + 8px)}
+
+/* ===== Açılan kartlar: alttan çıkan koyu panel ===== */
+body.mmt-sheet-open nav.v26Nav{display:none!important}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk{position:fixed!important;inset:0!important;z-index:2147483000!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;padding:0!important;background:rgba(0,0,0,.55)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtAskCard{width:100%!important;max-width:520px!important;max-height:86dvh!important;overflow:auto!important;display:grid!important;gap:12px!important;padding:10px 20px calc(18px + env(safe-area-inset-bottom))!important;border:0!important;border-radius:20px 20px 0 0!important;background:#1c1c1e!important;box-shadow:0 -12px 40px rgba(0,0,0,.5)!important;color:#fff!important;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif!important}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtAskCard::before{content:"";justify-self:center;width:36px;height:4px;margin:0 0 4px;border-radius:2px;background:#48484a}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtAskCard h3{margin:2px 0 0!important;font-size:20px!important;font-weight:700!important;color:#fff!important;letter-spacing:0!important}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtAskCard p{font-size:14px!important;line-height:1.45!important;color:#a1a1a6!important}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtAskCard .mmtWarn{color:#ff9f0a!important;background:transparent!important;border:0!important;padding:0!important}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtIntroList{counter-reset:mi;list-style:none!important;display:grid!important;gap:16px!important;margin:6px 0 0!important;padding:0!important}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtIntroList li{counter-increment:mi;position:relative;padding:0 0 0 36px!important;font-size:14px!important;line-height:1.45!important;color:#a1a1a6!important}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtIntroList li::marker{content:""}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtIntroList li::before{content:counter(mi);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:rgba(10,132,255,.18);color:#0a84ff;font-size:13px;font-weight:700;display:grid;place-items:center}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtIntroList li b{display:block;margin:0 0 2px;font-size:15px!important;font-weight:600!important;color:#fff!important}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtIntroFoot{margin:2px 0 0!important;font-size:12.5px!important;color:#8e8e93!important}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtAskBtns{display:flex!important;gap:10px!important;margin-top:6px!important}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtAskBtns button{flex:1;height:50px!important;min-height:0!important;border:0!important;border-radius:14px!important;background:#2c2c2e!important;color:#fff!important;font-size:16px!important;font-weight:600!important}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtAskBtns button.go{background:#0a84ff!important;color:#fff!important}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtAskBtns button:disabled{opacity:.5}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtAskSum{color:#fff!important}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtAskCard{padding-bottom:0!important}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtAskBtns{position:sticky;bottom:0;margin:0!important;padding:10px 0 calc(18px + env(safe-area-inset-bottom))!important;background:#1c1c1e!important}
+body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtIntroList{gap:14px!important}
