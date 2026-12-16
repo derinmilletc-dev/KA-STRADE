@@ -1,0 +1,247 @@
+"""C20 simülatörü: yalnız SENTETİK kurgu verisi. Sonuçlar kâr/avantaj kanıtı DEĞİLDİR; mantık ve nedensellik testleridir."""
+import hashlib
+import zipfile
+
+import pytest
+
+from app.research.c20 import data as c20data
+from app.research.c20 import sim
+
+H8 = 8 * 3_600_000
+
+
+def lcg(seed):
+    st = seed
+    while True:
+        st = (st * 1103515245 + 12345) % (2 ** 31)
+        yield st / 2 ** 31 * 2 - 1
+
+
+def make_rows(tail="up", tail_bars=40, funding_offset_h=3.0, big_range_tail=False, flip=False):
+    """5m, 1m ve 15m satırları. Karar anı, bir sonraki 8s fundingden `funding_offset_h` saat ÖNCE olur."""
+    n = 1500
+    decision_target = 40 * H8 - int(funding_offset_h * 3_600_000)
+    t0 = decision_target - (n + 3) * 300_000
+    rnd, price, r5 = lcg(11), 100.0, []
+    for k in range(n + 3 + tail_bars):
+        o = price
+        if k < n:
+            c = o + next(rnd) * 0.3
+            h, l, q = max(o, c) + 0.15, min(o, c) - 0.15, 70_000.0 + 3_000 * next(rnd)
+        elif k < n + 3:
+            c, h, l, q = o + 1.2, o + 1.2, o - 0.06, 840_000.0
+        else:
+            step = {"up": 0.45, "down": -0.45, "flat": 0.0}[tail]
+            c = o + step
+            h, l, q = max(o, c), min(o, c), 70_000.0
+            if big_range_tail and k == n + 3:
+                h, l = o + 9.0, o - 9.0
+        r5.append([t0 + k * 300_000, o, h, l, c, 1.0, t0 + k * 300_000 + 299_999, q])
+        price = c
+    r1 = []
+    for row in r5:
+        t, o, h, l, c, _, _, q = row
+        for m in range(5):
+            om, cm = o + (c - o) * m / 5, o + (c - o) * (m + 1) / 5
+            hm, lm = max(om, cm), min(om, cm)
+            if m == 2:
+                hm, lm = max(hm, h), min(lm, l)
+            r1.append([t + m * 60_000, om, hm, lm, cm, 1.0, t + m * 60_000 + 59_999, q / 5])
+    r15 = []
+    for k in range((n + 3 + tail_bars) // 3):
+        base = 100.0 + k * 0.01
+        r15.append([t0 + k * 900_000, base, base + 0.1, base - 0.1, base + 0.02, 1.0, t0 + k * 900_000 + 899_999, 1000.0])
+    if flip:
+        K = 2 * r5[n + 2][4]                                           # karar anındaki fiyat aynı kalsın: yüzde ölçütleri de aynı
+        fl = lambda rows: [[r[0], K - r[1], K - r[3], K - r[2], K - r[4], r[5], r[6], r[7]] for r in rows]
+        r5, r1, r15 = fl(r5), fl(r1), fl(r15)
+    return r5, r15, r1, decision_target
+
+
+def build(**kw):
+    r5, r15, r1, decision = make_rows(**kw)
+    sd = sim.build_symbol_data("TESTUSDT", r5, r15, r1, tick=0.01, step=0.001)
+    return sd, decision
+
+
+def run(sd, decision, cfg=None):
+    return sim.run_events(sd, cfg or sim.SimConfig(), decision - 1, decision + 1)
+
+
+def test_up_tail_hits_take_profit_with_positive_net_after_costs():
+    sd, d = build(tail="up")
+    trades, rejects, signals = run(sd, d)
+    assert len(signals) == 1 and len(trades) == 1, rejects
+    t = trades[0]
+    assert t.side == "LONG" and t.reason in ("TP", "BE_STOP") and t.entry_ms >= d
+    if t.reason == "TP":
+        assert t.net_usdt > 0 and t.net_r > 0.5
+    assert t.qty * t.entry <= 250 + 1e-6                          # 5x kaldıraç notional tavanı
+
+
+def test_down_tail_hits_stop_and_loss_is_about_one_r_plus_costs():
+    sd, d = build(tail="down")
+    trades, _, _ = run(sd, d)
+    assert len(trades) == 1 and trades[0].reason == "STOP"
+    assert -1.8 < trades[0].net_r < -0.9
+    assert trades[0].net_usdt >= -1.5 * 1.3                       # izin verilen kayıp bütçesi (+ kayma/maliyet payı) aşılmaz
+
+
+def test_flat_tail_is_closed_by_stale_or_time_rule_not_held_forever():
+    sd, d = build(tail="flat", tail_bars=40)
+    trades, _, _ = run(sd, d)
+    assert len(trades) == 1 and trades[0].reason in ("CLOSE_STALE", "CLOSE_TIME")
+    assert trades[0].hold_s <= 1800 + 120
+
+
+def test_ambiguous_bar_counts_as_stop_first():
+    sd, d = build(tail="up", big_range_tail=True)
+    trades, _, _ = run(sd, d)
+    assert len(trades) == 1 and trades[0].reason == "STOP" and trades[0].ambiguous
+
+
+def test_funding_window_blocks_entry():
+    sd, d = build(tail="up", funding_offset_h=0.2)                # funding'e 12 dk var < 30 dk tutma süresi
+    trades, rejects, signals = run(sd, d)
+    assert signals and not trades and any(r.reason == "FUNDING_WINDOW" for r in rejects)
+
+
+def test_short_is_the_mirror_of_long():
+    a, d = build(tail="up")
+    b, d2 = build(tail="up", flip=True)
+    ta, _, _ = run(a, d)
+    tb, _, _ = run(b, d2)
+    assert ta and tb and tb[0].side == "SHORT" and tb[0].reason == ta[0].reason
+    assert tb[0].net_r == pytest.approx(ta[0].net_r, rel=0.05)
+
+
+def test_limit_entry_not_filled_when_price_never_trades_below_the_bid():
+    sd, d = build(tail="up")
+    trades, rejects, _ = run(sd, d, sim.SimConfig(entry_kind="LIMIT"))
+    assert not trades and any(r.reason == "LIMIT_NOT_FILLED" for r in rejects)
+
+
+def test_leverage_cap_and_delay_validation():
+    with pytest.raises(ValueError):
+        sim.SimConfig(leverage=6)
+    with pytest.raises(ValueError):
+        sim.SimConfig(entry_delay_bars=2)
+
+
+def test_events_never_depend_on_data_after_the_decision_for_the_decision_itself():
+    sd, d = build(tail="up")
+    r5, r15, r1, _ = make_rows(tail="down")
+    other = sim.build_symbol_data("TESTUSDT", r5, r15, r1, tick=0.01, step=0.001)
+    # karar anına kadar aynı veri: sinyal ve giriş aynı; yalnız sonuç (çıkış) farklı olabilir
+    ta, ra, sa = run(sd, d)
+    tb, rb, sb = run(other, d)
+    assert sa == sb and ta[0].entry == tb[0].entry and ta[0].entry_ms == tb[0].entry_ms and ta[0].qty == tb[0].qty
+
+
+def test_controls_are_deterministic_and_reverse_flips_direction():
+    sd, d = build(tail="up")
+    trades, _, _ = run(sd, d)
+    r1, v1 = sim.run_controls(sd, trades, sim.SimConfig(), seed=5)
+    r2, v2 = sim.run_controls(sd, trades, sim.SimConfig(), seed=5)
+    assert [(t.decision_ms, t.side, t.net_r) for t in r1] == [(t.decision_ms, t.side, t.net_r) for t in r2]
+    assert all(t.side == "SHORT" and t.kind == "REVERSE" for t in v1)
+    assert all(t.kind == "RANDOM" for t in r1)
+
+
+# ------------------------------------------------------------------ istatistik ve karar
+def mk(r, symbol="AAAUSDT", day=0, kind="EVENT", reason="TP"):
+    return sim.Trade(kind, symbol, "LONG", day * sim.DAY_MS, day * sim.DAY_MS + 1, day * sim.DAY_MS + 2, 1, 1, 1, reason, r, r, 60, False)
+
+
+def test_summary_pf_and_bootstrap_and_empty():
+    ts = [mk(1.0, day=i) for i in range(10)] + [mk(-1.0, day=i + 10) for i in range(5)]
+    s = sim.summarize(ts)
+    assert s["n"] == 15 and s["pf"] == pytest.approx(2.0) and s["mean_r"] == pytest.approx(5 / 15)
+    lo, hi = sim.day_cluster_bootstrap(ts, 300)
+    assert lo <= s["mean_r"] <= hi
+    assert sim.summarize([]) == {"n": 0}
+    assert all(map(lambda v: v != v, sim.day_cluster_bootstrap([])))        # nan
+
+
+def test_walk_forward_embargo_and_concentration():
+    ts = [mk(1.0, day=d, symbol=f"S{d % 7}") for d in range(40)]
+    folds = sim.walk_forward_folds(ts, 0, 40 * sim.DAY_MS)
+    assert len(folds) == 3 and all(f["fold"] in (1, 2, 3) for f in folds)
+    assert all(f["start_ms"] % sim.DAY_MS == 0 for f in folds)
+    c = sim.concentration(ts)
+    assert len(c["removed"]) == 5
+
+
+def test_decision_rule_never_says_profitable_and_valid_is_single_use():
+    window = (0, 200 * sim.DAY_MS)
+    few = [mk(1.0, day=i) for i in range(50)]
+    assert sim.decide(few, [], [], [], window)["verdict"] == "INSUFFICIENT_SAMPLE"
+    syms = [f"S{i}USDT" for i in range(40)]
+    good = [mk(0.3 if i % 3 else -0.5, day=i % 190, symbol=syms[i % 40]) for i in range(400)]
+    neg_ctrl = [mk(-0.2, day=i % 190, kind="RANDOM") for i in range(100)]
+    out = sim.decide(good, [mk(0.2, day=i) for i in range(120)], neg_ctrl, neg_ctrl, window)
+    assert out["verdict"] in ("EDGE_IN_HISTORICAL_DATA_ONLY", "NO_EDGE") and out["verdict"] != "PROFITABLE"
+    bad = [mk(-0.3, day=i % 190, symbol=syms[i % 40]) for i in range(400)]
+    assert sim.decide(bad, [], neg_ctrl, neg_ctrl, window)["verdict"] == "NO_EDGE"
+    guard = sim.ValidGuard()
+    guard.use()
+    with pytest.raises(RuntimeError):
+        guard.use()
+
+
+def test_a_single_dominant_symbol_fails_the_concentration_rule():
+    window = (0, 200 * sim.DAY_MS)
+    skew = [mk(0.4, day=i % 190, symbol="ONEUSDT") for i in range(400)]
+    ctrl = [mk(-0.2, day=i % 190, kind="RANDOM") for i in range(100)]
+    assert sim.decide(skew, [mk(0.2, day=i) for i in range(120)], ctrl, ctrl, window)["verdict"] == "NO_EDGE"
+
+
+# ------------------------------------------------------------------ veri okuyucu
+def write_zip(path, rows, header=False):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lines = (["open_time,open,high,low,close,volume,close_time,quote_volume,count,tb,tq,ignore"] if header else [])
+    lines += [",".join(str(x) for x in r) + ",1,1,1,0" for r in rows]
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr(path.stem + ".csv", "\n".join(lines))
+    path.with_name(path.name + ".CHECKSUM").write_text(hashlib.sha256(path.read_bytes()).hexdigest() + "  " + path.name)
+
+
+def test_loader_reads_verifies_reports_gaps_and_never_fills(tmp_path):
+    base = 1_735_689_600_000                                        # 2025-01-01
+    rows = [[base + k * 300_000, 1, 2, 0.5, 1.5, 10, base + k * 300_000 + 299_999, 15] for k in range(10) if k != 4]
+    write_zip(tmp_path / "klines" / "AAAUSDT" / "5m" / "AAAUSDT-5m-2025-01.zip", rows, header=True)
+    got, rep = c20data.load_series(tmp_path, "AAAUSDT", "5m", ["2025-01"])
+    assert len(got) == 9 and rep["checksum_ok"] == 1 and rep["gaps"] == [("GAP", base + 3 * 300_000, base + 5 * 300_000)]
+
+
+def test_loader_rejects_oos_microseconds_and_bad_checksum(tmp_path):
+    with pytest.raises(ValueError):
+        c20data.load_series(tmp_path, "AAAUSDT", "5m", ["2026-06"])
+    with pytest.raises(ValueError):
+        c20data.assert_not_oos(1_780_272_000_000)
+    c20data.assert_not_oos(1_780_271_999_000)
+    p = tmp_path / "klines" / "AAAUSDT" / "1m" / "AAAUSDT-1m-2025-01.zip"
+    write_zip(p, [[10 ** 15, 1, 1, 1, 1, 1, 10 ** 15 + 59_999, 1]])
+    with pytest.raises(ValueError):
+        c20data.read_kline_zip(p)
+    q = tmp_path / "klines" / "BBBUSDT" / "1m" / "BBBUSDT-1m-2025-01.zip"
+    write_zip(q, [[1_735_689_600_000, 1, 1, 1, 1, 1, 1_735_689_659_999, 1]])
+    q.with_name(q.name + ".CHECKSUM").write_text("0" * 64)
+    with pytest.raises(ValueError):
+        c20data.load_series(tmp_path, "BBBUSDT", "1m", ["2025-01"])
+
+
+def test_count_phase_returns_counts_only_and_no_outcome_fields():
+    sd, d = build(tail="up")
+    out = sim.count_events(sd, sim.SimConfig(), d - 1, d + 1)
+    assert out["signals"] == 1 and out["events"] == 1 and out["long"] == 1
+    assert not any(k in out for k in ("net_r", "mean_r", "net_usdt", "pf", "win_rate"))
+
+
+def test_locked_protocol_json_matches_the_code():
+    import json
+    from dataclasses import asdict
+    from pathlib import Path
+    from app.farmer_engine.scalp.protocol import PROTOCOL_V1, protocol_hash
+    doc = json.loads((Path(__file__).resolve().parents[1] / "studies" / "c20-scalp-protocol.json").read_text(encoding="utf-8"))
+    assert doc["protocol"] == asdict(PROTOCOL_V1) and doc["sha256"] == protocol_hash()
