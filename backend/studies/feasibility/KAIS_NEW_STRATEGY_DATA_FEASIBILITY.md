@@ -6,7 +6,7 @@ Hard exclusions (never allocated in any proposal below): **C20 VALID** (2026-04-
 
 ## 1. What the local archive and manifests contain
 
-The workspace archive (`/home/claude/c20-data`, not in git, ~2 GB) was built by the C20 download step. Manifest: 4,000 expected files, 3,951 OK, 49 problems (all `MISSING`, none corrupt).
+The workspace archive (`/home/claude/c20-data`, not in git, ~2 GB) was built by the C20 download step. Manifest: 4,000 expected files, 3,951 OK, 49 `MISSING` entries (the C20 data reference states 52 problems; the 3-file difference was not traced here).
 
 | Item | Content |
 |---|---|
@@ -134,7 +134,7 @@ C20 TRAIN trades had a net-R standard deviation of 0.91 and a day-cluster bootst
 
 **Funding sufficiency: adequate.** Funding records have the interval column in all sampled years, 28 of 1,000 funding files are missing in the C20 months (mostly 2026-03…05, not in a proposed window except for a few symbols), and multi-hour holds make funding matter, so unknown funding must reject the trade (same rule as C20).
 
-**Independence: the weakest of the three.** 15m/1h is exactly what Stage 5/6, Donchian, Original, Analist V2 and C14–C19 used, on 8 to 100 symbols and across 2020-10 … 2026-09. Every block with 15m/1h data has been seen for at least 8 symbols and, for Analist, for ~30 symbols through 2026-04. The Stage 6 TEST (2023-10-01 … 2024-07-01) is consumed. Prior evidence is relevant: Analist V2 found a small statistically real 1h directional signal and, after 16 bp round-trip costs, −6.1 bp [−18.7, +5.0] at 1h and +9.2 bp [−14.9, +36.1] at 4h, i.e. no cost-surviving edge at those horizons in 2022-2026-04 on 30 symbols. H3 needs an economically different mechanism than that study, otherwise it repeats a negative result.
+**Independence: the weakest of the three.** 15m/1h is exactly what Stage 5/6, Donchian, Original, Analist V2 and C14–C19 used, on 8 to 100 symbols and across 2020-10 … 2026-09. Every block with 15m/1h data has been seen for at least 8 symbols and, for Analist, for ~30 symbols through 2026-04. The Stage 6 TEST (2023-10-01 … 2024-07-01) is consumed. Prior evidence is relevant: Analist V2 found a small statistically real 1h directional signal and, after 16 bp round-trip costs, −6.1 bp [−18.7, +5.0] at 1h and +9.2 bp [−14.9, +36.1] at 4h, i.e. no cost-surviving edge distinguishable from zero at those horizons in 2022 to 2026-04 on 30 symbols (the 4h point estimate is positive but its interval covers zero). H3 needs an economically different mechanism than that study, otherwise it repeats a negative result.
 
 **Cost-model reliability: good for fees and funding, easier than H1.** At 1h horizons spread and slippage matter far less relative to the stop (the point of H3), and real funding is in the archive. Sensitivity to wide cost assumptions is therefore low.
 
