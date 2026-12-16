@@ -248,10 +248,9 @@ def run_events(sd: SymbolData, cfg: SimConfig, start_ms: int, end_ms: int, p: Sc
 
 
 def _history_ok(f: Frame, i: int, p: ScalpProtocol) -> bool:
-    """Sinyalin istediği gap-free geçmiş (signal.evaluate_signal ile AYNI koşul): rastgele kontrol de aynı geçmişi ister."""
-    w = p.window_bars
-    need_back = max(p.volume_baseline_bars + 2 * w, p.expansion_baseline_bars + 2 * w, p.breakout_lookback_bars + 1, p.atr_warmup_bars)
-    return i >= need_back and contiguous(f, i - need_back, i, p.bar_ms)
+    """Sinyalin istediği gap-free geçmiş: karar mumu + `history_back` (1.446) önceki mum = 1.447 mum. Sinyal ile AYNI fonksiyon."""
+    back = signal.history_back(p)
+    return i >= back and contiguous(f, i - back, i, p.bar_ms)
 
 
 def control_rank(seed: int, symbol: str, split: str, event_decision_ms: int, candidate_decision_ms: int) -> str:

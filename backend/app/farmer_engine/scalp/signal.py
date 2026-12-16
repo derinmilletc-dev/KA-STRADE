@@ -46,10 +46,18 @@ def _no(reason: str, decision_ms: int = 0, **metrics: Any) -> SignalResult:
     return SignalResult(None, reason, decision_ms, metrics)
 
 
+def history_back(protocol: ScalpProtocol = PROTOCOL_V1) -> int:
+    """Karar mumundan GERİYE gereken mum sayısı (1.446). Gap-free pencere = karar mumu + bu kadar önceki mum = `history_back + 1` (1.447) mum.
+    Sinyal VE C20 rastgele kontrolü AYNI fonksiyonu kullanır."""
+    p = protocol
+    w = p.window_bars
+    return max(p.volume_baseline_bars + 2 * w, p.expansion_baseline_bars + 2 * w, p.breakout_lookback_bars + 1, p.atr_warmup_bars)
+
+
 def evaluate_signal(frame: Frame, i: int, ctx: Context15 | None, protocol: ScalpProtocol = PROTOCOL_V1) -> SignalResult:
     p = protocol
     w = p.window_bars
-    need_back = max(p.volume_baseline_bars + 2 * w, p.expansion_baseline_bars + 2 * w, p.breakout_lookback_bars + 1, p.atr_warmup_bars)
+    need_back = history_back(p)
     if i < need_back or i >= len(frame):
         return _no("WARMUP")
     decision_ms = frame.t[i] + p.bar_ms
