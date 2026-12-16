@@ -19,6 +19,8 @@ export type GuideInput = {
   connected: boolean
   /** Doğrulanmış Binance cüzdan bakiyesi; doğrulanamadıysa null. */
   balance: number | null
+  /** Hesap doğrulandı ama Futures cüzdanında bakiye 0: kullanıcı tarafı, tekrar denemek çözmez. */
+  emptyWallet?: boolean
   emergency: boolean
   emergencyText?: string | null
   recoveryRequired: boolean
@@ -134,6 +136,7 @@ export function liveGuide(input: GuideInput): Guide {
 
   const pauseCode = input.paused ? input.pauseReason?.trim() ?? '' : ''
   const stoppedNote = pauseCode ? `${PAUSE_TEXT[pauseCode] ?? `Son oturum durdu: ${pauseCode}`} ` : ''
+  if (input.emptyWallet) return problem('Futures cüzdanında bakiye yok', `${stoppedNote}Hesabın bağlı ama Futures cüzdanında USDT yok. Spot'tan Futures'a USDT aktar; bakiye görününce kendiliğinden devam eder.`, null, undefined, 'warn', 2)
   if (input.balance === null) return problem('Bakiye doğrulanamadı', `${stoppedNote}Binance bakiyen okunamadı; risk tutarları bakiyeye göre hesaplandığı için devam edilemez. Kendiliğinden tekrar deneniyor.`, 'retry', 'Tekrar dene', 'warn', 2)
   const balanceText = `Binance hesabın doğrulandı · bakiye ${usdt(input.balance)}`
   if (!input.riskApproved) return {...base, phase: 'setup', tone: 'go', step: 2, done: balanceText,

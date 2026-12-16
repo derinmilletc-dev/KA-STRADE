@@ -2581,6 +2581,7 @@ export default function LiveTradingPanel({exchangeSlot = null, active, symbol, a
       statusLoaded: status !== null, statusVerified: Boolean(status && statusVerified), statusError: sharedStatusError || localStatusError || null,
       loading: statusLoading, freeTrial: Boolean(freeTrial), credentialsConfigured: configured, connected: Boolean(status && statusVerified && connected),
       balance: snapshotVerified ? status.account.wallet_balance : null,
+      emptyWallet: Boolean(status && statusVerified && connected && !recoveryRequired && !status.account_rate_limit?.pending_verification && typeof status.account?.wallet_balance === 'number' && status.account.wallet_balance <= 0 && Array.isArray(status.account?.positions)),
       emergency, emergencyText: status?.emergency?.reason === 'LIVE_EXCEPTION' && status.reconciliation_diagnostic?.exception_message
         ? `Beklenmeyen bir hata nedeniyle durduruldu: ${status.reconciliation_diagnostic.exception_message}.`
         : status?.emergency?.triggered_at ? `Acil durdurma ${new Date(status.emergency.triggered_at).toLocaleString('tr-TR')} tarihinde açıldı; yeni işlemler kapalı.` : null,
