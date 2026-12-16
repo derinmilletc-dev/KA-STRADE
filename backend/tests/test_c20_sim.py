@@ -995,3 +995,82 @@ def test_addendum_hashes_references_and_unchanged_protocol_are_consistent():
     assert ref2["stress_scenarios_hypothetical_not_decision_bearing"] == [x[0] for x in sim.STRESS_SCENARIOS]
     old = json.loads((st / "c20-research-reference.json").read_text(encoding="utf-8"))
     assert old["status"] == "LOCKED" and old["files"]["c20-scalp-onkayit.md"] == v4                # eski referans dokunulmadı
+
+
+# ------------------------------------------------------------------ ek-1 notu: tick yuvarlaması davranışı
+_GOLDEN_PRE_ADDENDUM = r"""{"0:default":{"rejects":[],"signals":1,"trades":[["LONG",1141200000,1141200000,1141980000,89.973176439,91.212628,1.393,"TP",1.600360112,1.244462717,false,0]]},"0:delay1":{"rejects":[],"signals":1,"trades":[["LONG",1141200000,1141260000,1142160000,90.063203439,91.302601,1.393,"TP",1.60015952,1.244270343,false,0]]},"0:slip5":{"rejects":[],"signals":1,"trades":[["LONG",1141200000,1141200000,1141980000,90.018149535,91.206976,1.4,"TP",1.537499463,1.196116603,false,0]]},"0:spread4":{"rejects":[],"signals":1,"trades":[["LONG",1141200000,1141200000,1141980000,89.982171058,91.223496,1.372,"TP",1.578790733,1.247840191,false,0]]},"1:default":{"rejects":[],"signals":1,"trades":[["LONG",1141200000,1141200000,1141680000,89.973176439,89.01438,1.393,"STOP",-1.460268272,-1.135525316,false,0]]},"1:delay1":{"rejects":["1M_NOT_CONFIRMING"],"signals":1,"trades":[]},"1:slip5":{"rejects":[],"signals":1,"trades":[["LONG",1141200000,1141200000,1141680000,90.018149535,89.01981,1.4,"STOP",-1.523001921,-1.184838061,false,0]]},"1:spread4":{"rejects":[],"signals":1,"trades":[["LONG",1141200000,1141200000,1141680000,89.982171058,89.01547,1.372,"STOP",-1.449106233,-1.145340519,false,0]]},"2:default":{"rejects":[],"signals":1,"trades":[["SHORT",1141200000,1141200000,1141980000,89.919208723,88.686598,1.397,"TP",1.597201024,1.241657961,false,0]]},"2:delay1":{"rejects":[],"signals":1,"trades":[["SHORT",1141200000,1141260000,1142160000,89.829235723,88.596571,1.397,"TP",1.597402192,1.241850763,false,0]]},"2:slip5":{"rejects":[],"signals":1,"trades":[["SHORT",1141200000,1141200000,1141980000,89.874235627,88.690896,1.403,"TP",1.534962057,1.194692754,false,0]]},"2:spread4":{"rejects":[],"signals":1,"trades":[["SHORT",1141200000,1141200000,1141980000,89.910214104,88.665452,1.375,"TP",1.588777122,1.256242649,false,0]]},"3:default":{"rejects":[],"signals":1,"trades":[["SHORT",1141200000,1141200000,1141680000,89.919208723,90.876336,1.397,"STOP",-1.463392494,-1.137635722,false,0]]},"3:delay1":{"rejects":["1M_NOT_CONFIRMING"],"signals":1,"trades":[]},"3:slip5":{"rejects":[],"signals":1,"trades":[["SHORT",1141200000,1141200000,1141680000,89.874235627,90.871711,1.403,"STOP",-1.52625123,-1.187912937,false,0]]},"3:spread4":{"rejects":[],"signals":1,"trades":[["SHORT",1141200000,1141200000,1141680000,89.910214104,90.875415,1.375,"STOP",-1.451441352,-1.147651551,false,0]]},"4:default":{"rejects":[],"signals":1,"trades":[["LONG",1141200000,1141200000,1142100000,89.973176439,89.919208723,1.393,"CLOSE_STALE",-0.200472074,-0.155889928,false,0]]},"4:delay1":{"rejects":["FLAT_1M_BAR"],"signals":1,"trades":[]},"4:slip5":{"rejects":[],"signals":1,"trades":[["LONG",1141200000,1141200000,1142100000,90.018149535,89.874235627,1.4,"CLOSE_STALE",-0.327404141,-0.254708075,false,0]]},"4:spread4":{"rejects":[],"signals":1,"trades":[["LONG",1141200000,1141200000,1142100000,89.982171058,89.910214104,1.372,"CLOSE_STALE",-0.222131117,-0.175567369,false,0]]},"5:default":{"rejects":[],"signals":1,"trades":[["LONG",1141200000,1141200000,1141380000,89.973176439,89.01438,1.393,"STOP",-1.460268272,-1.135525316,true,0]]},"5:delay1":{"rejects":[],"signals":1,"trades":[["LONG",1141200000,1141260000,1141380000,90.063203439,89.104344,1.393,"STOP",-1.460481395,-1.135657828,true,0]]},"5:slip5":{"rejects":[],"signals":1,"trades":[["LONG",1141200000,1141200000,1141380000,90.018149535,89.01981,1.4,"STOP",-1.523001921,-1.184838061,true,0]]},"5:spread4":{"rejects":[],"signals":1,"trades":[["LONG",1141200000,1141200000,1141380000,89.982171058,89.01547,1.372,"STOP",-1.449106233,-1.145340519,true,0]]},"6:default":{"rejects":["FUNDING_WINDOW"],"signals":1,"trades":[]},"6:delay1":{"rejects":["FUNDING_WINDOW"],"signals":1,"trades":[]},"6:slip5":{"rejects":["FUNDING_WINDOW"],"signals":1,"trades":[]},"6:spread4":{"rejects":["FUNDING_WINDOW"],"signals":1,"trades":[]},"7:default":{"rejects":[],"signals":1,"trades":[["LONG",1165500000,1165500000,1166280000,89.973176439,91.212628,1.393,"TP",1.600360112,1.244462717,false,0]]},"7:delay1":{"rejects":[],"signals":1,"trades":[["LONG",1165500000,1165560000,1166460000,90.063203439,91.302601,1.393,"TP",1.60015952,1.244270343,false,0]]},"7:slip5":{"rejects":[],"signals":1,"trades":[["LONG",1165500000,1165500000,1166280000,90.018149535,91.206976,1.4,"TP",1.537499463,1.196116603,false,0]]},"7:spread4":{"rejects":[],"signals":1,"trades":[["LONG",1165500000,1165500000,1166280000,89.982171058,91.223496,1.372,"TP",1.578790733,1.247840191,false,0]]}}"""
+
+
+def _golden_cases():
+    cases = [dict(tail="up"), dict(tail="down"), dict(tail="up", flip=True), dict(tail="down", flip=True), dict(tail="flat"), dict(tail="up", big_range_tail=True),
+             dict(tail="up", funding_offset_h=0.2), dict(tail="up", funding_offset_h=-3.75)]
+    cfgs = {"default": {}, "delay1": dict(entry_delay_bars=1), "slip5": dict(extra_slippage_bps=5.0), "spread4": dict(spread_bps=4.0)}
+    return [(f"{i}:{cn}", kw, ck) for i, kw in enumerate(cases) for cn, ck in cfgs.items()]
+
+
+def test_tick_free_behaviour_is_identical_to_the_code_before_addendum_1():
+    """Altın değerler, ek-1 değişikliğinden ÖNCEKİ kodla (4ddf4be) üretildi; sentetik veri, gerçek veri yok."""
+    import json
+    gold = json.loads(_GOLDEN_PRE_ADDENDUM)
+    assert len(gold) == 32 and sum(len(v["trades"]) for v in gold.values()) == 25
+    for key, kw, ck in _golden_cases():
+        r5, r15, r1, d = make_rows(**kw)
+        sd = sim.build_symbol_data("TESTUSDT", r5, r15, r1, tick=0.01, step=0.001, funding=_funding_grid(r5))
+        tr, rj, sg = sim.run_events(sd, sim.SimConfig(**ck), d - 1, d + 1)
+        got = {"trades": [[t.side, t.decision_ms, t.entry_ms, t.exit_ms, round(t.entry, 9), round(t.exit, 9), round(t.qty, 9), t.reason, round(t.net_usdt, 9),
+                           round(t.net_r, 9), t.ambiguous, round(t.funding_usdt, 9)] for t in tr], "rejects": [r.reason for r in rj], "signals": len(sg)}
+        assert got == gold[key], key
+
+
+def _plans(flip, tick_frac, monkeypatch):
+    import dataclasses
+    sd, d = build(tail="up", flip=flip)
+    sd = dataclasses.replace(sd, tick=1e-12)                                      # ana test: yuvarlama yok
+    seen = []
+    orig = sim.exits.plan_exit
+
+    def spy(**kw):
+        out = orig(**kw)
+        seen.append((kw, out))
+        return out
+    monkeypatch.setattr(sim.exits, "plan_exit", spy)
+    trades = run(sd, d, sim.SimConfig(tick_frac=tick_frac))[0]
+    monkeypatch.setattr(sim.exits, "plan_exit", orig)
+    i = max(k for k, t in enumerate(sd.f1.t) if t <= d)
+    return sd, trades, seen[0], sd.f1.o[i]
+
+
+@pytest.mark.parametrize("flip", [False, True])
+@pytest.mark.parametrize("frac", [0.0001, 0.0005])
+def test_tick_rounding_is_outward_on_grid_deterministic_and_does_not_snap_fills(flip, frac, monkeypatch):
+    sd, base_trades, (_, plan0), _ = _plans(flip, 0.0, monkeypatch)
+    sd, trades, (kw, plan), ref = _plans(flip, frac, monkeypatch)
+    sd_b, trades_b, (_, plan_b), _ = _plans(flip, frac, monkeypatch)
+    assert plan == plan_b and [(t.entry, t.exit, t.qty) for t in trades] == [(t.entry, t.exit, t.qty) for t in trades_b]       # deterministik
+    tick = frac * ref
+    assert kw["tick"] == pytest.approx(tick) and plan0.side == plan.side
+    s = 1 if plan.side == "LONG" else -1
+    on_grid = lambda x: abs(x / tick - round(x / tick)) < 1e-6
+    assert on_grid(plan.stop) and on_grid(plan.take_profit) and on_grid(plan.be_stop)                                          # seviyeler ızgarada
+    assert s * (plan0.stop - plan.stop) >= 0 and s * (plan.take_profit - plan0.take_profit) >= 0                               # stop ve hedef DIŞA (uzağa)
+    assert abs(plan.stop - plan0.stop) < tick + 1e-9 and abs(plan.take_profit - plan0.take_profit) < tick + 1e-9              # < 1 tick
+    assert s * (plan.be_stop - plan0.be_stop) >= -1e-12                                                                         # başa baş stop fiyata doğru
+    assert plan.net_rr >= sim.PROTOCOL_V1.min_net_rr - 1e-6                                                                     # ödül/risk tabanı yuvarlamadan sonra korunur
+    assert sim.PROTOCOL_V1.trail_enabled is False                                                                               # trailing kapalı
+    assert trades[0].entry == base_trades[0].entry and trades[0].entry == pytest.approx(ref * (1 + s * 3e-4))                  # giriş dolumu yuvarlanmaz: ref x (1 + 3 bp), tick'ten bağımsız
+    assert trades[0].qty * abs(trades[0].entry - plan.stop) <= sim.SimConfig().max_loss_usdt + 1e-9                             # risk bütçesi yuvarlanmış stopla korunur
+
+
+def test_tick_note_record_is_consistent_and_leaves_all_earlier_hashes_unchanged():
+    import hashlib
+    import json
+    st = _studies()
+    sha = lambda n: hashlib.sha256((st / n).read_bytes()).hexdigest()
+    rec = json.loads((st / "c20-addendum-1-tick-note-record.json").read_text(encoding="utf-8"))
+    assert rec["note_sha256"] == sha("c20-addendum-1-tick-note.md") and (st / "c20-addendum-1-tick-note.sha256").read_text().split() == [rec["note_sha256"], "c20-addendum-1-tick-note.md"]
+    a = rec["anchors_unchanged"]
+    assert a["v4_document_sha256"] == sha("c20-scalp-onkayit-v4-locked.md") and a["addendum_1_sha256"] == sha("c20-scalp-onkayit-addendum-1.md")
+    assert a["main_document_sha256"] == sha("c20-scalp-onkayit.md") and a["protocol_json_sha256"] == sha("c20-scalp-protocol.json")
+    text = (st / "c20-addendum-1-tick-note.md").read_text(encoding="utf-8")
+    assert all(h in text for h in (a["v4_document_sha256"], a["addendum_1_sha256"], a["protocol_json_sha256"], a["protocol_constants_sha256"]))
+    assert rec["status"].startswith("PREPARED") and rec["adds_no_rule"] is True

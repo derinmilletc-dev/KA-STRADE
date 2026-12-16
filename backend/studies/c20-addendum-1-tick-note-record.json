@@ -1,0 +1,21 @@
+{
+  "record": "c20-onkayit-v4-addendum-1-note-1",
+  "status": "PREPARED_PENDING_APPROVAL_TO_LOCK",
+  "note_file": "c20-addendum-1-tick-note.md",
+  "note_sha256": "1e6042299d9feb104b5f68d313fdd63474e2b707eb54c220d69f5113ac025bd9",
+  "adds_no_rule": true,
+  "anchors_unchanged": {
+    "v4_document_sha256": "1115dec4e92f0532f1287621eae33b6082dc481f80d917bebd7d17544811294e",
+    "addendum_1_sha256": "0e92d38b25757159d3827f5a4a48c57fef088fee766049d11ab473df285b6ca2",
+    "main_document_sha256": "113ea16faf4f15b9575cdfb67394fee04b2819a982de6a65df685f8e6582d393",
+    "protocol_json_sha256": "f9441a81ee38abd8c8d3350a8236f0faa9c7d18198f409046dc4cd09b7a72707",
+    "protocol_constants_sha256": "c3757374a5e27e5483b5a17216858451c65b9ec8d8ff9e001f809efd2c442697"
+  },
+  "unchanged_files": [
+    "c20-scalp-onkayit.md",
+    "c20-scalp-onkayit-addendum-1.md",
+    "c20-hash-history.json",
+    "c20-research-reference-v2.json",
+    "c20-scalp-protocol.json"
+  ]
+}
