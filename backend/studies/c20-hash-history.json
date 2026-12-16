@@ -19,8 +19,9 @@
       "main_document_equals": "v4 text byte for byte + section 14 (addendum reference)",
       "protocol_json_sha256": "f9441a81ee38abd8c8d3350a8236f0faa9c7d18198f409046dc4cd09b7a72707",
       "protocol_constants_sha256": "c3757374a5e27e5483b5a17216858451c65b9ec8d8ff9e001f809efd2c442697",
-      "status": "PREPARED, AWAITING USER APPROVAL TO LOCK",
-      "reference_file": "c20-research-reference-v2.json"
+      "status": "LOCKED",
+      "reference_file": "c20-research-reference-v2.json",
+      "locked_at_local": "2026-12-16 16:10 Africa/Johannesburg"
     }
   ],
   "note": "Earlier hashes and versions are never deleted or overwritten. The protocol JSON and the constants hash did not change."

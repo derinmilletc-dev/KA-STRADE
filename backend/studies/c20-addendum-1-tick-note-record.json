@@ -1,6 +1,6 @@
 {
   "record": "c20-onkayit-v4-addendum-1-note-1",
-  "status": "PREPARED_PENDING_APPROVAL_TO_LOCK",
+  "status": "LOCKED",
   "note_file": "c20-addendum-1-tick-note.md",
   "note_sha256": "1e6042299d9feb104b5f68d313fdd63474e2b707eb54c220d69f5113ac025bd9",
   "adds_no_rule": true,
@@ -17,5 +17,6 @@
     "c20-hash-history.json",
     "c20-research-reference-v2.json",
     "c20-scalp-protocol.json"
-  ]
+  ],
+  "locked_at_local": "2026-12-16 16:10 Africa/Johannesburg"
 }
