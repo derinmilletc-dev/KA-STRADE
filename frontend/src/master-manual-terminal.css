@@ -785,3 +785,26 @@ html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data
 .mmtOpenStrip strong{flex:none}
 @media (max-width:400px){#root .masterTradePage .mmt .mmtPositions .mmtTotal strong{font-size:15px}}
 @media (max-width:360px){#root .masterTradePage .mmt .mmtPositions .mmtTools .mmtChips button{padding:0 4px!important;font-size:12px!important}#root .masterTradePage .mmt .mmtPositions .mmtToolRow{grid-template-columns:62px minmax(0,1fr)}}
+
+/* ===== Canlı İşlem sekmesi: üst kısım sade (grafik ve Sat/Al ilk ekrana sığsın) ===== */
+/* Başlık ve "Ana sayfa" düğmesi gizli: sekme çubuğu nerede olduğunu, alt menü Ana sayfa'yı gösteriyor. */
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .masterTradeTerminalHeader{display:none!important}
+body:has(.masterTradePage[data-layout-tab="canli"] .mmt) #root main.v26App .homeBackButton{display:none!important}
+/* Sekmeler: ikon ve yazı yan yana, ince tek satır */
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .masterTradeTabs{min-height:0!important;margin:0 0 10px!important;padding:3px!important;gap:2px!important;border-radius:12px!important}
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .masterTradeTabs button{flex-direction:row!important;gap:6px!important;min-height:0!important;height:38px!important;padding:0 6px!important;border-radius:9px!important;font-size:12.5px!important;line-height:1!important}
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .masterTradeTabs button svg{width:15px!important;height:15px!important;flex:none}
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .masterTradeTabs button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:480px){html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .masterTradeTabs button svg{display:none!important}}
+@media (max-width:640px){
+  .mmtChart{height:clamp(280px,44vh,480px)!important;min-height:0!important}
+  .mmtChartWrap[data-full] .mmtChart{height:auto!important}
+}
+
+#root .masterTradePage .mmt .mmtPositions .mmtListEmpty{display:flex!important;align-items:center;justify-content:space-between;min-height:40px!important}
+.mmtNone{font-size:13px;color:#8b97a7}
+.mmtSumList .mmtQuickStop{align-items:center;margin:-3px 0 0;padding:7px 10px;border:1px solid #4a3a12;border-radius:10px;background:#1d1708}
+.mmtSumList .mmtQuickStop dt{color:#e9c46a;white-space:normal;font-size:12.5px}
+.mmtSumList .mmtQuickStop dd{flex:none}
+#root .masterTradePage .mmt .mmtSumList .mmtQuickStop .mmtLink{margin:0;color:#ffd98a!important;font-size:13px}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtSumList .mmtQuickStop{border:1px solid #4a3a12!important;border-radius:10px!important;background:#1d1708!important}

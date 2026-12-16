@@ -947,6 +947,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
             {!adding && <div><dt>{english ? 'Liquidation (Buy / Sell)' : 'Tasfiye (Al / Sat)'}</dt><dd>{L.liquidation_price !== null && S.liquidation_price !== null
               ? `${formatPx(L.liquidation_price)} / ${formatPx(S.liquidation_price)}` : approx && !serverFailed ? '…' : '—'}</dd></div>}
             {!adding && <div><dt>{english ? 'Max loss' : 'En fazla kayıp'}</dt><dd data-tone="down">{maxLoss !== null ? `−${mark}${money(maxLoss)} USDT` : '—'}</dd></div>}
+            {noStop && <div className="mmtQuickStop"><dt>{english ? 'No stop: the whole margin is at risk' : 'Stop yok: teminatın tamamı risk altında'}</dt>
+              <dd><button type="button" className="mmtLink" onClick={() => setStopPct(lastStop.current || 2)}>{english ? `Add ${lastStop.current || 2}% stop` : `%${lastStop.current || 2} stop ekle`}</button></dd></div>}
             {!adding && <div><dt>{english ? 'Target profit' : 'Hedef kârı'}</dt><dd data-tone={profit !== null ? 'up' : undefined}>{profit !== null ? `${profit >= 0 ? '+' : '−'}${mark}${money(Math.abs(profit))} USDT` : '—'}</dd></div>}
             {!adding && <div><dt>{english ? 'Risk / Reward' : 'Risk / Ödül'}</dt><dd>{ratio !== null ? `1 : ${ratio.toLocaleString(english ? 'en-US' : 'tr-TR', {maximumFractionDigits: 2})}` : '—'}</dd></div>}
             <div><dt>{english ? 'Trading fees' : 'İşlem ücreti'}</dt><dd>{L.fees_usdt !== null ? `${mark}${money(L.fees_usdt)} USDT` : '—'}</dd></div>
@@ -1003,7 +1005,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         {dailyLimit && <button type="button" className="mmtSafeDaily" data-state={dailyLimit.blocked ? 'full' : dailyUsedPct !== null && dailyUsedPct >= 75 ? 'near' : undefined} onClick={() => openDaily()} aria-label="Günlük zarar sınırını değiştir">
           {noDailyLimit ? <AlertTriangle aria-hidden="true"/> : <ShieldCheck aria-hidden="true"/>}
           <span className="mmtSafeText" data-i18n-skip>
-            <small>{noDailyLimit ? (!dailyLimit.set_today && dailyLimit.effective_usdt ? (english ? `No limit chosen today (general ${formatUsd(dailyLimit.effective_usdt, 0)})` : `Bugün sınır seçilmedi (genel ${formatUsd(dailyLimit.effective_usdt, 0)})`) : english ? 'No daily loss limit today' : 'Bugün zarar sınırı yok') : english ? `Daily limit · resets ${resetClock ?? '—'}` : `Günlük sınır · ${resetClock ?? '—'}'de sıfırlanır`}</small>
+            <small>{noDailyLimit ? (english ? 'No limit today' : 'Bugün sınır yok'): english ? `Daily limit · resets ${resetClock ?? '—'}` : `Günlük sınır · ${resetClock ?? '—'}'de sıfırlanır`}</small>
             <b>{noDailyLimit ? (english ? 'Set limit' : 'Sınır koy') : dailyLimit.blocked ? (english ? `Reached · ${dailyValue}` : `Doldu · ${dailyValue}`) : dailyValue}</b>
           </span>
           <ChevronRight aria-hidden="true"/>
@@ -1013,16 +1015,17 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
 
     <div className="mmtPositions" ref={positionsRef}>
       <div className="mmtPosHead">
+        {open.length === 0 && pending.length === 0 ? <div className="mmtListToggle mmtListEmpty"><h3>Açık işlemler</h3><span className="mmtNone" data-i18n-skip>{english ? 'None' : 'Yok'}</span></div> :
         <button type="button" className="mmtListToggle" aria-expanded={listOpen} onClick={() => { const next = !listOpen; setListOpen(next); writeFlag('mmt-list-open', next) }}>
           <ChevronDown aria-hidden="true" data-open={listOpen || undefined}/><h3>Açık işlemler</h3>{ticketCount > 0 && <em className="mmtCount">{ticketCount}</em>}{pending.length > 0 && <em className="mmtCount" data-pending>{pending.length} bekleyen</em>}
-        </button>
+        </button>}
       </div>
       {open.length > 0 && <div className="mmtTotal">
         <span>Toplam kâr/zarar</span>
         <strong data-tone={totalPnl >= 0 ? 'up' : 'down'}>{totalPnl >= 0 ? '+' : ''}{formatUsd(totalPnl)} USDT</strong>
         <button type="button" className="mmtCloseAll" onClick={pressCloseAll} disabled={busy}>Hepsini kapat</button>
       </div>}
-      {open.length === 0 ? <p className="mmtEmpty">Açık işlem yok. Açtığın işlemler burada görünür.</p> : listOpen && groups.map(group => {
+      {open.length === 0 ? null : listOpen && groups.map(group => {
         const item = group.position
         const many = group.tickets.length > 1
         const hasDetail = many || (item.symbol === symbol && group.planId !== null)
