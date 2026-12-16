@@ -127,6 +127,14 @@ html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReference
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refChart:not([data-fs="on"]) { border-top: 0 !important; border-left: 0 !important; border-right: 0 !important; }
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refChart[data-fs="on"] { background: #06090c !important; }
 
+/* İnce ayarlar: liste tam 5 satır, filtre oku düz, Score ikonu mavi, hedef satırları hizalı */
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refMarketUniverse .refMarketViewport { height: 260px !important; scroll-snap-type: y mandatory; }
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refMarketRow { scroll-snap-align: start; }
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refMarketUniverse .scrollHintArrow { background: #000 !important; border: 1px solid var(--mt5-line) !important; border-radius: 6px !important; box-shadow: none !important; color: var(--mt5-gray) !important; }
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refMarketUniverse .refSortIcon, html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refMarketSort svg { color: var(--mt5-blue) !important; }
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refTargets > div { padding-left: 0 !important; padding-right: 0 !important; margin: 0 !important; }
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refTargets { padding: 0 !important; }
+
 }
 :root { --mt5-line: #1f1f1f; --mt5-gray: #8e8e93; --mt5-field: #1c1c1e; --mt5-blue: #0a84ff; --mt5-up: #4fa59b; --mt5-down: #e05c55; --mt5-warn: #ff9f0a; }
 html body #root > main.v26App.masterTradeRoute:has(.masterReferenceAnalysis[data-slim="true"]) { background: #000 !important; }
@@ -252,4 +260,12 @@ html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReference
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refMetrics > article, html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refMetrics { border-left: 0 !important; border-right: 0 !important; border-top: 0 !important; }
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refChart:not([data-fs="on"]) { border-top: 0 !important; border-left: 0 !important; border-right: 0 !important; }
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refChart[data-fs="on"] { background: #06090c !important; }
+
+/* İnce ayarlar: liste tam 5 satır, filtre oku düz, Score ikonu mavi, hedef satırları hizalı */
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refMarketUniverse .refMarketViewport { height: 260px !important; scroll-snap-type: y mandatory; }
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refMarketRow { scroll-snap-align: start; }
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refMarketUniverse .scrollHintArrow { background: #000 !important; border: 1px solid var(--mt5-line) !important; border-radius: 6px !important; box-shadow: none !important; color: var(--mt5-gray) !important; }
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refMarketUniverse .refSortIcon, html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refMarketSort svg { color: var(--mt5-blue) !important; }
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refTargets > div { padding-left: 0 !important; padding-right: 0 !important; margin: 0 !important; }
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis.masterReferenceAnalysis[data-slim="true"] .refTargets { padding: 0 !important; }
 
