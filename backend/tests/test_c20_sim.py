@@ -57,9 +57,15 @@ def make_rows(tail="up", tail_bars=40, funding_offset_h=3.0, big_range_tail=Fals
     return r5, r15, r1, decision_target
 
 
+def _funding_grid(r5, rate=0.0):
+    """8 saatlik ızgarada funding kayıtları (arşivdeki gibi 1 ms ofsetli): veri YOK olursa ön kayda göre ret olur, bu yüzden testler veriyi açıkça verir."""
+    lo, hi = r5[0][0] - 9 * 3_600_000, r5[-1][0] + 9 * 3_600_000
+    return [(t + 1, rate) for t in range(lo - lo % (8 * 3_600_000), hi, 8 * 3_600_000)]
+
+
 def build(**kw):
     r5, r15, r1, decision = make_rows(**kw)
-    sd = sim.build_symbol_data("TESTUSDT", r5, r15, r1, tick=0.01, step=0.001)
+    sd = sim.build_symbol_data("TESTUSDT", r5, r15, r1, tick=0.01, step=0.001, funding=_funding_grid(r5))
     return sd, decision
 
 
@@ -130,7 +136,7 @@ def test_leverage_cap_and_delay_validation():
 def test_events_never_depend_on_data_after_the_decision_for_the_decision_itself():
     sd, d = build(tail="up")
     r5, r15, r1, _ = make_rows(tail="down")
-    other = sim.build_symbol_data("TESTUSDT", r5, r15, r1, tick=0.01, step=0.001)
+    other = sim.build_symbol_data("TESTUSDT", r5, r15, r1, tick=0.01, step=0.001, funding=_funding_grid(r5))
     # karar anına kadar aynı veri: sinyal ve giriş aynı; yalnız sonuç (çıkış) farklı olabilir
     ta, ra, sa = run(sd, d)
     tb, rb, sb = run(other, d)
@@ -388,7 +394,7 @@ def _fake_event(sd, i, side="LONG"):
 
 def _control_setup():
     r5, r15, r1, d = make_rows(tail="up", n=6000)
-    sd = sim.build_symbol_data("TESTUSDT", r5, r15, r1, tick=0.01, step=0.001)
+    sd = sim.build_symbol_data("TESTUSDT", r5, r15, r1, tick=0.01, step=0.001, funding=_funding_grid(r5))
     idx = [5000, 5100, 5200, 5300]                                           # 5.000+ => 1.446 geçmiş mum var
     evs = [_fake_event(sd, i, "LONG" if k % 2 == 0 else "SHORT") for k, i in enumerate(idx)]
     return sd, evs
@@ -482,7 +488,7 @@ def test_funding_is_charged_exactly_once_in_the_pnl(monkeypatch):
     seen = set()
     for flip, rate in ((False, 0.0005), (False, -0.0005), (True, 0.0005), (True, -0.0005)):
         sd, d = build(tail="up", flip=flip)
-        sd = _with_funding(sd, [(0, rate)])
+        sd = _with_funding(sd, [(t, rate) for t, _ in sd.funding])             # her kayıtta aynı oran: oran HER uzlaşmada bilinir
         cfg = sim.SimConfig(funding_interval_ms=600_000)
         t = run(sd, d, cfg)[0][0]
         s = 1 if t.side == "LONG" else -1
@@ -674,3 +680,24 @@ def test_locked_c20_record_files_match_their_recorded_hashes():
         assert recorded == [actual, name] and ref["files"][name] == actual, name
     assert ref["status"] == "LOCKED" and ref["universe_version"] == u.VERSION == "c20-universe-v2"
     assert ref["protocol_constants_sha256"] == json.loads((st / "c20-scalp-protocol.json").read_text(encoding="utf-8"))["sha256"]
+
+
+def test_missing_or_stale_funding_is_unknown_and_the_entry_is_rejected_not_zeroed():
+    import dataclasses
+    sd, d = build(tail="up")
+    assert len(run(sd, d)[0]) == 1                                              # funding bilinirken işlem var
+    none = dataclasses.replace(sd, funding=())
+    trades, rejects, _ = run(none, d)
+    assert trades == [] and [r.reason for r in rejects] == ["NO_FUNDING_DATA"]   # hiç kayıt yok → bilinmiyor → ret (0 sayılmaz)
+    stale = dataclasses.replace(sd, funding=((d - 9 * 3_600_000, 0.0),))
+    assert run(stale, d)[0] == [] and sim.funding_known_rate(stale, d) is None  # 8 saatten eski son kayıt → bilinmiyor
+    edge = dataclasses.replace(sd, funding=((d - sim.FUNDING_MAX_AGE_MS, 0.0005),))
+    assert sim.funding_known_rate(edge, d) == 0.0005                            # tam 8 saat: hâlâ bilinen
+
+
+def test_funding_calc_time_with_one_millisecond_offset_matches_the_settlement_grid():
+    sd, _ = build(tail="up")
+    F8 = sim.FUNDING_INTERVAL_MS
+    r5, r15, r1, _ = make_rows(tail="up")
+    sd2 = sim.build_symbol_data("T", r5, r15, r1, 0.01, 0.001, funding=[(F8 + 1, 0.0007), (2 * F8, 0.0009)])   # build_symbol_data saniyeye yuvarlar
+    assert sim.funding_known_rate(sd2, F8) == 0.0007 and sim.funding_known_rate(sd2, 2 * F8) == 0.0009   # uzlaşma anında KENDİ oranı, öncekinin değil
