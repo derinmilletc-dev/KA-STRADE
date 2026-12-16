@@ -23,6 +23,7 @@ from app.farmer_engine.scalp.protocol import PROTOCOL_V1, ScalpProtocol
 LONG, SHORT = "LONG", "SHORT"
 EVENT, RANDOM, REVERSE = "EVENT", "RANDOM", "REVERSE"
 FUNDING_INTERVAL_MS = 8 * 3_600_000
+FUNDING_MAX_AGE_MS = 8 * 3_600_000          # funding 'bilinen' sayılır: karardan önceki son kayıt en çok 8 saat (en uzun Binance aralığı) eskidir
 DAY_MS = 86_400_000
 
 
@@ -63,7 +64,9 @@ def build_symbol_data(symbol: str, rows5: list, rows15: list, rows1: list, tick:
     f5, f15, f1 = make_frame(rows5), make_frame(rows15), make_frame(rows1)
     if f5 is None or f15 is None or f1 is None:
         return None
-    return SymbolData(symbol, f5, signal.Context15.build(f15), f1, tick, step, tuple(sorted(funding)))
+    # Arşivdeki calc_time bazen uzlaşmadan 1 ms sonradır (…00:00:00.001); saniyeye aşağı yuvarlanır ki 8s ızgarasındaki uzlaşmayla eşleşsin.
+    norm = sorted((t - t % 1000, r) for t, r in funding)
+    return SymbolData(symbol, f5, signal.Context15.build(f15), f1, tick, step, tuple(norm))
 
 
 @dataclass(frozen=True)
@@ -115,6 +118,16 @@ def funding_cost_usdt(sd: "SymbolData", sign: int, qty: float, fill: float, entr
     return total
 
 
+def funding_known_rate(sd: "SymbolData", at_ms: int) -> float | None:
+    """`at_ms` anında BİLİNEN funding oranı: `at_ms` veya öncesindeki son kayıt, en çok `FUNDING_MAX_AGE_MS` eskiyse. Yoksa None (BİLİNMİYOR):
+    tahmin edilmez, sıfır sayılmaz; kapı NO_FUNDING_DATA ile reddeder (ön kayıt: bilinmeyen veri = ret)."""
+    times = [t for t, _ in sd.funding]
+    k = bisect.bisect_right(times, at_ms) - 1
+    if k < 0 or at_ms - sd.funding[k][0] > FUNDING_MAX_AGE_MS:
+        return None
+    return sd.funding[k][1]
+
+
 def _funding_rate(sd: SymbolData, at_ms: int) -> float:
     times = [t for t, _ in sd.funding]
     k = bisect.bisect_right(times, at_ms) - 1
@@ -141,7 +154,7 @@ def execute(sd: SymbolData, i: int, side: str, kind: str, metrics: dict[str, Any
     est_notional = cfg.margin_usdt * cfg.leverage
     next_fund = _next_funding(T, cfg.funding_interval_ms)
     g = gates.check_entry_gates(signal_metrics=metrics, entry_kind=cfg.entry_kind, order_notional=est_notional, spread_bps=cfg.spread_bps,
-                                depth_notional=None, funding_rate=_funding_rate(sd, T), next_funding_ms=next_fund, now_ms=T, protocol=p)
+                                depth_notional=None, funding_rate=funding_known_rate(sd, T), next_funding_ms=next_fund, now_ms=T, protocol=p)
     if not g.ok:
         return rej(g.reason)
     cost = g.cost
@@ -213,6 +226,11 @@ def execute(sd: SymbolData, i: int, side: str, kind: str, metrics: dict[str, Any
         return rej("DATA_END")
     gross = s * (exit_price - fill) * qty
     fees = entry_fee + qty * exit_price * p.taker_bps / 10_000.0
+    t_f = _next_funding(entry_ms, cfg.funding_interval_ms)
+    while t_f <= exit_ms:                                              # tutma süresince geçilen her uzlaşmada oran BİLİNMELİ; yoksa işlem sayılmaz
+        if funding_known_rate(sd, t_f) is None:
+            return rej("NO_FUNDING_DATA")
+        t_f += cfg.funding_interval_ms
     fund_cost = funding_cost_usdt(sd, s, qty, fill, entry_ms, exit_ms, cfg.funding_interval_ms)
     net = gross - fees - fund_cost
     r_unit = qty * plan.stop_distance
