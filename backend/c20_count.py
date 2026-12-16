@@ -89,8 +89,8 @@ def main() -> None:
     data = Path(a.data)
     # --- kilit ve evren doğrulaması (veri okunmadan önce)
     ref = json.loads((STUDIES / "c20-research-reference.json").read_text(encoding="utf-8"))
-    for name in ("c20-scalp-onkayit.md", "c20-scalp-protocol.json"):
-        if sha(STUDIES / name) != ref["files"][name]:
+    for name, key in (("c20-scalp-onkayit-v4-locked.md", "c20-scalp-onkayit.md"), ("c20-scalp-protocol.json", "c20-scalp-protocol.json")):
+        if sha(STUDIES / name) != ref["files"][key]:
             raise SystemExit(f"kilitli dosya değişmiş: {name}")
     uni = json.loads((STUDIES / "c20-data" / "c20_universe.json").read_text(encoding="utf-8"))
     dref = json.loads((STUDIES / "c20-data" / "c20-data-reference.json").read_text(encoding="utf-8"))
@@ -99,7 +99,7 @@ def main() -> None:
     syms = uni["symbols"]
     if a.only:
         syms = [s for s in syms if s in a.only.split(",")]
-    hashes = {"protocol_constants_sha256": protocol_hash(), "protocol_json_sha256": sha(STUDIES / "c20-scalp-protocol.json"), "document_sha256": sha(STUDIES / "c20-scalp-onkayit.md"),
+    hashes = {"protocol_constants_sha256": protocol_hash(), "protocol_json_sha256": sha(STUDIES / "c20-scalp-protocol.json"), "document_sha256": sha(STUDIES / "c20-scalp-onkayit-v4-locked.md"),
               "universe_hash": uni["hash"], "listing_sha256": uni["listing_sha256"], "universe_version": U.VERSION}
     results = []
     with ProcessPoolExecutor(max_workers=2) as ex:
