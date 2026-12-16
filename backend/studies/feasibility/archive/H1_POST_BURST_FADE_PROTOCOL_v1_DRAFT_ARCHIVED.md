@@ -1,3 +1,5 @@
+> **ARCHIVED — superseded by `H1_POST_BURST_FADE_PROTOCOL_V2_DRAFT.md` (2026-12-16). Kept unchanged below for the record; do not use.**
+
 # H1 — Post-Burst Exhaustion Fade: Research Protocol (DRAFT)
 
 **Status: PREPARED. NOT LOCKED.** Version `h1-post-burst-fade-v1-DRAFT`, prepared 2026-12-16. The SHA-256 of this file and of `h1_protocol_constants_draft.json` will be computed only at LOCK, after separate user approval. Until then every value below can still be changed by the user, and by nobody else.
