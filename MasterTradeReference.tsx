@@ -858,7 +858,8 @@ export default function MasterTradeReference(props: Props) {
     if (!demo && !premium) { openUpgrade('Manuel emir'); return }
     const symbolNow = props.symbol
     const direction = options?.mode === 'grid' ? (decision.direction === 'SHORT' ? 'SHORT' : 'LONG') : decision.direction
-    const go = () => { requestManualTrade(symbolNow, direction, options); props.onNavigate('canli'); window.scrollTo(0, 0) }
+    // Canlı hesapta "İşlem aç" eski manuel panele değil, doğrudan Canlı İşlem sekmesine gider (coin zaten seçili). Demo ve Grid eskisi gibi.
+    const go = () => { if (demo || options) requestManualTrade(symbolNow, direction, options); props.onNavigate('canli'); window.scrollTo(0, 0) }
     // Tam ekrandan çıkış geçmişte bir adım geri gider; sekme geçişi bunu bekler, yoksa geri adım sekmeyi eski haline döndürür.
     if (terminal) { fullscreen.close(); window.setTimeout(go, 350) } else go()
   }
@@ -980,7 +981,7 @@ export default function MasterTradeReference(props: Props) {
       <aside className="refRight" aria-label="Analysis decision panel">
         <section className="refCard refReport" aria-label="Trade decision analysis">
           <h2>AI ANALİZ RAPORU <small>{props.symbol}</small></h2>
-          <div className="refReportSymbol"><CoinIcon symbol={props.symbol} size={40}/><div><strong>{props.symbol}</strong><span>{numeric(decision.confidenceScore, '%')} teknik skor</span></div><b className="refDecisionBadge" data-tone={action === 'AL' ? 'positive' : action === 'SAT' ? 'negative' : 'neutral'}>{action}</b></div>
+          <div className="refReportSymbol"><CoinIcon symbol={props.symbol} size={40}/><div><strong>{props.symbol}</strong><span>{numeric(decision.confidenceScore, '%')} teknik skor</span></div><b className="refDecisionBadge" data-tone={action === 'AL' || action === 'BUY' ? 'positive' : action === 'SAT' || action === 'SELL' ? 'negative' : 'neutral'}>{action}</b></div>
           <p className="refDecisionSummary">{available ? `${trLabel(decision.status)} · ${trLabel(decision.marketRegime)}` : '—'}</p>
           <PremiumBoundary label="Why this decision" compact><ul className="refReasons">{reasons.length ? reasons.map(reason => <li key={reason}>{/not |unavailable|missing|failed/i.test(reason) ? <X className="negative"/> : <Check className="positive"/>}<span>{trLabel(reason)}</span></li>) : <li>—</li>}</ul></PremiumBoundary>
           <div className="refTargets" data-locked={!premium}><h3>OLASI HEDEFLER</h3>{[['TP1', analysis?.tp1], ['TP2', analysis?.tp2], ['TP3', analysis?.tp3], ['Stop Loss', analysis?.stop_loss]].map(([label, value]) => <div key={label} className={label === 'Stop Loss' ? 'refStop' : ''}><span>{label}</span><strong aria-hidden={!premium}>{premium && typeof value === 'number' ? analysisPrice(value) : '—'}</strong></div>)}{!premium && <button type="button" disabled={!ready || !userId} onClick={() => openUpgrade('Giriş / SL / TP seviyeleri')} aria-label="Olası hedefler · Premium"><LockKeyhole/></button>}</div>
