@@ -858,7 +858,8 @@ export default function MasterTradeReference(props: Props) {
     if (!demo && !premium) { openUpgrade('Manuel emir'); return }
     const symbolNow = props.symbol
     const direction = options?.mode === 'grid' ? (decision.direction === 'SHORT' ? 'SHORT' : 'LONG') : decision.direction
-    const go = () => { requestManualTrade(symbolNow, direction, options); props.onNavigate('canli'); window.scrollTo(0, 0) }
+    // Canlı hesapta "İşlem aç" eski manuel panele değil, doğrudan Canlı İşlem sekmesine gider (coin zaten seçili). Demo ve Grid eskisi gibi.
+    const go = () => { if (demo || options) requestManualTrade(symbolNow, direction, options); props.onNavigate('canli'); window.scrollTo(0, 0) }
     // Tam ekrandan çıkış geçmişte bir adım geri gider; sekme geçişi bunu bekler, yoksa geri adım sekmeyi eski haline döndürür.
     if (terminal) { fullscreen.close(); window.setTimeout(go, 350) } else go()
   }
