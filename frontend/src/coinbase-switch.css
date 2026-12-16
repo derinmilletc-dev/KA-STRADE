@@ -10,3 +10,10 @@
 .exSwitch button[aria-checked="true"]{border-color:rgba(34,211,197,.55);background:rgba(34,211,197,.1);color:#e9f1f2}
 .exSwitch button[aria-checked="true"] i{border-color:#22d3c5;background:#22d3c5;box-shadow:0 0 0 4px rgba(34,211,197,.2)}
 @media (max-width:420px){.exSwitch button{padding:8px 10px;gap:8px}.exSwitch button small{font-size:.68rem}}
+
+/* Kompakt: Canlı İşlem sekmesinde Manuel/Otomatik ile aynı satırda, tek satırlık seçici */
+.exSwitch.exSwitchCompact{margin:0;padding:3px;gap:2px;border-radius:12px;display:inline-grid;grid-template-columns:auto auto}
+.exSwitch.exSwitchCompact button{min-height:0;height:36px;padding:0 12px;gap:7px;border-radius:9px}
+.exSwitch.exSwitchCompact button b{font-size:.86rem;font-weight:700}
+.exSwitch.exSwitchCompact button i{width:8px;height:8px;border-width:2px}
+.exSwitch.exSwitchCompact button[aria-checked="true"] i{box-shadow:none}

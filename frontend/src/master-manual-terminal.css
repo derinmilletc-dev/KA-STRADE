@@ -674,3 +674,114 @@ html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data
 .mmtPanel .mmtCardRow{min-height:40px;padding:0 2px}
 html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtCardLabel,html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtCardLabel *,html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtTabs2 small,html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtTabs2 b,html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtUnit{background:transparent!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
 @media (max-width:360px){.mmtTabs2 b{font-size:13.5px}.mmtTabs2 small{font-size:11px}}
+
+/* ===== Üst satır: borsa seçici + Manuel/Otomatik tek ince satırda ===== */
+.mmtTopRow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.mmtTopRow .mmtMode{margin:0}
+#root .masterTradePage .mmtTopRow .exSwitch.exSwitchCompact,#root .masterTradePage .mmtTopRow .mmtMode{display:inline-flex!important;gap:2px!important;margin:0!important;padding:3px!important;border:1px solid #1e2a38!important;border-radius:12px!important;background:#0c121a!important;box-shadow:none!important}
+#root .masterTradePage .mmtTopRow .exSwitch.exSwitchCompact button,#root .masterTradePage .mmtTopRow .mmtMode button{display:inline-flex!important;align-items:center;gap:7px;min-width:0!important;min-height:0!important;height:34px!important;padding:0 12px!important;border:1px solid transparent!important;border-radius:9px!important;background:transparent!important;color:#8b97a7!important;font-size:13px!important;font-weight:600!important;box-shadow:none!important;white-space:nowrap}
+#root .masterTradePage .mmtTopRow .exSwitch.exSwitchCompact button[aria-checked=true],#root .masterTradePage .mmtTopRow .mmtMode button[aria-pressed=true]{border-color:#2bbf86!important;background:#0f3b2c!important;color:#eafff6!important}
+#root .masterTradePage .mmtTopRow .exSwitch.exSwitchCompact button b{font-size:13px!important;font-weight:inherit!important}
+#root .masterTradePage .mmtTopRow .exSwitch.exSwitchCompact button span{display:inline!important}
+@media (max-width:360px){#root .masterTradePage .mmtTopRow .exSwitch.exSwitchCompact button,#root .masterTradePage .mmtTopRow .mmtMode button{padding:0 9px!important;font-size:12.5px!important}}
+
+/* ===== v9: açık işlemler ve bekleyen emirler, form kartlarıyla aynı dil ===== */
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtPositions{display:grid;gap:0;padding:6px 14px 10px!important;border:1px solid #1e2a38!important;border-radius:14px!important;background:#0d141d!important}
+#root .masterTradePage .mmt .mmtPositions .mmtPosHead{margin:0;padding:6px 0;border:0}
+#root .masterTradePage .mmt .mmtPositions .mmtListToggle{display:flex!important;align-items:center;gap:8px;width:100%;min-height:44px!important;height:auto!important;padding:0!important;border:0!important;background:transparent!important;color:#e6edf3!important;box-shadow:none!important;text-align:left}
+#root .masterTradePage .mmt .mmtPositions .mmtListToggle svg{order:9;margin-left:auto;width:18px;height:18px;color:#8b97a7;transform:rotate(-90deg);transition:transform .15s}
+#root .masterTradePage .mmt .mmtPositions .mmtListToggle svg[data-open]{transform:rotate(0)}
+#root .masterTradePage .mmt .mmtPositions h3{margin:0;font-size:16px!important;font-weight:700!important;letter-spacing:0!important;text-transform:none!important;color:#e6edf3!important}
+#root .masterTradePage .mmt .mmtPositions .mmtCount{display:inline-grid;place-items:center;min-width:24px;height:22px;padding:0 7px;border-radius:11px;background:#1b2635;color:#c9d3df;font-size:12px;font-weight:700;font-style:normal}
+#root .masterTradePage .mmt .mmtPositions .mmtCount[data-pending]{background:#2a2108;color:#f3cf72}
+#root .masterTradePage .mmt .mmtPositions .mmtEmpty{margin:0 0 6px;font-size:13px;color:#8b97a7}
+#root .masterTradePage .mmt .mmtPositions .mmtTotal{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding:10px 12px;border:1px solid #1e2a38;border-radius:12px;background:#0a1018}
+#root .masterTradePage .mmt .mmtPositions .mmtTotal span{font-size:12.5px;color:#8b97a7}
+#root .masterTradePage .mmt .mmtPositions .mmtTotal strong{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+#root .masterTradePage .mmt .mmtPositions .mmtCloseAll{margin-left:auto;min-height:0!important;height:34px!important;padding:0 12px!important;border:1px solid #6b2a2c!important;border-radius:10px!important;background:#2a1213!important;color:#ff9a98!important;font-size:13px!important;font-weight:600!important;box-shadow:none!important}
+#root .masterTradePage .mmt .mmtPositions [data-tone=up]{color:#4fd8a1!important}
+#root .masterTradePage .mmt .mmtPositions [data-tone=down]{color:#ff8f8c!important}
+#root .masterTradePage .mmt .mmtPositions .mmtGroup{padding:10px 0;border-top:1px solid #1a2431}
+#root .masterTradePage .mmt .mmtPositions .mmtGroupRow,#root .masterTradePage .mmt .mmtPositions ul > li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px}
+#root .masterTradePage .mmt .mmtPositions .mmtPosMain{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0;min-height:0!important;height:auto!important;padding:2px 0!important;border:0!important;background:transparent!important;color:#e6edf3!important;box-shadow:none!important;text-align:left}
+#root .masterTradePage .mmt .mmtPositions .mmtPosMain b{font-size:15px;font-weight:700}
+#root .masterTradePage .mmt .mmtPositions .mmtPosMain i{font-style:normal;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:9px;background:#0f3b2c;color:#6fe3b4}
+#root .masterTradePage .mmt .mmtPositions .mmtPosMain i[data-side=SHORT]{background:#3a1416;color:#ff9a98}
+#root .masterTradePage .mmt .mmtPositions .mmtPosMain em{font-style:normal;font-size:12px;color:#8b97a7}
+#root .masterTradePage .mmt .mmtPositions .mmtPosMain small{flex-basis:100%;font-size:12px;color:#8b97a7;font-variant-numeric:tabular-nums}
+#root .masterTradePage .mmt .mmtPositions .mmtGroupRow > strong{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+#root .masterTradePage .mmt .mmtPositions .mmtX{display:grid!important;place-items:center;min-height:0!important;width:36px!important;height:36px!important;padding:0!important;border:1px solid #243244!important;border-radius:10px!important;background:#111a25!important;color:#c9d3df!important;box-shadow:none!important}
+#root .masterTradePage .mmt .mmtPositions .mmtX svg{width:16px;height:16px}
+#root .masterTradePage .mmt .mmtPositions .mmtXText{width:auto!important;padding:0 10px!important;font-size:12.5px!important;font-weight:600!important;color:#ff9a98!important;border-color:#6b2a2c!important;background:#2a1213!important}
+#root .masterTradePage .mmt .mmtPositions .mmtMore{display:flex!important;align-items:center;gap:6px;width:100%;margin:8px 0 0;min-height:0!important;height:34px!important;padding:0 10px!important;border:1px solid #1e2a38!important;border-radius:10px!important;background:#0a1018!important;color:#9fb0c3!important;font-size:12.5px!important;box-shadow:none!important}
+#root .masterTradePage .mmt .mmtPositions .mmtMore svg{width:15px;height:15px;transform:rotate(-90deg);transition:transform .15s}
+#root .masterTradePage .mmt .mmtPositions .mmtMore svg[data-open]{transform:rotate(0)}
+#root .masterTradePage .mmt .mmtPositions .mmtTools{display:grid;gap:8px;margin:8px 0 0;padding:10px;border:1px solid #1e2a38;border-radius:12px;background:#0a1018}
+#root .masterTradePage .mmt .mmtPositions .mmtToolRow{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:8px}
+#root .masterTradePage .mmt .mmtPositions .mmtToolRow > span{font-size:12.5px;color:#8b97a7;line-height:1.2}
+#root .masterTradePage .mmt .mmtPositions .mmtTools .mmtChips button{min-height:0!important;height:34px!important;border:1px solid #243244!important;border-radius:10px!important;background:#111a25!important;color:#e6edf3!important;font-size:13px!important;box-shadow:none!important}
+#root .masterTradePage .mmt .mmtPositions .mmtTools .mmtChips button[aria-pressed=true]{border-color:#2bbf86!important;background:#0f3b2c!important;color:#7ff0cd!important}
+#root .masterTradePage .mmt .mmtPositions .mmtTickets{margin:8px 0 0;padding:0 0 0 10px;border-left:2px solid #1e2a38;list-style:none}
+#root .masterTradePage .mmt .mmtPositions .mmtTickets li{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto auto!important;padding:6px 0;border:0}
+#root .masterTradePage .mmt .mmtPositions .mmtTicketId{font-size:12px;color:#6f7c8c}
+#root .masterTradePage .mmt .mmtPositions .mmtTicketBody{display:flex;align-items:baseline;gap:8px;min-width:0}
+#root .masterTradePage .mmt .mmtPositions .mmtTicketBody b{font-size:13.5px}
+#root .masterTradePage .mmt .mmtPositions .mmtTicketBody small{font-size:12px;color:#8b97a7}
+#root .masterTradePage .mmt .mmtPositions .mmtTickets strong{font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
+#root .masterTradePage .mmt .mmtPositions .mmtTickets .mmtX{width:30px!important;height:30px!important}
+#root .masterTradePage .mmt .mmtPositions .mmtSub{margin-top:6px;padding:10px 0 4px;border-top:1px solid #1a2431}
+#root .masterTradePage .mmt .mmtPositions .mmtSub h3{font-size:14px!important;color:#c9d3df!important}
+#root .masterTradePage .mmt .mmtPositions > ul{margin:0;padding:0;list-style:none}
+#root .masterTradePage .mmt .mmtPositions > ul > li{padding:8px 0}
+#root .masterTradePage .mmt .mmtPositions > ul > li + li{border-top:1px solid #1a2431}
+#root .masterTradePage .mmt .mmtPositions > ul > li .mmtPosMain i{background:#2a2108;color:#f3cf72}
+#root .masterTradePage .mmt .mmtPositions .mmtLiq[data-near]{color:#ff8f8c}
+
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtPositions{margin:0!important;width:auto!important}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtPositions .mmtGroup{border-top:1px solid #1a2431!important;border-radius:0!important;background:transparent!important;padding:10px 0!important;margin:0!important}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtPositions .mmtTickets li,html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtPositions > ul > li{min-height:0!important;margin:0!important;background:transparent!important;border-radius:0!important}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtPositions .mmtTickets li{padding:4px 0!important}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtPositions .mmtTotal{border:1px solid #1e2a38!important;border-radius:12px!important;background:#0a1018!important}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtPositions .mmtTools{border:1px solid #1e2a38!important;border-radius:12px!important;background:#0a1018!important}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtPositions .mmtSub{border-top:1px solid #1a2431!important}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtPositions > ul > li + li{border-top:1px solid #1a2431!important}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtPositions{margin:0 10px 10px!important}
+.mmtSide{min-width:0}.mmtSide > *{min-width:0;max-width:100%;box-sizing:border-box}.mmtForm > *{min-width:0}
+.mmtSide{grid-template-columns:minmax(0,1fr)!important}.mmtTicket{grid-template-columns:minmax(0,1fr)!important}
+
+/* ===== v10: tek ayar kartı, sonuç odaklı özet, tek güvenlik kartı ===== */
+.mmtSettings{padding:0 12px!important;gap:0!important}
+.mmtSet{display:grid;gap:8px;padding:10px 0}
+.mmtSet + .mmtSet{border-top:1px solid #1a2431}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtSet + .mmtSet{border-top:1px solid #1a2431!important}
+.mmtSetHead{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px}
+.mmtSet .mmtCardLabel{font-size:14px;font-weight:600;color:#e6edf3}
+.mmtSet[data-off] .mmtCardLabel{color:#8b97a7;font-weight:500}
+.mmtSet .mmtStepper{width:min(62%,230px)}
+.mmtSet .mmtCardChips{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:6px;padding:0}
+#root .masterTradePage .mmt .mmtSet .mmtCardChips button{height:32px!important;padding:0 6px!important;font-size:13px!important}
+.mmtSumList{display:grid;gap:9px;margin:0}
+.mmtSumList div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-width:0}
+.mmtSumList dt{font-size:13px;color:#8b97a7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mmtSumList dd{margin:0;font-size:13.5px;font-weight:600;color:#e6edf3;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.mmtSumList dd[data-tone=down]{color:#ff8f8c}.mmtSumList dd[data-tone=up]{color:#4fd8a1}
+#root .masterTradePage .mmt .mmtSumFoot{display:flex!important;align-items:center;gap:8px;width:100%;min-height:0!important;height:auto!important;margin:2px 0 0;padding:10px 0 0!important;border:0!important;border-top:1px solid #1a2431!important;border-radius:0!important;background:transparent!important;color:#8b97a7!important;font-size:12.5px!important;box-shadow:none!important;text-align:left}
+.mmtSumFoot > span{flex:1;min-width:0}
+.mmtSumFoot b{color:#c9d3df;font-weight:600}
+.mmtSumFoot svg{flex:none;width:15px;height:15px}
+.mmtSumFoot svg:last-child{transition:transform .15s}
+.mmtSumFoot[aria-expanded=true] svg:last-child{transform:rotate(90deg)}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtSafety2[data-warn]{border-color:#7a5a1a!important;background:#1d1708!important}
+.mmtSafety2[data-warn] .mmtSafeDaily > svg:first-child{color:#f3c84b}
+.mmtSafety2[data-warn] .mmtSafeText small{color:#e9c46a}
+.mmtSafety2[data-warn] .mmtSafeText b{color:#ffd98a}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtSafety2[data-warn] > button + button{border-left-color:#4a3a12!important}
+.mmtSafeText small{white-space:normal;line-height:1.25}
+#root .masterTradePage .mmt .mmtPositions .mmtTotal{flex-wrap:wrap;row-gap:6px}
+#root .masterTradePage .mmt .mmtPositions .mmtTotal span{flex:1 1 auto;min-width:0}
+#root .masterTradePage .mmt .mmtPositions .mmtTotal strong{flex:none;white-space:nowrap}
+#root .masterTradePage .mmt .mmtPositions .mmtCloseAll{flex:none;white-space:nowrap}
+.mmtOpenStrip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mmtOpenStrip strong{flex:none}
+@media (max-width:400px){#root .masterTradePage .mmt .mmtPositions .mmtTotal strong{font-size:15px}}
+@media (max-width:360px){#root .masterTradePage .mmt .mmtPositions .mmtTools .mmtChips button{padding:0 4px!important;font-size:12px!important}#root .masterTradePage .mmt .mmtPositions .mmtToolRow{grid-template-columns:62px minmax(0,1fr)}}
