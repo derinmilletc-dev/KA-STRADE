@@ -941,7 +941,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
             <button type="button" role="switch" aria-checked={stopPct > 0} className="mmtToggle" aria-label="Stop"
               onClick={() => { if (stopPct > 0) { lastStop.current = stopPct; setStopPct(0) } else setStopPct(lastStop.current || 2) }}><i aria-hidden="true"/></button>
           </div>
-          {stopPct > 0 && <div className="mmtCardChips">{STOP_CHOICES.filter(value => value > 0).map(value => <button type="button" key={value} aria-pressed={stopPct === value} onClick={() => setStopPct(value)}>%{value}</button>)}</div>}
+          {stopPct > 0 && <div className="mmtCardChips">{STOP_CHOICES.filter(value => value > 0).map(value => <button type="button" key={value} aria-pressed={stopPct === value} onClick={() => setStopPct(value)}>{english ? `${value}%` : `%${value}`}</button>)}</div>}
         </div>}
         {!adding && <div className="mmtSet" data-off={noTargets || undefined}>
           <div className="mmtSetHead">
