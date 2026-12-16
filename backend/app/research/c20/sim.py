@@ -10,6 +10,7 @@ Modelleme kararları (ön kayıtta sabit; sonuca bakılarak değiştirilmez):
 from __future__ import annotations
 
 import bisect
+from datetime import datetime, timezone
 import hashlib
 import math
 import random
@@ -256,7 +257,8 @@ def execute(sd: SymbolData, i: int, side: str, kind: str, metrics: dict[str, Any
                  ambiguous, fund_cost)
 
 
-def run_events(sd: SymbolData, cfg: SimConfig, start_ms: int, end_ms: int, p: ScalpProtocol = PROTOCOL_V1) -> tuple[list[Trade], list[Rejected], list[int]]:
+def run_events(sd: SymbolData, cfg: SimConfig, start_ms: int, end_ms: int, p: ScalpProtocol = PROTOCOL_V1,
+               stage_counts: dict[str, int] | None = None) -> tuple[list[Trade], list[Rejected], list[int]]:
     """Sinyalli işlemler (EVENT). Karar anı [start_ms, end_ms) içinde olan 5m kapanışları. Dönüş: işlemler, retler, sinyal indeksleri."""
     trades, rejects, signals = [], [], []
     dedupe = signal.SignalDedupe(p)
@@ -267,6 +269,8 @@ def run_events(sd: SymbolData, cfg: SimConfig, start_ms: int, end_ms: int, p: Sc
             continue
         sig = signal.evaluate_signal(sd.f5, i, sd.ctx, p)
         if not sig.ok:
+            if stage_counts is not None:                                  # yalnız sayım: sinyal aşamasında ilk başarısız kapı
+                stage_counts[sig.reason] = stage_counts.get(sig.reason, 0) + 1
             continue
         signals.append(i)
         why = dedupe.allow(sd.symbol, sig.direction, sig.decision_ms)
@@ -470,3 +474,27 @@ def count_events(sd: SymbolData, cfg: SimConfig, start_ms: int, end_ms: int, p: 
         reasons[r.reason] = reasons.get(r.reason, 0) + 1
     return {"symbol": sd.symbol, "signals": len(signals), "events": len(trades), "rejected_by_reason": reasons,
             "long": sum(t.side == LONG for t in trades), "short": sum(t.side == SHORT for t in trades)}
+
+
+def _month(ms: int) -> str:
+    return datetime.fromtimestamp(ms / 1000, timezone.utc).strftime("%Y-%m")
+
+
+def count_report(sd: SymbolData, cfg: SimConfig, start_ms: int, end_ms: int, p: ScalpProtocol = PROTOCOL_V1) -> dict[str, Any]:
+    """`count_events` ile AYNI tek `run_events` geçişi; ek olarak yalnız SAYIM kırılımları (ay, yön, ret nedeni, ay x ret nedeni).
+    Trade nesnelerinden yalnız `side` ve `decision_ms` okunur; getiri, R, kâr, çıkış nedeni, TP/SL sonucu ne okunur ne döner."""
+    stage: dict[str, int] = {}
+    trades, rejects, signals = run_events(sd, cfg, start_ms, end_ms, p, stage)
+    by_month: dict[str, dict[str, int]] = {}
+    for t in trades:
+        m = by_month.setdefault(_month(t.decision_ms), {"long": 0, "short": 0})
+        m["long" if t.side == LONG else "short"] += 1
+    reasons: dict[str, int] = {}
+    reasons_month: dict[str, dict[str, int]] = {}
+    for r in rejects:
+        reasons[r.reason] = reasons.get(r.reason, 0) + 1
+        mm = reasons_month.setdefault(_month(r.decision_ms), {})
+        mm[r.reason] = mm.get(r.reason, 0) + 1
+    return {"symbol": sd.symbol, "signals": len(signals), "events": len(trades), "long": sum(t.side == LONG for t in trades),
+            "short": sum(t.side == SHORT for t in trades), "rejected_by_reason": reasons, "events_by_month": by_month, "rejected_by_month_reason": reasons_month,
+            "signal_stage_not_signal_by_reason": stage}

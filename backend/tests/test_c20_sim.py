@@ -903,3 +903,20 @@ def test_controls_use_the_same_calendar_and_the_same_unknown_data_rule_as_events
     m = sim._base_metrics(none.f5, i)
     outs = [sim.execute(none, i, "LONG", k, m, sim.SimConfig(), sim.PROTOCOL_V1, False) for k in (sim.EVENT, sim.RANDOM, sim.REVERSE)]
     assert {o.reason for o in outs} == {"NO_FUNDING_DATA"}                            # EVENT, RANDOM, REVERSE: aynı ret nedeni
+
+
+# ------------------------------------------------------------------ sayım aşaması: yalnız adetler
+def test_count_report_matches_count_events_and_exposes_no_performance_fields():
+    sd, d = build(tail="up")
+    cfg = sim.SimConfig()
+    r, c = sim.count_report(sd, cfg, d - 1, d + 1), sim.count_events(sd, cfg, d - 1, d + 1)
+    assert all(r[k] == c[k] for k in ("signals", "events", "long", "short", "rejected_by_reason")) and r["events"] == 1
+    assert sum(v["long"] + v["short"] for v in r["events_by_month"].values()) == r["events"]
+    banned = ("net", "pnl", "r_", "profit", "win", "reason_exit", "stop", "tp")
+    import json
+    flat = json.dumps(r).lower()
+    assert not any(f'"{b}' in flat for b in banned)
+    assert set(r) == {"symbol", "signals", "events", "long", "short", "rejected_by_reason", "events_by_month", "rejected_by_month_reason", "signal_stage_not_signal_by_reason"}
+    sd2, d2 = build(tail="up", funding_offset_h=0.2)                               # uzlaşma tutma içinde → ret, olay yok
+    r2 = sim.count_report(sd2, cfg, d2 - 1, d2 + 1)
+    assert r2["events"] == 0 and r2["rejected_by_reason"] == {"FUNDING_WINDOW": 1}
