@@ -320,3 +320,25 @@ def test_subscription_error_from_binance_is_reported_and_retried(monkeypatch):
             await stream.close()
 
     run(scenario())
+
+
+def test_one_minute_interval_is_allowed_and_subscribed_without_changing_original_defaults():
+    from app.binance_kline_stream import ALLOWED_INTERVALS, INTERVAL_MILLISECONDS
+    from app.public_market_data import ORIGINAL_INTERVALS
+
+    assert ORIGINAL_INTERVALS == ("15m", "1h", "4h")          # Original V2 aralıkları değişmedi
+    assert set(ALLOWED_INTERVALS) <= set(INTERVAL_MILLISECONDS)  # her izinli aralığın süresi tanımlı
+    assert INTERVAL_MILLISECONDS["1m"] == 60_000
+
+    async def scenario():
+        socket = FakeSocket()
+        stream = BinanceKlineStream(connector=FakeConnector([socket]))
+        await stream.configure(["BTCUSDT"], ("1m", "5m", "15m"))
+        try:
+            await asyncio.wait_for(socket.recv_started.wait(), timeout=1)
+            assert socket.sent[0]["params"] == ["btcusdt@kline_1m", "btcusdt@kline_5m", "btcusdt@kline_15m"]
+            assert stream.is_subscribed("BTCUSDT", "1m")
+        finally:
+            await stream.close()
+
+    run(scenario())
