@@ -1,0 +1,9726 @@
+{
+ "count_events_matches_all": true,
+ "data_months_read": [
+  "2025-03",
+  "2025-04",
+  "2025-05",
+  "2025-06",
+  "2025-07",
+  "2025-08",
+  "2025-09"
+ ],
+ "decision_window_utc": [
+  "2025-04-13",
+  "2025-09-30"
+ ],
+ "events_by_month": {
+  "2025-04": {
+   "long": 727,
+   "short": 506
+  },
+  "2025-05": {
+   "long": 1078,
+   "short": 1066
+  },
+  "2025-06": {
+   "long": 811,
+   "short": 881
+  },
+  "2025-07": {
+   "long": 1024,
+   "short": 987
+  },
+  "2025-08": {
+   "long": 747,
+   "short": 657
+  },
+  "2025-09": {
+   "long": 635,
+   "short": 752
+  }
+ },
+ "hashes": {
+  "document_sha256": "1115dec4e92f0532f1287621eae33b6082dc481f80d917bebd7d17544811294e",
+  "listing_sha256": "f4887c9238515d121a011188d9d6c38a8efa69a3e0686c7c4d3cd9f434dd4f99",
+  "protocol_constants_sha256": "c3757374a5e27e5483b5a17216858451c65b9ec8d8ff9e001f809efd2c442697",
+  "protocol_json_sha256": "f9441a81ee38abd8c8d3350a8236f0faa9c7d18198f409046dc4cd09b7a72707",
+  "universe_hash": "a8f6aa76632b114c70e1a3e7e88c63d0fcdba9748541438249726c96c4381fa5",
+  "universe_version": "c20-universe-v2"
+ },
+ "no_returns_or_pnl_computed_or_reported": true,
+ "per_symbol": [
+  {
+   "count_events_matches": true,
+   "events": 5,
+   "events_by_month": {
+    "2025-04": {
+     "long": 1,
+     "short": 0
+    },
+    "2025-05": {
+     "long": 0,
+     "short": 1
+    },
+    "2025-06": {
+     "long": 0,
+     "short": 2
+    },
+    "2025-08": {
+     "long": 1,
+     "short": 0
+    }
+   },
+   "long": 2,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 19,
+     "DUPLICATE_SIGNAL": 24,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 30,
+     "ATR_BELOW_COST": 39,
+     "DUPLICATE_SIGNAL": 47,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 50,
+     "DUPLICATE_SIGNAL": 60
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 28,
+     "ATR_BELOW_COST": 44,
+     "DUPLICATE_SIGNAL": 51,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 19,
+     "ATR_BELOW_COST": 46,
+     "DUPLICATE_SIGNAL": 39,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 31,
+     "ATR_BELOW_COST": 40,
+     "DUPLICATE_SIGNAL": 47,
+     "FUNDING_WINDOW": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 147,
+    "ATR_BELOW_COST": 238,
+    "DUPLICATE_SIGNAL": 268,
+    "FUNDING_WINDOW": 9
+   },
+   "short": 3,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 257,
+    "CLOSE_NOT_AT_EXTREME": 505,
+    "MOVE_TOO_SMALL": 44674,
+    "NO_BREAKOUT": 1965,
+    "NO_EXPANSION": 667,
+    "NO_MOVE": 29,
+    "NO_VOLUME_SPIKE": 484
+   },
+   "signals": 667,
+   "symbol": "BTCUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 103,
+   "events_by_month": {
+    "2025-04": {
+     "long": 8,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 14,
+     "short": 11
+    },
+    "2025-06": {
+     "long": 10,
+     "short": 10
+    },
+    "2025-07": {
+     "long": 6,
+     "short": 10
+    },
+    "2025-08": {
+     "long": 6,
+     "short": 16
+    },
+    "2025-09": {
+     "long": 2,
+     "short": 5
+    }
+   },
+   "long": 46,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 16,
+     "ATR_BELOW_COST": 11,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 25,
+     "ATR_BELOW_COST": 5,
+     "DUPLICATE_SIGNAL": 25,
+     "FUNDING_WINDOW": 5
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 19,
+     "ATR_BELOW_COST": 16,
+     "DUPLICATE_SIGNAL": 45,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 22,
+     "ATR_BELOW_COST": 24,
+     "DUPLICATE_SIGNAL": 34,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 23,
+     "ATR_BELOW_COST": 16,
+     "DUPLICATE_SIGNAL": 34,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 23,
+     "ATR_BELOW_COST": 28,
+     "DUPLICATE_SIGNAL": 36,
+     "FUNDING_WINDOW": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 128,
+    "ATR_BELOW_COST": 100,
+    "DUPLICATE_SIGNAL": 191,
+    "FUNDING_WINDOW": 15
+   },
+   "short": 57,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 142,
+    "CLOSE_NOT_AT_EXTREME": 624,
+    "MOVE_TOO_SMALL": 46061,
+    "NO_BREAKOUT": 1121,
+    "NO_EXPANSION": 310,
+    "NO_MOVE": 33,
+    "NO_VOLUME_SPIKE": 420
+   },
+   "signals": 537,
+   "symbol": "ETHUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 120,
+   "events_by_month": {
+    "2025-04": {
+     "long": 9,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 7,
+     "short": 11
+    },
+    "2025-06": {
+     "long": 8,
+     "short": 13
+    },
+    "2025-07": {
+     "long": 12,
+     "short": 13
+    },
+    "2025-08": {
+     "long": 16,
+     "short": 12
+    },
+    "2025-09": {
+     "long": 5,
+     "short": 9
+    }
+   },
+   "long": 57,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 10,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 12,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 16,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 18,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 24,
+     "ATR_BELOW_COST": 4,
+     "DUPLICATE_SIGNAL": 24,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 25,
+     "ATR_BELOW_COST": 12,
+     "DUPLICATE_SIGNAL": 35
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 27,
+     "ATR_BELOW_COST": 8,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 15,
+     "ATR_BELOW_COST": 12,
+     "DUPLICATE_SIGNAL": 15,
+     "FUNDING_WINDOW": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 117,
+    "ATR_BELOW_COST": 44,
+    "DUPLICATE_SIGNAL": 133,
+    "FUNDING_WINDOW": 8
+   },
+   "short": 63,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 164,
+    "CLOSE_NOT_AT_EXTREME": 372,
+    "MOVE_TOO_SMALL": 45586,
+    "NO_BREAKOUT": 1285,
+    "NO_EXPANSION": 455,
+    "NO_MOVE": 407,
+    "NO_VOLUME_SPIKE": 557
+   },
+   "signals": 422,
+   "symbol": "SOLUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 79,
+   "events_by_month": {
+    "2025-04": {
+     "long": 3,
+     "short": 2
+    },
+    "2025-05": {
+     "long": 7,
+     "short": 8
+    },
+    "2025-06": {
+     "long": 7,
+     "short": 8
+    },
+    "2025-07": {
+     "long": 13,
+     "short": 11
+    },
+    "2025-08": {
+     "long": 7,
+     "short": 8
+    },
+    "2025-09": {
+     "long": 0,
+     "short": 5
+    }
+   },
+   "long": 37,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 11,
+     "ATR_BELOW_COST": 12,
+     "DUPLICATE_SIGNAL": 13,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 15,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 20,
+     "ATR_BELOW_COST": 18,
+     "DUPLICATE_SIGNAL": 41,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 13,
+     "DUPLICATE_SIGNAL": 32,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 22,
+     "ATR_BELOW_COST": 14,
+     "DUPLICATE_SIGNAL": 34,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 19,
+     "ATR_BELOW_COST": 20,
+     "DUPLICATE_SIGNAL": 16,
+     "FUNDING_WINDOW": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 110,
+    "ATR_BELOW_COST": 92,
+    "DUPLICATE_SIGNAL": 162,
+    "FUNDING_WINDOW": 10
+   },
+   "short": 42,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 168,
+    "CLOSE_NOT_AT_EXTREME": 340,
+    "MOVE_TOO_SMALL": 45603,
+    "NO_BREAKOUT": 1345,
+    "NO_EXPANSION": 505,
+    "NO_MOVE": 285,
+    "NO_VOLUME_SPIKE": 549
+   },
+   "signals": 453,
+   "symbol": "XRPUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 111,
+   "events_by_month": {
+    "2025-04": {
+     "long": 5,
+     "short": 4
+    },
+    "2025-05": {
+     "long": 7,
+     "short": 16
+    },
+    "2025-06": {
+     "long": 7,
+     "short": 12
+    },
+    "2025-07": {
+     "long": 13,
+     "short": 13
+    },
+    "2025-08": {
+     "long": 15,
+     "short": 11
+    },
+    "2025-09": {
+     "long": 1,
+     "short": 7
+    }
+   },
+   "long": 48,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 18
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 8,
+     "DUPLICATE_SIGNAL": 27,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 24,
+     "ATR_BELOW_COST": 13,
+     "DUPLICATE_SIGNAL": 35
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 24,
+     "ATR_BELOW_COST": 10,
+     "DUPLICATE_SIGNAL": 38
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 22,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 20,
+     "ATR_BELOW_COST": 18,
+     "DUPLICATE_SIGNAL": 22,
+     "FUNDING_WINDOW": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 122,
+    "ATR_BELOW_COST": 55,
+    "DUPLICATE_SIGNAL": 166,
+    "FUNDING_WINDOW": 8
+   },
+   "short": 63,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 179,
+    "CLOSE_NOT_AT_EXTREME": 276,
+    "MOVE_TOO_SMALL": 45058,
+    "NO_BREAKOUT": 1304,
+    "NO_EXPANSION": 512,
+    "NO_MOVE": 832,
+    "NO_VOLUME_SPIKE": 625
+   },
+   "signals": 462,
+   "symbol": "ADAUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 132,
+   "events_by_month": {
+    "2025-04": {
+     "long": 9,
+     "short": 7
+    },
+    "2025-05": {
+     "long": 18,
+     "short": 13
+    },
+    "2025-06": {
+     "long": 5,
+     "short": 11
+    },
+    "2025-07": {
+     "long": 13,
+     "short": 7
+    },
+    "2025-08": {
+     "long": 12,
+     "short": 13
+    },
+    "2025-09": {
+     "long": 12,
+     "short": 12
+    }
+   },
+   "long": 69,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 5,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 19,
+     "ATR_BELOW_COST": 8,
+     "DUPLICATE_SIGNAL": 30,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 25,
+     "ATR_BELOW_COST": 14,
+     "DUPLICATE_SIGNAL": 31,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 23,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 20,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 20,
+     "ATR_BELOW_COST": 8,
+     "DUPLICATE_SIGNAL": 33,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 123,
+    "ATR_BELOW_COST": 42,
+    "DUPLICATE_SIGNAL": 157,
+    "FUNDING_WINDOW": 10
+   },
+   "short": 63,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 159,
+    "CLOSE_NOT_AT_EXTREME": 395,
+    "MOVE_TOO_SMALL": 45606,
+    "NO_BREAKOUT": 1296,
+    "NO_EXPANSION": 451,
+    "NO_MOVE": 291,
+    "NO_VOLUME_SPIKE": 586
+   },
+   "signals": 464,
+   "symbol": "DOGEUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 134,
+   "events_by_month": {
+    "2025-04": {
+     "long": 7,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 15,
+     "short": 12
+    },
+    "2025-06": {
+     "long": 17,
+     "short": 10
+    },
+    "2025-07": {
+     "long": 15,
+     "short": 15
+    },
+    "2025-08": {
+     "long": 10,
+     "short": 9
+    },
+    "2025-09": {
+     "long": 9,
+     "short": 10
+    }
+   },
+   "long": 73,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 13,
+     "DUPLICATE_SIGNAL": 12
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 26,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 27,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 28,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 16,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 22
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 25,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 27,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 16,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 113,
+    "ATR_BELOW_COST": 5,
+    "DUPLICATE_SIGNAL": 139,
+    "FUNDING_WINDOW": 6
+   },
+   "short": 61,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 176,
+    "CLOSE_NOT_AT_EXTREME": 385,
+    "MOVE_TOO_SMALL": 46059,
+    "NO_BREAKOUT": 1179,
+    "NO_EXPANSION": 422,
+    "NO_MOVE": 48,
+    "NO_VOLUME_SPIKE": 582
+   },
+   "signals": 397,
+   "symbol": "1000PEPEUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 123,
+   "events_by_month": {
+    "2025-04": {
+     "long": 12,
+     "short": 7
+    },
+    "2025-05": {
+     "long": 14,
+     "short": 16
+    },
+    "2025-06": {
+     "long": 8,
+     "short": 10
+    },
+    "2025-07": {
+     "long": 13,
+     "short": 17
+    },
+    "2025-08": {
+     "long": 7,
+     "short": 7
+    },
+    "2025-09": {
+     "long": 3,
+     "short": 9
+    }
+   },
+   "long": 57,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 9,
+     "DUPLICATE_SIGNAL": 18,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 18,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 25,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 35,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 9,
+     "DUPLICATE_SIGNAL": 40
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 23,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 28,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 20,
+     "ATR_BELOW_COST": 10,
+     "DUPLICATE_SIGNAL": 22,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 116,
+    "ATR_BELOW_COST": 24,
+    "DUPLICATE_SIGNAL": 161,
+    "FUNDING_WINDOW": 9
+   },
+   "short": 66,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 199,
+    "CLOSE_NOT_AT_EXTREME": 354,
+    "MOVE_TOO_SMALL": 45671,
+    "NO_BREAKOUT": 1322,
+    "NO_EXPANSION": 519,
+    "NO_MOVE": 165,
+    "NO_VOLUME_SPIKE": 585
+   },
+   "signals": 433,
+   "symbol": "SUIUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 98,
+   "events_by_month": {
+    "2025-04": {
+     "long": 13,
+     "short": 8
+    },
+    "2025-05": {
+     "long": 13,
+     "short": 16
+    },
+    "2025-06": {
+     "long": 5,
+     "short": 7
+    },
+    "2025-07": {
+     "long": 8,
+     "short": 7
+    },
+    "2025-08": {
+     "long": 6,
+     "short": 9
+    },
+    "2025-09": {
+     "long": 1,
+     "short": 5
+    }
+   },
+   "long": 46,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 25,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 8,
+     "DUPLICATE_SIGNAL": 16,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 8,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 24,
+     "ATR_BELOW_COST": 10,
+     "DUPLICATE_SIGNAL": 40
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 11,
+     "DUPLICATE_SIGNAL": 28,
+     "FUNDING_WINDOW": 5
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 20,
+     "ATR_BELOW_COST": 12,
+     "DUPLICATE_SIGNAL": 25,
+     "FUNDING_WINDOW": 4
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 112,
+    "ATR_BELOW_COST": 41,
+    "DUPLICATE_SIGNAL": 157,
+    "FUNDING_WINDOW": 18
+   },
+   "short": 52,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 163,
+    "CLOSE_NOT_AT_EXTREME": 477,
+    "MOVE_TOO_SMALL": 45163,
+    "NO_BREAKOUT": 1243,
+    "NO_EXPANSION": 449,
+    "NO_MOVE": 811,
+    "NO_VOLUME_SPIKE": 516
+   },
+   "signals": 426,
+   "symbol": "TRUMPUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 24,
+   "events_by_month": {
+    "2025-05": {
+     "long": 2,
+     "short": 2
+    },
+    "2025-07": {
+     "long": 0,
+     "short": 8
+    },
+    "2025-08": {
+     "long": 1,
+     "short": 2
+    },
+    "2025-09": {
+     "long": 5,
+     "short": 4
+    }
+   },
+   "long": 8,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 12,
+     "ATR_BELOW_COST": 16,
+     "DUPLICATE_SIGNAL": 14
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 30,
+     "ATR_BELOW_COST": 19,
+     "DUPLICATE_SIGNAL": 34,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 22,
+     "ATR_BELOW_COST": 47,
+     "DUPLICATE_SIGNAL": 48
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 28,
+     "ATR_BELOW_COST": 22,
+     "DUPLICATE_SIGNAL": 62,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 25,
+     "ATR_BELOW_COST": 17,
+     "DUPLICATE_SIGNAL": 25,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 31,
+     "DUPLICATE_SIGNAL": 36,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 138,
+    "ATR_BELOW_COST": 152,
+    "DUPLICATE_SIGNAL": 219,
+    "FUNDING_WINDOW": 7
+   },
+   "short": 16,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 226,
+    "CLOSE_NOT_AT_EXTREME": 430,
+    "MOVE_TOO_SMALL": 44587,
+    "NO_BREAKOUT": 1935,
+    "NO_EXPANSION": 724,
+    "NO_MOVE": 187,
+    "NO_VOLUME_SPIKE": 619
+   },
+   "signals": 540,
+   "symbol": "BNBUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 38,
+   "events_by_month": {
+    "2025-04": {
+     "long": 1,
+     "short": 7
+    },
+    "2025-05": {
+     "long": 3,
+     "short": 11
+    },
+    "2025-06": {
+     "long": 2,
+     "short": 0
+    },
+    "2025-07": {
+     "long": 3,
+     "short": 7
+    },
+    "2025-08": {
+     "long": 1,
+     "short": 2
+    },
+    "2025-09": {
+     "long": 0,
+     "short": 1
+    }
+   },
+   "long": 10,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 5,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 5,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 12,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 24,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 5
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 27,
+     "LOW_24H_VOLUME": 24
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 19,
+     "DUPLICATE_SIGNAL": 28,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 18
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 22,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 20,
+     "LOW_24H_VOLUME": 15
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 19,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 19,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 23
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 94,
+    "ATR_BELOW_COST": 11,
+    "DUPLICATE_SIGNAL": 123,
+    "FUNDING_WINDOW": 5,
+    "LOW_24H_VOLUME": 85
+   },
+   "short": 28,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 196,
+    "CLOSE_NOT_AT_EXTREME": 397,
+    "MOVE_TOO_SMALL": 44838,
+    "NO_BREAKOUT": 1609,
+    "NO_EXPANSION": 509,
+    "NO_MOVE": 681,
+    "NO_VOLUME_SPIKE": 662
+   },
+   "signals": 356,
+   "symbol": "AUCTIONUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 132,
+   "events_by_month": {
+    "2025-04": {
+     "long": 12,
+     "short": 12
+    },
+    "2025-05": {
+     "long": 16,
+     "short": 8
+    },
+    "2025-06": {
+     "long": 13,
+     "short": 10
+    },
+    "2025-07": {
+     "long": 13,
+     "short": 13
+    },
+    "2025-08": {
+     "long": 7,
+     "short": 8
+    },
+    "2025-09": {
+     "long": 7,
+     "short": 13
+    }
+   },
+   "long": 68,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 6,
+     "DUPLICATE_SIGNAL": 9,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 13,
+     "DUPLICATE_SIGNAL": 45,
+     "FUNDING_WINDOW": 5
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 20,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 16,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 30,
+     "FUNDING_WINDOW": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 89,
+    "DUPLICATE_SIGNAL": 152,
+    "FUNDING_WINDOW": 15
+   },
+   "short": 64,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 184,
+    "CLOSE_NOT_AT_EXTREME": 323,
+    "MOVE_TOO_SMALL": 45604,
+    "NO_BREAKOUT": 1346,
+    "NO_EXPANSION": 534,
+    "NO_MOVE": 178,
+    "NO_VOLUME_SPIKE": 691
+   },
+   "signals": 388,
+   "symbol": "PNUTUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 89,
+   "events_by_month": {
+    "2025-04": {
+     "long": 2,
+     "short": 7
+    },
+    "2025-05": {
+     "long": 12,
+     "short": 19
+    },
+    "2025-06": {
+     "long": 4,
+     "short": 9
+    },
+    "2025-07": {
+     "long": 9,
+     "short": 7
+    },
+    "2025-08": {
+     "long": 6,
+     "short": 6
+    },
+    "2025-09": {
+     "long": 2,
+     "short": 6
+    }
+   },
+   "long": 35,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 5,
+     "DUPLICATE_SIGNAL": 14
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 19,
+     "ATR_BELOW_COST": 8,
+     "DUPLICATE_SIGNAL": 44,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 15,
+     "DUPLICATE_SIGNAL": 29
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 28,
+     "ATR_BELOW_COST": 14,
+     "DUPLICATE_SIGNAL": 38,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 5,
+     "DUPLICATE_SIGNAL": 20,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 19,
+     "ATR_BELOW_COST": 18,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 123,
+    "ATR_BELOW_COST": 65,
+    "DUPLICATE_SIGNAL": 171,
+    "FUNDING_WINDOW": 7
+   },
+   "short": 54,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 191,
+    "CLOSE_NOT_AT_EXTREME": 315,
+    "MOVE_TOO_SMALL": 44747,
+    "NO_BREAKOUT": 1619,
+    "NO_EXPANSION": 572,
+    "NO_MOVE": 774,
+    "NO_VOLUME_SPIKE": 575
+   },
+   "signals": 455,
+   "symbol": "LTCUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 111,
+   "events_by_month": {
+    "2025-04": {
+     "long": 8,
+     "short": 6
+    },
+    "2025-05": {
+     "long": 9,
+     "short": 13
+    },
+    "2025-06": {
+     "long": 8,
+     "short": 12
+    },
+    "2025-07": {
+     "long": 9,
+     "short": 12
+    },
+    "2025-08": {
+     "long": 19,
+     "short": 2
+    },
+    "2025-09": {
+     "long": 4,
+     "short": 9
+    }
+   },
+   "long": 57,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 9,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 13,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 13,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 20,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 13,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 43
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 20,
+     "ATR_BELOW_COST": 12,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 42,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 10,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 2,
+     "SIGNAL_FAILED_PULLBACK": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 90,
+    "ATR_BELOW_COST": 37,
+    "DUPLICATE_SIGNAL": 168,
+    "FUNDING_WINDOW": 7,
+    "SIGNAL_FAILED_PULLBACK": 1
+   },
+   "short": 54,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 196,
+    "CLOSE_NOT_AT_EXTREME": 289,
+    "MOVE_TOO_SMALL": 45301,
+    "NO_BREAKOUT": 1521,
+    "NO_EXPANSION": 551,
+    "NO_MOVE": 357,
+    "NO_VOLUME_SPIKE": 619
+   },
+   "signals": 414,
+   "symbol": "LINKUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 120,
+   "events_by_month": {
+    "2025-04": {
+     "long": 5,
+     "short": 1
+    },
+    "2025-05": {
+     "long": 11,
+     "short": 11
+    },
+    "2025-06": {
+     "long": 11,
+     "short": 10
+    },
+    "2025-07": {
+     "long": 12,
+     "short": 10
+    },
+    "2025-08": {
+     "long": 8,
+     "short": 14
+    },
+    "2025-09": {
+     "long": 13,
+     "short": 14
+    }
+   },
+   "long": 60,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 4,
+     "DUPLICATE_SIGNAL": 2,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 19,
+     "DUPLICATE_SIGNAL": 19,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 21,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 5
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 24,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 22,
+     "DUPLICATE_SIGNAL": 33,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 15,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 105,
+    "ATR_BELOW_COST": 1,
+    "DUPLICATE_SIGNAL": 121,
+    "FUNDING_WINDOW": 11
+   },
+   "short": 60,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 157,
+    "CLOSE_NOT_AT_EXTREME": 302,
+    "MOVE_TOO_SMALL": 45826,
+    "NO_BREAKOUT": 1270,
+    "NO_EXPANSION": 424,
+    "NO_MOVE": 310,
+    "NO_VOLUME_SPIKE": 601
+   },
+   "signals": 358,
+   "symbol": "FARTCOINUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 167,
+   "events_by_month": {
+    "2025-04": {
+     "long": 12,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 18,
+     "short": 22
+    },
+    "2025-06": {
+     "long": 13,
+     "short": 15
+    },
+    "2025-07": {
+     "long": 26,
+     "short": 17
+    },
+    "2025-08": {
+     "long": 8,
+     "short": 6
+    },
+    "2025-09": {
+     "long": 14,
+     "short": 11
+    }
+   },
+   "long": 91,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 10,
+     "DUPLICATE_SIGNAL": 12,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 30,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 16,
+     "DUPLICATE_SIGNAL": 27,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 22,
+     "DUPLICATE_SIGNAL": 28
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 16,
+     "DUPLICATE_SIGNAL": 20,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 19,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 18,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 98,
+    "ATR_BELOW_COST": 3,
+    "DUPLICATE_SIGNAL": 135,
+    "FUNDING_WINDOW": 8
+   },
+   "short": 76,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 186,
+    "CLOSE_NOT_AT_EXTREME": 279,
+    "MOVE_TOO_SMALL": 45073,
+    "NO_BREAKOUT": 1274,
+    "NO_EXPANSION": 512,
+    "NO_MOVE": 930,
+    "NO_VOLUME_SPIKE": 583
+   },
+   "signals": 411,
+   "symbol": "ENAUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 100,
+   "events_by_month": {
+    "2025-04": {
+     "long": 4,
+     "short": 3
+    },
+    "2025-05": {
+     "long": 19,
+     "short": 8
+    },
+    "2025-06": {
+     "long": 10,
+     "short": 3
+    },
+    "2025-07": {
+     "long": 8,
+     "short": 11
+    },
+    "2025-08": {
+     "long": 5,
+     "short": 7
+    },
+    "2025-09": {
+     "long": 11,
+     "short": 11
+    }
+   },
+   "long": 57,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 7,
+     "DUPLICATE_SIGNAL": 11,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 22,
+     "DUPLICATE_SIGNAL": 28,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 20,
+     "DUPLICATE_SIGNAL": 15,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 24,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 19,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 22,
+     "DUPLICATE_SIGNAL": 28,
+     "FUNDING_WINDOW": 3
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 104,
+    "ATR_BELOW_COST": 1,
+    "DUPLICATE_SIGNAL": 129,
+    "FUNDING_WINDOW": 10
+   },
+   "short": 43,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 181,
+    "CLOSE_NOT_AT_EXTREME": 322,
+    "MOVE_TOO_SMALL": 45438,
+    "NO_BREAKOUT": 1408,
+    "NO_EXPANSION": 538,
+    "NO_MOVE": 360,
+    "NO_VOLUME_SPIKE": 657
+   },
+   "signals": 344,
+   "symbol": "KAITOUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 110,
+   "events_by_month": {
+    "2025-04": {
+     "long": 4,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 13,
+     "short": 11
+    },
+    "2025-06": {
+     "long": 7,
+     "short": 12
+    },
+    "2025-07": {
+     "long": 10,
+     "short": 6
+    },
+    "2025-08": {
+     "long": 6,
+     "short": 6
+    },
+    "2025-09": {
+     "long": 20,
+     "short": 10
+    }
+   },
+   "long": 60,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 9,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 19,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 24,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 24
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 15,
+     "ATR_BELOW_COST": 7,
+     "DUPLICATE_SIGNAL": 32,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 26,
+     "ATR_BELOW_COST": 8,
+     "DUPLICATE_SIGNAL": 32,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 24,
+     "ATR_BELOW_COST": 5,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 23,
+     "ATR_BELOW_COST": 5,
+     "DUPLICATE_SIGNAL": 36,
+     "FUNDING_WINDOW": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 121,
+    "ATR_BELOW_COST": 28,
+    "DUPLICATE_SIGNAL": 169,
+    "FUNDING_WINDOW": 12
+   },
+   "short": 50,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 205,
+    "CLOSE_NOT_AT_EXTREME": 297,
+    "MOVE_TOO_SMALL": 45131,
+    "NO_BREAKOUT": 1574,
+    "NO_EXPANSION": 615,
+    "NO_MOVE": 247,
+    "NO_VOLUME_SPIKE": 739
+   },
+   "signals": 440,
+   "symbol": "AVAXUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 68,
+   "events_by_month": {
+    "2025-04": {
+     "long": 10,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 8,
+     "short": 12
+    },
+    "2025-06": {
+     "long": 5,
+     "short": 4
+    },
+    "2025-07": {
+     "long": 3,
+     "short": 5
+    },
+    "2025-08": {
+     "long": 10,
+     "short": 5
+    },
+    "2025-09": {
+     "long": 1,
+     "short": 0
+    }
+   },
+   "long": 37,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 2,
+     "DUPLICATE_SIGNAL": 15,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 20,
+     "FUNDING_WINDOW": 3,
+     "LOW_24H_VOLUME": 6
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 21,
+     "DUPLICATE_SIGNAL": 27,
+     "LOW_24H_VOLUME": 13
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 10
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 27,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 5
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 21,
+     "DUPLICATE_SIGNAL": 9,
+     "FLAT_1M_BAR": 1,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 12
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 91,
+    "ATR_BELOW_COST": 4,
+    "DUPLICATE_SIGNAL": 124,
+    "FLAT_1M_BAR": 1,
+    "FUNDING_WINDOW": 7,
+    "LOW_24H_VOLUME": 46
+   },
+   "short": 31,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 224,
+    "CLOSE_NOT_AT_EXTREME": 429,
+    "MOVE_TOO_SMALL": 44367,
+    "NO_BREAKOUT": 1552,
+    "NO_EXPANSION": 604,
+    "NO_MOVE": 1060,
+    "NO_VOLUME_SPIKE": 671
+   },
+   "signals": 341,
+   "symbol": "RAREUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 126,
+   "events_by_month": {
+    "2025-04": {
+     "long": 10,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 16,
+     "short": 12
+    },
+    "2025-06": {
+     "long": 14,
+     "short": 11
+    },
+    "2025-07": {
+     "long": 14,
+     "short": 12
+    },
+    "2025-08": {
+     "long": 8,
+     "short": 6
+    },
+    "2025-09": {
+     "long": 10,
+     "short": 8
+    }
+   },
+   "long": 72,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 12,
+     "DUPLICATE_SIGNAL": 14,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 13,
+     "DUPLICATE_SIGNAL": 15,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 24,
+     "DUPLICATE_SIGNAL": 34,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 24,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 19,
+     "DUPLICATE_SIGNAL": 19,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 15,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 101,
+    "ATR_BELOW_COST": 2,
+    "DUPLICATE_SIGNAL": 129,
+    "FUNDING_WINDOW": 8
+   },
+   "short": 54,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 169,
+    "CLOSE_NOT_AT_EXTREME": 288,
+    "MOVE_TOO_SMALL": 45485,
+    "NO_BREAKOUT": 1331,
+    "NO_EXPANSION": 499,
+    "NO_MOVE": 490,
+    "NO_VOLUME_SPIKE": 620
+   },
+   "signals": 366,
+   "symbol": "WIFUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 137,
+   "events_by_month": {
+    "2025-04": {
+     "long": 10,
+     "short": 3
+    },
+    "2025-05": {
+     "long": 19,
+     "short": 11
+    },
+    "2025-06": {
+     "long": 17,
+     "short": 14
+    },
+    "2025-07": {
+     "long": 15,
+     "short": 16
+    },
+    "2025-08": {
+     "long": 12,
+     "short": 7
+    },
+    "2025-09": {
+     "long": 2,
+     "short": 11
+    }
+   },
+   "long": 75,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 7,
+     "DUPLICATE_SIGNAL": 13,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 13,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 25,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 42,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 38,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 19,
+     "ATR_BELOW_COST": 5,
+     "DUPLICATE_SIGNAL": 33,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 19,
+     "ATR_BELOW_COST": 12,
+     "DUPLICATE_SIGNAL": 24
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 97,
+    "ATR_BELOW_COST": 25,
+    "DUPLICATE_SIGNAL": 175,
+    "FUNDING_WINDOW": 10
+   },
+   "short": 62,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 180,
+    "CLOSE_NOT_AT_EXTREME": 265,
+    "MOVE_TOO_SMALL": 45402,
+    "NO_BREAKOUT": 1553,
+    "NO_EXPANSION": 551,
+    "NO_MOVE": 206,
+    "NO_VOLUME_SPIKE": 647
+   },
+   "signals": 444,
+   "symbol": "AAVEUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 57,
+   "events_by_month": {
+    "2025-04": {
+     "long": 8,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 3,
+     "short": 7
+    },
+    "2025-06": {
+     "long": 1,
+     "short": 4
+    },
+    "2025-07": {
+     "long": 6,
+     "short": 8
+    },
+    "2025-08": {
+     "long": 2,
+     "short": 8
+    },
+    "2025-09": {
+     "long": 2,
+     "short": 3
+    }
+   },
+   "long": 22,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 12,
+     "DUPLICATE_SIGNAL": 10,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 12,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 19,
+     "FUNDING_WINDOW": 10
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 22,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 24,
+     "FUNDING_WINDOW": 9
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 23,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 27,
+     "FUNDING_WINDOW": 7
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 12,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 20,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 8
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 10,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 25,
+     "LOW_24H_VOLUME": 25
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 91,
+    "ATR_BELOW_COST": 16,
+    "DUPLICATE_SIGNAL": 125,
+    "FUNDING_WINDOW": 28,
+    "LOW_24H_VOLUME": 33
+   },
+   "short": 35,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 193,
+    "CLOSE_NOT_AT_EXTREME": 376,
+    "MOVE_TOO_SMALL": 44524,
+    "NO_BREAKOUT": 1633,
+    "NO_EXPANSION": 556,
+    "NO_MOVE": 938,
+    "NO_VOLUME_SPIKE": 678
+   },
+   "signals": 350,
+   "symbol": "LAYERUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 94,
+   "events_by_month": {
+    "2025-04": {
+     "long": 5,
+     "short": 9
+    },
+    "2025-05": {
+     "long": 7,
+     "short": 16
+    },
+    "2025-06": {
+     "long": 5,
+     "short": 7
+    },
+    "2025-07": {
+     "long": 16,
+     "short": 6
+    },
+    "2025-08": {
+     "long": 3,
+     "short": 7
+    },
+    "2025-09": {
+     "long": 4,
+     "short": 9
+    }
+   },
+   "long": 40,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 5,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 10,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 4,
+     "DUPLICATE_SIGNAL": 18
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 20,
+     "ATR_BELOW_COST": 11,
+     "DUPLICATE_SIGNAL": 32,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 24,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 31
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 4,
+     "DUPLICATE_SIGNAL": 12,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 9,
+     "ATR_BELOW_COST": 12,
+     "DUPLICATE_SIGNAL": 15,
+     "FUNDING_WINDOW": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 89,
+    "ATR_BELOW_COST": 38,
+    "DUPLICATE_SIGNAL": 118,
+    "FUNDING_WINDOW": 6
+   },
+   "short": 54,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 189,
+    "CLOSE_NOT_AT_EXTREME": 282,
+    "MOVE_TOO_SMALL": 45363,
+    "NO_BREAKOUT": 1487,
+    "NO_EXPANSION": 644,
+    "NO_MOVE": 327,
+    "NO_VOLUME_SPIKE": 611
+   },
+   "signals": 345,
+   "symbol": "HBARUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 85,
+   "events_by_month": {
+    "2025-04": {
+     "long": 11,
+     "short": 4
+    },
+    "2025-05": {
+     "long": 12,
+     "short": 9
+    },
+    "2025-06": {
+     "long": 10,
+     "short": 5
+    },
+    "2025-07": {
+     "long": 9,
+     "short": 8
+    },
+    "2025-08": {
+     "long": 6,
+     "short": 4
+    },
+    "2025-09": {
+     "long": 6,
+     "short": 1
+    }
+   },
+   "long": 54,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 12,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 16,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 15,
+     "ATR_BELOW_COST": 9,
+     "DUPLICATE_SIGNAL": 26,
+     "ENTRY_COOLDOWN": 1,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 10,
+     "DUPLICATE_SIGNAL": 20,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 16,
+     "ATR_BELOW_COST": 17,
+     "DUPLICATE_SIGNAL": 22,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 20,
+     "ATR_BELOW_COST": 18,
+     "DUPLICATE_SIGNAL": 32,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 13,
+     "ATR_BELOW_COST": 31,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 3
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 93,
+    "ATR_BELOW_COST": 86,
+    "DUPLICATE_SIGNAL": 139,
+    "ENTRY_COOLDOWN": 1,
+    "FUNDING_WINDOW": 12
+   },
+   "short": 31,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 163,
+    "CLOSE_NOT_AT_EXTREME": 558,
+    "MOVE_TOO_SMALL": 45536,
+    "NO_BREAKOUT": 1391,
+    "NO_EXPANSION": 441,
+    "NO_MOVE": 213,
+    "NO_VOLUME_SPIKE": 530
+   },
+   "signals": 416,
+   "symbol": "BCHUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 81,
+   "events_by_month": {
+    "2025-04": {
+     "long": 9,
+     "short": 4
+    },
+    "2025-05": {
+     "long": 13,
+     "short": 11
+    },
+    "2025-06": {
+     "long": 9,
+     "short": 10
+    },
+    "2025-07": {
+     "long": 5,
+     "short": 3
+    },
+    "2025-08": {
+     "long": 3,
+     "short": 3
+    },
+    "2025-09": {
+     "long": 9,
+     "short": 2
+    }
+   },
+   "long": 48,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 5,
+     "DUPLICATE_SIGNAL": 5,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 9,
+     "DUPLICATE_SIGNAL": 18,
+     "FUNDING_WINDOW": 5,
+     "LOW_24H_VOLUME": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 13,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 15,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 3
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 16,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 24,
+     "FUNDING_WINDOW": 3,
+     "LOW_24H_VOLUME": 11
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 15,
+     "LOW_24H_VOLUME": 14
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 19,
+     "DUPLICATE_SIGNAL": 20,
+     "LOW_24H_VOLUME": 21
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 79,
+    "ATR_BELOW_COST": 6,
+    "DUPLICATE_SIGNAL": 97,
+    "FUNDING_WINDOW": 10,
+    "LOW_24H_VOLUME": 50
+   },
+   "short": 33,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 212,
+    "CLOSE_NOT_AT_EXTREME": 552,
+    "MOVE_TOO_SMALL": 45267,
+    "NO_BREAKOUT": 1491,
+    "NO_EXPANSION": 395,
+    "NO_MOVE": 497,
+    "NO_VOLUME_SPIKE": 511
+   },
+   "signals": 323,
+   "symbol": "ALCHUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 93,
+   "events_by_month": {
+    "2025-04": {
+     "long": 7,
+     "short": 4
+    },
+    "2025-05": {
+     "long": 11,
+     "short": 16
+    },
+    "2025-06": {
+     "long": 7,
+     "short": 13
+    },
+    "2025-07": {
+     "long": 10,
+     "short": 8
+    },
+    "2025-08": {
+     "long": 4,
+     "short": 3
+    },
+    "2025-09": {
+     "long": 7,
+     "short": 3
+    }
+   },
+   "long": 46,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 11,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 15
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 10,
+     "DUPLICATE_SIGNAL": 36,
+     "FUNDING_WINDOW": 5
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 24,
+     "ATR_BELOW_COST": 7,
+     "DUPLICATE_SIGNAL": 39,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 10,
+     "DUPLICATE_SIGNAL": 45,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 3
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 15,
+     "DUPLICATE_SIGNAL": 18,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 10,
+     "DUPLICATE_SIGNAL": 22,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 113,
+    "ATR_BELOW_COST": 54,
+    "DUPLICATE_SIGNAL": 175,
+    "FUNDING_WINDOW": 10,
+    "LOW_24H_VOLUME": 3
+   },
+   "short": 47,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 185,
+    "CLOSE_NOT_AT_EXTREME": 317,
+    "MOVE_TOO_SMALL": 45389,
+    "NO_BREAKOUT": 1567,
+    "NO_EXPANSION": 570,
+    "NO_MOVE": 237,
+    "NO_VOLUME_SPIKE": 535
+   },
+   "signals": 448,
+   "symbol": "CAKEUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 130,
+   "events_by_month": {
+    "2025-04": {
+     "long": 10,
+     "short": 7
+    },
+    "2025-05": {
+     "long": 11,
+     "short": 8
+    },
+    "2025-06": {
+     "long": 9,
+     "short": 12
+    },
+    "2025-07": {
+     "long": 14,
+     "short": 12
+    },
+    "2025-08": {
+     "long": 9,
+     "short": 14
+    },
+    "2025-09": {
+     "long": 17,
+     "short": 7
+    }
+   },
+   "long": 70,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 22,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 12,
+     "DUPLICATE_SIGNAL": 17
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 19,
+     "DUPLICATE_SIGNAL": 34,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 27,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 45,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 15,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 22,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 24,
+     "DUPLICATE_SIGNAL": 42,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 111,
+    "ATR_BELOW_COST": 4,
+    "DUPLICATE_SIGNAL": 182,
+    "FUNDING_WINDOW": 11
+   },
+   "short": 60,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 170,
+    "CLOSE_NOT_AT_EXTREME": 316,
+    "MOVE_TOO_SMALL": 45442,
+    "NO_BREAKOUT": 1331,
+    "NO_EXPANSION": 480,
+    "NO_MOVE": 465,
+    "NO_VOLUME_SPIKE": 606
+   },
+   "signals": 438,
+   "symbol": "WLDUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 106,
+   "events_by_month": {
+    "2025-04": {
+     "long": 5,
+     "short": 6
+    },
+    "2025-05": {
+     "long": 10,
+     "short": 13
+    },
+    "2025-06": {
+     "long": 10,
+     "short": 10
+    },
+    "2025-07": {
+     "long": 9,
+     "short": 11
+    },
+    "2025-08": {
+     "long": 3,
+     "short": 9
+    },
+    "2025-09": {
+     "long": 7,
+     "short": 13
+    }
+   },
+   "long": 44,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 10,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 25,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 5,
+     "DUPLICATE_SIGNAL": 40,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 7,
+     "DUPLICATE_SIGNAL": 30,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 13,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 16,
+     "ATR_BELOW_COST": 8,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 103,
+    "ATR_BELOW_COST": 23,
+    "DUPLICATE_SIGNAL": 147,
+    "FUNDING_WINDOW": 10
+   },
+   "short": 62,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 188,
+    "CLOSE_NOT_AT_EXTREME": 257,
+    "MOVE_TOO_SMALL": 45058,
+    "NO_BREAKOUT": 1537,
+    "NO_EXPANSION": 609,
+    "NO_MOVE": 641,
+    "NO_VOLUME_SPIKE": 569
+   },
+   "signals": 389,
+   "symbol": "ONDOUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 121,
+   "events_by_month": {
+    "2025-04": {
+     "long": 5,
+     "short": 2
+    },
+    "2025-05": {
+     "long": 12,
+     "short": 6
+    },
+    "2025-06": {
+     "long": 4,
+     "short": 8
+    },
+    "2025-07": {
+     "long": 21,
+     "short": 11
+    },
+    "2025-08": {
+     "long": 18,
+     "short": 12
+    },
+    "2025-09": {
+     "long": 16,
+     "short": 6
+    }
+   },
+   "long": 76,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 8,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 13,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 21,
+     "DUPLICATE_SIGNAL": 27,
+     "FUNDING_WINDOW": 3,
+     "LOW_24H_VOLUME": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 27,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 14
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 23,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 32,
+     "FUNDING_WINDOW": 3,
+     "LOW_24H_VOLUME": 3
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 48
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 22,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 30,
+     "FUNDING_WINDOW": 9
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 109,
+    "ATR_BELOW_COST": 5,
+    "DUPLICATE_SIGNAL": 177,
+    "FUNDING_WINDOW": 18,
+    "LOW_24H_VOLUME": 18
+   },
+   "short": 45,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 200,
+    "CLOSE_NOT_AT_EXTREME": 411,
+    "MOVE_TOO_SMALL": 45580,
+    "NO_BREAKOUT": 1453,
+    "NO_EXPANSION": 487,
+    "NO_MOVE": 85,
+    "NO_VOLUME_SPIKE": 584
+   },
+   "signals": 448,
+   "symbol": "IPUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 98,
+   "events_by_month": {
+    "2025-04": {
+     "long": 10,
+     "short": 3
+    },
+    "2025-05": {
+     "long": 11,
+     "short": 8
+    },
+    "2025-06": {
+     "long": 8,
+     "short": 15
+    },
+    "2025-07": {
+     "long": 17,
+     "short": 8
+    },
+    "2025-08": {
+     "long": 6,
+     "short": 4
+    },
+    "2025-09": {
+     "long": 2,
+     "short": 6
+    }
+   },
+   "long": 54,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 5,
+     "DUPLICATE_SIGNAL": 10,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 8,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 21,
+     "DUPLICATE_SIGNAL": 18,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 24,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 12
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 24,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 16
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 90,
+    "DUPLICATE_SIGNAL": 119,
+    "FUNDING_WINDOW": 11,
+    "LOW_24H_VOLUME": 30
+   },
+   "short": 44,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 213,
+    "CLOSE_NOT_AT_EXTREME": 368,
+    "MOVE_TOO_SMALL": 44555,
+    "NO_BREAKOUT": 1454,
+    "NO_EXPANSION": 440,
+    "NO_MOVE": 1219,
+    "NO_VOLUME_SPIKE": 651
+   },
+   "signals": 348,
+   "symbol": "ARCUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 124,
+   "events_by_month": {
+    "2025-04": {
+     "long": 13,
+     "short": 6
+    },
+    "2025-05": {
+     "long": 15,
+     "short": 8
+    },
+    "2025-06": {
+     "long": 10,
+     "short": 9
+    },
+    "2025-07": {
+     "long": 16,
+     "short": 12
+    },
+    "2025-08": {
+     "long": 10,
+     "short": 9
+    },
+    "2025-09": {
+     "long": 6,
+     "short": 10
+    }
+   },
+   "long": 70,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 11,
+     "DUPLICATE_SIGNAL": 19,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 22,
+     "DUPLICATE_SIGNAL": 36,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 28,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 16,
+     "DUPLICATE_SIGNAL": 23
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 21,
+     "DUPLICATE_SIGNAL": 28,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 20
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 105,
+    "ATR_BELOW_COST": 2,
+    "DUPLICATE_SIGNAL": 154,
+    "FUNDING_WINDOW": 8
+   },
+   "short": 54,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 173,
+    "CLOSE_NOT_AT_EXTREME": 309,
+    "MOVE_TOO_SMALL": 44905,
+    "NO_BREAKOUT": 1273,
+    "NO_EXPANSION": 486,
+    "NO_MOVE": 1099,
+    "NO_VOLUME_SPIKE": 610
+   },
+   "signals": 393,
+   "symbol": "NEIROUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 94,
+   "events_by_month": {
+    "2025-04": {
+     "long": 4,
+     "short": 8
+    },
+    "2025-05": {
+     "long": 11,
+     "short": 11
+    },
+    "2025-06": {
+     "long": 5,
+     "short": 8
+    },
+    "2025-07": {
+     "long": 6,
+     "short": 14
+    },
+    "2025-08": {
+     "long": 5,
+     "short": 7
+    },
+    "2025-09": {
+     "long": 4,
+     "short": 11
+    }
+   },
+   "long": 35,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 6,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 12,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 25,
+     "ATR_BELOW_COST": 8,
+     "DUPLICATE_SIGNAL": 27,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 22,
+     "ATR_BELOW_COST": 10,
+     "DUPLICATE_SIGNAL": 39,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 8,
+     "DUPLICATE_SIGNAL": 34,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 25,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 28,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 19,
+     "ATR_BELOW_COST": 12,
+     "DUPLICATE_SIGNAL": 39,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 118,
+    "ATR_BELOW_COST": 47,
+    "DUPLICATE_SIGNAL": 179,
+    "FUNDING_WINDOW": 9
+   },
+   "short": 59,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 186,
+    "CLOSE_NOT_AT_EXTREME": 248,
+    "MOVE_TOO_SMALL": 44410,
+    "NO_BREAKOUT": 1320,
+    "NO_EXPANSION": 512,
+    "NO_MOVE": 1595,
+    "NO_VOLUME_SPIKE": 530
+   },
+   "signals": 447,
+   "symbol": "DOTUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 118,
+   "events_by_month": {
+    "2025-04": {
+     "long": 8,
+     "short": 15
+    },
+    "2025-05": {
+     "long": 8,
+     "short": 13
+    },
+    "2025-06": {
+     "long": 15,
+     "short": 9
+    },
+    "2025-07": {
+     "long": 8,
+     "short": 16
+    },
+    "2025-08": {
+     "long": 4,
+     "short": 7
+    },
+    "2025-09": {
+     "long": 6,
+     "short": 9
+    }
+   },
+   "long": 49,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 7,
+     "DUPLICATE_SIGNAL": 11,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 16,
+     "DUPLICATE_SIGNAL": 25,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 13,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 25,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 27,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 15,
+     "FLAT_1M_BAR": 1,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 15,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 6,
+     "SIGNAL_FAILED_PULLBACK": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 99,
+    "ATR_BELOW_COST": 6,
+    "DUPLICATE_SIGNAL": 112,
+    "FLAT_1M_BAR": 1,
+    "FUNDING_WINDOW": 10,
+    "LOW_24H_VOLUME": 6,
+    "SIGNAL_FAILED_PULLBACK": 1
+   },
+   "short": 69,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 160,
+    "CLOSE_NOT_AT_EXTREME": 332,
+    "MOVE_TOO_SMALL": 42784,
+    "NO_BREAKOUT": 1186,
+    "NO_EXPANSION": 404,
+    "NO_MOVE": 3536,
+    "NO_VOLUME_SPIKE": 493
+   },
+   "signals": 353,
+   "symbol": "MOVEUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 64,
+   "events_by_month": {
+    "2025-04": {
+     "long": 3,
+     "short": 1
+    },
+    "2025-05": {
+     "long": 11,
+     "short": 10
+    },
+    "2025-06": {
+     "long": 3,
+     "short": 1
+    },
+    "2025-07": {
+     "long": 8,
+     "short": 7
+    },
+    "2025-08": {
+     "long": 11,
+     "short": 7
+    },
+    "2025-09": {
+     "long": 0,
+     "short": 2
+    }
+   },
+   "long": 36,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 6,
+     "DUPLICATE_SIGNAL": 10,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 3,
+     "LOW_24H_VOLUME": 9
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 20,
+     "DUPLICATE_SIGNAL": 31,
+     "LOW_24H_VOLUME": 23
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 34,
+     "DUPLICATE_SIGNAL": 45,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 13,
+     "SIGNAL_FAILED_PULLBACK": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 16,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 22,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 25,
+     "SIGNAL_FAILED_PULLBACK": 4
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 110,
+    "DUPLICATE_SIGNAL": 150,
+    "FUNDING_WINDOW": 9,
+    "LOW_24H_VOLUME": 72,
+    "SIGNAL_FAILED_PULLBACK": 5
+   },
+   "short": 28,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 199,
+    "CLOSE_NOT_AT_EXTREME": 398,
+    "MOVE_TOO_SMALL": 43132,
+    "NO_BREAKOUT": 1755,
+    "NO_EXPANSION": 555,
+    "NO_MOVE": 2177,
+    "NO_VOLUME_SPIKE": 622
+   },
+   "signals": 410,
+   "symbol": "ORCAUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 128,
+   "events_by_month": {
+    "2025-04": {
+     "long": 9,
+     "short": 9
+    },
+    "2025-05": {
+     "long": 9,
+     "short": 16
+    },
+    "2025-06": {
+     "long": 8,
+     "short": 12
+    },
+    "2025-07": {
+     "long": 10,
+     "short": 16
+    },
+    "2025-08": {
+     "long": 10,
+     "short": 5
+    },
+    "2025-09": {
+     "long": 12,
+     "short": 12
+    }
+   },
+   "long": 58,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 11,
+     "DUPLICATE_SIGNAL": 14,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 26,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 32,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 32
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 28
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 20,
+     "ATR_BELOW_COST": 10,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 113,
+    "ATR_BELOW_COST": 18,
+    "DUPLICATE_SIGNAL": 161,
+    "FUNDING_WINDOW": 9
+   },
+   "short": 70,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 156,
+    "CLOSE_NOT_AT_EXTREME": 214,
+    "MOVE_TOO_SMALL": 44021,
+    "NO_BREAKOUT": 1340,
+    "NO_EXPANSION": 452,
+    "NO_MOVE": 2072,
+    "NO_VOLUME_SPIKE": 564
+   },
+   "signals": 429,
+   "symbol": "NEARUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 61,
+   "events_by_month": {
+    "2025-04": {
+     "long": 3,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 8,
+     "short": 13
+    },
+    "2025-06": {
+     "long": 0,
+     "short": 3
+    },
+    "2025-07": {
+     "long": 4,
+     "short": 4
+    },
+    "2025-08": {
+     "long": 11,
+     "short": 1
+    },
+    "2025-09": {
+     "long": 6,
+     "short": 3
+    }
+   },
+   "long": 32,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 5,
+     "DUPLICATE_SIGNAL": 12,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 3
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 32,
+     "LOW_24H_VOLUME": 21
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 35,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 17
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 16,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 8
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 9,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 4,
+     "LOW_24H_VOLUME": 3,
+     "NO_FUNDING_DATA": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 79,
+    "ATR_BELOW_COST": 1,
+    "DUPLICATE_SIGNAL": 140,
+    "FUNDING_WINDOW": 13,
+    "LOW_24H_VOLUME": 52,
+    "NO_FUNDING_DATA": 1
+   },
+   "short": 29,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 193,
+    "CLOSE_NOT_AT_EXTREME": 356,
+    "MOVE_TOO_SMALL": 44902,
+    "NO_BREAKOUT": 1503,
+    "NO_EXPANSION": 579,
+    "NO_MOVE": 687,
+    "NO_VOLUME_SPIKE": 681
+   },
+   "signals": 347,
+   "symbol": "API3USDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 76,
+   "events_by_month": {
+    "2025-04": {
+     "long": 3,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 10,
+     "short": 10
+    },
+    "2025-06": {
+     "long": 3,
+     "short": 9
+    },
+    "2025-07": {
+     "long": 9,
+     "short": 11
+    },
+    "2025-08": {
+     "long": 3,
+     "short": 6
+    },
+    "2025-09": {
+     "long": 1,
+     "short": 6
+    }
+   },
+   "long": 29,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 13,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 16,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 16,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 22,
+     "ATR_BELOW_COST": 9,
+     "DUPLICATE_SIGNAL": 37
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 31,
+     "ATR_BELOW_COST": 9,
+     "DUPLICATE_SIGNAL": 30
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 15,
+     "ATR_BELOW_COST": 8,
+     "DUPLICATE_SIGNAL": 25,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 20,
+     "ATR_BELOW_COST": 20,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 117,
+    "ATR_BELOW_COST": 53,
+    "DUPLICATE_SIGNAL": 163,
+    "FUNDING_WINDOW": 6
+   },
+   "short": 47,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 196,
+    "CLOSE_NOT_AT_EXTREME": 280,
+    "MOVE_TOO_SMALL": 45107,
+    "NO_BREAKOUT": 1429,
+    "NO_EXPANSION": 575,
+    "NO_MOVE": 577,
+    "NO_VOLUME_SPIKE": 669
+   },
+   "signals": 415,
+   "symbol": "1000SHIBUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 154,
+   "events_by_month": {
+    "2025-04": {
+     "long": 8,
+     "short": 10
+    },
+    "2025-05": {
+     "long": 12,
+     "short": 17
+    },
+    "2025-06": {
+     "long": 17,
+     "short": 13
+    },
+    "2025-07": {
+     "long": 23,
+     "short": 9
+    },
+    "2025-08": {
+     "long": 15,
+     "short": 7
+    },
+    "2025-09": {
+     "long": 11,
+     "short": 12
+    }
+   },
+   "long": 86,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 9,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 38,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 30,
+     "DUPLICATE_SIGNAL": 49,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 25,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 34,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 25,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 44,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 23,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 130,
+    "ATR_BELOW_COST": 3,
+    "DUPLICATE_SIGNAL": 199,
+    "FUNDING_WINDOW": 17
+   },
+   "short": 68,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 182,
+    "CLOSE_NOT_AT_EXTREME": 273,
+    "MOVE_TOO_SMALL": 43673,
+    "NO_BREAKOUT": 1477,
+    "NO_EXPANSION": 536,
+    "NO_MOVE": 2013,
+    "NO_VOLUME_SPIKE": 591
+   },
+   "signals": 503,
+   "symbol": "BERAUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 4,
+   "events_by_month": {
+    "2025-05": {
+     "long": 1,
+     "short": 2
+    },
+    "2025-09": {
+     "long": 1,
+     "short": 0
+    }
+   },
+   "long": 2,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 11,
+     "ATR_BELOW_COST": 15,
+     "DUPLICATE_SIGNAL": 18,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 26,
+     "DUPLICATE_SIGNAL": 33,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 18,
+     "DUPLICATE_SIGNAL": 32,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 43,
+     "DUPLICATE_SIGNAL": 64,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 24,
+     "ATR_BELOW_COST": 26,
+     "DUPLICATE_SIGNAL": 32,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 23,
+     "ATR_BELOW_COST": 29,
+     "DUPLICATE_SIGNAL": 63,
+     "FUNDING_WINDOW": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 108,
+    "ATR_BELOW_COST": 157,
+    "DUPLICATE_SIGNAL": 242,
+    "FUNDING_WINDOW": 16
+   },
+   "short": 2,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 280,
+    "CLOSE_NOT_AT_EXTREME": 483,
+    "MOVE_TOO_SMALL": 43798,
+    "NO_BREAKOUT": 2038,
+    "NO_EXPANSION": 805,
+    "NO_MOVE": 562,
+    "NO_VOLUME_SPIKE": 755
+   },
+   "signals": 527,
+   "symbol": "TRXUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 111,
+   "events_by_month": {
+    "2025-04": {
+     "long": 12,
+     "short": 12
+    },
+    "2025-05": {
+     "long": 12,
+     "short": 10
+    },
+    "2025-06": {
+     "long": 10,
+     "short": 13
+    },
+    "2025-07": {
+     "long": 7,
+     "short": 11
+    },
+    "2025-08": {
+     "long": 5,
+     "short": 10
+    },
+    "2025-09": {
+     "long": 4,
+     "short": 5
+    }
+   },
+   "long": 50,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 14,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 29
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 19,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 27,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 22,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 8,
+     "DUPLICATE_SIGNAL": 19,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 13,
+     "ATR_BELOW_COST": 9,
+     "DUPLICATE_SIGNAL": 12,
+     "FUNDING_WINDOW": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 96,
+    "ATR_BELOW_COST": 15,
+    "DUPLICATE_SIGNAL": 128,
+    "FUNDING_WINDOW": 7
+   },
+   "short": 61,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 188,
+    "CLOSE_NOT_AT_EXTREME": 260,
+    "MOVE_TOO_SMALL": 45795,
+    "NO_BREAKOUT": 1357,
+    "NO_EXPANSION": 523,
+    "NO_MOVE": 171,
+    "NO_VOLUME_SPIKE": 597
+   },
+   "signals": 357,
+   "symbol": "TAOUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 115,
+   "events_by_month": {
+    "2025-04": {
+     "long": 4,
+     "short": 10
+    },
+    "2025-05": {
+     "long": 9,
+     "short": 14
+    },
+    "2025-06": {
+     "long": 9,
+     "short": 13
+    },
+    "2025-07": {
+     "long": 9,
+     "short": 10
+    },
+    "2025-08": {
+     "long": 10,
+     "short": 9
+    },
+    "2025-09": {
+     "long": 4,
+     "short": 14
+    }
+   },
+   "long": 45,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 7,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 7,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 14,
+     "DUPLICATE_SIGNAL": 16,
+     "FUNDING_WINDOW": 7
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 16,
+     "DUPLICATE_SIGNAL": 27,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 26,
+     "DUPLICATE_SIGNAL": 15,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 15,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 16,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 5,
+     "DUPLICATE_SIGNAL": 16
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 96,
+    "ATR_BELOW_COST": 7,
+    "DUPLICATE_SIGNAL": 97,
+    "FUNDING_WINDOW": 12
+   },
+   "short": 70,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 172,
+    "CLOSE_NOT_AT_EXTREME": 283,
+    "MOVE_TOO_SMALL": 45702,
+    "NO_BREAKOUT": 1283,
+    "NO_EXPANSION": 563,
+    "NO_MOVE": 268,
+    "NO_VOLUME_SPIKE": 650
+   },
+   "signals": 327,
+   "symbol": "TIAUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 102,
+   "events_by_month": {
+    "2025-04": {
+     "long": 4,
+     "short": 6
+    },
+    "2025-05": {
+     "long": 6,
+     "short": 14
+    },
+    "2025-06": {
+     "long": 8,
+     "short": 11
+    },
+    "2025-07": {
+     "long": 10,
+     "short": 8
+    },
+    "2025-08": {
+     "long": 5,
+     "short": 13
+    },
+    "2025-09": {
+     "long": 1,
+     "short": 16
+    }
+   },
+   "long": 34,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 13,
+     "ATR_BELOW_COST": 4,
+     "DUPLICATE_SIGNAL": 11
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 19,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 20,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 15,
+     "ATR_BELOW_COST": 7,
+     "DUPLICATE_SIGNAL": 30,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 27,
+     "ATR_BELOW_COST": 9,
+     "DUPLICATE_SIGNAL": 30,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 20,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 22,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 16,
+     "ATR_BELOW_COST": 12,
+     "DUPLICATE_SIGNAL": 15,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 110,
+    "ATR_BELOW_COST": 40,
+    "DUPLICATE_SIGNAL": 128,
+    "FUNDING_WINDOW": 5
+   },
+   "short": 68,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 111,
+    "CLOSE_NOT_AT_EXTREME": 249,
+    "MOVE_TOO_SMALL": 43980,
+    "NO_BREAKOUT": 1091,
+    "NO_EXPANSION": 384,
+    "NO_MOVE": 2578,
+    "NO_VOLUME_SPIKE": 470
+   },
+   "signals": 385,
+   "symbol": "FILUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 117,
+   "events_by_month": {
+    "2025-04": {
+     "long": 9,
+     "short": 8
+    },
+    "2025-05": {
+     "long": 10,
+     "short": 11
+    },
+    "2025-06": {
+     "long": 4,
+     "short": 9
+    },
+    "2025-07": {
+     "long": 14,
+     "short": 11
+    },
+    "2025-08": {
+     "long": 10,
+     "short": 16
+    },
+    "2025-09": {
+     "long": 5,
+     "short": 10
+    }
+   },
+   "long": 52,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 6,
+     "DUPLICATE_SIGNAL": 13,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 23,
+     "DUPLICATE_SIGNAL": 27,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 24,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 31
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 36,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 19,
+     "DUPLICATE_SIGNAL": 22,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 20,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 106,
+    "ATR_BELOW_COST": 8,
+    "DUPLICATE_SIGNAL": 146,
+    "FUNDING_WINDOW": 11
+   },
+   "short": 65,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 177,
+    "CLOSE_NOT_AT_EXTREME": 319,
+    "MOVE_TOO_SMALL": 45302,
+    "NO_BREAKOUT": 1327,
+    "NO_EXPANSION": 543,
+    "NO_MOVE": 536,
+    "NO_VOLUME_SPIKE": 656
+   },
+   "signals": 388,
+   "symbol": "ORDIUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 86,
+   "events_by_month": {
+    "2025-04": {
+     "long": 6,
+     "short": 4
+    },
+    "2025-05": {
+     "long": 6,
+     "short": 10
+    },
+    "2025-06": {
+     "long": 1,
+     "short": 6
+    },
+    "2025-07": {
+     "long": 15,
+     "short": 14
+    },
+    "2025-08": {
+     "long": 8,
+     "short": 4
+    },
+    "2025-09": {
+     "long": 3,
+     "short": 9
+    }
+   },
+   "long": 39,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 9,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 9,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 13,
+     "ATR_BELOW_COST": 11,
+     "DUPLICATE_SIGNAL": 19,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 22,
+     "ATR_BELOW_COST": 15,
+     "DUPLICATE_SIGNAL": 32
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 23,
+     "ATR_BELOW_COST": 7,
+     "DUPLICATE_SIGNAL": 41
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 19,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 14,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 16,
+     "ATR_BELOW_COST": 16,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 102,
+    "ATR_BELOW_COST": 58,
+    "DUPLICATE_SIGNAL": 144,
+    "FUNDING_WINDOW": 4
+   },
+   "short": 47,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 198,
+    "CLOSE_NOT_AT_EXTREME": 307,
+    "MOVE_TOO_SMALL": 45222,
+    "NO_BREAKOUT": 1695,
+    "NO_EXPANSION": 583,
+    "NO_MOVE": 236,
+    "NO_VOLUME_SPIKE": 613
+   },
+   "signals": 394,
+   "symbol": "XLMUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 94,
+   "events_by_month": {
+    "2025-04": {
+     "long": 7,
+     "short": 3
+    },
+    "2025-05": {
+     "long": 7,
+     "short": 10
+    },
+    "2025-06": {
+     "long": 8,
+     "short": 10
+    },
+    "2025-07": {
+     "long": 13,
+     "short": 6
+    },
+    "2025-08": {
+     "long": 10,
+     "short": 11
+    },
+    "2025-09": {
+     "long": 6,
+     "short": 3
+    }
+   },
+   "long": 51,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 5,
+     "DUPLICATE_SIGNAL": 3
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 7,
+     "DUPLICATE_SIGNAL": 18,
+     "FUNDING_WINDOW": 2,
+     "SIGNAL_FAILED_PULLBACK": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 16,
+     "SIGNAL_FAILED_PULLBACK": 5
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 20,
+     "DUPLICATE_SIGNAL": 22,
+     "FUNDING_WINDOW": 1,
+     "SIGNAL_FAILED_PULLBACK": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 11,
+     "DUPLICATE_SIGNAL": 13,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 11,
+     "DUPLICATE_SIGNAL": 11,
+     "FUNDING_WINDOW": 1,
+     "SIGNAL_FAILED_PULLBACK": 4
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 69,
+    "DUPLICATE_SIGNAL": 83,
+    "FUNDING_WINDOW": 6,
+    "SIGNAL_FAILED_PULLBACK": 12
+   },
+   "short": 43,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 112,
+    "CLOSE_NOT_AT_EXTREME": 118,
+    "MOVE_TOO_SMALL": 41268,
+    "NO_BREAKOUT": 662,
+    "NO_EXPANSION": 227,
+    "NO_MOVE": 6222,
+    "NO_VOLUME_SPIKE": 375
+   },
+   "signals": 264,
+   "symbol": "CRVUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 141,
+   "events_by_month": {
+    "2025-04": {
+     "long": 6,
+     "short": 2
+    },
+    "2025-05": {
+     "long": 15,
+     "short": 16
+    },
+    "2025-06": {
+     "long": 19,
+     "short": 17
+    },
+    "2025-07": {
+     "long": 11,
+     "short": 9
+    },
+    "2025-08": {
+     "long": 14,
+     "short": 8
+    },
+    "2025-09": {
+     "long": 11,
+     "short": 13
+    }
+   },
+   "long": 76,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 10,
+     "DUPLICATE_SIGNAL": 12,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 20,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 20,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 12,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 25,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 5,
+     "DUPLICATE_SIGNAL": 14,
+     "FUNDING_WINDOW": 6
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 100,
+    "ATR_BELOW_COST": 7,
+    "DUPLICATE_SIGNAL": 119,
+    "FUNDING_WINDOW": 14
+   },
+   "short": 65,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 198,
+    "CLOSE_NOT_AT_EXTREME": 278,
+    "MOVE_TOO_SMALL": 45391,
+    "NO_BREAKOUT": 1525,
+    "NO_EXPANSION": 599,
+    "NO_MOVE": 234,
+    "NO_VOLUME_SPIKE": 642
+   },
+   "signals": 381,
+   "symbol": "ZROUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 53,
+   "events_by_month": {
+    "2025-04": {
+     "long": 4,
+     "short": 1
+    },
+    "2025-05": {
+     "long": 5,
+     "short": 9
+    },
+    "2025-06": {
+     "long": 1,
+     "short": 3
+    },
+    "2025-07": {
+     "long": 10,
+     "short": 7
+    },
+    "2025-08": {
+     "long": 8,
+     "short": 3
+    },
+    "2025-09": {
+     "long": 0,
+     "short": 2
+    }
+   },
+   "long": 28,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 10,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 5,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 20,
+     "ATR_BELOW_COST": 15,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 15,
+     "ATR_BELOW_COST": 16,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 22,
+     "ATR_BELOW_COST": 10,
+     "DUPLICATE_SIGNAL": 31,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 7,
+     "DUPLICATE_SIGNAL": 12,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 12,
+     "ATR_BELOW_COST": 25,
+     "DUPLICATE_SIGNAL": 16,
+     "FUNDING_WINDOW": 3
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 97,
+    "ATR_BELOW_COST": 74,
+    "DUPLICATE_SIGNAL": 119,
+    "FUNDING_WINDOW": 17
+   },
+   "short": 25,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 186,
+    "CLOSE_NOT_AT_EXTREME": 361,
+    "MOVE_TOO_SMALL": 45434,
+    "NO_BREAKOUT": 1545,
+    "NO_EXPANSION": 579,
+    "NO_MOVE": 263,
+    "NO_VOLUME_SPIKE": 520
+   },
+   "signals": 360,
+   "symbol": "TONUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 116,
+   "events_by_month": {
+    "2025-04": {
+     "long": 6,
+     "short": 8
+    },
+    "2025-05": {
+     "long": 10,
+     "short": 20
+    },
+    "2025-06": {
+     "long": 14,
+     "short": 16
+    },
+    "2025-07": {
+     "long": 6,
+     "short": 11
+    },
+    "2025-08": {
+     "long": 7,
+     "short": 5
+    },
+    "2025-09": {
+     "long": 3,
+     "short": 10
+    }
+   },
+   "long": 46,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 18,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 16,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 22
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 5,
+     "DUPLICATE_SIGNAL": 44
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 19,
+     "ATR_BELOW_COST": 4,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 16,
+     "ATR_BELOW_COST": 8,
+     "DUPLICATE_SIGNAL": 7,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 16,
+     "ATR_BELOW_COST": 15,
+     "DUPLICATE_SIGNAL": 24,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 95,
+    "ATR_BELOW_COST": 41,
+    "DUPLICATE_SIGNAL": 138,
+    "FUNDING_WINDOW": 5
+   },
+   "short": 70,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 192,
+    "CLOSE_NOT_AT_EXTREME": 309,
+    "MOVE_TOO_SMALL": 45601,
+    "NO_BREAKOUT": 1517,
+    "NO_EXPANSION": 542,
+    "NO_MOVE": 103,
+    "NO_VOLUME_SPIKE": 589
+   },
+   "signals": 395,
+   "symbol": "APTUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 92,
+   "events_by_month": {
+    "2025-04": {
+     "long": 4,
+     "short": 7
+    },
+    "2025-05": {
+     "long": 9,
+     "short": 13
+    },
+    "2025-06": {
+     "long": 2,
+     "short": 3
+    },
+    "2025-07": {
+     "long": 17,
+     "short": 13
+    },
+    "2025-08": {
+     "long": 10,
+     "short": 5
+    },
+    "2025-09": {
+     "long": 6,
+     "short": 3
+    }
+   },
+   "long": 48,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 11,
+     "DUPLICATE_SIGNAL": 6,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 20,
+     "DUPLICATE_SIGNAL": 12,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 20,
+     "DUPLICATE_SIGNAL": 20,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 6,
+     "SIGNAL_FAILED_PULLBACK": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 25,
+     "DUPLICATE_SIGNAL": 36,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 4
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 13,
+     "DUPLICATE_SIGNAL": 19,
+     "LOW_24H_VOLUME": 6
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 14,
+     "SIGNAL_FAILED_PULLBACK": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 107,
+    "DUPLICATE_SIGNAL": 119,
+    "FUNDING_WINDOW": 9,
+    "LOW_24H_VOLUME": 30,
+    "SIGNAL_FAILED_PULLBACK": 4
+   },
+   "short": 44,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 148,
+    "CLOSE_NOT_AT_EXTREME": 350,
+    "MOVE_TOO_SMALL": 42966,
+    "NO_BREAKOUT": 1203,
+    "NO_EXPANSION": 376,
+    "NO_MOVE": 3316,
+    "NO_VOLUME_SPIKE": 528
+   },
+   "signals": 361,
+   "symbol": "REZUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 64,
+   "events_by_month": {
+    "2025-04": {
+     "long": 8,
+     "short": 4
+    },
+    "2025-05": {
+     "long": 9,
+     "short": 9
+    },
+    "2025-06": {
+     "long": 1,
+     "short": 3
+    },
+    "2025-07": {
+     "long": 11,
+     "short": 11
+    },
+    "2025-08": {
+     "long": 2,
+     "short": 2
+    },
+    "2025-09": {
+     "long": 2,
+     "short": 2
+    }
+   },
+   "long": 33,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 5,
+     "DUPLICATE_SIGNAL": 14,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 4
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 11,
+     "DUPLICATE_SIGNAL": 9,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 8
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 28,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 13,
+     "SIGNAL_FAILED_PULLBACK": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 22,
+     "DUPLICATE_SIGNAL": 31,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 23
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 12
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 13,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 13,
+     "LOW_24H_VOLUME": 20
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 87,
+    "ATR_BELOW_COST": 1,
+    "DUPLICATE_SIGNAL": 112,
+    "FUNDING_WINDOW": 8,
+    "LOW_24H_VOLUME": 80,
+    "SIGNAL_FAILED_PULLBACK": 1
+   },
+   "short": 31,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 197,
+    "CLOSE_NOT_AT_EXTREME": 401,
+    "MOVE_TOO_SMALL": 45406,
+    "NO_BREAKOUT": 1502,
+    "NO_EXPANSION": 482,
+    "NO_MOVE": 264,
+    "NO_VOLUME_SPIKE": 643
+   },
+   "signals": 353,
+   "symbol": "BANANAUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 79,
+   "events_by_month": {
+    "2025-04": {
+     "long": 5,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 8,
+     "short": 11
+    },
+    "2025-06": {
+     "long": 2,
+     "short": 5
+    },
+    "2025-07": {
+     "long": 5,
+     "short": 8
+    },
+    "2025-08": {
+     "long": 12,
+     "short": 3
+    },
+    "2025-09": {
+     "long": 10,
+     "short": 5
+    }
+   },
+   "long": 42,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 5,
+     "DUPLICATE_SIGNAL": 6,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 11,
+     "DUPLICATE_SIGNAL": 10,
+     "FUNDING_WINDOW": 1,
+     "SIGNAL_FAILED_PULLBACK": 3
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 16,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 13,
+     "LOW_24H_VOLUME": 3,
+     "SIGNAL_FAILED_PULLBACK": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 28,
+     "DUPLICATE_SIGNAL": 32,
+     "LOW_24H_VOLUME": 11,
+     "SIGNAL_FAILED_PULLBACK": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 8,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 24,
+     "LOW_24H_VOLUME": 8,
+     "SIGNAL_FAILED_PULLBACK": 1
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 10,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 34,
+     "LOW_24H_VOLUME": 21,
+     "SIGNAL_FAILED_PULLBACK": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 78,
+    "ATR_BELOW_COST": 3,
+    "DUPLICATE_SIGNAL": 119,
+    "FUNDING_WINDOW": 2,
+    "LOW_24H_VOLUME": 44,
+    "SIGNAL_FAILED_PULLBACK": 8
+   },
+   "short": 37,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 158,
+    "CLOSE_NOT_AT_EXTREME": 545,
+    "MOVE_TOO_SMALL": 41912,
+    "NO_BREAKOUT": 1194,
+    "NO_EXPANSION": 311,
+    "NO_MOVE": 4427,
+    "NO_VOLUME_SPIKE": 368
+   },
+   "signals": 333,
+   "symbol": "TSTUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 142,
+   "events_by_month": {
+    "2025-04": {
+     "long": 8,
+     "short": 8
+    },
+    "2025-05": {
+     "long": 19,
+     "short": 18
+    },
+    "2025-06": {
+     "long": 9,
+     "short": 11
+    },
+    "2025-07": {
+     "long": 16,
+     "short": 15
+    },
+    "2025-08": {
+     "long": 10,
+     "short": 11
+    },
+    "2025-09": {
+     "long": 9,
+     "short": 8
+    }
+   },
+   "long": 71,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 5
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 32,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 20,
+     "ATR_BELOW_COST": 7,
+     "CHASING": 1,
+     "DUPLICATE_SIGNAL": 46,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 34,
+     "ATR_BELOW_COST": 4,
+     "DUPLICATE_SIGNAL": 49,
+     "FUNDING_WINDOW": 5
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 22,
+     "ATR_BELOW_COST": 4,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 16,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 6,
+     "SIGNAL_FAILED_PULLBACK": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 129,
+    "ATR_BELOW_COST": 32,
+    "CHASING": 1,
+    "DUPLICATE_SIGNAL": 202,
+    "FUNDING_WINDOW": 24,
+    "SIGNAL_FAILED_PULLBACK": 1
+   },
+   "short": 71,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 204,
+    "CLOSE_NOT_AT_EXTREME": 341,
+    "MOVE_TOO_SMALL": 43885,
+    "NO_BREAKOUT": 1503,
+    "NO_EXPANSION": 557,
+    "NO_MOVE": 1589,
+    "NO_VOLUME_SPIKE": 638
+   },
+   "signals": 531,
+   "symbol": "SUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 25,
+   "events_by_month": {
+    "2025-04": {
+     "long": 0,
+     "short": 3
+    },
+    "2025-05": {
+     "long": 7,
+     "short": 2
+    },
+    "2025-06": {
+     "long": 2,
+     "short": 1
+    },
+    "2025-07": {
+     "long": 2,
+     "short": 5
+    },
+    "2025-08": {
+     "long": 1,
+     "short": 0
+    },
+    "2025-09": {
+     "long": 0,
+     "short": 2
+    }
+   },
+   "long": 12,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 6,
+     "DUPLICATE_SIGNAL": 11,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 9
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 26,
+     "LOW_24H_VOLUME": 21
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 16,
+     "DUPLICATE_SIGNAL": 35,
+     "LOW_24H_VOLUME": 34,
+     "SIGNAL_FAILED_PULLBACK": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 14,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 20
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 7,
+     "DUPLICATE_SIGNAL": 17,
+     "FLAT_1M_BAR": 1,
+     "LOW_24H_VOLUME": 18,
+     "SIGNAL_FAILED_PULLBACK": 1
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 9,
+     "DUPLICATE_SIGNAL": 12,
+     "FLAT_1M_BAR": 2,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 18,
+     "SIGNAL_FAILED_PULLBACK": 6
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 69,
+    "DUPLICATE_SIGNAL": 124,
+    "FLAT_1M_BAR": 3,
+    "FUNDING_WINDOW": 3,
+    "LOW_24H_VOLUME": 120,
+    "SIGNAL_FAILED_PULLBACK": 8
+   },
+   "short": 13,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 211,
+    "CLOSE_NOT_AT_EXTREME": 466,
+    "MOVE_TOO_SMALL": 44743,
+    "NO_BREAKOUT": 1529,
+    "NO_EXPANSION": 531,
+    "NO_MOVE": 843,
+    "NO_VOLUME_SPIKE": 573
+   },
+   "signals": 352,
+   "symbol": "1000XUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 115,
+   "events_by_month": {
+    "2025-04": {
+     "long": 12,
+     "short": 4
+    },
+    "2025-05": {
+     "long": 15,
+     "short": 9
+    },
+    "2025-06": {
+     "long": 8,
+     "short": 4
+    },
+    "2025-07": {
+     "long": 18,
+     "short": 8
+    },
+    "2025-08": {
+     "long": 9,
+     "short": 7
+    },
+    "2025-09": {
+     "long": 15,
+     "short": 6
+    }
+   },
+   "long": 77,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 9,
+     "DUPLICATE_SIGNAL": 12,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 16,
+     "DUPLICATE_SIGNAL": 30,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 25,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 9
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 16,
+     "CHASING": 1,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 3
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 5,
+     "DUPLICATE_SIGNAL": 13
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 15,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 19,
+     "LOW_24H_VOLUME": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 86,
+    "ATR_BELOW_COST": 1,
+    "CHASING": 1,
+    "DUPLICATE_SIGNAL": 124,
+    "FUNDING_WINDOW": 5,
+    "LOW_24H_VOLUME": 13
+   },
+   "short": 38,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 171,
+    "CLOSE_NOT_AT_EXTREME": 463,
+    "MOVE_TOO_SMALL": 45104,
+    "NO_BREAKOUT": 1375,
+    "NO_EXPANSION": 445,
+    "NO_MOVE": 761,
+    "NO_VOLUME_SPIKE": 584
+   },
+   "signals": 345,
+   "symbol": "VINEUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 19,
+   "events_by_month": {
+    "2025-04": {
+     "long": 2,
+     "short": 3
+    },
+    "2025-05": {
+     "long": 7,
+     "short": 7
+    }
+   },
+   "long": 9,
+   "meta": {
+    "files": {
+     "15m": 3,
+     "1m": 3,
+     "5m": 3
+    },
+    "gaps": {
+     "15m": 4,
+     "1m": 4,
+     "5m": 4
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 7,
+     "DUPLICATE_SIGNAL": 1,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 12,
+     "DUPLICATE_SIGNAL": 7,
+     "SIGNAL_FAILED_PULLBACK": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 19,
+    "DUPLICATE_SIGNAL": 8,
+    "FUNDING_WINDOW": 1,
+    "SIGNAL_FAILED_PULLBACK": 1
+   },
+   "short": 10,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 19,
+    "CLOSE_NOT_AT_EXTREME": 37,
+    "MOVE_TOO_SMALL": 9166,
+    "NO_BREAKOUT": 126,
+    "NO_EXPANSION": 50,
+    "NO_MOVE": 1541,
+    "NO_VOLUME_SPIKE": 67
+   },
+   "signals": 48,
+   "symbol": "EOSUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 53,
+   "events_by_month": {
+    "2025-04": {
+     "long": 4,
+     "short": 2
+    },
+    "2025-05": {
+     "long": 7,
+     "short": 7
+    },
+    "2025-06": {
+     "long": 0,
+     "short": 6
+    },
+    "2025-07": {
+     "long": 5,
+     "short": 6
+    },
+    "2025-08": {
+     "long": 2,
+     "short": 2
+    },
+    "2025-09": {
+     "long": 8,
+     "short": 4
+    }
+   },
+   "long": 26,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 4,
+     "DUPLICATE_SIGNAL": 4,
+     "SIGNAL_FAILED_PULLBACK": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 10,
+     "DUPLICATE_SIGNAL": 13,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 8,
+     "DUPLICATE_SIGNAL": 8,
+     "SIGNAL_FAILED_PULLBACK": 4
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 11,
+     "DUPLICATE_SIGNAL": 12,
+     "SIGNAL_FAILED_PULLBACK": 4
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 5,
+     "DUPLICATE_SIGNAL": 3,
+     "SIGNAL_FAILED_PULLBACK": 4
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 10,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 1,
+     "SIGNAL_FAILED_PULLBACK": 8
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 48,
+    "DUPLICATE_SIGNAL": 57,
+    "FUNDING_WINDOW": 3,
+    "SIGNAL_FAILED_PULLBACK": 22
+   },
+   "short": 27,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 54,
+    "CLOSE_NOT_AT_EXTREME": 148,
+    "MOVE_TOO_SMALL": 38262,
+    "NO_BREAKOUT": 508,
+    "NO_EXPANSION": 144,
+    "NO_MOVE": 9700,
+    "NO_VOLUME_SPIKE": 249
+   },
+   "signals": 183,
+   "symbol": "1000SATSUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 122,
+   "events_by_month": {
+    "2025-04": {
+     "long": 9,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 12,
+     "short": 15
+    },
+    "2025-06": {
+     "long": 10,
+     "short": 11
+    },
+    "2025-07": {
+     "long": 19,
+     "short": 13
+    },
+    "2025-08": {
+     "long": 7,
+     "short": 5
+    },
+    "2025-09": {
+     "long": 3,
+     "short": 13
+    }
+   },
+   "long": 60,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 6,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 13,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 25,
+     "ENTRY_COOLDOWN": 1,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 37,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 31,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 21,
+     "DUPLICATE_SIGNAL": 15,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 7,
+     "DUPLICATE_SIGNAL": 20
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 98,
+    "ATR_BELOW_COST": 13,
+    "DUPLICATE_SIGNAL": 141,
+    "ENTRY_COOLDOWN": 1,
+    "FUNDING_WINDOW": 6
+   },
+   "short": 62,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 179,
+    "CLOSE_NOT_AT_EXTREME": 268,
+    "MOVE_TOO_SMALL": 45033,
+    "NO_BREAKOUT": 1445,
+    "NO_EXPANSION": 560,
+    "NO_MOVE": 719,
+    "NO_VOLUME_SPIKE": 663
+   },
+   "signals": 381,
+   "symbol": "OPUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 122,
+   "events_by_month": {
+    "2025-04": {
+     "long": 11,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 7,
+     "short": 9
+    },
+    "2025-06": {
+     "long": 14,
+     "short": 9
+    },
+    "2025-07": {
+     "long": 10,
+     "short": 12
+    },
+    "2025-08": {
+     "long": 9,
+     "short": 11
+    },
+    "2025-09": {
+     "long": 10,
+     "short": 15
+    }
+   },
+   "long": 61,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 10,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 13,
+     "DUPLICATE_SIGNAL": 18,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 12,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 20,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 16,
+     "DUPLICATE_SIGNAL": 13,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 10,
+     "CHASING": 1,
+     "DUPLICATE_SIGNAL": 16,
+     "FUNDING_WINDOW": 4
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 81,
+    "CHASING": 1,
+    "DUPLICATE_SIGNAL": 111,
+    "FUNDING_WINDOW": 16
+   },
+   "short": 61,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 159,
+    "CLOSE_NOT_AT_EXTREME": 255,
+    "MOVE_TOO_SMALL": 43966,
+    "NO_BREAKOUT": 1273,
+    "NO_EXPANSION": 400,
+    "NO_MOVE": 2231,
+    "NO_VOLUME_SPIKE": 633
+   },
+   "signals": 331,
+   "symbol": "AI16ZUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 86,
+   "events_by_month": {
+    "2025-04": {
+     "long": 6,
+     "short": 6
+    },
+    "2025-05": {
+     "long": 16,
+     "short": 15
+    },
+    "2025-06": {
+     "long": 6,
+     "short": 9
+    },
+    "2025-07": {
+     "long": 3,
+     "short": 10
+    },
+    "2025-09": {
+     "long": 10,
+     "short": 5
+    }
+   },
+   "long": 41,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 10,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 6,
+     "SIGNAL_FAILED_PULLBACK": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 23,
+     "DUPLICATE_SIGNAL": 34,
+     "LOW_24H_VOLUME": 5
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 14,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 6
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 30,
+     "DUPLICATE_SIGNAL": 31,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 17
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 16,
+     "DUPLICATE_SIGNAL": 14,
+     "LOW_24H_VOLUME": 18
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 35,
+     "LOW_24H_VOLUME": 16
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 111,
+    "ATR_BELOW_COST": 1,
+    "DUPLICATE_SIGNAL": 148,
+    "FUNDING_WINDOW": 5,
+    "LOW_24H_VOLUME": 68,
+    "SIGNAL_FAILED_PULLBACK": 1
+   },
+   "short": 45,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 207,
+    "CLOSE_NOT_AT_EXTREME": 401,
+    "MOVE_TOO_SMALL": 44299,
+    "NO_BREAKOUT": 1656,
+    "NO_EXPANSION": 534,
+    "NO_MOVE": 1098,
+    "NO_VOLUME_SPIKE": 633
+   },
+   "signals": 420,
+   "symbol": "VANAUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 146,
+   "events_by_month": {
+    "2025-04": {
+     "long": 7,
+     "short": 4
+    },
+    "2025-05": {
+     "long": 14,
+     "short": 16
+    },
+    "2025-06": {
+     "long": 17,
+     "short": 17
+    },
+    "2025-07": {
+     "long": 13,
+     "short": 16
+    },
+    "2025-08": {
+     "long": 14,
+     "short": 8
+    },
+    "2025-09": {
+     "long": 6,
+     "short": 14
+    }
+   },
+   "long": 71,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 10,
+     "DUPLICATE_SIGNAL": 10,
+     "FUNDING_WINDOW": 5
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 28
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 40,
+     "FUNDING_WINDOW": 6
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 15,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 19,
+     "FUNDING_WINDOW": 3,
+     "SIGNAL_FAILED_PULLBACK": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 96,
+    "ATR_BELOW_COST": 5,
+    "DUPLICATE_SIGNAL": 155,
+    "FUNDING_WINDOW": 19,
+    "SIGNAL_FAILED_PULLBACK": 1
+   },
+   "short": 75,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 228,
+    "CLOSE_NOT_AT_EXTREME": 293,
+    "MOVE_TOO_SMALL": 44591,
+    "NO_BREAKOUT": 1557,
+    "NO_EXPANSION": 588,
+    "NO_MOVE": 898,
+    "NO_VOLUME_SPIKE": 671
+   },
+   "signals": 422,
+   "symbol": "JUPUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 61,
+   "events_by_month": {
+    "2025-04": {
+     "long": 12,
+     "short": 1
+    },
+    "2025-05": {
+     "long": 6,
+     "short": 5
+    },
+    "2025-06": {
+     "long": 4,
+     "short": 1
+    },
+    "2025-07": {
+     "long": 2,
+     "short": 3
+    },
+    "2025-08": {
+     "long": 7,
+     "short": 6
+    },
+    "2025-09": {
+     "long": 7,
+     "short": 7
+    }
+   },
+   "long": 38,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 11,
+     "DUPLICATE_SIGNAL": 15,
+     "FUNDING_WINDOW": 3,
+     "LOW_24H_VOLUME": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 12,
+     "DUPLICATE_SIGNAL": 10,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 8
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 19,
+     "LOW_24H_VOLUME": 23
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 24,
+     "DUPLICATE_SIGNAL": 22,
+     "LOW_24H_VOLUME": 25,
+     "SIGNAL_FAILED_PULLBACK": 3
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 19,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 11
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 12,
+     "LOW_24H_VOLUME": 10
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 98,
+    "DUPLICATE_SIGNAL": 99,
+    "FUNDING_WINDOW": 6,
+    "LOW_24H_VOLUME": 79,
+    "SIGNAL_FAILED_PULLBACK": 3
+   },
+   "short": 23,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 172,
+    "CLOSE_NOT_AT_EXTREME": 350,
+    "MOVE_TOO_SMALL": 43062,
+    "NO_BREAKOUT": 1576,
+    "NO_EXPANSION": 451,
+    "NO_MOVE": 2687,
+    "NO_VOLUME_SPIKE": 604
+   },
+   "signals": 346,
+   "symbol": "SHELLUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 115,
+   "events_by_month": {
+    "2025-04": {
+     "long": 7,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 19,
+     "short": 7
+    },
+    "2025-06": {
+     "long": 13,
+     "short": 7
+    },
+    "2025-07": {
+     "long": 15,
+     "short": 16
+    },
+    "2025-08": {
+     "long": 6,
+     "short": 11
+    },
+    "2025-09": {
+     "long": 1,
+     "short": 8
+    }
+   },
+   "long": 61,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 10,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 14,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 31,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 32,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 33
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 15,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 10,
+     "DUPLICATE_SIGNAL": 19,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 90,
+    "ATR_BELOW_COST": 21,
+    "DUPLICATE_SIGNAL": 144,
+    "FUNDING_WINDOW": 7
+   },
+   "short": 54,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 191,
+    "CLOSE_NOT_AT_EXTREME": 360,
+    "MOVE_TOO_SMALL": 45097,
+    "NO_BREAKOUT": 1425,
+    "NO_EXPANSION": 513,
+    "NO_MOVE": 723,
+    "NO_VOLUME_SPIKE": 562
+   },
+   "signals": 377,
+   "symbol": "UNIUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 0,
+   "events_by_month": {},
+   "long": 0,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": [
+     "2025-07",
+     "2025-08",
+     "2025-09"
+    ]
+   },
+   "rejected_by_month_reason": {},
+   "rejected_by_reason": {},
+   "short": 0,
+   "signal_stage_not_signal_by_reason": {
+    "NO_MOVE": 49248
+   },
+   "signals": 0,
+   "symbol": "BNXUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 85,
+   "events_by_month": {
+    "2025-04": {
+     "long": 5,
+     "short": 4
+    },
+    "2025-05": {
+     "long": 9,
+     "short": 11
+    },
+    "2025-06": {
+     "long": 4,
+     "short": 8
+    },
+    "2025-07": {
+     "long": 12,
+     "short": 11
+    },
+    "2025-08": {
+     "long": 5,
+     "short": 8
+    },
+    "2025-09": {
+     "long": 1,
+     "short": 7
+    }
+   },
+   "long": 36,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 9,
+     "ATR_BELOW_COST": 8,
+     "DUPLICATE_SIGNAL": 9,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 16,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 22,
+     "ATR_BELOW_COST": 19,
+     "DUPLICATE_SIGNAL": 33
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 25,
+     "ATR_BELOW_COST": 15,
+     "DUPLICATE_SIGNAL": 46,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 19,
+     "ATR_BELOW_COST": 7,
+     "DUPLICATE_SIGNAL": 30,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 14,
+     "DUPLICATE_SIGNAL": 19,
+     "FUNDING_WINDOW": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 109,
+    "ATR_BELOW_COST": 69,
+    "DUPLICATE_SIGNAL": 163,
+    "FUNDING_WINDOW": 12
+   },
+   "short": 49,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 177,
+    "CLOSE_NOT_AT_EXTREME": 364,
+    "MOVE_TOO_SMALL": 45131,
+    "NO_BREAKOUT": 1492,
+    "NO_EXPANSION": 531,
+    "NO_MOVE": 451,
+    "NO_VOLUME_SPIKE": 664
+   },
+   "signals": 438,
+   "symbol": "ETCUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 42,
+   "events_by_month": {
+    "2025-04": {
+     "long": 10,
+     "short": 3
+    },
+    "2025-06": {
+     "long": 11,
+     "short": 3
+    },
+    "2025-07": {
+     "long": 1,
+     "short": 3
+    },
+    "2025-08": {
+     "long": 0,
+     "short": 1
+    },
+    "2025-09": {
+     "long": 8,
+     "short": 2
+    }
+   },
+   "long": 30,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 11,
+     "DUPLICATE_SIGNAL": 16,
+     "LOW_24H_VOLUME": 3,
+     "SIGNAL_FAILED_PULLBACK": 3
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 12,
+     "DUPLICATE_SIGNAL": 7,
+     "LOW_24H_VOLUME": 19
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 13,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 5,
+     "LOW_24H_VOLUME": 6,
+     "SIGNAL_FAILED_PULLBACK": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 21,
+     "DUPLICATE_SIGNAL": 19,
+     "LOW_24H_VOLUME": 23,
+     "SIGNAL_FAILED_PULLBACK": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 19,
+     "LOW_24H_VOLUME": 29,
+     "SIGNAL_FAILED_PULLBACK": 1
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 20,
+     "LOW_24H_VOLUME": 8
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 90,
+    "DUPLICATE_SIGNAL": 98,
+    "FUNDING_WINDOW": 5,
+    "LOW_24H_VOLUME": 88,
+    "SIGNAL_FAILED_PULLBACK": 6
+   },
+   "short": 12,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 184,
+    "CLOSE_NOT_AT_EXTREME": 446,
+    "MOVE_TOO_SMALL": 43055,
+    "NO_BREAKOUT": 1520,
+    "NO_EXPANSION": 442,
+    "NO_MOVE": 2726,
+    "NO_VOLUME_SPIKE": 546
+   },
+   "signals": 329,
+   "symbol": "GPSUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 131,
+   "events_by_month": {
+    "2025-04": {
+     "long": 9,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 12,
+     "short": 14
+    },
+    "2025-06": {
+     "long": 12,
+     "short": 14
+    },
+    "2025-07": {
+     "long": 12,
+     "short": 15
+    },
+    "2025-08": {
+     "long": 7,
+     "short": 6
+    },
+    "2025-09": {
+     "long": 7,
+     "short": 18
+    }
+   },
+   "long": 59,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 9,
+     "DUPLICATE_SIGNAL": 8
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 11,
+     "DUPLICATE_SIGNAL": 25,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 32,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 21,
+     "DUPLICATE_SIGNAL": 24,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 22,
+     "DUPLICATE_SIGNAL": 16,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 13,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 14,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 93,
+    "ATR_BELOW_COST": 1,
+    "DUPLICATE_SIGNAL": 119,
+    "FUNDING_WINDOW": 9
+   },
+   "short": 72,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 159,
+    "CLOSE_NOT_AT_EXTREME": 284,
+    "MOVE_TOO_SMALL": 44884,
+    "NO_BREAKOUT": 1333,
+    "NO_EXPANSION": 483,
+    "NO_MOVE": 1112,
+    "NO_VOLUME_SPIKE": 640
+   },
+   "signals": 353,
+   "symbol": "POPCATUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 134,
+   "events_by_month": {
+    "2025-04": {
+     "long": 5,
+     "short": 8
+    },
+    "2025-05": {
+     "long": 8,
+     "short": 8
+    },
+    "2025-06": {
+     "long": 13,
+     "short": 12
+    },
+    "2025-07": {
+     "long": 11,
+     "short": 11
+    },
+    "2025-08": {
+     "long": 23,
+     "short": 13
+    },
+    "2025-09": {
+     "long": 9,
+     "short": 13
+    }
+   },
+   "long": 69,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 7,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 12,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 27,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 40,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 53,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 27,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 25,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 20,
+     "DUPLICATE_SIGNAL": 34,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 4,
+     "DUPLICATE_SIGNAL": 22,
+     "FUNDING_WINDOW": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 119,
+    "ATR_BELOW_COST": 12,
+    "DUPLICATE_SIGNAL": 186,
+    "FUNDING_WINDOW": 15
+   },
+   "short": 65,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 165,
+    "CLOSE_NOT_AT_EXTREME": 270,
+    "MOVE_TOO_SMALL": 44495,
+    "NO_BREAKOUT": 1448,
+    "NO_EXPANSION": 527,
+    "NO_MOVE": 1202,
+    "NO_VOLUME_SPIKE": 675
+   },
+   "signals": 466,
+   "symbol": "ARBUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 119,
+   "events_by_month": {
+    "2025-04": {
+     "long": 5,
+     "short": 3
+    },
+    "2025-05": {
+     "long": 11,
+     "short": 11
+    },
+    "2025-06": {
+     "long": 14,
+     "short": 13
+    },
+    "2025-07": {
+     "long": 12,
+     "short": 14
+    },
+    "2025-08": {
+     "long": 10,
+     "short": 13
+    },
+    "2025-09": {
+     "long": 12,
+     "short": 1
+    }
+   },
+   "long": 64,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 4,
+     "DUPLICATE_SIGNAL": 10
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 13,
+     "ATR_BELOW_COST": 8,
+     "DUPLICATE_SIGNAL": 20,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 23,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 31
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 28,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 8,
+     "DUPLICATE_SIGNAL": 24,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 1,
+     "DUPLICATE_SIGNAL": 8
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 89,
+    "ATR_BELOW_COST": 25,
+    "DUPLICATE_SIGNAL": 121,
+    "FUNDING_WINDOW": 5
+   },
+   "short": 55,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 156,
+    "CLOSE_NOT_AT_EXTREME": 350,
+    "MOVE_TOO_SMALL": 39569,
+    "NO_BREAKOUT": 1159,
+    "NO_EXPANSION": 361,
+    "NO_MOVE": 6782,
+    "NO_VOLUME_SPIKE": 512
+   },
+   "signals": 359,
+   "symbol": "MKRUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 161,
+   "events_by_month": {
+    "2025-04": {
+     "long": 15,
+     "short": 2
+    },
+    "2025-05": {
+     "long": 10,
+     "short": 10
+    },
+    "2025-06": {
+     "long": 19,
+     "short": 8
+    },
+    "2025-07": {
+     "long": 28,
+     "short": 18
+    },
+    "2025-08": {
+     "long": 11,
+     "short": 7
+    },
+    "2025-09": {
+     "long": 14,
+     "short": 19
+    }
+   },
+   "long": 97,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 10,
+     "DUPLICATE_SIGNAL": 16,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 38,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 26,
+     "DUPLICATE_SIGNAL": 30,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 16,
+     "FUNDING_WINDOW": 5
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 15,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 25,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 101,
+    "ATR_BELOW_COST": 3,
+    "DUPLICATE_SIGNAL": 148,
+    "FUNDING_WINDOW": 15
+   },
+   "short": 64,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 175,
+    "CLOSE_NOT_AT_EXTREME": 260,
+    "MOVE_TOO_SMALL": 45675,
+    "NO_BREAKOUT": 1342,
+    "NO_EXPANSION": 538,
+    "NO_MOVE": 223,
+    "NO_VOLUME_SPIKE": 607
+   },
+   "signals": 428,
+   "symbol": "1000BONKUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 19,
+   "events_by_month": {
+    "2025-04": {
+     "long": 5,
+     "short": 0
+    },
+    "2025-05": {
+     "long": 4,
+     "short": 5
+    },
+    "2025-06": {
+     "long": 0,
+     "short": 2
+    },
+    "2025-07": {
+     "long": 0,
+     "short": 1
+    },
+    "2025-08": {
+     "long": 0,
+     "short": 2
+    }
+   },
+   "long": 9,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 11,
+     "DUPLICATE_SIGNAL": 17,
+     "LOW_24H_VOLUME": 7
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 13,
+     "DUPLICATE_SIGNAL": 16,
+     "FUNDING_WINDOW": 3,
+     "LOW_24H_VOLUME": 11
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 24,
+     "DUPLICATE_SIGNAL": 33,
+     "LOW_24H_VOLUME": 23
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 33,
+     "DUPLICATE_SIGNAL": 32,
+     "FLAT_1M_BAR": 1,
+     "LOW_24H_VOLUME": 22
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 21,
+     "DUPLICATE_SIGNAL": 25,
+     "LOW_24H_VOLUME": 34,
+     "SIGNAL_FAILED_PULLBACK": 1
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 21,
+     "DUPLICATE_SIGNAL": 14,
+     "LOW_24H_VOLUME": 24,
+     "SIGNAL_FAILED_PULLBACK": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 123,
+    "DUPLICATE_SIGNAL": 137,
+    "FLAT_1M_BAR": 1,
+    "FUNDING_WINDOW": 3,
+    "LOW_24H_VOLUME": 121,
+    "SIGNAL_FAILED_PULLBACK": 2
+   },
+   "short": 10,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 230,
+    "CLOSE_NOT_AT_EXTREME": 410,
+    "MOVE_TOO_SMALL": 42170,
+    "NO_BREAKOUT": 1846,
+    "NO_EXPANSION": 580,
+    "NO_MOVE": 2898,
+    "NO_VOLUME_SPIKE": 708
+   },
+   "signals": 406,
+   "symbol": "ZETAUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 129,
+   "events_by_month": {
+    "2025-04": {
+     "long": 7,
+     "short": 8
+    },
+    "2025-05": {
+     "long": 18,
+     "short": 8
+    },
+    "2025-06": {
+     "long": 9,
+     "short": 12
+    },
+    "2025-07": {
+     "long": 24,
+     "short": 10
+    },
+    "2025-08": {
+     "long": 13,
+     "short": 2
+    },
+    "2025-09": {
+     "long": 10,
+     "short": 8
+    }
+   },
+   "long": 81,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 12,
+     "DUPLICATE_SIGNAL": 9,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 37,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 32,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 23,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 34,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 23,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 26,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 122,
+    "ATR_BELOW_COST": 6,
+    "DUPLICATE_SIGNAL": 162,
+    "FUNDING_WINDOW": 10
+   },
+   "short": 48,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 173,
+    "CLOSE_NOT_AT_EXTREME": 288,
+    "MOVE_TOO_SMALL": 45285,
+    "NO_BREAKOUT": 1464,
+    "NO_EXPANSION": 498,
+    "NO_MOVE": 517,
+    "NO_VOLUME_SPIKE": 594
+   },
+   "signals": 429,
+   "symbol": "LDOUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 134,
+   "events_by_month": {
+    "2025-04": {
+     "long": 8,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 13,
+     "short": 15
+    },
+    "2025-06": {
+     "long": 19,
+     "short": 10
+    },
+    "2025-07": {
+     "long": 12,
+     "short": 15
+    },
+    "2025-08": {
+     "long": 10,
+     "short": 7
+    },
+    "2025-09": {
+     "long": 7,
+     "short": 13
+    }
+   },
+   "long": 69,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 7,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 15,
+     "ENTRY_COOLDOWN": 1,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 13,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 20,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 37,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 27,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 24,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 15,
+     "ATR_BELOW_COST": 5,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 97,
+    "ATR_BELOW_COST": 8,
+    "DUPLICATE_SIGNAL": 144,
+    "ENTRY_COOLDOWN": 1,
+    "FUNDING_WINDOW": 9
+   },
+   "short": 65,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 177,
+    "CLOSE_NOT_AT_EXTREME": 215,
+    "MOVE_TOO_SMALL": 43963,
+    "NO_BREAKOUT": 1442,
+    "NO_EXPANSION": 496,
+    "NO_MOVE": 1953,
+    "NO_VOLUME_SPIKE": 609
+   },
+   "signals": 393,
+   "symbol": "SEIUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 129,
+   "events_by_month": {
+    "2025-04": {
+     "long": 10,
+     "short": 6
+    },
+    "2025-05": {
+     "long": 13,
+     "short": 15
+    },
+    "2025-06": {
+     "long": 10,
+     "short": 19
+    },
+    "2025-07": {
+     "long": 14,
+     "short": 12
+    },
+    "2025-08": {
+     "long": 4,
+     "short": 9
+    },
+    "2025-09": {
+     "long": 7,
+     "short": 10
+    }
+   },
+   "long": 58,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 11,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 20,
+     "DUPLICATE_SIGNAL": 27
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 16,
+     "DUPLICATE_SIGNAL": 31
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 10,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 23
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 5,
+     "DUPLICATE_SIGNAL": 9,
+     "FUNDING_WINDOW": 5
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 12,
+     "ATR_BELOW_COST": 7,
+     "DUPLICATE_SIGNAL": 24
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 83,
+    "ATR_BELOW_COST": 13,
+    "DUPLICATE_SIGNAL": 137,
+    "FUNDING_WINDOW": 6
+   },
+   "short": 71,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 194,
+    "CLOSE_NOT_AT_EXTREME": 234,
+    "MOVE_TOO_SMALL": 45067,
+    "NO_BREAKOUT": 1404,
+    "NO_EXPANSION": 559,
+    "NO_MOVE": 754,
+    "NO_VOLUME_SPIKE": 668
+   },
+   "signals": 368,
+   "symbol": "FETUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 100,
+   "events_by_month": {
+    "2025-04": {
+     "long": 7,
+     "short": 8
+    },
+    "2025-05": {
+     "long": 6,
+     "short": 15
+    },
+    "2025-06": {
+     "long": 5,
+     "short": 11
+    },
+    "2025-07": {
+     "long": 6,
+     "short": 12
+    },
+    "2025-08": {
+     "long": 9,
+     "short": 7
+    },
+    "2025-09": {
+     "long": 5,
+     "short": 9
+    }
+   },
+   "long": 38,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 9,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 10,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 16,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 20,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 21,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 20,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 12,
+     "ATR_BELOW_COST": 5,
+     "DUPLICATE_SIGNAL": 10
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 95,
+    "ATR_BELOW_COST": 8,
+    "DUPLICATE_SIGNAL": 110,
+    "FUNDING_WINDOW": 7
+   },
+   "short": 62,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 146,
+    "CLOSE_NOT_AT_EXTREME": 195,
+    "MOVE_TOO_SMALL": 43402,
+    "NO_BREAKOUT": 1075,
+    "NO_EXPANSION": 396,
+    "NO_MOVE": 3128,
+    "NO_VOLUME_SPIKE": 586
+   },
+   "signals": 320,
+   "symbol": "GALAUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 108,
+   "events_by_month": {
+    "2025-04": {
+     "long": 5,
+     "short": 8
+    },
+    "2025-05": {
+     "long": 8,
+     "short": 15
+    },
+    "2025-06": {
+     "long": 4,
+     "short": 15
+    },
+    "2025-07": {
+     "long": 10,
+     "short": 10
+    },
+    "2025-08": {
+     "long": 7,
+     "short": 9
+    },
+    "2025-09": {
+     "long": 4,
+     "short": 13
+    }
+   },
+   "long": 38,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 7,
+     "DUPLICATE_SIGNAL": 16
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 11,
+     "DUPLICATE_SIGNAL": 13
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 20,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 12,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 12,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 8
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 78,
+    "ATR_BELOW_COST": 5,
+    "DUPLICATE_SIGNAL": 96,
+    "FUNDING_WINDOW": 8
+   },
+   "short": 70,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 151,
+    "CLOSE_NOT_AT_EXTREME": 386,
+    "MOVE_TOO_SMALL": 46054,
+    "NO_BREAKOUT": 1188,
+    "NO_EXPANSION": 475,
+    "NO_MOVE": 180,
+    "NO_VOLUME_SPIKE": 519
+   },
+   "signals": 295,
+   "symbol": "OMUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 144,
+   "events_by_month": {
+    "2025-04": {
+     "long": 19,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 11,
+     "short": 9
+    },
+    "2025-06": {
+     "long": 17,
+     "short": 18
+    },
+    "2025-07": {
+     "long": 17,
+     "short": 3
+    },
+    "2025-08": {
+     "long": 9,
+     "short": 9
+    },
+    "2025-09": {
+     "long": 15,
+     "short": 12
+    }
+   },
+   "long": 88,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 14,
+     "DUPLICATE_SIGNAL": 25,
+     "FUNDING_WINDOW": 6
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 12,
+     "DUPLICATE_SIGNAL": 13,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 33,
+     "DUPLICATE_SIGNAL": 42,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 27,
+     "DUPLICATE_SIGNAL": 22,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 21,
+     "DUPLICATE_SIGNAL": 22,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 25,
+     "DUPLICATE_SIGNAL": 30,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 132,
+    "DUPLICATE_SIGNAL": 154,
+    "FUNDING_WINDOW": 16
+   },
+   "short": 56,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 173,
+    "CLOSE_NOT_AT_EXTREME": 330,
+    "MOVE_TOO_SMALL": 45673,
+    "NO_BREAKOUT": 1282,
+    "NO_EXPANSION": 479,
+    "NO_MOVE": 218,
+    "NO_VOLUME_SPIKE": 647
+   },
+   "signals": 446,
+   "symbol": "PENGUUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 109,
+   "events_by_month": {
+    "2025-04": {
+     "long": 16,
+     "short": 7
+    },
+    "2025-05": {
+     "long": 13,
+     "short": 9
+    },
+    "2025-06": {
+     "long": 6,
+     "short": 13
+    },
+    "2025-07": {
+     "long": 12,
+     "short": 10
+    },
+    "2025-08": {
+     "long": 4,
+     "short": 9
+    },
+    "2025-09": {
+     "long": 1,
+     "short": 9
+    }
+   },
+   "long": 52,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 5,
+     "LOW_24H_VOLUME": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 19,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 5
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 32,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 24,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 2
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 10,
+     "ENTRY_COOLDOWN": 1,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 8,
+     "FLAT_1M_BAR": 1,
+     "FUNDING_WINDOW": 3,
+     "LOW_24H_VOLUME": 3
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 116,
+    "ATR_BELOW_COST": 5,
+    "DUPLICATE_SIGNAL": 117,
+    "ENTRY_COOLDOWN": 1,
+    "FLAT_1M_BAR": 1,
+    "FUNDING_WINDOW": 15,
+    "LOW_24H_VOLUME": 11
+   },
+   "short": 57,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 185,
+    "CLOSE_NOT_AT_EXTREME": 278,
+    "MOVE_TOO_SMALL": 43413,
+    "NO_BREAKOUT": 1477,
+    "NO_EXPANSION": 507,
+    "NO_MOVE": 2452,
+    "NO_VOLUME_SPIKE": 561
+   },
+   "signals": 375,
+   "symbol": "NOTUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 123,
+   "events_by_month": {
+    "2025-04": {
+     "long": 8,
+     "short": 8
+    },
+    "2025-05": {
+     "long": 12,
+     "short": 7
+    },
+    "2025-06": {
+     "long": 11,
+     "short": 12
+    },
+    "2025-07": {
+     "long": 13,
+     "short": 17
+    },
+    "2025-08": {
+     "long": 16,
+     "short": 6
+    },
+    "2025-09": {
+     "long": 6,
+     "short": 7
+    }
+   },
+   "long": 66,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 8,
+     "ATR_BELOW_COST": 4,
+     "DUPLICATE_SIGNAL": 15,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 20,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 26
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 20,
+     "DUPLICATE_SIGNAL": 22
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 13,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 22,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 6,
+     "CHASING": 1,
+     "DUPLICATE_SIGNAL": 18,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 87,
+    "ATR_BELOW_COST": 11,
+    "CHASING": 1,
+    "DUPLICATE_SIGNAL": 123,
+    "FUNDING_WINDOW": 5
+   },
+   "short": 57,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 200,
+    "CLOSE_NOT_AT_EXTREME": 243,
+    "MOVE_TOO_SMALL": 45263,
+    "NO_BREAKOUT": 1520,
+    "NO_EXPANSION": 580,
+    "NO_MOVE": 403,
+    "NO_VOLUME_SPIKE": 689
+   },
+   "signals": 350,
+   "symbol": "INJUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 122,
+   "events_by_month": {
+    "2025-04": {
+     "long": 10,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 8,
+     "short": 7
+    },
+    "2025-06": {
+     "long": 14,
+     "short": 8
+    },
+    "2025-07": {
+     "long": 12,
+     "short": 9
+    },
+    "2025-08": {
+     "long": 13,
+     "short": 8
+    },
+    "2025-09": {
+     "long": 24,
+     "short": 4
+    }
+   },
+   "long": 81,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 4,
+     "DUPLICATE_SIGNAL": 7,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 19,
+     "DUPLICATE_SIGNAL": 27,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 32
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 11,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 11,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 35,
+     "FUNDING_WINDOW": 4
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 80,
+    "ATR_BELOW_COST": 3,
+    "DUPLICATE_SIGNAL": 147,
+    "FUNDING_WINDOW": 13,
+    "LOW_24H_VOLUME": 2
+   },
+   "short": 41,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 207,
+    "CLOSE_NOT_AT_EXTREME": 328,
+    "MOVE_TOO_SMALL": 44793,
+    "NO_BREAKOUT": 1622,
+    "NO_EXPANSION": 609,
+    "NO_MOVE": 554,
+    "NO_VOLUME_SPIKE": 768
+   },
+   "signals": 367,
+   "symbol": "WUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 58,
+   "events_by_month": {
+    "2025-04": {
+     "long": 2,
+     "short": 4
+    },
+    "2025-05": {
+     "long": 5,
+     "short": 9
+    },
+    "2025-06": {
+     "long": 3,
+     "short": 5
+    },
+    "2025-07": {
+     "long": 4,
+     "short": 12
+    },
+    "2025-08": {
+     "long": 3,
+     "short": 6
+    },
+    "2025-09": {
+     "long": 1,
+     "short": 4
+    }
+   },
+   "long": 18,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 9,
+     "ATR_BELOW_COST": 4,
+     "DUPLICATE_SIGNAL": 5,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 24,
+     "ATR_BELOW_COST": 8,
+     "DUPLICATE_SIGNAL": 21
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 16,
+     "DUPLICATE_SIGNAL": 31
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 24,
+     "ATR_BELOW_COST": 9,
+     "DUPLICATE_SIGNAL": 35
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 23,
+     "ATR_BELOW_COST": 10,
+     "DUPLICATE_SIGNAL": 32,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 12,
+     "ATR_BELOW_COST": 21,
+     "DUPLICATE_SIGNAL": 21
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 109,
+    "ATR_BELOW_COST": 68,
+    "DUPLICATE_SIGNAL": 145,
+    "FUNDING_WINDOW": 5
+   },
+   "short": 40,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 178,
+    "CLOSE_NOT_AT_EXTREME": 256,
+    "MOVE_TOO_SMALL": 44029,
+    "NO_BREAKOUT": 1580,
+    "NO_EXPANSION": 597,
+    "NO_MOVE": 1599,
+    "NO_VOLUME_SPIKE": 624
+   },
+   "signals": 385,
+   "symbol": "ATOMUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 87,
+   "events_by_month": {
+    "2025-04": {
+     "long": 7,
+     "short": 6
+    },
+    "2025-05": {
+     "long": 10,
+     "short": 12
+    },
+    "2025-06": {
+     "long": 5,
+     "short": 5
+    },
+    "2025-07": {
+     "long": 9,
+     "short": 10
+    },
+    "2025-08": {
+     "long": 7,
+     "short": 3
+    },
+    "2025-09": {
+     "long": 9,
+     "short": 4
+    }
+   },
+   "long": 47,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 11,
+     "DUPLICATE_SIGNAL": 14,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 13,
+     "DUPLICATE_SIGNAL": 20,
+     "FUNDING_WINDOW": 5
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 17
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 16,
+     "DUPLICATE_SIGNAL": 24,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 22,
+     "DUPLICATE_SIGNAL": 15,
+     "FUNDING_WINDOW": 4,
+     "LOW_24H_VOLUME": 10
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 20,
+     "DUPLICATE_SIGNAL": 18,
+     "LOW_24H_VOLUME": 14
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 100,
+    "DUPLICATE_SIGNAL": 117,
+    "FUNDING_WINDOW": 14,
+    "LOW_24H_VOLUME": 44
+   },
+   "short": 40,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 164,
+    "CLOSE_NOT_AT_EXTREME": 409,
+    "MOVE_TOO_SMALL": 44214,
+    "NO_BREAKOUT": 1327,
+    "NO_EXPANSION": 394,
+    "NO_MOVE": 1789,
+    "NO_VOLUME_SPIKE": 589
+   },
+   "signals": 362,
+   "symbol": "SWARMSUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 70,
+   "events_by_month": {
+    "2025-04": {
+     "long": 7,
+     "short": 0
+    },
+    "2025-05": {
+     "long": 20,
+     "short": 9
+    },
+    "2025-06": {
+     "long": 3,
+     "short": 3
+    },
+    "2025-07": {
+     "long": 4,
+     "short": 4
+    },
+    "2025-08": {
+     "long": 4,
+     "short": 4
+    },
+    "2025-09": {
+     "long": 8,
+     "short": 4
+    }
+   },
+   "long": 46,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 12,
+     "DUPLICATE_SIGNAL": 18,
+     "FLAT_1M_BAR": 1,
+     "LOW_24H_VOLUME": 7
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 13,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 34,
+     "FUNDING_WINDOW": 3,
+     "LOW_24H_VOLUME": 10
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 15,
+     "LOW_24H_VOLUME": 7
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 16,
+     "LOW_24H_VOLUME": 23
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 25
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 19,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 33,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 14
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 91,
+    "ATR_BELOW_COST": 8,
+    "DUPLICATE_SIGNAL": 139,
+    "FLAT_1M_BAR": 1,
+    "FUNDING_WINDOW": 6,
+    "LOW_24H_VOLUME": 86
+   },
+   "short": 24,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 227,
+    "CLOSE_NOT_AT_EXTREME": 590,
+    "MOVE_TOO_SMALL": 43738,
+    "NO_BREAKOUT": 1387,
+    "NO_EXPANSION": 406,
+    "NO_MOVE": 2123,
+    "NO_VOLUME_SPIKE": 376
+   },
+   "signals": 401,
+   "symbol": "SOLVUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 137,
+   "events_by_month": {
+    "2025-04": {
+     "long": 23,
+     "short": 4
+    },
+    "2025-05": {
+     "long": 14,
+     "short": 6
+    },
+    "2025-06": {
+     "long": 15,
+     "short": 15
+    },
+    "2025-07": {
+     "long": 11,
+     "short": 11
+    },
+    "2025-08": {
+     "long": 11,
+     "short": 8
+    },
+    "2025-09": {
+     "long": 7,
+     "short": 12
+    }
+   },
+   "long": 81,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 28,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 27,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 16,
+     "DUPLICATE_SIGNAL": 33,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 16,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 13,
+     "DUPLICATE_SIGNAL": 25,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 18,
+     "FUNDING_WINDOW": 4
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 96,
+    "ATR_BELOW_COST": 1,
+    "DUPLICATE_SIGNAL": 147,
+    "FUNDING_WINDOW": 16
+   },
+   "short": 56,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 211,
+    "CLOSE_NOT_AT_EXTREME": 268,
+    "MOVE_TOO_SMALL": 45343,
+    "NO_BREAKOUT": 1429,
+    "NO_EXPANSION": 560,
+    "NO_MOVE": 323,
+    "NO_VOLUME_SPIKE": 717
+   },
+   "signals": 397,
+   "symbol": "VIRTUALUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 125,
+   "events_by_month": {
+    "2025-04": {
+     "long": 7,
+     "short": 6
+    },
+    "2025-05": {
+     "long": 12,
+     "short": 8
+    },
+    "2025-06": {
+     "long": 8,
+     "short": 12
+    },
+    "2025-07": {
+     "long": 15,
+     "short": 11
+    },
+    "2025-08": {
+     "long": 12,
+     "short": 10
+    },
+    "2025-09": {
+     "long": 15,
+     "short": 9
+    }
+   },
+   "long": 69,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 22,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 19,
+     "DUPLICATE_SIGNAL": 28,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 19,
+     "DUPLICATE_SIGNAL": 34,
+     "LOW_24H_VOLUME": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 20,
+     "DUPLICATE_SIGNAL": 27,
+     "LOW_24H_VOLUME": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 11,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 20,
+     "FUNDING_WINDOW": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 107,
+    "ATR_BELOW_COST": 3,
+    "DUPLICATE_SIGNAL": 154,
+    "FUNDING_WINDOW": 5,
+    "LOW_24H_VOLUME": 2
+   },
+   "short": 56,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 176,
+    "CLOSE_NOT_AT_EXTREME": 297,
+    "MOVE_TOO_SMALL": 44553,
+    "NO_BREAKOUT": 1625,
+    "NO_EXPANSION": 618,
+    "NO_MOVE": 847,
+    "NO_VOLUME_SPIKE": 736
+   },
+   "signals": 396,
+   "symbol": "ARKMUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 103,
+   "events_by_month": {
+    "2025-04": {
+     "long": 6,
+     "short": 4
+    },
+    "2025-05": {
+     "long": 19,
+     "short": 11
+    },
+    "2025-06": {
+     "long": 5,
+     "short": 11
+    },
+    "2025-07": {
+     "long": 14,
+     "short": 9
+    },
+    "2025-08": {
+     "long": 7,
+     "short": 4
+    },
+    "2025-09": {
+     "long": 7,
+     "short": 6
+    }
+   },
+   "long": 58,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 3,
+     "DUPLICATE_SIGNAL": 22,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 20,
+     "DUPLICATE_SIGNAL": 18,
+     "FUNDING_WINDOW": 5
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 14,
+     "DUPLICATE_SIGNAL": 20,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 6
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 16,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 22,
+     "LOW_24H_VOLUME": 5
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 3,
+     "LOW_24H_VOLUME": 9
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 14,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 11
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 85,
+    "ATR_BELOW_COST": 2,
+    "DUPLICATE_SIGNAL": 131,
+    "FUNDING_WINDOW": 11,
+    "LOW_24H_VOLUME": 31
+   },
+   "short": 45,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 177,
+    "CLOSE_NOT_AT_EXTREME": 418,
+    "MOVE_TOO_SMALL": 44586,
+    "NO_BREAKOUT": 1460,
+    "NO_EXPANSION": 500,
+    "NO_MOVE": 1147,
+    "NO_VOLUME_SPIKE": 597
+   },
+   "signals": 363,
+   "symbol": "ACTUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 98,
+   "events_by_month": {
+    "2025-04": {
+     "long": 6,
+     "short": 8
+    },
+    "2025-05": {
+     "long": 8,
+     "short": 14
+    },
+    "2025-06": {
+     "long": 8,
+     "short": 10
+    },
+    "2025-07": {
+     "long": 13,
+     "short": 8
+    },
+    "2025-08": {
+     "long": 10,
+     "short": 3
+    },
+    "2025-09": {
+     "long": 1,
+     "short": 9
+    }
+   },
+   "long": 46,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 13,
+     "DUPLICATE_SIGNAL": 10,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 12,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 24,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 9,
+     "DUPLICATE_SIGNAL": 40,
+     "FLAT_1M_BAR": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 22,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 30
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 25,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 12,
+     "DUPLICATE_SIGNAL": 11
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 100,
+    "ATR_BELOW_COST": 25,
+    "DUPLICATE_SIGNAL": 140,
+    "FLAT_1M_BAR": 1,
+    "FUNDING_WINDOW": 6
+   },
+   "short": 52,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 161,
+    "CLOSE_NOT_AT_EXTREME": 233,
+    "MOVE_TOO_SMALL": 43302,
+    "NO_BREAKOUT": 1470,
+    "NO_EXPANSION": 473,
+    "NO_MOVE": 2636,
+    "NO_VOLUME_SPIKE": 603
+   },
+   "signals": 370,
+   "symbol": "ALGOUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 118,
+   "events_by_month": {
+    "2025-04": {
+     "long": 17,
+     "short": 3
+    },
+    "2025-05": {
+     "long": 11,
+     "short": 5
+    },
+    "2025-06": {
+     "long": 9,
+     "short": 14
+    },
+    "2025-07": {
+     "long": 11,
+     "short": 9
+    },
+    "2025-08": {
+     "long": 10,
+     "short": 7
+    },
+    "2025-09": {
+     "long": 9,
+     "short": 13
+    }
+   },
+   "long": 67,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 11,
+     "DUPLICATE_SIGNAL": 22,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 19,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 26
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 13,
+     "DUPLICATE_SIGNAL": 29,
+     "FUNDING_WINDOW": 6
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 23,
+     "DUPLICATE_SIGNAL": 19,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 96,
+    "DUPLICATE_SIGNAL": 141,
+    "FUNDING_WINDOW": 14
+   },
+   "short": 51,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 179,
+    "CLOSE_NOT_AT_EXTREME": 290,
+    "MOVE_TOO_SMALL": 45474,
+    "NO_BREAKOUT": 1380,
+    "NO_EXPANSION": 546,
+    "NO_MOVE": 291,
+    "NO_VOLUME_SPIKE": 719
+   },
+   "signals": 369,
+   "symbol": "AIXBTUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 102,
+   "events_by_month": {
+    "2025-04": {
+     "long": 10,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 12,
+     "short": 13
+    },
+    "2025-06": {
+     "long": 7,
+     "short": 7
+    },
+    "2025-07": {
+     "long": 13,
+     "short": 13
+    },
+    "2025-08": {
+     "long": 6,
+     "short": 5
+    },
+    "2025-09": {
+     "long": 4,
+     "short": 7
+    }
+   },
+   "long": 52,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 16,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 27
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 31,
+     "DUPLICATE_SIGNAL": 34,
+     "LOW_24H_VOLUME": 4
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 25,
+     "DUPLICATE_SIGNAL": 35,
+     "FUNDING_WINDOW": 3,
+     "LOW_24H_VOLUME": 4
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 19,
+     "DUPLICATE_SIGNAL": 13,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 5
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 11,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 9,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 14,
+     "SIGNAL_FAILED_PULLBACK": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 116,
+    "ATR_BELOW_COST": 1,
+    "DUPLICATE_SIGNAL": 134,
+    "FUNDING_WINDOW": 8,
+    "LOW_24H_VOLUME": 28,
+    "SIGNAL_FAILED_PULLBACK": 2
+   },
+   "short": 50,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 144,
+    "CLOSE_NOT_AT_EXTREME": 289,
+    "MOVE_TOO_SMALL": 43023,
+    "NO_BREAKOUT": 1327,
+    "NO_EXPANSION": 384,
+    "NO_MOVE": 3082,
+    "NO_VOLUME_SPIKE": 608
+   },
+   "signals": 391,
+   "symbol": "DOGSUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 118,
+   "events_by_month": {
+    "2025-04": {
+     "long": 11,
+     "short": 3
+    },
+    "2025-05": {
+     "long": 12,
+     "short": 13
+    },
+    "2025-06": {
+     "long": 15,
+     "short": 15
+    },
+    "2025-07": {
+     "long": 11,
+     "short": 12
+    },
+    "2025-08": {
+     "long": 6,
+     "short": 8
+    },
+    "2025-09": {
+     "long": 5,
+     "short": 7
+    }
+   },
+   "long": 60,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 10,
+     "DUPLICATE_SIGNAL": 14,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 11,
+     "DUPLICATE_SIGNAL": 25,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 21,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 25,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 30,
+     "FUNDING_WINDOW": 4,
+     "LOW_24H_VOLUME": 11
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 25,
+     "LOW_24H_VOLUME": 15
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 94,
+    "DUPLICATE_SIGNAL": 145,
+    "FUNDING_WINDOW": 12,
+    "LOW_24H_VOLUME": 27
+   },
+   "short": 58,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 211,
+    "CLOSE_NOT_AT_EXTREME": 305,
+    "MOVE_TOO_SMALL": 44895,
+    "NO_BREAKOUT": 1482,
+    "NO_EXPANSION": 521,
+    "NO_MOVE": 783,
+    "NO_VOLUME_SPIKE": 655
+   },
+   "signals": 396,
+   "symbol": "GRIFFAINUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 1,
+   "events_by_month": {
+    "2025-04": {
+     "long": 0,
+     "short": 1
+    }
+   },
+   "long": 0,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": [
+     "2025-07",
+     "2025-08",
+     "2025-09"
+    ]
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 1,
+     "DUPLICATE_SIGNAL": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 1,
+    "DUPLICATE_SIGNAL": 1
+   },
+   "short": 1,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 1,
+    "CLOSE_NOT_AT_EXTREME": 5,
+    "MOVE_TOO_SMALL": 355,
+    "NO_BREAKOUT": 6,
+    "NO_EXPANSION": 2,
+    "NO_MOVE": 48869,
+    "NO_VOLUME_SPIKE": 7
+   },
+   "signals": 3,
+   "symbol": "VIDTUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 153,
+   "events_by_month": {
+    "2025-04": {
+     "long": 9,
+     "short": 6
+    },
+    "2025-05": {
+     "long": 15,
+     "short": 15
+    },
+    "2025-06": {
+     "long": 14,
+     "short": 13
+    },
+    "2025-07": {
+     "long": 15,
+     "short": 15
+    },
+    "2025-08": {
+     "long": 18,
+     "short": 6
+    },
+    "2025-09": {
+     "long": 8,
+     "short": 19
+    }
+   },
+   "long": 79,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 14,
+     "DUPLICATE_SIGNAL": 13,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 20,
+     "DUPLICATE_SIGNAL": 28,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 30,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 36,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 22,
+     "DUPLICATE_SIGNAL": 35,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 12,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 12,
+     "SIGNAL_FAILED_PULLBACK": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 103,
+    "ATR_BELOW_COST": 1,
+    "DUPLICATE_SIGNAL": 154,
+    "FUNDING_WINDOW": 13,
+    "SIGNAL_FAILED_PULLBACK": 1
+   },
+   "short": 74,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 145,
+    "CLOSE_NOT_AT_EXTREME": 258,
+    "MOVE_TOO_SMALL": 43777,
+    "NO_BREAKOUT": 1331,
+    "NO_EXPANSION": 478,
+    "NO_MOVE": 2249,
+    "NO_VOLUME_SPIKE": 585
+   },
+   "signals": 425,
+   "symbol": "BOMEUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 115,
+   "events_by_month": {
+    "2025-04": {
+     "long": 4,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 17,
+     "short": 15
+    },
+    "2025-06": {
+     "long": 13,
+     "short": 12
+    },
+    "2025-07": {
+     "long": 4,
+     "short": 13
+    },
+    "2025-08": {
+     "long": 7,
+     "short": 12
+    },
+    "2025-09": {
+     "long": 6,
+     "short": 7
+    }
+   },
+   "long": 51,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 19,
+     "SIGNAL_FAILED_PULLBACK": 3
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 27,
+     "DUPLICATE_SIGNAL": 37
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 26,
+     "ATR_BELOW_COST": 4,
+     "DUPLICATE_SIGNAL": 45
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 30,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 25,
+     "LOW_24H_VOLUME": 2,
+     "SIGNAL_FAILED_PULLBACK": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 24,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 1,
+     "SIGNAL_FAILED_PULLBACK": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 16,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 19,
+     "FUNDING_WINDOW": 3,
+     "LOW_24H_VOLUME": 2,
+     "SIGNAL_FAILED_PULLBACK": 6
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 140,
+    "ATR_BELOW_COST": 20,
+    "DUPLICATE_SIGNAL": 162,
+    "FUNDING_WINDOW": 4,
+    "LOW_24H_VOLUME": 5,
+    "SIGNAL_FAILED_PULLBACK": 13
+   },
+   "short": 64,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 162,
+    "CLOSE_NOT_AT_EXTREME": 238,
+    "MOVE_TOO_SMALL": 41881,
+    "NO_BREAKOUT": 1226,
+    "NO_EXPANSION": 342,
+    "NO_MOVE": 4431,
+    "NO_VOLUME_SPIKE": 509
+   },
+   "signals": 459,
+   "symbol": "RUNEUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 143,
+   "events_by_month": {
+    "2025-04": {
+     "long": 9,
+     "short": 5
+    },
+    "2025-05": {
+     "long": 23,
+     "short": 11
+    },
+    "2025-06": {
+     "long": 12,
+     "short": 10
+    },
+    "2025-07": {
+     "long": 16,
+     "short": 8
+    },
+    "2025-08": {
+     "long": 11,
+     "short": 7
+    },
+    "2025-09": {
+     "long": 23,
+     "short": 8
+    }
+   },
+   "long": 94,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 10,
+     "DUPLICATE_SIGNAL": 11,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 22,
+     "DUPLICATE_SIGNAL": 42,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 16,
+     "DUPLICATE_SIGNAL": 33,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 30,
+     "DUPLICATE_SIGNAL": 33,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 22,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 20,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 40,
+     "FUNDING_WINDOW": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 120,
+    "ATR_BELOW_COST": 2,
+    "DUPLICATE_SIGNAL": 180,
+    "FUNDING_WINDOW": 12
+   },
+   "short": 49,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 209,
+    "CLOSE_NOT_AT_EXTREME": 272,
+    "MOVE_TOO_SMALL": 45162,
+    "NO_BREAKOUT": 1571,
+    "NO_EXPANSION": 569,
+    "NO_MOVE": 282,
+    "NO_VOLUME_SPIKE": 726
+   },
+   "signals": 457,
+   "symbol": "EIGENUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 90,
+   "events_by_month": {
+    "2025-04": {
+     "long": 6,
+     "short": 1
+    },
+    "2025-05": {
+     "long": 14,
+     "short": 10
+    },
+    "2025-06": {
+     "long": 9,
+     "short": 6
+    },
+    "2025-07": {
+     "long": 10,
+     "short": 7
+    },
+    "2025-08": {
+     "long": 10,
+     "short": 5
+    },
+    "2025-09": {
+     "long": 5,
+     "short": 7
+    }
+   },
+   "long": 54,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 7,
+     "DUPLICATE_SIGNAL": 9,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 16,
+     "DUPLICATE_SIGNAL": 28,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 14,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 5
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 14,
+     "DUPLICATE_SIGNAL": 15,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 14
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 14,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 4
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 14,
+     "DUPLICATE_SIGNAL": 12,
+     "ENTRY_COOLDOWN": 1,
+     "FUNDING_WINDOW": 3,
+     "LOW_24H_VOLUME": 3
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 79,
+    "DUPLICATE_SIGNAL": 110,
+    "ENTRY_COOLDOWN": 1,
+    "FUNDING_WINDOW": 11,
+    "LOW_24H_VOLUME": 26
+   },
+   "short": 36,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 179,
+    "CLOSE_NOT_AT_EXTREME": 651,
+    "MOVE_TOO_SMALL": 44311,
+    "NO_BREAKOUT": 1213,
+    "NO_EXPANSION": 308,
+    "NO_MOVE": 1806,
+    "NO_VOLUME_SPIKE": 463
+   },
+   "signals": 317,
+   "symbol": "NEIROETHUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 29,
+   "events_by_month": {
+    "2025-04": {
+     "long": 3,
+     "short": 3
+    },
+    "2025-05": {
+     "long": 8,
+     "short": 3
+    },
+    "2025-06": {
+     "long": 3,
+     "short": 1
+    },
+    "2025-07": {
+     "long": 1,
+     "short": 5
+    },
+    "2025-08": {
+     "long": 2,
+     "short": 0
+    }
+   },
+   "long": 17,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 15,
+     "DUPLICATE_SIGNAL": 7,
+     "LOW_24H_VOLUME": 3
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 25,
+     "ATR_BELOW_COST": 3,
+     "DUPLICATE_SIGNAL": 39,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 18
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 16,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 15,
+     "LOW_24H_VOLUME": 20
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 35,
+     "ENTRY_COOLDOWN": 1,
+     "FLAT_1M_BAR": 1,
+     "LOW_24H_VOLUME": 28
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 28,
+     "LOW_24H_VOLUME": 25,
+     "SIGNAL_FAILED_PULLBACK": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 19,
+     "DUPLICATE_SIGNAL": 20,
+     "LOW_24H_VOLUME": 27,
+     "SIGNAL_FAILED_PULLBACK": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 117,
+    "ATR_BELOW_COST": 6,
+    "DUPLICATE_SIGNAL": 144,
+    "ENTRY_COOLDOWN": 1,
+    "FLAT_1M_BAR": 1,
+    "FUNDING_WINDOW": 1,
+    "LOW_24H_VOLUME": 121,
+    "SIGNAL_FAILED_PULLBACK": 4
+   },
+   "short": 12,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 223,
+    "CLOSE_NOT_AT_EXTREME": 564,
+    "MOVE_TOO_SMALL": 44695,
+    "NO_BREAKOUT": 1719,
+    "NO_EXPANSION": 549,
+    "NO_MOVE": 525,
+    "NO_VOLUME_SPIKE": 549
+   },
+   "signals": 424,
+   "symbol": "1000CHEEMSUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 77,
+   "events_by_month": {
+    "2025-04": {
+     "long": 10,
+     "short": 2
+    },
+    "2025-05": {
+     "long": 10,
+     "short": 10
+    },
+    "2025-06": {
+     "long": 10,
+     "short": 7
+    },
+    "2025-07": {
+     "long": 7,
+     "short": 7
+    },
+    "2025-08": {
+     "long": 1,
+     "short": 3
+    },
+    "2025-09": {
+     "long": 7,
+     "short": 3
+    }
+   },
+   "long": 45,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 12,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 13,
+     "DUPLICATE_SIGNAL": 28,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 16,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 5
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 22,
+     "DUPLICATE_SIGNAL": 16,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 9
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 12,
+     "DUPLICATE_SIGNAL": 16,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 16
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 12,
+     "DUPLICATE_SIGNAL": 19,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 19
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 89,
+    "DUPLICATE_SIGNAL": 116,
+    "FUNDING_WINDOW": 10,
+    "LOW_24H_VOLUME": 49
+   },
+   "short": 32,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 160,
+    "CLOSE_NOT_AT_EXTREME": 521,
+    "MOVE_TOO_SMALL": 44323,
+    "NO_BREAKOUT": 1309,
+    "NO_EXPANSION": 412,
+    "NO_MOVE": 1682,
+    "NO_VOLUME_SPIKE": 500
+   },
+   "signals": 341,
+   "symbol": "ZEREBROUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 119,
+   "events_by_month": {
+    "2025-04": {
+     "long": 4,
+     "short": 9
+    },
+    "2025-05": {
+     "long": 10,
+     "short": 17
+    },
+    "2025-06": {
+     "long": 11,
+     "short": 14
+    },
+    "2025-07": {
+     "long": 8,
+     "short": 16
+    },
+    "2025-08": {
+     "long": 2,
+     "short": 8
+    },
+    "2025-09": {
+     "long": 7,
+     "short": 13
+    }
+   },
+   "long": 42,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 7,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 24,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 21,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 35,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 15,
+     "ATR_BELOW_COST": 4,
+     "DUPLICATE_SIGNAL": 24,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 22,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 15,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 6
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 99,
+    "ATR_BELOW_COST": 15,
+    "DUPLICATE_SIGNAL": 141,
+    "FUNDING_WINDOW": 13
+   },
+   "short": 77,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 212,
+    "CLOSE_NOT_AT_EXTREME": 266,
+    "MOVE_TOO_SMALL": 44210,
+    "NO_BREAKOUT": 1591,
+    "NO_EXPANSION": 571,
+    "NO_MOVE": 1361,
+    "NO_VOLUME_SPIKE": 650
+   },
+   "signals": 387,
+   "symbol": "RENDERUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 141,
+   "events_by_month": {
+    "2025-04": {
+     "long": 9,
+     "short": 10
+    },
+    "2025-05": {
+     "long": 24,
+     "short": 8
+    },
+    "2025-06": {
+     "long": 17,
+     "short": 11
+    },
+    "2025-07": {
+     "long": 15,
+     "short": 8
+    },
+    "2025-08": {
+     "long": 10,
+     "short": 6
+    },
+    "2025-09": {
+     "long": 14,
+     "short": 9
+    }
+   },
+   "long": 89,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 17,
+     "DUPLICATE_SIGNAL": 16,
+     "FUNDING_WINDOW": 2,
+     "LOW_24H_VOLUME": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 28,
+     "DUPLICATE_SIGNAL": 43,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 16,
+     "DUPLICATE_SIGNAL": 28,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 23,
+     "DUPLICATE_SIGNAL": 24
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 18,
+     "DUPLICATE_SIGNAL": 17,
+     "FUNDING_WINDOW": 3
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 16,
+     "DUPLICATE_SIGNAL": 27,
+     "FUNDING_WINDOW": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 118,
+    "DUPLICATE_SIGNAL": 155,
+    "FUNDING_WINDOW": 11,
+    "LOW_24H_VOLUME": 1
+   },
+   "short": 52,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 184,
+    "CLOSE_NOT_AT_EXTREME": 307,
+    "MOVE_TOO_SMALL": 45391,
+    "NO_BREAKOUT": 1351,
+    "NO_EXPANSION": 508,
+    "NO_MOVE": 411,
+    "NO_VOLUME_SPIKE": 670
+   },
+   "signals": 426,
+   "symbol": "ETHFIUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 107,
+   "events_by_month": {
+    "2025-04": {
+     "long": 7,
+     "short": 11
+    },
+    "2025-05": {
+     "long": 11,
+     "short": 12
+    },
+    "2025-06": {
+     "long": 13,
+     "short": 6
+    },
+    "2025-07": {
+     "long": 7,
+     "short": 13
+    },
+    "2025-08": {
+     "long": 7,
+     "short": 6
+    },
+    "2025-09": {
+     "long": 5,
+     "short": 9
+    }
+   },
+   "long": 50,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 19,
+     "ATR_BELOW_COST": 4,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 23,
+     "ATR_BELOW_COST": 7,
+     "DUPLICATE_SIGNAL": 25,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 15,
+     "ATR_BELOW_COST": 9,
+     "DUPLICATE_SIGNAL": 21
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 17,
+     "ATR_BELOW_COST": 9,
+     "DUPLICATE_SIGNAL": 36
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 20,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 26,
+     "FUNDING_WINDOW": 4
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 13,
+     "ATR_BELOW_COST": 13,
+     "DUPLICATE_SIGNAL": 21,
+     "FUNDING_WINDOW": 2
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 107,
+    "ATR_BELOW_COST": 48,
+    "DUPLICATE_SIGNAL": 150,
+    "FUNDING_WINDOW": 8
+   },
+   "short": 57,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 187,
+    "CLOSE_NOT_AT_EXTREME": 349,
+    "MOVE_TOO_SMALL": 45343,
+    "NO_BREAKOUT": 1466,
+    "NO_EXPANSION": 549,
+    "NO_MOVE": 245,
+    "NO_VOLUME_SPIKE": 689
+   },
+   "signals": 420,
+   "symbol": "SANDUSDT"
+  },
+  {
+   "count_events_matches": true,
+   "events": 100,
+   "events_by_month": {
+    "2025-04": {
+     "long": 7,
+     "short": 4
+    },
+    "2025-05": {
+     "long": 16,
+     "short": 11
+    },
+    "2025-06": {
+     "long": 6,
+     "short": 10
+    },
+    "2025-07": {
+     "long": 3,
+     "short": 21
+    },
+    "2025-08": {
+     "long": 2,
+     "short": 11
+    },
+    "2025-09": {
+     "long": 1,
+     "short": 8
+    }
+   },
+   "long": 35,
+   "meta": {
+    "files": {
+     "15m": 7,
+     "1m": 7,
+     "5m": 7
+    },
+    "gaps": {
+     "15m": 0,
+     "1m": 0,
+     "5m": 0
+    },
+    "missing_funding_months": []
+   },
+   "rejected_by_month_reason": {
+    "2025-04": {
+     "1M_NOT_CONFIRMING": 9,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 9,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-05": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 1,
+     "DUPLICATE_SIGNAL": 16,
+     "LOW_24H_VOLUME": 1
+    },
+    "2025-06": {
+     "1M_NOT_CONFIRMING": 20,
+     "ATR_BELOW_COST": 2,
+     "DUPLICATE_SIGNAL": 23,
+     "FUNDING_WINDOW": 2
+    },
+    "2025-07": {
+     "1M_NOT_CONFIRMING": 18,
+     "ATR_BELOW_COST": 7,
+     "DUPLICATE_SIGNAL": 43
+    },
+    "2025-08": {
+     "1M_NOT_CONFIRMING": 28,
+     "ATR_BELOW_COST": 6,
+     "DUPLICATE_SIGNAL": 22,
+     "FUNDING_WINDOW": 1
+    },
+    "2025-09": {
+     "1M_NOT_CONFIRMING": 14,
+     "ATR_BELOW_COST": 10,
+     "DUPLICATE_SIGNAL": 14,
+     "FUNDING_WINDOW": 1,
+     "LOW_24H_VOLUME": 1
+    }
+   },
+   "rejected_by_reason": {
+    "1M_NOT_CONFIRMING": 103,
+    "ATR_BELOW_COST": 27,
+    "DUPLICATE_SIGNAL": 127,
+    "FUNDING_WINDOW": 5,
+    "LOW_24H_VOLUME": 2
+   },
+   "short": 65,
+   "signal_stage_not_signal_by_reason": {
+    "AGAINST_15M_EMA20": 214,
+    "CLOSE_NOT_AT_EXTREME": 295,
+    "MOVE_TOO_SMALL": 44352,
+    "NO_BREAKOUT": 1712,
+    "NO_EXPANSION": 638,
+    "NO_MOVE": 1008,
+    "NO_VOLUME_SPIKE": 665
+   },
+   "signals": 364,
+   "symbol": "APEUSDT"
+  }
+ ],
+ "rejected_by_reason": {
+  "1M_NOT_CONFIRMING": 9948,
+  "ATR_BELOW_COST": 2212,
+  "CHASING": 4,
+  "DUPLICATE_SIGNAL": 13888,
+  "ENTRY_COOLDOWN": 6,
+  "FLAT_1M_BAR": 10,
+  "FUNDING_WINDOW": 946,
+  "LOW_24H_VOLUME": 1473,
+  "NO_FUNDING_DATA": 1,
+  "SIGNAL_FAILED_PULLBACK": 97
+ },
+ "signal_stage_not_signal_by_reason": {
+  "AGAINST_15M_EMA20": 17728,
+  "CLOSE_NOT_AT_EXTREME": 33118,
+  "MOVE_TOO_SMALL": 4330762,
+  "NO_BREAKOUT": 138167,
+  "NO_EXPANSION": 48920,
+  "NO_MOVE": 221319,
+  "NO_VOLUME_SPIKE": 58136
+ },
+ "stage": "COUNT_PHASE_TRAIN_ONLY",
+ "tick_step_assumption": "tick=step=1e-12 (rounding off; exchangeInfo not downloaded)",
+ "totals": {
+  "events": 9871,
+  "long": 5022,
+  "short": 4849,
+  "signals": 38456,
+  "symbols": 100
+ },
+ "verdict": "SAMPLE_OK_NO_PERFORMANCE_TEST_STARTED"
+}
