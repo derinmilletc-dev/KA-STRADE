@@ -283,16 +283,16 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const container = box.current
     const instance = createChart(container, {
       autoSize: true,
-      layout: {background: {type: ColorType.Solid, color: '#0b0f14'}, textColor: '#8b97a7', fontSize: 11},
-      grid: {vertLines: {color: '#141b24'}, horzLines: {color: '#141b24'}},
-      rightPriceScale: {borderColor: '#1c2530', scaleMargins: {top: 0.22, bottom: 0.1}}, timeScale: {borderColor: '#1c2530', timeVisible: true, rightOffset: 5, fixLeftEdge: true, fixRightEdge: true, lockVisibleTimeRangeOnResize: true, minBarSpacing: 2},
+      layout: {background: {type: ColorType.Solid, color: '#000000'}, textColor: '#c9ccd1', fontSize: 11, attributionLogo: false},
+      grid: {vertLines: {color: '#262626', style: LineStyle.Dashed}, horzLines: {color: '#262626', style: LineStyle.Dashed}},
+      rightPriceScale: {borderColor: '#3a3a3a', scaleMargins: {top: 0.22, bottom: 0.1}}, timeScale: {borderColor: '#3a3a3a', timeVisible: true, rightOffset: 5, fixLeftEdge: true, fixRightEdge: true, lockVisibleTimeRangeOnResize: true, minBarSpacing: 2},
       // Telefonda dikey kaydırma sayfayı kaydırsın: dikey parmak sürüklemesi grafiği kaydırıp otomatik ölçeği kapatıyordu
       // (mumlar ekranın bir köşesine kayıyordu). Fiyat ekseninden sürükleyerek ölçek değiştirme de kazayla tetiklendiği için kapalı.
       handleScroll: {mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false},
       handleScale: {axisDoubleClickReset: {time: true, price: true}, axisPressedMouseMove: {time: true, price: false}, mouseWheel: true, pinch: true},
-      crosshair: {mode: 0, horzLine: {color: '#4b5a6c', labelBackgroundColor: '#2a3646'}, vertLine: {color: '#4b5a6c', labelBackgroundColor: '#2a3646'}},
+      crosshair: {mode: 0, horzLine: {color: '#8a8a8a', labelBackgroundColor: '#3a3a3a'}, vertLine: {color: '#8a8a8a', labelBackgroundColor: '#3a3a3a'}},
     })
-    series.current = instance.addSeries(CandlestickSeries, {upColor: '#26a69a', downColor: '#ef5350', wickUpColor: '#26a69a', wickDownColor: '#ef5350', borderVisible: false, priceLineColor: '#6b7a8c',
+    series.current = instance.addSeries(CandlestickSeries, {upColor: '#4fa59b', downColor: '#e05c55', wickUpColor: '#4fa59b', wickDownColor: '#e05c55', borderVisible: false, priceLineColor: '#4fa59b', priceLineStyle: LineStyle.Dashed,
       autoscaleInfoProvider: (original: () => {priceRange: {minValue: number; maxValue: number} | null; margins?: {above: number; below: number}} | null) => {
         const base = original(); const extra = levelRange.current
         if (!base || !base.priceRange || !extra) return base
@@ -340,7 +340,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       target.setData(showMa ? candles.flatMap((item, at) => values[at] === null ? [] : [{time: item.time as never, value: values[at] as number}]) : [])
     })
     volSeries.current?.setData(showVol ? candles.map(item => ({time: item.time as never, value: Number.isFinite(item.volume) ? item.volume : 0,
-      color: item.close >= item.open ? 'rgba(38,166,154,.35)' : 'rgba(239,83,80,.35)'})) : [])
+      color: item.close >= item.open ? 'rgba(79,165,155,.22)' : 'rgba(224,92,85,.22)'})) : [])
   }, [live.candles, showMa, showVol])
   const firstFit = useRef('')
   useEffect(() => { if (base && base.key === key && base.candles.length && firstFit.current !== key) { firstFit.current = key; chart.current?.timeScale().fitContent() } }, [base, key])
