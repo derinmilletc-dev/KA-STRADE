@@ -104,7 +104,7 @@ const readPrefs = (): OrderPrefs => {
     if (!raw || typeof raw !== 'object') return fallback
     const margin = typeof raw.margin === 'string' && /^\d+(\.\d+)?$/.test(raw.margin) && Number(raw.margin) >= 5 && Number(raw.margin) <= 100000 ? raw.margin : fallback.margin
     const leverage = typeof raw.leverage === 'string' && /^\d+$/.test(raw.leverage) && Number(raw.leverage) >= 1 && Number(raw.leverage) <= 50 ? raw.leverage : fallback.leverage
-    const stopPct = (STOP_CHOICES as readonly number[]).includes(Number(raw.stopPct)) ? Number(raw.stopPct) : fallback.stopPct
+    const stopPct = typeof raw.stopPct === 'number' && (raw.stopPct === 0 || (raw.stopPct >= 0.1 && raw.stopPct <= 50)) ? raw.stopPct : fallback.stopPct
     const targetSet = Number.isInteger(raw.targetSet) && Number(raw.targetSet) >= 0 && Number(raw.targetSet) <= TARGET_CHOICES.length ? Number(raw.targetSet) : fallback.targetSet
     const slippage = (SLIPPAGE_CHOICES as readonly number[]).includes(Number(raw.slippage)) ? Number(raw.slippage) : fallback.slippage
     return {margin, leverage, stopPct, targetSet, slippage}
@@ -137,6 +137,22 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [openField, setOpenField] = useState<FieldKey | null>(null)   // hazır değerleri açık olan alan
   const [infoOpen, setInfoOpen] = useState(false)
   const lastStop = useRef<number>(2)
+  // Stop yüzdesi elle de yazılır (0,1–50). Yazarken metin ayrı tutulur; geçersizse son geçerli değer kalır, çıkınca metin değere döner.
+  const [stopText, setStopText] = useState<string>(prefs.stopPct > 0 ? String(prefs.stopPct) : '')
+  const stopEditing = useRef(false)
+  useEffect(() => { if (!stopEditing.current) setStopText(stopPct > 0 ? String(stopPct) : '') }, [stopPct])
+  const typeStop = (raw: string) => {
+    const text = raw.replace(',', '.').replace(/[^\d.]/g, '').replace(/^(\d*\.?\d{0,2}).*$/, '$1')
+    const value = Number(text)
+    if (text !== '' && Number.isFinite(value) && value > 50) { setStopText('50'); setStopPct(50); return }
+    setStopText(text)
+    if (text !== '' && Number.isFinite(value) && value >= 0.1) setStopPct(Math.round(value * 100) / 100)
+  }
+  const stepStop = (direction: 1 | -1) => {
+    const step = stopPct >= 10 ? 1 : 0.5
+    const next = Math.round((stopPct + direction * step) * 100) / 100
+    setStopPct(Math.min(50, Math.max(0.1, next)))
+  }
   const lastTarget = useRef<number>(0)
   const [editing, setEditing] = useState<'margin' | 'leverage' | null>(null)   // özel değer kutusu açık
   const [advOpen, setAdvOpen] = useState(() => readFlag('mmt-adv-open', false))
@@ -901,6 +917,12 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         {!adding && <div className="mmtSet" data-off={stopPct === 0 || undefined}>
           <div className="mmtSetHead">
             <span className="mmtCardLabel">Zarar durdur (stop)</span>
+            {stopPct > 0 && <div className="mmtStepper mmtStepperSm">
+              <input inputMode="decimal" value={stopText} onChange={event => typeStop(event.target.value)} onFocus={() => { stopEditing.current = true }} onBlur={() => { stopEditing.current = false; setStopText(stopPct > 0 ? String(stopPct) : '') }} aria-label={english ? 'Stop (%)' : 'Stop (%)'} data-i18n-skip/>
+              <span className="mmtUnit" data-i18n-skip>%</span>
+              <button type="button" onClick={() => stepStop(-1)} aria-label="Stopu azalt" disabled={!(stopPct > 0.1)}><Minus aria-hidden="true"/></button>
+              <button type="button" onClick={() => stepStop(1)} aria-label="Stopu artır" disabled={!(stopPct < 50)}><Plus aria-hidden="true"/></button>
+            </div>}
             <button type="button" role="switch" aria-checked={stopPct > 0} className="mmtToggle" aria-label="Stop"
               onClick={() => { if (stopPct > 0) { lastStop.current = stopPct; setStopPct(0) } else setStopPct(lastStop.current || 2) }}><i aria-hidden="true"/></button>
           </div>
