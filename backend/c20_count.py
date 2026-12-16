@@ -94,7 +94,7 @@ def main() -> None:
             raise SystemExit(f"kilitli dosya değişmiş: {name}")
     uni = json.loads((STUDIES / "c20-data" / "c20_universe.json").read_text(encoding="utf-8"))
     dref = json.loads((STUDIES / "c20-data" / "c20-data-reference.json").read_text(encoding="utf-8"))
-    if uni["hash"] != dref["universe_hash"] or uni["listing_sha256"] != dref["listing_sha256"] or uni["symbols"] != dref["symbols"]:
+    if uni["hash"] != dref["universe_hash"] or uni["listing_sha256"] != dref["listing_sha256"] or len(uni["symbols"]) != dref["symbols"]:
         raise SystemExit("evren dosyası kayıtlı referansla uyuşmuyor")
     syms = uni["symbols"]
     if a.only:
