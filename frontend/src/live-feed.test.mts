@@ -31,6 +31,9 @@ const rejected = friendlyFeed([{kind: 'LIVE_ALGO_UPDATE', symbol: 'ABCUSDT', sta
 assert.strictEqual(rejected[0].group, 'warn')
 assert.ok(!/REJECTED|ALGO/.test(JSON.stringify(rejected)))
 
+// Teknik kayıtlar (bilgilendirme okundu, *_REQUEST) listede görünmez.
+assert.deepStrictEqual(friendlyFeed([{kind: 'MANUAL_INTRO_ACK', message: 'Canlı işlem bilgilendirmesi okundu (sürüm 1).', created_at: t(1)}, {kind: 'MANUAL_ADD_REQUEST', message: 'Manuel ek alım uygulandı.', created_at: t(2)}]), [])
+
 // Boş ve bozuk veri güvenli.
 assert.deepStrictEqual(friendlyFeed(undefined), [])
 assert.deepStrictEqual(friendlyFeed([{}, {kind: 'LIVE_FILL'}]), [])

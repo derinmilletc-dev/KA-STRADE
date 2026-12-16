@@ -2062,7 +2062,7 @@ export default function LiveCockpit(props: Props) {
     }
   }, [guideOpen])
 
-  return <section className="lcRoot originalLiveWorkspace" aria-label={dt('Canlı İşlem')} data-slim={!demo || undefined} data-demo={demo || undefined} data-manual-kind={manualKind || undefined} data-phase={guide.phase} data-stale={stale || undefined} data-manual-modal={manualModal || undefined}>
+  return <section className="lcRoot originalLiveWorkspace" aria-label={dt('Canlı İşlem')} data-slim="true" data-demo={demo || undefined} data-manual-kind={manualKind || undefined} data-phase={guide.phase} data-stale={stale || undefined} data-manual-modal={manualModal || undefined}>
     <SpotHint id="launch-start" active={readyToStart && !manualModal} targets={LAUNCH_TARGETS} title="Buradan başla." text="Bu buton risk, günlük sınır ve izinleri senin için adım adım hazırlar. Her adımı sen onaylarsın."/>
     {manualModal && <><div className="lcManualBackdrop" role="presentation" onClick={closeManual}/><button type="button" className="lcManualClose" aria-label="Manuel işlem panelini kapat" onClick={closeManual}><X aria-hidden="true"/></button></>}
     <header className="lcStatusBar" data-tone={barState.tone} data-ready={readyToStart || undefined}>
@@ -2082,7 +2082,6 @@ export default function LiveCockpit(props: Props) {
         <button type="button" className="lcBtn lcPrimary" data-testid="launch-open-mobile" disabled={busy} onClick={openLaunch}><span className="lcMIco"><Zap aria-hidden="true"/></span><span className="lcMLbl">Hepsini hazırla ve başlat</span><span className="lcMGo"><ChevronRight aria-hidden="true"/></span></button>
         <ul className="lcMReady" aria-label="Hazırlık durumu"><li><ShieldCheck aria-hidden="true"/>Risk<b><Check aria-hidden="true"/></b></li><li><FileCheck aria-hidden="true"/>Onaylar<b><Check aria-hidden="true"/></b></li></ul>
         <div className="lcMStartRow">
-          {demo && props.onOpenManual && <button type="button" className="lcMManual" data-testid="open-manual-mobile" onClick={demo ? props.onOpenManual : openManual}><Zap aria-hidden="true"/><span>Manuel işlem aç</span><ChevronRight className="lcMChev" aria-hidden="true"/></button>}
           <button type="button" className="lcMAsk" onClick={() => askKais(kaisQuestion)}><MessageCircle aria-hidden="true"/><span>Kais’e sor</span><ChevronRight className="lcMChev" aria-hidden="true"/></button>
         </div>
       </div>}
@@ -2126,8 +2125,9 @@ export default function LiveCockpit(props: Props) {
     <div className="lcGrid" data-coach={(showFarmer ? farmerCoach : coach) || undefined} data-noscan={!(running || scanner?.last_scan_at) || undefined}>
       <div className="lcMain">
         <StrategyPicker value={strategy} onChange={pickStrategy}/>
+        {props.onOpenManual && <button type="button" className="lcDemoManual" data-testid="open-manual-demo" onClick={props.onOpenManual}><Zap aria-hidden="true"/><span>Manuel işlem aç</span><ChevronRight aria-hidden="true"/></button>}
         {demo && demoDcaOpen && <DemoDcaSheet onClose={() => setDemoDcaOpen(false)}/>}
-        {showDca && <DcaGuideCard input={guideInput} stale={stale} onOpen={openDca} onAsk={() => askKais('DCA botunu nasıl kurmalıyım? Önce Demo’da denemek için adımları kısaca anlat.')} onConnect={() => goTab('baglanti')} onManual={demo ? openManual : undefined} onClearEmergency={() => act('clear-emergency')}/>}
+        {showDca && <DcaGuideCard input={guideInput} stale={stale} onOpen={openDca} onAsk={() => askKais('DCA botunu nasıl kurmalıyım? Önce Demo’da denemek için adımları kısaca anlat.')} onConnect={() => goTab('baglanti')} onManual={demo && !props.onOpenManual ? openManual : undefined} onClearEmergency={() => act('clear-emergency')}/>}
         {showFarmer && <FarmerPanel get={props.get ?? (() => Promise.reject(new Error('NO_GET')))} post={request} accountConnected={!guideInput.statusVerified || guideInput.connected} onConnect={() => goTab('baglanti')} onAsk={askKais} onCoachChange={setFarmerCoach}/>}
         {!showDca && !showFarmer && <section className="lcGuide" data-tone={guide.tone} data-phase={guide.phase} data-testid="live-guide" data-ready={readyToStart || undefined} aria-live="polite" key={advanced}>
           <header className="lcGuideHead">
@@ -2137,7 +2137,6 @@ export default function LiveCockpit(props: Props) {
             {coach && !stale && <span className="lcMobileOnly lcKoPill">ÇALIŞIYOR</span>}
             <span className="lcHeadBtns">
               <button type="button" className="lcAsk" onClick={() => askKais(kaisQuestion)}><MessageCircle aria-hidden="true"/>Kais’e sor</button>
-              {demo && props.onOpenManual && <button type="button" className="lcManualBtn" data-testid="open-manual" onClick={demo ? props.onOpenManual : openManual}><Zap aria-hidden="true"/>Manuel işlem aç</button>}
             </span>
           </header>
           {!coach && <ol className="lcSteps" aria-label="Kurulum adımları">{GUIDE_STEPS.map((label, index) => {
