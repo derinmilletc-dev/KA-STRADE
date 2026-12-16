@@ -578,7 +578,7 @@ def test_history_requirement_is_1447_candles_and_shared_by_events_and_random_con
     def Frame_like(fr, keep):
         from app.farmer_engine.scalp.features import make_frame
         rows = [[fr.t[x], fr.o[x], fr.h[x], fr.l[x], fr.c[x], 0.0, fr.t[x] + 299_999, fr.q[x]] for x in keep]
-        return make_frame(rows, P.bar_ms)
+        return make_frame(rows)
     g_in = drop(i - 1446 + 1)                       # pencerenin İÇİNDE bir boşluk (1.447 mumun içinde)
     j = i - 1                                       # karar mumu, önündeki bir mum silindiği için bir yer kaydı
     assert g_in.t[j] == f.t[i]
@@ -590,3 +590,61 @@ def test_history_requirement_is_1447_candles_and_shared_by_events_and_random_con
         assert g_out.t[j2] == f.t[i]
         assert sim._history_ok(g_out, j2, P)
         assert signal.evaluate_signal(g_out, j2, sd.ctx, P).reason != "GAP"
+
+
+def test_universe_version_is_single_and_consistent_in_code_document_json_and_hash():
+    import json
+    import re
+    from pathlib import Path
+    from app.research.c20 import universe as u
+    studies = Path(__file__).resolve().parents[1] / "studies"
+    doc = (studies / "c20-scalp-onkayit.md").read_text(encoding="utf-8")
+    js = json.loads((studies / "c20-scalp-protocol.json").read_text(encoding="utf-8"))
+    assert u.VERSION == "c20-universe-v2" and js["universe_version"] == u.VERSION
+    assert set(re.findall(r"c20-universe-v\d+", doc)) == {u.VERSION}               # belgede başka sürüm yok
+    rows = _universe_inputs(120)
+    out = u.build_universe(list(rows), rows, {k: "ab" * 32 for k in rows})
+    import hashlib
+    body_version = json.loads(json.dumps({"version": u.VERSION}))["version"]
+    assert body_version == u.VERSION and out["verdict"] == "OK"
+    assert js["sha256"] == __import__("app.farmer_engine.scalp.protocol", fromlist=["x"]).protocol_hash()   # protokol hash'i JSON'daki ek alandan etkilenmez
+
+
+class _Rec(list):
+    """İndeks dilimlerini kaydeden dizi: evaluate_signal'ın hangi mumları okuduğunu ölçer."""
+    def __init__(self, data):
+        super().__init__(data)
+        self.reads = []
+
+    def __getitem__(self, k):
+        if isinstance(k, slice):
+            self.reads.append((k.start, k.stop - 1))
+        else:
+            self.reads.append((k, k))
+        return super().__getitem__(k)
+
+
+def test_signal_reads_exactly_the_documented_index_ranges():
+    import dataclasses
+    from app.farmer_engine.scalp import signal
+    from app.farmer_engine.scalp.protocol import PROTOCOL_V1 as P
+    sd, d = build(tail="up")
+    f = sd.f5
+    i = max(k for k in range(len(f.t)) if f.t[k] + 300_000 <= d)
+    rec = {name: _Rec(getattr(f, name)) for name in ("o", "h", "l", "c", "q", "tr")}
+    fr = dataclasses.replace(f, **rec)
+    res = signal.evaluate_signal(fr, i, sd.ctx, P)
+    assert res.ok, res.reason                                                      # tüm koşullar okundu
+    assert signal.history_back(P) == 1446
+    q = [r for r in rec["q"].reads if r[0] is not None]
+    assert min(a for a, _ in q) == i - 1444 and max(b for _, b in q) == i          # hacim: ilk i−1444, son i
+    assert (i - 287, i) in q                                                        # 24s kapı: i−287 … i
+    tr = [r for r in rec["tr"].reads]
+    assert min(a for a, _ in tr) == i - 292 and max(b for _, b in tr) == i          # genişleme: ilk i−292
+    base_ends = sorted(b for a, b in tr if b < i)
+    assert base_ends[0] == i - 290 and base_ends[-1] == i - 3 and len(base_ends) == 288
+    vol_ends = sorted(b for a, b in q if b < i and b - a == 2)
+    assert vol_ends[0] == i - 1442 and vol_ends[-1] == i - 3 and len(vol_ends) == 1440
+    h = rec["h"].reads
+    assert (i - 20, i - 1) in h or (i - 20, i - 1) in rec["l"].reads                # çıkış kırılımı: i−20 … i−1
+    assert (i - 2, i) in rec["o"].reads or (i - 2, i - 2) in rec["o"].reads        # hareket: i−2 … i

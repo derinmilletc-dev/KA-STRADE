@@ -1,6 +1,6 @@
 # C20 – Kais Farmer Scalping Entry (5m) · PRE-REGISTRATION
 
-Version: c20-onkayit-v4 (final form for locking) · Prepared: 2026-12-16 (v4 = v3 + funding sign, universe input definition, SHA-256 candidate order and control balance report; final form also fixes the history length to 1,447 candles everywhere and adds funding boundary tests. No signal threshold, risk, stop, take-profit or sizing constant changed; protocol constants hash unchanged. v3 document SHA-256 was `9740e4aa57d4f13c2f1bc4fde72eaccc76cbb7af4c28fcf72523c7d567b03a48`; the earlier v4 draft was `2de4f6da91d2ebe84f1ca6c8f0c058c64dcb7d3097582abda09d6ddb62507c3c`.)
+Version: c20-onkayit-v4 (final form for locking, second pass) · Prepared: 2026-12-16 (v4 = v3 + funding sign, universe input definition, SHA-256 candidate order and control balance report; final form also fixes the universe version to `c20-universe-v2` everywhere, documents exact history indices, and fixes the history length to 1,447 candles everywhere and adds funding boundary tests. No signal threshold, risk, stop, take-profit or sizing constant changed; protocol constants hash unchanged. v3 document SHA-256 was `9740e4aa57d4f13c2f1bc4fde72eaccc76cbb7af4c28fcf72523c7d567b03a48`; earlier v4 forms were `2de4f6da91d2ebe84f1ca6c8f0c058c64dcb7d3097582abda09d6ddb62507c3c` and `4150da0b4695a306739cf86353bb98d0f394ed82ab139ed1af63dd094ce38fec`.)
 Status: **DRAFT, AWAITING YOUR REVIEW AND APPROVAL.** No data has been downloaded and no result has been seen. Nothing here can run on real data until you approve it.
 
 Once approved, the SHA-256 of this file is written to `c20-scalp-onkayit.sha256` and every rule below is fixed. A change means a new version, with its reason and every result seen so far written down.
@@ -25,7 +25,7 @@ Hard limits:
 
 ## 1. Universe
 
-The universe is the top 100 USDT-M perpetual symbols by March 2025 liquidity, computed by `backend/app/research/c20/universe.py` (version `c20-universe-v1`). It is fully deterministic: the same input files always give the same 100 symbols and the same hash. It uses only March 2025 15m klines (before the first TRAIN decision, 2025-04-13).
+The universe is the top 100 USDT-M perpetual symbols by March 2025 liquidity, computed by `backend/app/research/c20/universe.py` (version `c20-universe-v2`, the single universe version used in code, this document, the protocol JSON and the tests). It is fully deterministic: the same input files always give the same 100 symbols and the same hash. It uses only March 2025 15m klines (before the first TRAIN decision, 2025-04-13).
 
 1. **Candidate list and `listing_sha256`.** The source is the set of SYMBOL FOLDER NAMES directly under `data/futures/um/monthly/klines/` on `data.binance.vision`: one record per symbol, not file names, not the ZIP files, not the whole archive. The names are de-duplicated, sorted ascending by bytes (ASCII), joined with a single newline and no trailing newline, encoded as UTF-8, and hashed with SHA-256 (`listing_sha256`). The raw listing text is saved next to the universe file. A name is a candidate only if it matches `^[A-Z0-9]+USDT$` (ASCII upper-case, no underscore, so dated delivery contracts such as `BTCUSDT_250627` and non-USDT quotes are out) and its base is not a stable coin (`USDC, FDUSD, TUSD, BUSD, USDP, DAI, USDE, USD1, EURI, AEUR, XUSD, RLUSD`). Listing-age and contract-status filters of the live scanner cannot be reproduced historically; this is a stated limit.
 2. **Delisted symbols are included** if their March 2025 file exists in the archive and passes the rules below (the point is to limit survivorship bias). A symbol with no March 2025 file is excluded as `NO_MARCH_2025_FILE`. Symbols listed after 2025-03-01 are excluded by the coverage rule.
@@ -67,6 +67,18 @@ LONG, all of the following at the close of 5m candle `i` (SHORT is the exact mir
 7. Dedupe: same symbol and direction not again within 12 candles; no new entry within 15 minutes after an entry on the symbol.
 
 All constants are a-priori theoretical choices, not tuned. The 1,440-candle baseline replaces C19's 7 days only because the live kline cache holds 1,500 candles.
+
+**4.1 Exact history indices.** Let `i` be the index of the decision candle (the last closed 5m candle; `i` = its position in the symbol's 5m series; the decision time is its close time). Every window below counts candles by index and uses no candle after `i`. `signal.history_back(protocol)` = max(1,440 + 2×3, 288 + 2×3, 20 + 1, 100) = **1,446**; `evaluate_signal` and the random control both call it.
+
+- **Gap-free requirement:** candles `i−1446 … i` (first index `i−1446`, last index `i`) = **1,447 consecutive candles**, each opening exactly 5 minutes after the previous one (`contiguous`). Also `i ≥ 1446`. A gap anywhere inside it: no signal (events) or not a candidate (random control).
+- **Move and close location (condition 1, 2):** candles `i−2 … i`; move = close[`i`] − open[`i−2`]; range = max high and min low over `i−2 … i`.
+- **Breakout (condition 3):** the 20 candles `i−20 … i−1` (the decision candle is excluded).
+- **ATR14:** Wilder ATR at `i`, recursive over true ranges from the start of the loaded series; true range at `k` uses close[`k−1`]. The weight of anything older than the required window is (13/14)^1446 ≈ 3×10⁻⁴⁷, which is negligible; the candles `i−1446 … i` are gap-free, so the recursion over that stretch is exact.
+- **Volatility expansion (condition 5):** recent value = mean of true range over `i−2 … i`. Baseline = 288 rolling 3-candle means, the first covering `i−292 … i−290` and the last covering `i−5 … i−3` (windows end at `k = i−290 … i−3`); the median of those 288 numbers. First true-range index used: `i−292`; last: `i−3` for the baseline.
+- **Volume spike (condition 6):** recent value = sum of quote volume over `i−2 … i`. Baseline = 1,440 rolling 3-candle sums, the first covering `i−1444 … i−1442` and the last covering `i−5 … i−3` (windows end at `k = i−1442 … i−3`); the median of those 1,440 numbers (it spans 5 days). First quote-volume index used: **`i−1444`**; last for the baseline: `i−3`. The two oldest required candles (`i−1446`, `i−1445`) are not read by this window; they are the margin built into the formula 1,440 + 2×3 and stay part of the gap-free requirement as defined, unchanged.
+- **24h quote-volume gate:** quote volume of candles `i−287 … i` (288 candles).
+- **15m context (condition 4):** the last 15m candle whose close time is at or before the decision time, and its EMA20 (EMA over the 15m series, valid from 60 candles). Stated limit: gaps in the 15m series are not tested by the 5m gap-free rule; a missing 15m candle would make that context older than usual. This limit is kept as locked and reported; it is not changed here.
+- A unit test records which indices `evaluate_signal` actually reads and checks the first and last indices above.
 
 ## 5. Entry gates and timing (identical in live core and simulator)
 

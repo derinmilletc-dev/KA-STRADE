@@ -1,5 +1,6 @@
 {
   "canonical": "json.dumps(asdict(protocol), sort_keys=True, separators=(',',':')) -> sha256",
+  "universe_version": "c20-universe-v2",
   "protocol": {
     "atr_period": 14,
     "atr_warmup_bars": 100,
