@@ -657,3 +657,20 @@ html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data
 #root .masterTradePage .mmt .mmtTabs button{flex:1 1 auto;min-width:0}
 .mmtTabShort{display:none}
 @media (max-width:340px){.mmtTabFull{display:none}.mmtTabShort{display:inline}}
+
+/* ===== v8: sekme = panel (tekrar yok), sekmede değer ===== */
+#root .masterTradePage .mmt .mmtTabs2 button{height:56px;display:grid;align-content:center;justify-items:center;gap:2px;line-height:1.15}
+.mmtTabs2 small{font-size:12px;color:#8b97a7;font-weight:500}
+.mmtTabs2 b{font-size:15px;font-weight:700;color:#e6edf3;font-variant-numeric:tabular-nums;white-space:nowrap}
+#root .masterTradePage .mmt .mmtTabs2 button[aria-selected=true] small{color:#9fe7c8}
+#root .masterTradePage .mmt .mmtTabs2 button[aria-selected=true] b{color:#fff}
+#root .masterTradePage .mmt .mmtTabs2 button + button::before{top:14px;bottom:14px}
+.mmtPanel{padding:12px;gap:12px}
+.mmtStepperWide{width:100%!important}
+#root .masterTradePage .mmt .mmtStepperWide input{font-size:18px}
+.mmtUnit{flex:none;font-size:13px;color:#8b97a7;margin-right:4px}
+.mmtPanel .mmtCardChips{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));padding:0}
+#root .masterTradePage .mmt .mmtPanel .mmtCardChips button{padding:0 6px;height:38px}
+.mmtPanel .mmtCardRow{min-height:40px;padding:0 2px}
+html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtCardLabel,html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtCardLabel *,html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtTabs2 small,html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtTabs2 b,html body #root > main.v26App.masterTradeRoute .masterTradePage.masterTrade[data-layout-tab="canli"] .mmt .mmtUnit{background:transparent!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
+@media (max-width:360px){.mmtTabs2 b{font-size:13.5px}.mmtTabs2 small{font-size:11px}}
