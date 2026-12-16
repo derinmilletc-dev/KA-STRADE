@@ -1,0 +1,87 @@
+{
+  "record": "h1-post-burst-fade-v12-lock",
+  "protocol_id": "h1-post-burst-fade-v12",
+  "status": "LOCKED",
+  "previous_status": "PREPARED. NOT LOCKED.",
+  "locked_at_local": "2026-12-16 21:37 Africa/Johannesburg",
+  "locked_by": "explicit user approval in chat (protocol lock of H1 v12 only; no research, no data, no performance work)",
+  "files": {
+    "H1_PROTOCOL_V12_DRAFT.md": "087300540b07f69122c6b5dac4fab94def5064888abad7db80ad36f733fe7eb4",
+    "h1_protocol_constants_v12_draft.json": "2a888fae65093e434900d1e3571f31cd9d6045bdf3dae8f2e1a920790ff92cc0"
+  },
+  "hash_algorithm": "SHA-256 of the file bytes (sha256sum)",
+  "hashed_content": "the exact v12 files as reviewed and merged (PR #1089), byte for byte; not edited at lock time",
+  "status_in_files_note": "By the repository's C20 lock standard the locked files are not edited, so their header text still reads PREPARED. NOT LOCKED. and the JSON field status still reads PREPARED; the binding status is LOCKED as recorded in this file. A file cannot contain its own hash.",
+  "archive_copies_byte_identical": {
+    "archive/H1_PROTOCOL_V12_LOCKED.md": "087300540b07f69122c6b5dac4fab94def5064888abad7db80ad36f733fe7eb4",
+    "archive/h1_protocol_constants_v12_LOCKED.json": "2a888fae65093e434900d1e3571f31cd9d6045bdf3dae8f2e1a920790ff92cc0"
+  },
+  "side_file": "h1-protocol-v12.sha256",
+  "hash_history": "h1-hash-history.json",
+  "predecessor_files_unchanged_sha256": {
+    "H1_POST_BURST_FADE_PROTOCOL_V2_DRAFT.md": "22e756ec8431e7f0df0fecbf2ba4e1f1b7d3376f1384210cdf39d34bc6a535d0",
+    "H1_POST_BURST_FADE_PROTOCOL_V3_DRAFT.md": "7f7faf3d037b51b3eecacb89f0b40991b33c7d4454ebaa463ae659b2afc71586",
+    "H1_POST_BURST_FADE_PROTOCOL_V4_DRAFT.md": "6931bdd36a6c22baba1e97d05fa2df50d2c9a3db1b9aa4d2f0cec00f76ac65ac",
+    "H1_POST_BURST_FADE_PROTOCOL_V5_DRAFT.md": "b0849f96ef0a8bedc314350a3201b18440d26aa0845dd9655525393c5fbc3c53",
+    "H1_PROTOCOL_V10_DRAFT.md": "3f12361ac5e6c9617b2ed7f5e5567873ecfd7eba159c2142122bdb3afaec6a38",
+    "H1_PROTOCOL_V11_DRAFT.md": "a6ee69d2ddf51f14ef6e9a761bf95a36ca98e8e1578d6c6da0f34965ff47059a",
+    "H1_PROTOCOL_V6_DRAFT.md": "f6efef284225ba3120811abac31db25b56581f049dff6c58c69cd84d9c9daaa5",
+    "H1_PROTOCOL_V7_DRAFT.md": "aaa792f83ee730f20edd09edfd3713d23d311693fb1889b75105238b78023c4f",
+    "H1_PROTOCOL_V8_DRAFT.md": "694c4a3493b6492152ec94fe958ceca2cf433a7e6c61679e962cb879edfed175",
+    "H1_PROTOCOL_V9_DRAFT.md": "a24e6d31ecfe6c8de1c52c3dfabcb72de8f3993f2d0d1f238ede5cc40795b6d3",
+    "H1_V10_TO_V11_CHANGE_REPORT.md": "e4be407e44d8b7c31fd761f8f9d6af5b089a5b44d7ccfbeada122971141b0aa6",
+    "H1_V2_TO_V3_CHANGE_REPORT.md": "d9a96ad4dbb15ab08824df9f0b69dcbdf36a2208b9bb86213e0168ad65f38c30",
+    "H1_V3_TO_V4_CHANGE_REPORT.md": "cc9b2df9db8080a12fe774af02ae886e84335286196f7beded769df98fb7fc9c",
+    "H1_V4_TO_V5_CHANGE_REPORT.md": "d656a276f30b16595a866696c52b3de7d914ee08186ac9e96965374e0c2623b9",
+    "H1_V5_TO_V6_CHANGE_REPORT.md": "0eb6c4848928dcde733e770bd74e4030891acafb2932ee1c06948947ba6ec4f5",
+    "H1_V6_TO_V7_CHANGE_REPORT.md": "8470aec9c8d01e291ec1261298aeee61b6b6e8a34e09f00285d864f4490e99df",
+    "H1_V7_TO_V8_CHANGE_REPORT.md": "d0c39c5c852c53b70916318c05b6fa85868bb1d546b00fac24d2484120565986",
+    "H1_V8_TO_V9_CHANGE_REPORT.md": "f7140ead9264c27edf0c22e2dea568238a5dae3b23be661479ad752527fcdada",
+    "H1_V9_TO_V10_CHANGE_REPORT.md": "7ea0db209f33cf12f791081dbea68e92d751e722691b7fa73427fddf75de292f",
+    "archive/H1_POST_BURST_FADE_PROTOCOL_v1_DRAFT_ARCHIVED.md": "cf85f10b56a3cdf463dfc5327f7f8cbe63a818105eb0f547357a00c84dadf658",
+    "archive/h1_protocol_constants_v1_draft_ARCHIVED.json": "140838c4ad5d66877c660979a1ea62acf266638769ccd7a9dbfcaaeaa7649976",
+    "h1_protocol_constants_v10_draft.json": "903bedb585e1a2e83e8a12daecee90acbd6ec3fe06488cc145b6bc74c1146bb9",
+    "h1_protocol_constants_v11_draft.json": "ff308ecddacf6f0cde98c35369f1e337802fa8b48245d9d77e63a3eab30a65cf",
+    "h1_protocol_constants_v2_draft.json": "27d2cac3c68d831a09c29c58ee7cf75f16de40b2dfc92d274ac375f6f2948e02",
+    "h1_protocol_constants_v3_draft.json": "4dcf78c1074d2e36572dacc3c08e57b7b6d64448f974a7d5272356c6c0f741ed",
+    "h1_protocol_constants_v4_draft.json": "59c5d3da237ea71e9f0628437c0b8e84af053395ad50c3fd3fa2a23e7ae8720b",
+    "h1_protocol_constants_v5_draft.json": "6a2615611c82bce96458bfef597d110ec74e2379990bf6052e92c289cfcfb8ed",
+    "h1_protocol_constants_v6_draft.json": "e736cdaf403b8b4ba42e79b1e2a9eed5369e78b9aef1e82e948bc9f6a7604da6",
+    "h1_protocol_constants_v7_draft.json": "fc266ca391a0efbebce46edef78f9ea9bc70aeb616ee850bbfd20fa336f8bdbd",
+    "h1_protocol_constants_v8_draft.json": "50d68a292749222ee5c8f75b7589d7bfbcc9c28ba10edd5a754a82ae85465e8c",
+    "h1_protocol_constants_v9_draft.json": "e0ddb01ec9fe099374145d06b30c169a06390405f0907cea6e346aba912225a4",
+    "h1_symbol_lists_draft.json": "369fe495856e040afbb1f24f3a8a87ab8b44008cad7ab631d79a38d123b2f99a"
+  },
+  "unchanged_by_lock": [
+    "strategy rules and signal logic",
+    "thresholds and numeric constants (37 numeric JSON leaves)",
+    "DEV/VAL/FINAL date ranges",
+    "symbol lists (h1_symbol_lists_draft.json)",
+    "cost assumptions",
+    "COUNT and PERFORMANCE criteria (D1-D8, V1-V9, F1-F10)",
+    "controls and statistical methods",
+    "T6/T10 transitions and same-close burst detection (decision A)",
+    "missing-data and missing 1m bar behaviour",
+    "C20 protocol and results"
+  ],
+  "forbidden_until_new_approval": [
+    "data download or read",
+    "COUNT",
+    "PERFORMANCE",
+    "backtest or simulation",
+    "parameter optimisation",
+    "COUNT module and synthetic test implementation",
+    "real or demo orders",
+    "live integration"
+  ],
+  "never_touch": [
+    "C20 VALID 2026-03..05",
+    "C14 OOS 2026-06-01..2026-09-30",
+    "C19 sealed forward 2026-11-10 onward",
+    "2026-10-01..2026-11-09"
+  ],
+  "c20_no_edge": "unchanged",
+  "allowed_next": [
+    "none without a new approval (implementation approval, download approval and each COUNT/PERFORMANCE stage are separate)"
+  ]
+}
