@@ -1073,4 +1073,22 @@ def test_tick_note_record_is_consistent_and_leaves_all_earlier_hashes_unchanged(
     assert a["main_document_sha256"] == sha("c20-scalp-onkayit.md") and a["protocol_json_sha256"] == sha("c20-scalp-protocol.json")
     text = (st / "c20-addendum-1-tick-note.md").read_text(encoding="utf-8")
     assert all(h in text for h in (a["v4_document_sha256"], a["addendum_1_sha256"], a["protocol_json_sha256"], a["protocol_constants_sha256"]))
-    assert rec["status"].startswith("PREPARED") and rec["adds_no_rule"] is True
+    assert rec["status"] == "LOCKED" and rec["adds_no_rule"] is True
+
+
+def test_addendum_1_and_tick_note_are_locked_and_every_locked_file_matches_its_recorded_hash():
+    import hashlib
+    import json
+    st = _studies()
+    sha = lambda n: hashlib.sha256((st / n).read_bytes()).hexdigest()
+    ref2 = json.loads((st / "c20-research-reference-v2.json").read_text(encoding="utf-8"))
+    hist = json.loads((st / "c20-hash-history.json").read_text(encoding="utf-8"))["history"]
+    rec = json.loads((st / "c20-addendum-1-tick-note-record.json").read_text(encoding="utf-8"))
+    assert ref2["status"] == "LOCKED" and hist[1]["status"] == "LOCKED" and rec["status"] == "LOCKED" and hist[0]["status"].startswith("LOCKED")
+    assert ref2["locked_at_local"] == hist[1]["locked_at_local"] == rec["locked_at_local"]
+    for name, side in (("c20-scalp-onkayit-v4-locked.md", "c20-scalp-onkayit-v4-locked.sha256"), ("c20-scalp-onkayit-addendum-1.md", "c20-scalp-onkayit-addendum-1.sha256"),
+                       ("c20-addendum-1-tick-note.md", "c20-addendum-1-tick-note.sha256"), ("c20-scalp-onkayit.md", "c20-scalp-onkayit.sha256"),
+                       ("c20-scalp-protocol.json", "c20-scalp-protocol.sha256")):
+        assert (st / side).read_text(encoding="utf-8").split() == [sha(name), name], name
+    assert ref2["files"]["c20-scalp-onkayit-v4-locked.md"] == hist[0]["document_sha256"] and ref2["files"]["c20-scalp-onkayit-addendum-1.md"] == hist[1]["document_sha256"]
+    assert "TRAIN performance test" in ref2["forbidden_until_new_approval"] and "VALID" in ref2["forbidden_until_new_approval"]

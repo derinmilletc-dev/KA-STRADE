@@ -1,7 +1,7 @@
 {
   "study": "C20 Kais Farmer scalping entry (5m)",
   "record_version": "c20-onkayit-v4 + addendum-1",
-  "status": "ADDENDUM_PREPARED_PENDING_APPROVAL",
+  "status": "LOCKED",
   "previous_reference": "c20-research-reference.json (v4, LOCKED, unchanged)",
   "files": {
     "c20-scalp-onkayit.md": "113ea16faf4f15b9575cdfb67394fee04b2819a982de6a65df685f8e6582d393",
@@ -38,5 +38,10 @@
   "never_touch": [
     "C14 OOS 2026-06-01..2026-09-30",
     "C19 sealed forward 2026-11-10 onward"
+  ],
+  "locked_at_local": "2026-12-16 16:10 Africa/Johannesburg",
+  "locked_by": "explicit user approval in chat (protocol lock of Addendum 1 and tick note only; no performance research)",
+  "allowed_next": [
+    "none without a new approval"
   ]
 }
