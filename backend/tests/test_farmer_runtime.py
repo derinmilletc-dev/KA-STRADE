@@ -323,21 +323,44 @@ class TestReservationReconcile(Base):
         self.assertNotEqual(k.orch.base, o.INTERVENTION)
         self.assertEqual([r for r in rows_all() if r["state"] == ar.RELEASED], [])
 
-    def test_open_but_exchange_flat_finalizes_releases_slot_and_queues_pnl(self):
+    def _flat_exchange_after_restart(self):
+        """STOP/TP borsada tetiklendi (sahte): pozisyon düz, emirler yok; süreç yeniden başlar."""
         k = Kit()
         k.go()
         gid = next(iter(k.orch.engines))
         ex = k.rig.ex
-        for cid in live_kf(ex):                                                   # STOP/TP borsada tetiklendi (sahte): pozisyon düz, emirler yok
+        for cid in live_kf(ex):
             ex.orders[next(key for key, v in ex.orders.items() if v.client_id == cid)].status = "CANCELED"
         ex.set_position("AAAUSDT", 0.0)
         placed = len(ex.placed)
         k.restart()
-        k.runtime.prepare_start()
+        return k, gid, ex, placed
+
+    def test_open_but_exchange_flat_is_not_released_on_the_first_look_and_goes_to_intervention(self):
+        k, gid, ex, placed = self._flat_exchange_after_restart()
+        report = k.runtime.prepare_start()
+        self.assertFalse(report["recovered"])                                     # tek bakış yetmez: FLAT_CONFIRM_TICKS (3) ardışık tur gerekir
+        self.assertTrue(report["problems"])
+        self.assertEqual(k.orch.base, o.INTERVENTION)                             # belirsiz durum: müdahale, kendiliğinden RUNNING'e dönmez
         self.assertEqual(len(ex.placed), placed)                                  # yeni emir YOK
-        self.assertEqual(k.rig.store.holds(ACC)[0]["state"] if k.rig.store.holds(ACC) else "RELEASED", "RELEASED")
-        self.assertEqual(k.orch.guard.slots().open, 0)                            # slot bırakıldı
+        self.assertEqual([h["state"] for h in k.rig.store.holds(ACC)], ["OPEN"])  # slot erken bırakılmadı
+
+    def test_open_but_exchange_flat_finalizes_releases_slot_and_queues_pnl_after_three_confirmations(self):
+        k, gid, ex, placed = self._flat_exchange_after_restart()
+        k.runtime.prepare_start()                                                 # 1. gözlem (kurtarma)
+        engine = next(iter(k.orch.engines.values()))
+        self.assertEqual(engine._flat_seen, 1)
+        k.rig.now += 6
+        k.orch.tick(k.rig.now)                                                    # 2. gözlem: hâlâ bekler
+        self.assertEqual([h["state"] for h in k.rig.store.holds(ACC)], ["OPEN"])
+        self.assertEqual(engine._flat_seen, 2)
+        k.rig.now += 6
+        k.orch.tick(k.rig.now)                                                    # 3. gözlem: onaylandı → defter kapanır
+        self.assertEqual(len(ex.placed), placed)                                  # yeni emir YOK
+        self.assertEqual(k.rig.store.holds(ACC), [])                              # slot bırakıldı
+        self.assertEqual(k.orch.guard.slots().open, 0)
         self.assertIsNotNone(k.rig.store.result(gid))                             # PnL hattına girdi (C8: doğrulanana dek PENDING/UNVERIFIED)
+        self.assertEqual(k.orch.base, o.INTERVENTION)                             # önceki müdahale kendiliğinden kalkmaz
 
     def pending(self):
         """Giriş emri borsaya ULAŞMADI (yanıt kaybı): HELD slot + SUBMITTED rezervasyon, ledger'da PENDING_SEND."""
@@ -467,8 +490,10 @@ class TestApiAgainstRealRuntime(Base):
     def req(self, k):
         return SimpleNamespace(app=k.app)
 
+    USER = {"target_usdt": 1.0, "max_loss_usdt": 1.5, "total_margin_cap": 100.0}    # üretimde zorunlu (require_user=True): kullanıcı kendisi girer
+
     def configured(self, k):
-        asyncio.run(api.farmer_settings(self.req(k), {"margin_usdt": 50, "leverage": 3, "max_positions": 2}))
+        asyncio.run(api.farmer_settings(self.req(k), {**self.USER, "margin_usdt": 50, "leverage": 3, "max_positions": 2}))
 
     def test_status_start_stop_use_the_real_runner(self):
         k = Kit()
@@ -517,7 +542,7 @@ class TestApiAgainstRealRuntime(Base):
 
     def test_settings_persist_through_the_real_store_and_restart(self):
         k = Kit()
-        asyncio.run(api.farmer_settings(self.req(k), {"margin_usdt": 25, "leverage": 2, "target_usdt": 0.8, "max_loss_usdt": 1.2, "max_positions": 3}))
+        asyncio.run(api.farmer_settings(self.req(k), {"margin_usdt": 25, "leverage": 2, "target_usdt": 0.8, "max_loss_usdt": 1.2, "total_margin_cap": 100.0, "max_positions": 3}))
         saved = k.rig.store.bot(ACC)["settings"]
         self.assertEqual((saved["margin_usdt"], saved["leverage"], saved["max_positions"]), (25.0, 2.0, 3))
         again = fr.settings_from_store(k.rig.store, ACC)
@@ -531,7 +556,7 @@ class TestApiAgainstRealRuntime(Base):
         self.configured(k)
         asyncio.run(api.farmer_start(self.req(k)))
         with self.assertRaises(HTTPException) as cm:
-            asyncio.run(api.farmer_settings(self.req(k), {"leverage": 2}))
+            asyncio.run(api.farmer_settings(self.req(k), {**self.USER, "leverage": 2}))
         self.assertEqual(cm.exception.status_code, 409)
 
     def test_unauthorized_account_cannot_control_or_see_another_accounts_farmer(self):
@@ -541,7 +566,7 @@ class TestApiAgainstRealRuntime(Base):
         req = self.req(k)
         self.assertFalse(asyncio.run(api.farmer_status(req))["available"])         # durum sızmaz
         for call, args in ((api.farmer_start, ()), (api.farmer_stop_bot, ()), (api.farmer_emergency_close, ()), (api.farmer_acknowledge, ()),
-                           (api.farmer_settings, ({"leverage": 2},))):
+                           (api.farmer_settings, ({**self.USER, "leverage": 2},))):
             with self.assertRaises(HTTPException) as cm:
                 asyncio.run(call(req, *args))
             self.assertEqual((cm.exception.status_code, cm.exception.detail["code"]), (403, "FARMER_NOT_YOUR_ACCOUNT"), call.__name__)
