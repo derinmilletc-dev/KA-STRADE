@@ -57,10 +57,11 @@ def make_rows(tail="up", tail_bars=40, funding_offset_h=3.0, big_range_tail=Fals
     return r5, r15, r1, decision_target
 
 
-def _funding_grid(r5, rate=0.0):
-    """8 saatlik ızgarada funding kayıtları (arşivdeki gibi 1 ms ofsetli): veri YOK olursa ön kayda göre ret olur, bu yüzden testler veriyi açıkça verir."""
+def _funding_grid(r5, rate=0.0, hours=8):
+    """Funding kayıtları (arşivdeki gibi 1 ms ofsetli, 3. sütun aralık saati) `hours` saatlik gerçek UTC ızgarasında. Veri YOK olursa ön kayda göre ret olur, bu yüzden testler veriyi açıkça verir."""
+    iv = hours * 3_600_000
     lo, hi = r5[0][0] - 9 * 3_600_000, r5[-1][0] + 9 * 3_600_000
-    return [(t + 1, rate) for t in range(lo - lo % (8 * 3_600_000), hi, 8 * 3_600_000)]
+    return [(t + 1, rate, hours) for t in range(lo - lo % iv, hi, iv)]
 
 
 def build(**kw):
@@ -446,13 +447,15 @@ def _with_funding(sd, rows):
     return dataclasses.replace(sd, funding=tuple(rows))
 
 
+F = 8 * 3_600_000
+
+
 def _fcost(sign, rate, entry_ms, exit_ms):
     sd, _ = build(tail="up")
-    sd = _with_funding(sd, [(0, rate)])
-    return sim.funding_cost_usdt(sd, sign, 2.0, 100.0, entry_ms, exit_ms, sim.FUNDING_INTERVAL_MS)
+    sd = _with_funding(sd, [(k * F, rate, F) for k in range(0, 4)])
+    return sim.funding_cost_usdt(sd, sign, 2.0, 100.0, entry_ms, exit_ms)
 
 
-F = sim.FUNDING_INTERVAL_MS
 IN = (F - 1000, F + 1000)                                                      # tek uzlaşma F, (giriş, çıkış] içinde
 
 
@@ -487,12 +490,11 @@ def test_funding_is_charged_exactly_once_in_the_pnl(monkeypatch):
     monkeypatch.setattr(sim.gates, "check_entry_gates", lambda **kw: orig(**{**kw, "next_funding_ms": 10 ** 15}))
     seen = set()
     for flip, rate in ((False, 0.0005), (False, -0.0005), (True, 0.0005), (True, -0.0005)):
-        sd, d = build(tail="up", flip=flip)
-        sd = _with_funding(sd, [(t, rate) for t, _ in sd.funding])             # her kayıtta aynı oran: oran HER uzlaşmada bilinir
-        cfg = sim.SimConfig(funding_interval_ms=600_000)
-        t = run(sd, d, cfg)[0][0]
+        sd, d = build(tail="up", flip=flip, funding_offset_h=1 / 6)   # karardan 10 dk sonra uzlaşma
+        sd = _with_funding(sd, [(t, rate, h) for t, _, h in sd.funding])       # her kayıtta aynı oran: oran HER uzlaşmada bilinir
+        t = run(sd, d)[0][0]
         s = 1 if t.side == "LONG" else -1
-        n_settle = len([x for x in range(t.entry_ms + 1, t.exit_ms + 1) if x % 600_000 == 0 and (x - t.entry_ms) % 60_000 == 0])
+        n_settle = len([x for x in range(t.entry_ms + 1, t.exit_ms + 1) if x % F == 0 and (x - t.entry_ms) % 60_000 == 0])
         from app.farmer_engine.scalp.protocol import PROTOCOL_V1 as P
         gross = s * (t.exit - t.entry) * t.qty
         fees = P.taker_bps / 1e4 * t.qty * (t.entry + t.exit)
@@ -686,18 +688,159 @@ def test_missing_or_stale_funding_is_unknown_and_the_entry_is_rejected_not_zeroe
     import dataclasses
     sd, d = build(tail="up")
     assert len(run(sd, d)[0]) == 1                                              # funding bilinirken işlem var
-    none = dataclasses.replace(sd, funding=())
-    trades, rejects, _ = run(none, d)
+    trades, rejects, _ = run(dataclasses.replace(sd, funding=()), d)
     assert trades == [] and [r.reason for r in rejects] == ["NO_FUNDING_DATA"]   # hiç kayıt yok → bilinmiyor → ret (0 sayılmaz)
-    stale = dataclasses.replace(sd, funding=((d - 9 * 3_600_000, 0.0),))
-    assert run(stale, d)[0] == [] and sim.funding_known_rate(stale, d) is None  # 8 saatten eski son kayıt → bilinmiyor
-    edge = dataclasses.replace(sd, funding=((d - sim.FUNDING_MAX_AGE_MS, 0.0005),))
-    assert sim.funding_known_rate(edge, d) == 0.0005                            # tam 8 saat: hâlâ bilinen
 
 
 def test_funding_calc_time_with_one_millisecond_offset_matches_the_settlement_grid():
-    sd, _ = build(tail="up")
-    F8 = sim.FUNDING_INTERVAL_MS
     r5, r15, r1, _ = make_rows(tail="up")
-    sd2 = sim.build_symbol_data("T", r5, r15, r1, 0.01, 0.001, funding=[(F8 + 1, 0.0007), (2 * F8, 0.0009)])   # build_symbol_data saniyeye yuvarlar
-    assert sim.funding_known_rate(sd2, F8) == 0.0007 and sim.funding_known_rate(sd2, 2 * F8) == 0.0009   # uzlaşma anında KENDİ oranı, öncekinin değil
+    sd2 = sim.build_symbol_data("T", r5, r15, r1, 0.01, 0.001, funding=[(F, 0.0007, 8), (2 * F + 1, 0.0009, 8)])   # build_symbol_data saniyeye yuvarlar
+    assert sim.funding_known_rate(sd2, 2 * F) == 0.0009 and sim.funding_known_rate(sd2, 2 * F - 1) is None   # uzlaşma anında KENDİ oranı; önceki aralık ikinci kayıt olmadan belirsiz
+
+
+# ------------------------------------------------------------------ v5: dinamik funding takvimi (1/2/4/8 saat), kapı ve maliyet AYNI takvim
+HR = 3_600_000
+DAY0 = 20_000 * 24 * HR                                                       # gün başı (UTC 00:00)
+
+
+def _rows(hours, rate=0.0001, start=DAY0, n=12, skip=(), ivs=None):
+    """`hours` saatlik gerçek UTC ızgarasında kayıtlar (00:00 hizalı); `skip`: atlanan kayıt indeksleri; `ivs`: kayıt başına aralık saati (değişim testi)."""
+    out, t = [], start
+    for k in range(n):
+        if k not in skip:
+            out.append((t, rate, (ivs[k] if ivs else hours)))
+        t += (ivs[k] if ivs else hours) * HR
+    return out
+
+
+def _sd(rows):
+    r5, r15, r1, _ = make_rows(tail="up")
+    return sim.build_symbol_data("T", r5, r15, r1, 0.01, 0.001, funding=rows)
+
+
+@pytest.mark.parametrize("hours", [8, 4, 2, 1])
+def test_next_settlement_follows_the_symbols_own_interval(hours):
+    sd = _sd(_rows(hours, n=30))
+    at = DAY0 + 3 * hours * HR + 1_800_000                                      # en az iki kaydın ardından bir an
+    base = max(r[0] for r in sd.funding if r[0] <= at)
+    assert sim.next_settlement(sd, at) == base + hours * HR
+    assert sim.next_settlement(sd, base + hours * HR - 1) == base + hours * HR   # uzlaşmadan 1 ms önce: sonraki uzlaşma
+    assert sim.next_settlement(sd, base + hours * HR) == base + 2 * hours * HR   # tam uzlaşma anında: o uzlaşma geçti, sonraki
+
+
+@pytest.mark.parametrize("settle_h", [4, 12, 20])
+def test_four_hour_settlements_at_04_12_20_are_not_skipped_by_gate_or_hold(settle_h):
+    """Sabit 8s ızgara 04:00/12:00/20:00'yi görmezdi. Burada karar uzlaşmadan 15 dk önce: 4s takvimde kapı REDDEDER, 8s takvimde (aynı an, 00/08/16 dışı) geçer."""
+    sd4 = _sd(_rows(4, n=40))
+    at = DAY0 + 2 * 24 * HR + settle_h * HR - 900_000
+    assert sim.next_settlement(sd4, at) == DAY0 + 2 * 24 * HR + settle_h * HR
+    assert sim.next_settlement(sd4, at) - at < 1_800_000                          # 30 dk tutma penceresi içinde → kapı reddeder
+    sd8 = _sd(_rows(8, n=20))
+    assert sim.next_settlement(sd8, at) - at > 1_800_000                          # 8s takvimde aynı an güvenli
+    hold = sim.hold_settlements(sd4, at, at + 60_000, at + 1_800_000)             # tutma 04:00/12:00/20:00'yi içerir ve oranı bulur
+    assert hold == [(DAY0 + 2 * 24 * HR + settle_h * HR, 0.0001)]
+
+
+def _on_grid(sd, hours):
+    """`sd`nin funding'ini `hours` saatlik gerçek UTC ızgarasına çevir (arşivdeki gibi saniyeye yuvarlanmış, aralık sütunlu)."""
+    rows = _funding_grid(sd.f5.t and [[sd.f5.t[0]], [sd.f5.t[-1]]], hours=hours)
+    return _with_funding(sd, [(t - t % 1000, r, hours * HR) for t, r, _ in rows])
+
+
+@pytest.mark.parametrize("hours", [4, 2, 1])
+def test_end_to_end_gate_rejects_when_a_settlement_is_inside_the_hold_for_every_interval(hours):
+    sd, d = build(tail="up", funding_offset_h=0.2)                                # karar, 8s uzlaşmadan 12 dk önce (8s ızgarası her aralığın alt kümesi)
+    trades, rejects, signals = run(_on_grid(sd, hours), d)
+    assert signals and not trades and any(r.reason == "FUNDING_WINDOW" for r in rejects)
+
+
+def test_non_8h_settlement_outside_8h_grid_blocks_entry_that_8h_calendar_would_allow():
+    """Karar 11:45'te (12:00'ye 15 dk): 8s takvim girişe izin verirdi; 4s takvimde kapı FUNDING_WINDOW ile reddeder."""
+    sd8, d = build(tail="up", funding_offset_h=-3.75)
+    assert len(run(sd8, d)[0]) == 1                                               # 8s kayıtlar: pencere yok → işlem
+    trades, rejects, _ = run(_on_grid(sd8, 4), d)
+    assert trades == [] and any(r.reason == "FUNDING_WINDOW" for r in rejects)
+
+
+def test_interval_change_is_unknown_until_two_consecutive_records_confirm_the_new_interval():
+    rows = _rows(0, n=8, ivs=[4, 4, 4, 1, 1, 1, 1, 1])                           # 4s → 1s değişimi
+    sd = _sd(rows)
+    t = [r[0] for r in sd.funding]
+    assert sim.next_settlement(sd, t[2] + 1) == t[2] + 4 * HR                    # 4s, iki ardışık kayıt: güvenilir
+    assert sim.funding_schedule_at(sd, t[3] + 1) is None                          # aralık değişti (4→1): güvenilir belirlenemedi → bilinmiyor
+    assert sim.next_settlement(sd, t[4] + 1) == t[4] + HR                         # iki ardışık 1s kayıt: yeni takvim güvenilir
+
+
+def test_unreliable_interval_column_or_irregular_spacing_is_unknown():
+    assert sim.funding_schedule_at(_sd([(DAY0, 0.0001, 3), (DAY0 + 3 * HR, 0.0001, 3)]), DAY0 + 4 * HR) is None     # 3 saat: desteklenmiyor
+    assert sim.funding_schedule_at(_sd([(DAY0, 0.0001, 4), (DAY0 + 3 * HR, 0.0001, 4)]), DAY0 + 4 * HR) is None     # aralık sütunu ≠ kayıt farkı
+    assert sim.funding_schedule_at(_sd([(DAY0 + 4 * HR, 0.0001)]), DAY0 + 5 * HR) is None                            # aralık yok (iki elemanlı)
+    assert sim.funding_schedule_at(_sd([(DAY0 + 4 * HR, 0.0001, 4)]), DAY0 + 5 * HR) is None                         # tek kayıt
+
+
+@pytest.mark.parametrize("hours", [8, 4, 2, 1])
+def test_missing_expected_record_makes_funding_unknown(hours):
+    sd = _sd(_rows(hours, n=30, skip={5}))                                         # 5. kayıt yok
+    t5 = DAY0 + 5 * hours * HR
+    assert sim.funding_schedule_at(sd, t5 + hours * HR - 1) is None               # 4. kayıttan ≥ 1 tam aralık geçti, beklenen 5. kayıt yok → bilinmiyor
+    assert sim.funding_schedule_at(sd, t5 + hours * HR + 1) is None               # 6. kayıt var ama aralık farkı 2 aralık: güvenilmez
+    assert sim.funding_schedule_at(sd, t5 + 2 * hours * HR + 1) is not None       # 6. ve 7. ardışık: yeniden güvenilir
+
+
+@pytest.mark.parametrize("hours", [8, 4, 2, 1])
+def test_stale_funding_is_unknown_by_the_symbols_own_interval(hours):
+    sd = _sd(_rows(hours, n=3))
+    last = DAY0 + 2 * hours * HR
+    assert sim.funding_schedule_at(sd, last + hours * HR - 1) is not None         # henüz bir aralık geçmedi: beklenen kayıt gelecekte
+    assert sim.funding_schedule_at(sd, last + hours * HR) is None                 # bir tam aralık geçti, kayıt yok → eski veri → bilinmiyor
+
+
+def test_stale_8h_rule_is_not_sufficient_for_a_4h_symbol():
+    sd = _sd(_rows(4, n=3))
+    last = DAY0 + 8 * HR
+    assert sim.funding_schedule_at(sd, last + 5 * HR) is None                     # eski kural (≤8s) bunu bilinen sayardı
+
+
+def test_hold_settlement_boundaries_entry_exit_and_between():
+    sd = _sd(_rows(4, rate=0.001, n=12))
+    t = DAY0 + 12 * HR                                                            # kayıtlı bir uzlaşma (öncesinde ≥2 kayıt var)
+    d = t - 600_000
+    assert sim.hold_settlements(sd, d, t, t + 60_000) == []                       # tam giriş anında: (giriş, çıkış] dışında
+    assert sim.hold_settlements(sd, d, t - 60_000, t) == [(t, 0.001)]             # tam çıkış anında: dahil
+    assert sim.hold_settlements(sd, d, t - 60_000, t + 60_000) == [(t, 0.001)]    # arasında
+    assert sim.hold_settlements(sd, d, t + 1, t + 1_800_000) == []                # sonra
+    assert sim.funding_cost_usdt(sd, +1, 2.0, 100.0, t, t + 60_000) == 0.0
+    assert sim.funding_cost_usdt(sd, +1, 2.0, 100.0, t - 60_000, t) == pytest.approx(0.001 * 200.0)
+
+
+@pytest.mark.parametrize("hours", [8, 4, 2, 1])
+def test_hold_requires_the_expected_record_inside_the_hold_otherwise_unknown(hours):
+    rows = [r for r in _rows(hours, n=30) if r[0] != DAY0 + 6 * hours * HR]       # 6. kayıt yok
+    sd = _sd(rows)
+    d = DAY0 + 6 * hours * HR - 900_000                                            # karar anında takvim bilinir (4. ve 5. kayıt ardışık), 6. uzlaşma 15 dk sonra
+    assert sim.funding_schedule_at(sd, d) is not None
+    assert sim.hold_settlements(sd, d, d + 60_000, d + 1_800_000) is None          # beklenen 6. kayıt yok → NO_FUNDING_DATA
+
+
+def test_event_and_random_control_use_identical_funding_behaviour():
+    """İkisi de `execute` kullanır: aynı karar anında aynı funding sonucu (ret nedeni veya aynı funding maliyeti)."""
+    sd, d = build(tail="up", funding_offset_h=0.2)                                # 12 dk sonra uzlaşma → ikisi de FUNDING_WINDOW
+    i = max(k for k, t in enumerate(sd.f5.t) if t + 300_000 <= d)
+    m = sim._base_metrics(sd.f5, i)
+    out = {k: sim.execute(sd, i, "LONG", k, m, sim.SimConfig(), sim.PROTOCOL_V1, False) for k in (sim.EVENT, sim.RANDOM, sim.REVERSE)}
+    assert {type(o).__name__ for o in out.values()} == {"Rejected"} and {o.reason for o in out.values()} == {"FUNDING_WINDOW"}
+    nofund = _with_funding(sd, [])
+    out = {k: sim.execute(nofund, i, "LONG", k, m, sim.SimConfig(), sim.PROTOCOL_V1, False) for k in (sim.EVENT, sim.RANDOM)}
+    assert {o.reason for o in out.values()} == {"NO_FUNDING_DATA"}
+    sd2, d2 = build(tail="up")
+    i2 = max(k for k, t in enumerate(sd2.f5.t) if t + 300_000 <= d2)
+    m2 = sim._base_metrics(sd2.f5, i2)
+    ev, rnd = (sim.execute(sd2, i2, "LONG", k, m2, sim.SimConfig(), sim.PROTOCOL_V1, False) for k in (sim.EVENT, sim.RANDOM))
+    assert ev.funding_usdt == rnd.funding_usdt and ev.net_usdt == pytest.approx(rnd.net_usdt)
+
+
+def test_funding_schedule_is_causal_future_records_do_not_change_the_decision_view():
+    base = _rows(4, n=12)
+    sd_a, sd_b = _sd(base[:5]), _sd(base + [(DAY0 + 99 * HR, 0.5, 4)])
+    at = base[4][0] + 600_000
+    assert sim.funding_schedule_at(sd_a, at) == sim.funding_schedule_at(sd_b, at)
