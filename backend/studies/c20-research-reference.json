@@ -1,0 +1,33 @@
+{
+  "study": "C20 Kais Farmer scalping entry (5m)",
+  "record_version": "c20-onkayit-v4",
+  "status": "LOCKED",
+  "locked_at_local": "2026-12-16 14:19 Africa/Johannesburg",
+  "locked_by": "explicit user approval in chat (protocol lock, data download and integrity check only)",
+  "files": {
+    "c20-scalp-onkayit.md": "1115dec4e92f0532f1287621eae33b6082dc481f80d917bebd7d17544811294e",
+    "c20-scalp-protocol.json": "f9441a81ee38abd8c8d3350a8236f0faa9c7d18198f409046dc4cd09b7a72707"
+  },
+  "protocol_constants_sha256": "c3757374a5e27e5483b5a17216858451c65b9ec8d8ff9e001f809efd2c442697",
+  "universe_version": "c20-universe-v2",
+  "note": "The status line inside the document still reads DRAFT because the document bytes are frozen; this record and the .sha256 files carry the lock. Any change to a locked file requires a new version with its reason and every result seen so far.",
+  "allowed_next": [
+    "download permitted ranges",
+    "zip checksum verification",
+    "universe file and hash (before any TRAIN data is read)",
+    "integrity report (files, gaps, counts; no returns)"
+  ],
+  "forbidden_until_new_approval": [
+    "count_events",
+    "TRAIN backtest",
+    "walk-forward",
+    "VALID backtest",
+    "parameter optimisation",
+    "real or demo orders",
+    "live integration"
+  ],
+  "never_touch": [
+    "C14 OOS 2026-06-01..2026-09-30",
+    "C19 sealed forward 2026-11-10 onward"
+  ]
+}

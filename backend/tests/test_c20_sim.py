@@ -658,3 +658,19 @@ def test_history_margin_is_two_candles_and_atr_start_value_decays_to_negligible_
     assert (required, minimum, required - minimum) == (1447, 1445, 2)              # bilinçli tampon = 2 mum
     decay = ((P.atr_period - 1) / P.atr_period) ** signal.history_back(P)
     assert 2.8e-47 < decay < 3.0e-47 and decay > 0                                  # ihmal edilebilir, sıfır DEĞİL
+
+
+def test_locked_c20_record_files_match_their_recorded_hashes():
+    """Kilit: kayıt belgesi ve protokol JSON'u değişirse bu test kırılır (yeni sürüm + yeni onay gerekir)."""
+    import hashlib
+    import json
+    from pathlib import Path
+    from app.research.c20 import universe as u
+    st = Path(__file__).resolve().parents[1] / "studies"
+    ref = json.loads((st / "c20-research-reference.json").read_text(encoding="utf-8"))
+    for name, side in (("c20-scalp-onkayit.md", "c20-scalp-onkayit.sha256"), ("c20-scalp-protocol.json", "c20-scalp-protocol.sha256")):
+        actual = hashlib.sha256((st / name).read_bytes()).hexdigest()
+        recorded = (st / side).read_text(encoding="utf-8").split()
+        assert recorded == [actual, name] and ref["files"][name] == actual, name
+    assert ref["status"] == "LOCKED" and ref["universe_version"] == u.VERSION == "c20-universe-v2"
+    assert ref["protocol_constants_sha256"] == json.loads((st / "c20-scalp-protocol.json").read_text(encoding="utf-8"))["sha256"]
