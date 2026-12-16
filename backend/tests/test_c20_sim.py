@@ -245,3 +245,29 @@ def test_locked_protocol_json_matches_the_code():
     from app.farmer_engine.scalp.protocol import PROTOCOL_V1, protocol_hash
     doc = json.loads((Path(__file__).resolve().parents[1] / "studies" / "c20-scalp-protocol.json").read_text(encoding="utf-8"))
     assert doc["protocol"] == asdict(PROTOCOL_V1) and doc["sha256"] == protocol_hash()
+
+
+def test_primary_market_path_charges_taker_fee_on_entry_and_exit_and_limit_is_only_a_sensitivity():
+    from app.farmer_engine.scalp.protocol import PROTOCOL_V1 as P
+    sd, d = build(tail="up")
+    t = run(sd, d)[0][0]
+    assert t.funding_usdt == 0.0
+    sign = 1 if t.side == "LONG" else -1
+    gross = sign * (t.exit - t.entry) * t.qty
+    taker_both = P.taker_bps / 10_000.0 * t.qty * (t.entry + t.exit)
+    assert t.net_usdt == pytest.approx(gross - taker_both, abs=1e-9)         # giriş VE çıkış taker; maker yok
+    assert sim.SimConfig().entry_kind == "MARKET"                            # birincil test piyasa girişi
+    sd2, d2 = build(tail="up")
+    lim = run(sd2, d2, sim.SimConfig(entry_kind="LIMIT"))[0]
+    for x in lim:                                                            # limit girişte yalnız giriş maker, çıkış yine taker
+        g = (1 if x.side == "LONG" else -1) * (x.exit - x.entry) * x.qty
+        assert x.net_usdt == pytest.approx(g - (P.maker_bps * x.qty * x.entry + P.taker_bps * x.qty * x.exit) / 10_000.0, abs=1e-9)
+
+
+def test_rolling_24h_quote_volume_is_the_sum_of_the_last_288_closed_5m_candles_ending_at_the_decision_candle():
+    sd, d = build(tail="up")
+    f = sd.f5
+    i = max(k for k in range(len(f.t)) if f.t[k] + 300_000 <= d)            # kapanmış son 5m mum (karar anında kapanmış)
+    m = sim._base_metrics(f, i)
+    assert m["quote_volume_24h"] == pytest.approx(sum(f.q[i - 287:i + 1]))
+    assert f.t[i] + 300_000 <= d                                            # karar mumu karar anından önce/anında kapandı: ileri bakış yok

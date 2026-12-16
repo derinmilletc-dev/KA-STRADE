@@ -1,6 +1,6 @@
 # C20 – Kais Farmer Scalping Entry (5m) · PRE-REGISTRATION
 
-Version: c20-onkayit-v1 · Prepared: 2026-12-16 · Branch: `feature/farmer-scalp-stage4-sim`
+Version: c20-onkayit-v2 · Prepared: 2026-12-16 (v2 = v1 + four clarifications requested on review; no signal threshold or protocol constant changed, protocol SHA-256 unchanged) · Branch: `feature/farmer-scalp-stage4-sim`
 Status: **DRAFT, AWAITING YOUR REVIEW AND APPROVAL.** No data has been downloaded and no result has been seen. Nothing here can run on real data until you approve it.
 
 Once approved, the SHA-256 of this file is written to `c20-scalp-onkayit.sha256` and every rule below is fixed. A change means a new version, with its reason and every result seen so far written down.
@@ -34,7 +34,7 @@ Listing-age and contract-status filters from the live scanner cannot be reproduc
 Local files only (downloaded separately by you, after approval): `klines/{1m,5m,15m}` monthly archives, and `fundingRate`. Windows as in C19:
 2025-03-01 to 2025-09-30 and 2026-03-01 to 2026-05-31 (includes warm-up). Each ZIP is checked against its `.CHECKSUM`. Missing candles are never filled. A signal needs a gap-free history (1,446 5m candles), otherwise no signal. Microsecond timestamps are refused, not converted.
 
-Not available in the archive, so assumed: bid/ask spread (fixed at 2 bp, sensitivity 4 bp) and order-book depth (unknown, base slippage used). Barrier touches use contract 1m candles (C19 used MARK price; a MARK-price sensitivity needs extra downloads and is not part of the decision).
+**Spread: assumed, not measured.** The archive has no bid/ask. Historical spread is a fixed ASSUMPTION of 2 bp (sensitivity 4 bp) for every symbol and every minute; it is not estimated from candles. It is used in two places only: the spread gate (≤ 4 bp, so the 2 bp assumption always passes it and the gate cannot reject anything historically) and the cost of market fills (half the spread per fill, i.e. the full spread across entry and exit). Real spread, which varies by symbol and time and is often wider in fast moves, is MEASURED only later, live on demo, from `bookTicker`. A historical result therefore cannot say anything about spread risk; it is reported with the 4 bp sensitivity next to it. Order-book depth is unknown historically, so the depth check is skipped and base slippage is used. Barrier touches use contract 1m candles (C19 used MARK price; a MARK-price sensitivity needs extra downloads and is not part of the decision).
 
 ## 3. Splits (as C12–C19)
 
@@ -60,8 +60,12 @@ All constants are a-priori theoretical choices, not tuned. The 1,440-candle base
 
 ## 5. Entry gates and timing (identical in live core and simulator)
 
-- 24h quote volume ≥ 10M, spread ≤ 4 bp, expected slippage ≤ 6 bp, ATR% ≥ 2 × round-trip cost, no funding settlement within the 30-minute maximum hold. Unknown data is a rejection.
+- 24h quote volume ≥ 10M (historical calculation below), spread ≤ 4 bp, expected slippage ≤ 6 bp, ATR% ≥ 2 × round-trip cost, no funding settlement within the 30-minute maximum hold. Unknown data is a rejection.
 - 1m timing: entry within 90 seconds of the 5m close, not more than 0.5 ATR beyond the signal close (no chasing), not more than 0.25 ATR back against it, and the last closed 1m candle confirms the direction. Live (unclosed) 1m price is allowed for timing in live; the simulator enters at the 1m open, with a 0 or 1 minute delay.
+
+**Rolling 24h quote-volume gate, exact historical calculation.** At decision candle `i` (a 5m candle that has CLOSED at the decision time), the value is the sum of the `quote asset volume` field of the 288 closed 5m candles `i-287 … i`, both ends inclusive, i.e. exactly the 24 hours ending at the decision time. Only closed candles up to the decision candle are used, so nothing after the decision is read. Fewer than 288 candles of history, or any gap in them, means the gate input is unknown and the event is rejected. The live scanner reads the exchange's 24h ticker instead, which is a rolling 24h window that can include the still-forming candle; the two can differ slightly near the 10M boundary. This is a known difference, stated here, and the historical value is the one used in the study.
+
+**Simulator entry latency vs. live 90-second timing (they are different things).** Live: after the 5m close the bot may enter at any moment inside a 90-second window, at the live price, if the price is not more than 0.5 ATR beyond the signal close and not more than 0.25 ATR back against it and the last closed 1m candle confirms. Which second it enters is decided by the live price path, and a real market order fills with real latency and real slippage. Simulator: it has no sub-minute data, so it makes no 90-second search. It enters at the OPEN of the 1m candle that starts at the decision time (delay 0, the primary test) or one minute later (delay 1, a sensitivity), applies the same chase/pullback/confirmation checks using only closed 1m candles known at that time, and charges the modelled slippage. Consequences: the simulator cannot reproduce a better or worse entry inside the 90 seconds, and delay 0 assumes zero network and matching latency (optimistic). Delay 1 is the closest stress test of latency but is also not the live process. The historical result is therefore an approximation of entry quality, never a measurement of it; the real entry quality is measured on demo.
 
 **Expected consequence (not a result):** the ATR-versus-cost gate is strict. With about 0.17% round-trip cost, the 5m ATR must be roughly 0.35% or more. If most liquid symbols rarely reach that, event counts will be low and the study stops at the count phase (section 8). I have not measured this.
 
@@ -75,7 +79,7 @@ All constants are a-priori theoretical choices, not tuned. The 1,440-candle base
 
 ## 7. Costs
 
-Taker 5 bp and maker 2 bp per side (assumed, to be replaced by the real account rate for live). Base slippage 2 bp, stop slippage ×1.5, half the spread at each market fill. Funding from real rates if a settlement is crossed (the gate should prevent it). Sensitivities, reported but not decision-bearing: extra slippage +5 bp, spread 4 bp, 1-minute entry delay, limit entry (maker fee, partial-fill model, no fill unless price trades through).
+**Primary test: both legs are taker.** Market entry pays the taker fee (5 bp) and every exit pays the taker fee (5 bp): stop-market, take-profit-market, time exit and stale exit are all market orders, even when the entry was a limit order. No maker fee appears anywhere in the primary test. The maker fee (2 bp) is used only in the separate limit-entry sensitivity, and only for the entry leg, which also adds the partial-fill and no-fill model. A unit test checks both statements. Fee rates are assumptions, to be replaced by the real account rate for live. Base slippage 2 bp, stop slippage ×1.5, half the spread at each market fill. Funding from real rates if a settlement is crossed (the gate should prevent it). Sensitivities, reported but not decision-bearing: extra slippage +5 bp, spread 4 bp, 1-minute entry delay, limit entry (maker fee, partial-fill model, no fill unless price trades through).
 
 ## 8. Count phase, before any outcome
 
@@ -106,7 +110,7 @@ Data pre-check report; universe list and hash; count report; TRAIN, walk-forward
 
 1. Universe of 100 symbols ranked by 2025-03 volume (same as C19). Say if you want it changed before locking.
 2. All signal constants (2.0 ATR, 3×, 25%, 20 bars, 1.25×) are theoretical, not tuned. They are frozen as written.
-3. Spread 2 bp and base slippage 2 bp are assumptions. Real spread can only be measured later on demo with bookTicker.
+3. Spread 2 bp and base slippage 2 bp are assumptions (spread: assumed historically, measured only live on demo with bookTicker; see section 2).
 4. The strict ATR-versus-cost gate may leave too few events. If so the result is INSUFFICIENT_SAMPLE, and the next step would be a new registered version, not a loosened gate.
 5. Data download is about 3 timeframes × 100 symbols × 7 months. It runs on your computer after approval (a downloader derived from `c19_download.py` is the next step and is not written yet).
 6. Survivorship bias cannot be fully removed.
