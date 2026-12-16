@@ -1092,3 +1092,56 @@ def test_addendum_1_and_tick_note_are_locked_and_every_locked_file_matches_its_r
         assert (st / side).read_text(encoding="utf-8").split() == [sha(name), name], name
     assert ref2["files"]["c20-scalp-onkayit-v4-locked.md"] == hist[0]["document_sha256"] and ref2["files"]["c20-scalp-onkayit-addendum-1.md"] == hist[1]["document_sha256"]
     assert "TRAIN performance test" in ref2["forbidden_until_new_approval"] and "VALID" in ref2["forbidden_until_new_approval"]
+
+
+# ------------------------------------------------------------------ TRAIN kriter değerlendirmesi `decide` ile aynı sonucu vermeli
+def _train_set(mean_pos, n=400, symbols=40, n_days=150):
+    out = []
+    for k in range(n):
+        r = (1.0 if (k % 10) < (6 if mean_pos else 3) else -1.0)
+        out.append(mk(r, symbol=f"S{k % symbols}USDT", day=k % n_days))
+    return out
+
+
+@pytest.mark.parametrize("train_pos, rnd_r, rev_r, n, expect", [
+    (True, -0.5, -0.5, 400, True),
+    (False, -0.5, -0.5, 400, False),
+    (True, 0.9, -0.5, 400, False),
+    (True, -0.5, 0.9, 400, False),
+    (True, -0.5, -0.5, 200, False),
+])
+def test_train_criteria_agrees_with_decide_and_never_reads_valid(train_pos, rnd_r, rev_r, n, expect):
+    train = _train_set(train_pos, n=n)
+    rnd = [mk(rnd_r, kind="RANDOM", day=k) for k in range(n)]
+    rev = [mk(rev_r, kind="REVERSE", day=k) for k in range(n)]
+    W = (0, 150 * sim.DAY_MS)
+    out = sim.train_criteria(train, rnd, rev, W)
+    d = sim.decide(train, [], rnd, rev, W)
+    assert out["train_pass"] is expect
+    assert (d.get("stage") == "VALID") is expect or d["verdict"] == "INSUFFICIENT_SAMPLE"                       # decide: TRAIN geçerse VALID aşamasına gider
+    if n >= 300:
+        assert len(out["criteria"]) == 9 and out["train_pass"] == all(c["pass"] for c in out["criteria"])
+        assert out["boot_lower"] == d["boot_lower"] and out["folds"] == d["folds"] and out["concentration"] == d["concentration"]
+    else:
+        assert out["verdict"] == "INSUFFICIENT_SAMPLE"
+
+
+# ------------------------------------------------------------------ TRAIN sürücüsü (sentetik veri; gerçek veri yok)
+def test_train_driver_scenario_runner_and_report_use_locked_settings_and_synthetic_data_only():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    import c20_train as C
+    sd, d = build(tail="up")
+    C.START, C.END, C.WINDOW = d - 1, d + 1, (d - 1, d + 1)                  # sentetik pencere (gerçek TRAIN penceresi değil)
+    out = C.run_scenario(sd, 0.0, 0.0)
+    assert out["signals"] >= 1 and len(out["events"]) == 1 and set(out) == {"events", "randoms", "reverses", "rejected_by_reason", "signals", "control_report"}
+    assert [x[0] for x in C.SCENARIOS] == ["PRIMARY"] + [x[0] for x in sim.STRESS_SCENARIOS] and C.SEED == 20
+    # birincil ve stres senaryosu aynı sürücüden geçer; sınırlı stres min-notional'ı MIN_NOTIONAL olarak sayar
+    big = C.run_scenario(sd, 0.0, 1e9)
+    assert big["events"] == [] and big["rejected_by_reason"].get("MIN_NOTIONAL", 0) >= 1
+    per = [{"symbol": "TESTUSDT", "scen": {sid: C.run_scenario(sd, tf, mn) for sid, tf, mn in C.SCENARIOS[:2]}}]
+    rep = C.scenario_report("PRIMARY", 0.0, 0.0, per)
+    assert rep["scenario"] == "PRIMARY" and "criteria_result" in rep and rep["criteria_result"]["verdict"] == "INSUFFICIENT_SAMPLE"      # sentetik: 300'ün altı
+    f = C.fees_funding(sim.Trade("EVENT", "X", "LONG", 0, 0, 1, 100.0, 101.0, 2.0, "TP", 1.0, 1.0, 60, False, 0.1) and [sim.Trade("EVENT", "X", "LONG", 0, 0, 1, 100.0, 101.0, 2.0, "TP", 1.0, 1.0, 60, False, 0.1)])
+    assert f["fees_usdt"] == pytest.approx(2.0 * 100.0 * 5e-4 + 2.0 * 101.0 * 5e-4) and f["gross_usdt_before_costs"] == pytest.approx(1.0 + f["fees_usdt"] + 0.1)
