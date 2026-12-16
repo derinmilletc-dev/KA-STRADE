@@ -9,7 +9,11 @@ import './master-status-strip.css'
 import './live-ws.css'
 import './live-cockpit.css'
 import './live-cockpit-mobile.css'
+import './frontend/src/master-trade-mt5.css'
+import './frontend/src/master-analysis-mt5.css'
+import './frontend/src/master-auto-mt5.css'
 import './demo-master.css'
+import './demo-mt5.css'
 import BrandLogo from './BrandLogo'
 
 // Demo İşlem Masası, Master Trade sayfasının görünümünü kullanır. Yalnız görünüm: demo motoru ve
@@ -32,8 +36,9 @@ export default function DemoMasterShell({tab, onTab, connected, lastUpdate, data
   dataHealth: string
   assistantSlotRef?: RefCallback<HTMLDivElement>
 }) {
+  // Üst şerit (başlık, durum, sekmeler) tüm demo sekmelerinde Master'ın düz MT5 şeridini kullanır; bu sınıf yalnız şeridin görünümünü seçer.
   const connection = connected === null ? 'Okunuyor' : connected ? 'Bağlı' : 'Bağlı değil'
-  return <section className="masterTradePage masterTrade masterLayoutV2 demoMasterPage" data-layout-tab="canli" data-demo-tab={tab} aria-label="Demo İşlem Masası">
+  return <section className="masterTradePage masterTrade masterLayoutV2 demoMasterPage" data-layout-tab={tab === 'baglanti' ? 'baglanti' : 'pozisyonlar'} data-demo-tab={tab} aria-label="Demo İşlem Masası">
     <div className="masterTradeShell">
       {/* Master Trade'in Canlı İşlem başlığıyla aynı yapı; yalnız ad "Demo İşlem". */}
       <header className="masterTradeTerminalHeader">
