@@ -1,6 +1,6 @@
 # C20 – Kais Farmer Scalping Entry (5m) · PRE-REGISTRATION
 
-Version: c20-onkayit-v2 · Prepared: 2026-12-16 (v2 = v1 + four clarifications requested on review; no signal threshold or protocol constant changed, protocol SHA-256 unchanged) · Branch: `feature/farmer-scalp-stage4-sim`
+Version: c20-onkayit-v3 · Prepared: 2026-12-16 (v3 = v2 + three clarifications requested on review: round-trip cost formula, deterministic universe, random control. No signal threshold or protocol constant changed; protocol SHA-256 unchanged. v2 document SHA-256 was `4c54feefc0a2fc3f8a02590ffe5ab7ce1b322a6eb1fd1f5d2d5d392b0151c7dc`.) · Branch: `feature/farmer-scalp-stage4-sim`
 Status: **DRAFT, AWAITING YOUR REVIEW AND APPROVAL.** No data has been downloaded and no result has been seen. Nothing here can run on real data until you approve it.
 
 Once approved, the SHA-256 of this file is written to `c20-scalp-onkayit.sha256` and every rule below is fixed. A change means a new version, with its reason and every result seen so far written down.
@@ -25,7 +25,15 @@ Hard limits:
 
 ## 1. Universe
 
-Same method as C19: the 100 USDT-M perpetual symbols with the highest average 24h quote volume in **2025-03** (15m klines), from the `data.binance.vision` directory (delisted symbols included to limit survivorship bias), stable bases excluded. Ranking uses only 2025-03, before the first TRAIN decision.
+The universe is the top 100 USDT-M perpetual symbols by March 2025 liquidity, computed by `backend/app/research/c20/universe.py` (version `c20-universe-v1`). It is fully deterministic: the same input files always give the same 100 symbols and the same hash. It uses only March 2025 15m klines (before the first TRAIN decision, 2025-04-13).
+
+1. **Candidate list.** The names in the `data.binance.vision` directory `data/futures/um/monthly/klines/`, saved to a text file and hashed (`listing_sha256`, sorted names joined by newline). A name is a candidate only if it matches `^[A-Z0-9]+USDT$` (ASCII upper-case, no underscore, so dated delivery contracts such as `BTCUSDT_250627` and non-USDT quotes are out) and its base is not a stable coin (`USDC, FDUSD, TUSD, BUSD, USDP, DAI, USDE, USD1, EURI, AEUR, XUSD, RLUSD`). Listing-age and contract-status filters of the live scanner cannot be reproduced historically; this is a stated limit.
+2. **Delisted symbols are included** if their March 2025 file exists in the archive and passes the rules below (the point is to limit survivorship bias). A symbol with no March 2025 file is excluded as `NO_MARCH_2025_FILE`. Symbols listed after 2025-03-01 are excluded by the coverage rule.
+3. **Window.** Candle open time in [2025-03-01 00:00:00 UTC, 2025-04-01 00:00:00 UTC), 15m, exactly 2,976 slots. A row outside the window or off the 15m grid, a duplicate row, or an unreadable or negative number excludes the symbol (`OUT_OF_WINDOW`, `DUPLICATE`, `BAD_ROW`). Each ZIP is checked against its `.CHECKSUM`; its SHA-256 is part of the hash.
+4. **Missing data.** Missing candles are never filled or interpolated; a missing slot counts as 0 volume. A symbol with fewer than 2,964 present candles (more than 12 missing) is excluded (`TOO_MANY_MISSING`).
+5. **Score.** `R(t)` = sum of `quote asset volume` over candles with open time in [t − 24h, t), for the 2,881 instants `t` from 2025-03-02 00:00 to 2025-04-01 00:00 in 15-minute steps (a rolling 24h quote volume at every 15 minutes, only full 24h windows inside March). Score `S = Σ R(t)`. The number of instants is the same for every symbol, so ranking by `S` is identical to ranking by the March average of the rolling 24h volume. All arithmetic uses exact decimals (no floating point), so there are no rounding ties.
+6. **Order.** `S` descending, ties broken by symbol name ascending, first 100. Fewer than 100 eligible symbols: the study stops as `UNIVERSE_TOO_SMALL`; the rules are not loosened.
+7. **Hash.** SHA-256 of a canonical JSON (sorted keys, fixed separators) containing: version, window, `min_present`, `top_n`, the stable-coin list, `listing_sha256`, the 100 ranked `[symbol, S]` pairs, and the SHA-256 of each of the 100 ZIP files. The universe file and its hash are written before any TRAIN data is read. Re-running on the same files must reproduce them exactly; the input order does not matter (unit-tested).
 At decision time a symbol must also pass the live gates (24h quote volume ≥ 10M USDT, spread, funding window, ATR vs cost).
 Listing-age and contract-status filters from the live scanner cannot be reproduced historically with certainty. This is a stated limit.
 
@@ -79,6 +87,15 @@ All constants are a-priori theoretical choices, not tuned. The 1,440-candle base
 
 ## 7. Costs
 
+**Round-trip cost: exact formulas.** Notation: `N` = order notional (50 margin × 5 = 250 USDT in the primary test), side sign `s` = +1 long, −1 short, `f` = taker fee = 5 bp, `h` = assumed spread = 2 bp, `σ` = base slippage = 2 bp, `m` = stop slippage multiple = 1.5. All in basis points of price, `ref` = open of the entry 1m candle.
+
+- *Entry (market):* fill = `ref × (1 + s·(σ + h/2)/10⁴)`; entry cost = σ + h/2 = **3 bp**; fee `f` on `qty × fill`.
+- *Normal market exit* (take-profit trigger, time exit, stale exit): exit price = `level × (1 − s·(σ + h/2)/10⁴)`; exit cost = σ + h/2 = **3 bp**; fee `f` on `qty × exit`. (`level` = TP price, or the 1m close for time and stale exits.)
+- *Stop-market exit* (stop and break-even stop): exit price = `stop × (1 − s·(m·σ + h/2)/10⁴)`; exit cost = m·σ + h/2 = **4 bp**; fee `f`.
+- *Funding:* `s × rate × qty × fill` for each settlement crossed (the gate should prevent crossing).
+- *Realized P&L* = `s·(exit − fill)·qty − f·qty·(fill + exit)/10⁴ − funding`. Slippage and spread are inside the fill prices; fees are charged separately; nothing else is subtracted. So, as a share of price, a TP trade costs about 3 + 3 + 5 + 5 = 16 bp and a stop trade about 3 + 4 + 5 + 5 = 17 bp.
+- *ATR/cost gate scenario* (planning estimate, not charged to P&L): market entry, taker both legs, FULL spread `h`, entry slippage `σ`, and the STOP-style exit slippage `m·σ`: `C = (2f + h + σ + m·σ)/10⁴ + |funding|` = (10 + 2 + 2 + 3) = **17 bp = 0.0017**. This is the conservative scenario (the stop exit is the more expensive one). The gate passes only if `ATR% ≥ 2 × C = 0.0034`, where `ATR% = ATR(5m, Wilder) / close of the decision candle` (not the entry fill). The same `C` sizes the plan (target and stop distance include cost) and the position size; it is never added to P&L a second time. Unit tests check the 17 bp composition, the gate boundary at 0.0034, the 3 bp / 3 bp / 4 bp entry and exit costs, and that realized P&L equals price difference minus fees and nothing more.
+
 **Primary test: both legs are taker.** Market entry pays the taker fee (5 bp) and every exit pays the taker fee (5 bp): stop-market, take-profit-market, time exit and stale exit are all market orders, even when the entry was a limit order. No maker fee appears anywhere in the primary test. The maker fee (2 bp) is used only in the separate limit-entry sensitivity, and only for the entry leg, which also adds the partial-fill and no-fill model. A unit test checks both statements. Fee rates are assumptions, to be replaced by the real account rate for live. Base slippage 2 bp, stop slippage ×1.5, half the spread at each market fill. Funding from real rates if a settlement is crossed (the gate should prevent it). Sensitivities, reported but not decision-bearing: extra slippage +5 bp, spread 4 bp, 1-minute entry delay, limit entry (maker fee, partial-fill model, no fill unless price trades through).
 
 ## 8. Count phase, before any outcome
@@ -90,7 +107,17 @@ Using `count_events` only (it returns counts, never returns or R). TRAIN count o
 TRAIN must satisfy all of: N ≥ 300; mean net R > +0.05 with the day-cluster bootstrap lower bound (2.5%) > 0; profit factor ≥ 1.10; positive mean in at least 2 of 3 walk-forward folds (4 equal parts, fold j scores part j+1, 2-day embargo); no symbol above 10% of events; mean net R still > 0 after removing the 5 best symbols; the event mean beats both controls.
 VALID (single use): N ≥ 100, mean net R > 0, profit factor ≥ 1.05.
 
-Controls: (a) random entries in the same symbol and same UTC hour away from events (fixed seed), same gates, plan and exits; (b) reverse direction at the same time. Both skip the signal and 1m timing.
+**Controls (exact definition).** Both are generated for the same symbols and the same evaluated split (TRAIN controls use only TRAIN decision times; VALID controls only VALID times; nothing outside the window is ever sampled).
+
+(a) *Random entry* — one random trade per EVENT trade, built like this:
+- Same symbol and same UTC hour of day as the event's decision time, and the same direction as the event (so a market drift in the window cannot favour the signal).
+- Candidate pool: 5m decision candles inside the split window, same hour of day, with the same gap-free history the signal needs (1,447 candles), outside ±12 candles (±1 hour) of any event of that symbol, and not within 12 candles of an already chosen random entry (the live signal-cooldown constant), so random trades do not overlap or cluster.
+- Candidates are ordered by time, shuffled with `random.Random(f"20:{symbol}")` (a string seed, identical on every run and machine), and the first candidate that passes the SAME entry gates (24h volume, spread, slippage, ATR/cost, funding window) is used. Events are processed in time order. The same plan, sizing, costs, stops, targets and exits (`execute`) apply as for events.
+- The 1m timing check and the signal de-duplication do not apply to random entries (the event side is filtered more heavily, so this cannot favour the signal).
+- Count matching: exactly one random trade per event. If no candidate passes for an event, that event stays unmatched and is reported; nothing is invented. If either control has fewer than 90% as many trades as the TRAIN events, the control is declared not comparable and the verdict cannot be `EDGE_IN_HISTORICAL_DATA_ONLY` (`controls_comparable: false`).
+- Seed 20 is fixed in advance and is not changed after any result is seen; a single draw is the decision-bearing control (its sampling noise is accepted and stated).
+
+(b) *Reverse direction* — the same decision time, the opposite direction, the same gates, plan, costs and exits; no timing check.
 
 Verdicts: `INSUFFICIENT_SAMPLE`, `NO_EDGE`, or `EDGE_IN_HISTORICAL_DATA_ONLY`. The study never outputs "profitable". Even the best verdict is not a live approval.
 

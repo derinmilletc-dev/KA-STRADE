@@ -17,9 +17,8 @@ def lcg(seed):
         yield st / 2 ** 31 * 2 - 1
 
 
-def make_rows(tail="up", tail_bars=40, funding_offset_h=3.0, big_range_tail=False, flip=False):
+def make_rows(tail="up", tail_bars=40, funding_offset_h=3.0, big_range_tail=False, flip=False, n=1500):
     """5m, 1m ve 15m satırları. Karar anı, bir sonraki 8s fundingden `funding_offset_h` saat ÖNCE olur."""
-    n = 1500
     decision_target = 40 * H8 - int(funding_offset_h * 3_600_000)
     t0 = decision_target - (n + 3) * 300_000
     rnd, price, r5 = lcg(11), 100.0, []
@@ -141,8 +140,9 @@ def test_events_never_depend_on_data_after_the_decision_for_the_decision_itself(
 def test_controls_are_deterministic_and_reverse_flips_direction():
     sd, d = build(tail="up")
     trades, _, _ = run(sd, d)
-    r1, v1 = sim.run_controls(sd, trades, sim.SimConfig(), seed=5)
-    r2, v2 = sim.run_controls(sd, trades, sim.SimConfig(), seed=5)
+    W = (0, 2 ** 62)
+    r1, v1, _ = sim.run_controls(sd, trades, sim.SimConfig(), 5, W)
+    r2, v2, _ = sim.run_controls(sd, trades, sim.SimConfig(), 5, W)
     assert [(t.decision_ms, t.side, t.net_r) for t in r1] == [(t.decision_ms, t.side, t.net_r) for t in r2]
     assert all(t.side == "SHORT" and t.kind == "REVERSE" for t in v1)
     assert all(t.kind == "RANDOM" for t in r1)
@@ -271,3 +271,163 @@ def test_rolling_24h_quote_volume_is_the_sum_of_the_last_288_closed_5m_candles_e
     m = sim._base_metrics(f, i)
     assert m["quote_volume_24h"] == pytest.approx(sum(f.q[i - 287:i + 1]))
     assert f.t[i] + 300_000 <= d                                            # karar mumu karar anından önce/anında kapandı: ileri bakış yok
+
+
+# ------------------------------------------------------------------ v3: maliyet formülü, evren, rastgele kontrol
+def test_gate_cost_scenario_is_market_entry_taker_both_legs_full_spread_and_stop_exit_slippage():
+    from app.farmer_engine.scalp import costs
+    c = costs.estimate_cost(entry_kind="MARKET", spread_bps=2.0, order_notional=250.0, depth_notional=None)
+    assert c.fee_frac == pytest.approx(10 / 1e4)                              # 5 + 5 bp (giriş ve çıkış taker)
+    assert c.spread_frac == pytest.approx(2 / 1e4)                            # giriş yarım + çıkış yarım = tam spread
+    assert c.entry_slippage_bps == 2.0 and c.exit_slippage_bps == 3.0         # çıkış = stop kayması = 1,5 x 2
+    assert c.slippage_frac == pytest.approx(5 / 1e4)
+    assert c.round_trip_frac == pytest.approx(17 / 1e4)                       # her kalem TEK kez
+    assert c.round_trip_frac == pytest.approx(c.fee_frac + c.spread_frac + c.slippage_frac + c.funding_frac)
+
+
+def test_atr_over_cost_gate_boundary_uses_decision_close_and_the_17bp_scenario():
+    from app.farmer_engine.scalp import gates
+    kw = dict(entry_kind="MARKET", order_notional=250.0, spread_bps=2.0, depth_notional=None, funding_rate=0.0,
+              next_funding_ms=10 ** 15, now_ms=0)
+    lo = gates.check_entry_gates(signal_metrics={"atr_pct": 0.00339, "quote_volume_24h": 5e7}, **kw)
+    hi = gates.check_entry_gates(signal_metrics={"atr_pct": 0.00341, "quote_volume_24h": 5e7}, **kw)
+    assert lo.reason == "ATR_BELOW_COST" and hi.ok                           # eşik = 2 x 0,0017 = 0,0034
+    sd, d = build(tail="up")
+    i = max(k for k in range(len(sd.f5.t)) if sd.f5.t[k] + 300_000 <= d)
+    m = sim._base_metrics(sd.f5, i)
+    assert m["atr_pct"] == pytest.approx(m["atr"] / sd.f5.c[i])               # ATR% = ATR / KARAR MUMUNUN kapanışı (giriş fiyatı değil)
+
+
+@pytest.mark.parametrize("tail,reasons,exit_bp", [("up", ("TP",), 3.0), ("down", ("STOP",), 4.0)])
+def test_realized_cost_is_charged_once_through_prices_and_fees_tp_vs_stop(tail, reasons, exit_bp):
+    from app.farmer_engine.scalp.protocol import PROTOCOL_V1 as P
+    sd, d = build(tail=tail)
+    t = run(sd, d)[0][0]
+    assert t.reason in reasons
+    s = 1 if t.side == "LONG" else -1
+    ref = t.entry / (1 + s * 3.0 / 1e4)                                      # giriş: 2 bp kayma + 1 bp yarım spread
+    level = t.exit / (1 - s * exit_bp / 1e4)                                 # TP: 2+1 = 3 bp; stop: 3+1 = 4 bp
+    entry_cost = s * (t.entry - ref) * t.qty
+    exit_cost = s * (level - t.exit) * t.qty
+    fees = P.taker_bps / 1e4 * t.qty * (t.entry + t.exit)
+    frictionless = s * (level - ref) * t.qty
+    assert t.net_usdt == pytest.approx(frictionless - entry_cost - exit_cost - fees, abs=1e-9)   # başka kalem YOK: çift sayım yok
+    assert entry_cost == pytest.approx(t.qty * ref * 3.0 / 1e4, rel=1e-6)
+    assert exit_cost == pytest.approx(t.qty * level * exit_bp / 1e4, rel=1e-6)                   # TP < stop çıkış maliyeti
+
+
+def test_planning_estimate_is_not_charged_a_second_time_in_the_pnl():
+    """Plan (hedef/boyut) tahmini kullanır, K/Z'ye EKLENMEZ: tahmini iki katına çıkarmak fiyatları/ücretleri değiştirmez, yalnız plan mesafesini."""
+    sd, d = build(tail="up")
+    t = run(sd, d)[0][0]
+    assert t.entry == pytest.approx(sd.f1.o[[k for k, x in enumerate(sd.f1.t) if x == t.entry_ms][0]] * (1 + 3.0 / 1e4), rel=1e-12)
+
+
+def _rows_for(symbol_scale, missing=(), dup=False, shift=False):
+    from app.research.c20 import universe as u
+    rows = [(u.START_MS + k * u.BAR_MS, str(symbol_scale)) for k in range(u.SLOTS) if k not in missing]
+    if dup:
+        rows.append(rows[0])
+    if shift:
+        rows[0] = (rows[0][0] + 1, rows[0][1])
+    return rows
+
+
+def _universe_inputs(n=130):
+    rows = {f"S{k:03d}USDT": _rows_for(1000 + k) for k in range(n)}
+    rows["TIE1USDT"] = rows["TIE2USDT"] = _rows_for(5000)
+    return rows
+
+
+def test_universe_is_deterministic_independent_of_input_order_and_ties_break_by_name():
+    from app.research.c20 import universe as u
+    rows = _universe_inputs()
+    zips = {k: "ab" * 32 for k in rows}
+    a = u.build_universe(list(rows), rows, zips)
+    b = u.build_universe(list(reversed(list(rows))), dict(reversed(list(rows.items()))), zips)
+    assert a["verdict"] == "OK" and a["symbols"] == b["symbols"] and a["hash"] == b["hash"] and len(a["symbols"]) == 100
+    assert a["symbols"][:2] == ["TIE1USDT", "TIE2USDT"]                       # eşit skor: ada göre artan
+    assert a["symbols"][2] == "S129USDT"                                      # sonra hacme göre azalan
+    rows2 = dict(rows)
+    rows2["S129USDT"] = _rows_for(1)                                          # girdi değişirse hash değişir
+    assert u.build_universe(list(rows2), rows2, zips)["hash"] != a["hash"]
+
+
+def test_universe_rolling_24h_score_is_exact_and_missing_data_policy_is_applied():
+    from decimal import Decimal
+    from app.research.c20 import universe as u
+    s, why = u.score_symbol(_rows_for(2))
+    assert why == "OK" and s == Decimal(2) * 96 * u.POINTS                     # 2.881 nokta x (96 mum x 2)
+    assert u.score_symbol(_rows_for(2, missing=range(12)))[1] == "OK"          # 12 eksik: kabul, hacim 0 sayılır, doldurulmaz
+    s12 = u.score_symbol(_rows_for(2, missing=range(12)))[0]
+    assert s12 < s
+    assert u.score_symbol(_rows_for(2, missing=range(13)))[1] == "TOO_MANY_MISSING"
+    assert u.score_symbol(_rows_for(2, dup=True))[1] == "DUPLICATE"
+    assert u.score_symbol(_rows_for(2, shift=True))[1] == "OUT_OF_WINDOW"
+    assert u.score_symbol([(u.END_MS, "1")])[1] == "OUT_OF_WINDOW"             # 1 Nisan hariç
+    assert u.score_symbol([(u.START_MS, "nan")])[1] == "BAD_ROW"
+
+
+def test_universe_candidates_include_delisted_with_march_file_and_exclude_stable_and_dated_contracts():
+    from app.research.c20 import universe as u
+    rows = _universe_inputs(120)
+    rows["OLDUSDT"] = _rows_for(9_999_999)                                    # sonradan delist: Mart dosyası var → dahil
+    listing = list(rows) + ["USDCUSDT", "BTCUSDT_250627", "BTCUSDC", "NOFILEUSDT"]
+    out = u.build_universe(listing, {**rows, "USDCUSDT": _rows_for(1)}, {k: "cd" * 32 for k in listing})
+    assert out["symbols"][0] == "OLDUSDT"
+    assert out["excluded"]["USDCUSDT"] == "STABLE_BASE" and out["excluded"]["BTCUSDT_250627"] == "NOT_PLAIN_USDT_PERPETUAL"
+    assert out["excluded"]["BTCUSDC"] == "NOT_PLAIN_USDT_PERPETUAL" and out["excluded"]["NOFILEUSDT"] == "NO_MARCH_2025_FILE"
+    assert u.build_universe(["AAAUSDT"], {"AAAUSDT": _rows_for(1)}, {"AAAUSDT": "00"})["verdict"] == "UNIVERSE_TOO_SMALL"
+
+
+def _fake_event(sd, i, side="LONG"):
+    d = sd.f5.t[i] + 300_000
+    return sim.Trade("EVENT", sd.symbol, side, d, d + 60_000, d + 600_000, 100, 101, 1, "TP", 1.0, 1.0, 600, False)
+
+
+def _control_setup():
+    r5, r15, r1, d = make_rows(tail="up", n=6000)
+    sd = sim.build_symbol_data("TESTUSDT", r5, r15, r1, tick=0.01, step=0.001)
+    idx = [5000, 5100, 5200, 5300]                                           # 5.000+ => 1.446 geçmiş mum var
+    evs = [_fake_event(sd, i, "LONG" if k % 2 == 0 else "SHORT") for k, i in enumerate(idx)]
+    return sd, evs
+
+
+def test_random_control_matches_symbol_hour_side_stays_in_window_has_no_overlap_and_is_seeded():
+    sd, evs = _control_setup()
+    W = (evs[0].decision_ms - 2 * sim.DAY_MS, evs[-1].decision_ms + 2 * sim.DAY_MS)
+    r1, v1, rep = sim.run_controls(sd, evs, sim.SimConfig(), 20, W)
+    r2, _, _ = sim.run_controls(sd, evs, sim.SimConfig(), 20, W)
+    r3, _, _ = sim.run_controls(sd, evs, sim.SimConfig(), 21, W)
+    assert [(t.decision_ms, t.side) for t in r1] == [(t.decision_ms, t.side) for t in r2]            # aynı tohum → aynı örnek
+    assert [t.decision_ms for t in r1] != [t.decision_ms for t in r3]                                 # farklı tohum → farklı
+    assert rep["events"] == 4 and rep["random_matched"] + rep["random_unmatched"] == 4
+    hours = sorted((e.decision_ms // 3_600_000) % 24 for e in evs)
+    assert sorted((t.decision_ms // 3_600_000) % 24 for t in r1) == hours[:len(r1)] or len(r1) < 4
+    assert all(W[0] <= t.decision_ms < W[1] for t in r1)                                              # pencere dışına çıkmaz
+    assert all(t.symbol == "TESTUSDT" and t.kind == "RANDOM" for t in r1)
+    by_event = {(e.decision_ms // 3_600_000) % 24: e.side for e in evs}
+    assert all(t.side == by_event[(t.decision_ms // 3_600_000) % 24] for t in r1)                    # yön olayla aynı
+    ds = sorted(t.decision_ms for t in r1)
+    assert all(b - a >= 12 * 300_000 for a, b in zip(ds, ds[1:]))                                      # çakışma / yığılma yok
+    ev_ms = [e.decision_ms for e in evs]
+    assert all(abs(t.decision_ms - e) > 12 * 300_000 for t in r1 for e in ev_ms)                      # olay ±1 saat dışı
+    assert all(v.side != e.side for v, e in zip(v1, evs[:len(v1)]))                                    # ters yön
+
+
+def test_random_control_never_reads_outside_the_window_and_reports_unmatched_instead_of_inventing():
+    sd, evs = _control_setup()
+    W = (evs[0].decision_ms - 600_000, evs[0].decision_ms + 600_000)                                   # 20 dk: aynı saat havuzu boş
+    r, _, rep = sim.run_controls(sd, evs[:1], sim.SimConfig(), 20, W)
+    assert r == [] and rep["random_unmatched"] == 1                                                    # uydurma yok
+
+
+def test_decision_requires_comparable_control_counts():
+    train = [mk(0.5, symbol=f"S{k % 40}USDT", day=k) for k in range(400)]
+    valid = [mk(0.5, symbol=f"S{k % 40}USDT", day=500 + k) for k in range(150)]
+    few = [mk(-0.5, kind="RANDOM", day=k) for k in range(10)]
+    full = [mk(-0.5, kind="RANDOM", day=k) for k in range(400)]
+    out_few = sim.decide(train, valid, few, full, (0, 400 * sim.DAY_MS))
+    assert out_few["verdict"] == "NO_EDGE" and out_few["controls_comparable"] is False
+    out_full = sim.decide(train, valid, full, full, (0, 400 * sim.DAY_MS))
+    assert out_full["controls_comparable"] is True

@@ -16,7 +16,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Iterable
 
 from app.farmer_engine.scalp import costs, exits, gates, signal, timing
-from app.farmer_engine.scalp.features import Frame, make_frame, wilder_atr
+from app.farmer_engine.scalp.features import Frame, contiguous, make_frame, wilder_atr
 from app.farmer_engine.scalp.protocol import PROTOCOL_V1, ScalpProtocol
 
 LONG, SHORT = "LONG", "SHORT"
@@ -239,38 +239,62 @@ def run_events(sd: SymbolData, cfg: SimConfig, start_ms: int, end_ms: int, p: Sc
     return trades, rejects, signals
 
 
-def run_controls(sd: SymbolData, event_trades: list[Trade], cfg: SimConfig, seed: int, p: ScalpProtocol = PROTOCOL_V1) -> tuple[list[Trade], list[Trade]]:
-    """Rastgele giriş ve ters yön kontrolleri. Her gerçek işlem için bir tane. Tohum sabit."""
+def _history_ok(f: Frame, i: int, p: ScalpProtocol) -> bool:
+    """Sinyalin istediği gap-free geçmiş (signal.evaluate_signal ile AYNI koşul): rastgele kontrol de aynı geçmişi ister."""
+    w = p.window_bars
+    need_back = max(p.volume_baseline_bars + 2 * w, p.expansion_baseline_bars + 2 * w, p.breakout_lookback_bars + 1, p.atr_warmup_bars)
+    return i >= need_back and contiguous(f, i - need_back, i, p.bar_ms)
+
+
+def run_controls(sd: SymbolData, event_trades: list[Trade], cfg: SimConfig, seed: int, window: tuple[int, int],
+                 p: ScalpProtocol = PROTOCOL_V1) -> tuple[list[Trade], list[Trade], dict[str, int]]:
+    """Rastgele giriş ve ters yön kontrolleri (ön kayıt bölüm 9).
+    RASTGELE: her EVENT için, AYNI sembolde, AYNI UTC saatinde (karar anının günün saati), AYNI yönde, SİNYALSİZ bir karar mumu;
+      havuz YALNIZ değerlendirilen pencere `window` (karar anı [başlangıç, bitiş)) içindedir; gap-free sinyal geçmişi şart;
+      her olayın ±12 mumu (1 saat) havuzdan çıkar; seçilen rastgele anlar arasında en az `signal_cooldown_bars` mum olur (çakışma yok);
+      aynı kapılar, plan, boyut, maliyet ve çıkış kuralı (`execute`). 1m zamanlama ve sinyal dedupe uygulanmaz (olay tarafı daha ağır filtrelenir).
+      Tohum sabit: random.Random(f"{seed}:{sembol}"); olaylar karar zamanına göre sıralı; havuz karar zamanına göre sıralı, tohumlu karıştırılır
+      ve kapıdan geçen ilk aday alınır; bir olay için hiç aday geçmezse o olay EŞLEŞMEZ (rapor edilir, uydurulmaz).
+    TERS: aynı karar anı, zıt yön, aynı kurallar."""
     rnd = random.Random(f"{seed}:{sd.symbol}")
     idx1 = {t: k for k, t in enumerate(sd.f1.t)}
     t5 = {t: k for k, t in enumerate(sd.f5.t)}
-    event_i = {t5[tr.decision_ms - p.bar_ms] for tr in event_trades if (tr.decision_ms - p.bar_ms) in t5}
-    by_hour: dict[int, list[int]] = {}
-    for i in range(len(sd.f5)):
-        by_hour.setdefault(((sd.f5.t[i] + p.bar_ms) // 3_600_000) % 24, []).append(i)
+    start, end = window
+    events = sorted(event_trades, key=lambda tr: tr.decision_ms)
+    event_i = {t5[tr.decision_ms - p.bar_ms] for tr in events if (tr.decision_ms - p.bar_ms) in t5}
     excluded = {j for e in event_i for j in range(e - 12, e + 13)}
-    pools = {h: [j for j in v if j not in excluded] for h, v in by_hour.items()}
-    randoms, reverses = [], []
-    for tr in event_trades:
-        i = t5[tr.decision_ms - p.bar_ms]
+    pools: dict[int, list[int]] = {}
+    for i in range(len(sd.f5)):
+        decision = sd.f5.t[i] + p.bar_ms
+        if decision < start or decision >= end or i in excluded or not _history_ok(sd.f5, i, p):
+            continue
+        pools.setdefault((decision // 3_600_000) % 24, []).append(i)
+    randoms, reverses, chosen = [], [], []
+    for tr in events:
+        i = t5.get(tr.decision_ms - p.bar_ms)
+        if i is None:
+            continue
         m = _base_metrics(sd.f5, i)
         if m is not None:
             out = execute(sd, i, SHORT if tr.side == LONG else LONG, REVERSE, m, cfg, p, False, idx1)
             if isinstance(out, Trade):
                 reverses.append(out)
-        pool = pools.get((tr.decision_ms // 3_600_000) % 24, [])
-        for _ in range(20):                                              # uygun anı bulmak için sınırlı deneme
-            if not pool:
-                break
-            j = rnd.choice(pool)
+        pool = list(pools.get((tr.decision_ms // 3_600_000) % 24, []))
+        rnd.shuffle(pool)
+        for j in pool:
+            if any(abs(j - c) < p.signal_cooldown_bars for c in chosen):
+                continue
             mj = _base_metrics(sd.f5, j)
             if mj is None:
                 continue
-            out = execute(sd, j, rnd.choice((LONG, SHORT)), RANDOM, mj, cfg, p, False, idx1)
+            out = execute(sd, j, tr.side, RANDOM, mj, cfg, p, False, idx1)
             if isinstance(out, Trade):
                 randoms.append(out)
+                chosen.append(j)
                 break
-    return randoms, reverses
+    report = {"events": len(events), "random_matched": len(randoms), "random_unmatched": len(events) - len(randoms),
+              "reverse_matched": len(reverses), "reverse_unmatched": len(events) - len(reverses)}
+    return randoms, reverses, report
 
 
 # ------------------------------------------------------------------ istatistik
@@ -353,10 +377,11 @@ def decide(train: list[Trade], valid: list[Trade], random_c: list[Trade], revers
     pos = sum(1 for f in folds if f.get("n", 0) >= 10 and f["mean_r"] > 0)
     conc = concentration(train)
     controls = {"random": summarize(random_c), "reverse": summarize(reverse_c)}
-    beats = all(c.get("n", 0) > 0 and s["mean_r"] > c["mean_r"] for c in controls.values())
+    comparable = all(len(c) >= 0.9 * len(train) for c in (random_c, reverse_c))          # kontrol, olay sayısının en az %90'ı kadar eşleşmeli
+    beats = comparable and all(c.get("n", 0) > 0 and s["mean_r"] > c["mean_r"] for c in controls.values())
     train_ok = (s["mean_r"] > 0.05 and lo > 0 and s["pf"] >= 1.10 and pos >= 2 and s["max_symbol_share"] <= 0.10
                 and conc["mean_r_without_top"] > 0 and beats)
-    detail = {"train": s, "boot_lower": lo, "folds": folds, "concentration": conc, "controls": controls, "controls_beaten": beats}
+    detail = {"train": s, "boot_lower": lo, "folds": folds, "concentration": conc, "controls": controls, "controls_comparable": comparable, "controls_beaten": beats}
     if not train_ok:
         return {"verdict": "NO_EDGE", "stage": "TRAIN", **detail}
     v = summarize(valid)
