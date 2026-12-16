@@ -440,13 +440,38 @@ def _with_funding(sd, rows):
     return dataclasses.replace(sd, funding=tuple(rows))
 
 
-@pytest.mark.parametrize("sign,rate,expected", [(1, 0.001, +1), (1, -0.001, -1), (-1, 0.001, -1), (-1, -0.001, +1)])
-def test_funding_sign_binance_positive_rate_long_pays_short_receives_and_negative_is_the_opposite(sign, rate, expected):
+def _fcost(sign, rate, entry_ms, exit_ms):
     sd, _ = build(tail="up")
     sd = _with_funding(sd, [(0, rate)])
-    cost = sim.funding_cost_usdt(sd, sign, qty=2.0, fill=100.0, entry_ms=1_000, exit_ms=sim.FUNDING_INTERVAL_MS * 2 + 5, interval_ms=sim.FUNDING_INTERVAL_MS)
-    assert cost == pytest.approx(expected * 0.001 * 2.0 * 100.0 * 2)           # iki uzlaşma, her biri qty x fill x |oran|; + = pozisyon öder
-    assert sim.funding_cost_usdt(sd, sign, 2.0, 100.0, 1_000, 5_000, sim.FUNDING_INTERVAL_MS) == 0.0   # uzlaşma yok → 0
+    return sim.funding_cost_usdt(sd, sign, 2.0, 100.0, entry_ms, exit_ms, sim.FUNDING_INTERVAL_MS)
+
+
+F = sim.FUNDING_INTERVAL_MS
+IN = (F - 1000, F + 1000)                                                      # tek uzlaşma F, (giriş, çıkış] içinde
+
+
+def test_funding_long_positive_rate_long_pays():
+    assert _fcost(+1, +0.001, *IN) == pytest.approx(+0.001 * 2.0 * 100.0)
+
+
+def test_funding_short_positive_rate_short_receives():
+    assert _fcost(-1, +0.001, *IN) == pytest.approx(-0.001 * 2.0 * 100.0)
+
+
+def test_funding_long_negative_rate_long_receives():
+    assert _fcost(+1, -0.001, *IN) == pytest.approx(-0.001 * 2.0 * 100.0)
+
+
+def test_funding_short_negative_rate_short_pays():
+    assert _fcost(-1, -0.001, *IN) == pytest.approx(+0.001 * 2.0 * 100.0)
+
+
+def test_funding_settlement_window_is_open_at_entry_closed_at_exit():
+    assert _fcost(+1, 0.001, F, F + 5000) == 0.0                               # tam giriş anında uzlaşma: UYGULANMAZ
+    assert _fcost(+1, 0.001, F - 5000, F) == pytest.approx(0.001 * 2.0 * 100.0)   # tam çıkış anında uzlaşma: UYGULANIR
+    assert _fcost(+1, 0.001, F - 5000, F - 1) == 0.0                           # çıkıştan sonra uzlaşma: UYGULANMAZ
+    assert _fcost(+1, 0.001, F + 1, 2 * F - 1) == 0.0                          # iki uzlaşma arası: yok
+    assert _fcost(+1, 0.001, F - 1, 2 * F) == pytest.approx(2 * 0.001 * 2.0 * 100.0)   # F ve 2F: ikisi de (giriş, çıkış] içinde
 
 
 def test_funding_is_charged_exactly_once_in_the_pnl(monkeypatch):
@@ -454,8 +479,9 @@ def test_funding_is_charged_exactly_once_in_the_pnl(monkeypatch):
     from app.farmer_engine.scalp import gates
     orig = gates.check_entry_gates
     monkeypatch.setattr(sim.gates, "check_entry_gates", lambda **kw: orig(**{**kw, "next_funding_ms": 10 ** 15}))
-    for sign_side, rate in (("up", 0.0005), ("up", -0.0005)):
-        sd, d = build(tail=sign_side)
+    seen = set()
+    for flip, rate in ((False, 0.0005), (False, -0.0005), (True, 0.0005), (True, -0.0005)):
+        sd, d = build(tail="up", flip=flip)
         sd = _with_funding(sd, [(0, rate)])
         cfg = sim.SimConfig(funding_interval_ms=600_000)
         t = run(sd, d, cfg)[0][0]
@@ -465,8 +491,10 @@ def test_funding_is_charged_exactly_once_in_the_pnl(monkeypatch):
         gross = s * (t.exit - t.entry) * t.qty
         fees = P.taker_bps / 1e4 * t.qty * (t.entry + t.exit)
         fund = s * rate * t.qty * t.entry * n_settle
+        seen.add((t.side, rate > 0))
         assert n_settle >= 1 and t.funding_usdt == pytest.approx(fund)
         assert t.net_usdt == pytest.approx(gross - fees - fund, abs=1e-9)         # ne eksik ne fazla
+    assert seen == {("LONG", True), ("LONG", False), ("SHORT", True), ("SHORT", False)}   # dört kombinasyon da gerçek işlemde sınandı
 
 
 def test_planning_cost_has_no_funding_term_when_no_settlement_is_inside_the_hold():
@@ -533,3 +561,32 @@ def test_control_balance_report_matches_side_hour_symbol_and_reports_weekday_dif
     assert set(b["weekday_utc"]) == {"events", "randoms", "tv_distance"} and 0 <= b["weekday_utc"]["tv_distance"] <= 1
     assert sim._weekday(0) == 3 and sim._weekday(4 * sim.DAY_MS) == 0            # 1970-01-01 Perşembe; 1970-01-05 Pazartesi
     assert sim.control_balance_report([], [])["events"] == 0
+
+
+def test_history_requirement_is_1447_candles_and_shared_by_events_and_random_control():
+    from app.farmer_engine.scalp import signal
+    from app.farmer_engine.scalp.protocol import PROTOCOL_V1 as P
+    assert signal.history_back(P) == 1446 and signal.history_back(P) + 1 == 1447
+    sd, d = build(tail="up")
+    f = sd.f5
+    i = max(k for k in range(len(f.t)) if f.t[k] + 300_000 <= d)
+    assert sim._history_ok(f, i, P)
+    # tam 1.446 önceki mumdaki (pencerenin ilk mumu) boşluk: olay "GAP" der, rastgele aday dışlanır
+    def drop(k):
+        keep = [x for x in range(len(f.t)) if x != k]
+        return Frame_like(f, keep)
+    def Frame_like(fr, keep):
+        from app.farmer_engine.scalp.features import make_frame
+        rows = [[fr.t[x], fr.o[x], fr.h[x], fr.l[x], fr.c[x], 0.0, fr.t[x] + 299_999, fr.q[x]] for x in keep]
+        return make_frame(rows, P.bar_ms)
+    g_in = drop(i - 1446 + 1)                       # pencerenin İÇİNDE bir boşluk (1.447 mumun içinde)
+    j = i - 1                                       # karar mumu, önündeki bir mum silindiği için bir yer kaydı
+    assert g_in.t[j] == f.t[i]
+    assert not sim._history_ok(g_in, j, P)
+    assert signal.evaluate_signal(g_in, j, sd.ctx, P).reason == "GAP"
+    g_out = drop(i - 1446 - 1) if i - 1446 - 1 >= 0 else None
+    if g_out is not None:                           # pencerenin DIŞINDA (1.447 mumdan daha eski) boşluk: ikisi de kabul eder
+        j2 = i - 1
+        assert g_out.t[j2] == f.t[i]
+        assert sim._history_ok(g_out, j2, P)
+        assert signal.evaluate_signal(g_out, j2, sd.ctx, P).reason != "GAP"
