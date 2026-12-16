@@ -1,0 +1,247 @@
+{
+ "schema": "c20-download-v1",
+ "files": 4000,
+ "ok": 3951,
+ "problems": [
+  {
+   "file": "1000XUSDT-fundingRate-2026-03.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "1000XUSDT-fundingRate-2026-04.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "1000XUSDT-fundingRate-2026-05.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "VINEUSDT-fundingRate-2026-05.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-1m-2025-05.zip",
+   "missing": 15296,
+   "duplicates": 0,
+   "bad_ts": 0
+  },
+  {
+   "file": "EOSUSDT-5m-2025-05.zip",
+   "missing": 3059,
+   "duplicates": 0,
+   "bad_ts": 0
+  },
+  {
+   "file": "EOSUSDT-15m-2025-05.zip",
+   "missing": 1019,
+   "duplicates": 0,
+   "bad_ts": 0
+  },
+  {
+   "file": "EOSUSDT-1m-2025-06.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-5m-2025-06.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-15m-2025-06.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-1m-2025-07.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-5m-2025-07.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-15m-2025-07.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-1m-2025-08.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-5m-2025-08.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-15m-2025-08.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-1m-2025-09.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-5m-2025-09.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-15m-2025-09.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-1m-2026-03.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-5m-2026-03.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-15m-2026-03.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-1m-2026-04.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-5m-2026-04.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-15m-2026-04.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-1m-2026-05.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-5m-2026-05.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "EOSUSDT-15m-2026-05.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "AI16ZUSDT-fundingRate-2026-03.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "AI16ZUSDT-fundingRate-2026-04.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "AI16ZUSDT-fundingRate-2026-05.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "BNXUSDT-fundingRate-2025-07.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "BNXUSDT-fundingRate-2025-08.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "BNXUSDT-fundingRate-2025-09.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "BNXUSDT-fundingRate-2026-03.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "BNXUSDT-fundingRate-2026-04.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "BNXUSDT-fundingRate-2026-05.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "MKRUSDT-fundingRate-2026-03.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "MKRUSDT-fundingRate-2026-04.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "MKRUSDT-fundingRate-2026-05.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "OMUSDT-fundingRate-2026-03.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "OMUSDT-fundingRate-2026-04.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "OMUSDT-fundingRate-2026-05.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "VIDTUSDT-fundingRate-2025-07.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "VIDTUSDT-fundingRate-2025-08.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "VIDTUSDT-fundingRate-2025-09.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "VIDTUSDT-fundingRate-2026-03.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "VIDTUSDT-fundingRate-2026-04.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "VIDTUSDT-fundingRate-2026-05.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "NEIROETHUSDT-fundingRate-2026-03.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "NEIROETHUSDT-fundingRate-2026-04.zip",
+   "problem": "MISSING_FILE"
+  },
+  {
+   "file": "NEIROETHUSDT-fundingRate-2026-05.zip",
+   "problem": "MISSING_FILE"
+  }
+ ],
+ "per_interval": {
+  "1m": {
+   "files": 993,
+   "expected": 43755840,
+   "present": 43740544,
+   "missing": 15296,
+   "duplicates": 0,
+   "off_grid_or_out_of_range": 0
+  },
+  "5m": {
+   "files": 993,
+   "expected": 8751168,
+   "present": 8748109,
+   "missing": 3059,
+   "duplicates": 0,
+   "off_grid_or_out_of_range": 0
+  },
+  "15m": {
+   "files": 993,
+   "expected": 2917056,
+   "present": 2916037,
+   "missing": 1019,
+   "duplicates": 0,
+   "off_grid_or_out_of_range": 0
+  }
+ }
+}

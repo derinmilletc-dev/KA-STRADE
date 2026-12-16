@@ -1,0 +1,26 @@
+{
+  "study": "C20",
+  "stage": "data download and integrity check",
+  "universe_version": "c20-universe-v2",
+  "universe_hash": "a8f6aa76632b114c70e1a3e7e88c63d0fcdba9748541438249726c96c4381fa5",
+  "listing_sha256": "f4887c9238515d121a011188d9d6c38a8efa69a3e0686c7c4d3cd9f434dd4f99",
+  "symbols": 100,
+  "files_sha256": {
+    "c20_universe.json": "ad92647ed97cc64e36c83144dfc5260097c280700682f2be11c55fe91deb2176",
+    "listing.txt": "f4887c9238515d121a011188d9d6c38a8efa69a3e0686c7c4d3cd9f434dd4f99",
+    "manifest.jsonl": "1cf17e96acc7851738b5a74648f50ed65061054c2deadb448843bb18bd8f69f0",
+    "integrity_report.json": "15c4d9c5116e6ee7efdcd26378fea0181f5b556ba8c3c0547940b6aa532f6564"
+  },
+  "files_expected": 4000,
+  "files_ok": 3951,
+  "problems": 52,
+  "months_downloaded": [
+    "2025-03..2025-09",
+    "2026-03..2026-05"
+  ],
+  "not_downloaded": [
+    "2026-06 and later (C14 OOS, C19 sealed forward)"
+  ],
+  "no_returns_or_prices_computed": true,
+  "data_location": "cloud workspace /home/claude/c20-data (not in git, about 2 GB)"
+}
