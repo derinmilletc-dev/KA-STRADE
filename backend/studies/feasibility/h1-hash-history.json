@@ -13,6 +13,20 @@
         "archive/H1_PROTOCOL_V12_LOCKED.md",
         "archive/h1_protocol_constants_v12_LOCKED.json"
       ]
+    },
+    {
+      "version": "h1-post-burst-fade-v13",
+      "documents": {
+        "H1_PROTOCOL_V13_REV12_DRAFT.md": "38021e6bf98f73898e23c34b0dd29716089b874b5b7fe4b0b69486d245d7b5d8",
+        "h1_protocol_constants_v13_rev12_draft.json": "bd785bf32cdfd01a54165228efe0cd866d05dcd77ab6d3c3eb43239cad39525d"
+      },
+      "locked_at_local": "2026-12-17 16:15 Africa/Johannesburg",
+      "status": "LOCKED",
+      "reference_file": "h1-v13-lock-record.json",
+      "archive": [
+        "archive/H1_PROTOCOL_V13_LOCKED.md",
+        "archive/h1_protocol_constants_v13_locked.json"
+      ]
     }
   ],
   "note": "Earlier hashes and versions are never deleted or overwritten. v1-v11 drafts were never locked and are kept unchanged."

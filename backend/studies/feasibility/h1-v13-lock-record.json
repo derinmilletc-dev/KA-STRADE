@@ -1,0 +1,68 @@
+{
+  "record": "h1-post-burst-fade-v13-lock",
+  "protocol_id": "h1-post-burst-fade-v13",
+  "protocol_id_in_files": "h1-post-burst-fade-v13-DRAFT",
+  "status": "LOCKED",
+  "previous_status": "PREPARED. NOT LOCKED.",
+  "locked_at_local": "2026-12-17 16:15 Africa/Johannesburg",
+  "locked_by": "explicit user approval in chat (separate LOCK approval of 2026-12-17 16:14 Africa/Johannesburg naming the two files below by full path; protocol lock of H1 v13 revision 12 only; no research, no data, no performance work)",
+  "lock_targets_full_paths": {
+    "markdown": "backend/studies/feasibility/H1_PROTOCOL_V13_REV12_DRAFT.md",
+    "json": "backend/studies/feasibility/h1_protocol_constants_v13_rev12_draft.json"
+  },
+  "files": {
+    "H1_PROTOCOL_V13_REV12_DRAFT.md": "38021e6bf98f73898e23c34b0dd29716089b874b5b7fe4b0b69486d245d7b5d8",
+    "h1_protocol_constants_v13_rev12_draft.json": "bd785bf32cdfd01a54165228efe0cd866d05dcd77ab6d3c3eb43239cad39525d"
+  },
+  "hash_algorithm": "SHA-256 of the file bytes (sha256sum)",
+  "hashed_content": "the exact Revision 12 PREPARED files as audited (PASS WITH FINDINGS, 2026-12-17), byte for byte; not edited between approval and hash (mtime 2026-12-17 16:08:07, sizes 134934 and 31002 bytes unchanged)",
+  "status_in_files_note": "By the repository's C20 lock standard the locked files are not edited, so their header text still reads PREPARED. NOT LOCKED. and the JSON field status still reads PREPARED; the binding status is LOCKED as recorded in this file. A file cannot contain its own hash. Their file names still say REV12_DRAFT.",
+  "archive_copies_byte_identical": {
+    "archive/H1_PROTOCOL_V13_LOCKED.md": "38021e6bf98f73898e23c34b0dd29716089b874b5b7fe4b0b69486d245d7b5d8",
+    "archive/h1_protocol_constants_v13_locked.json": "bd785bf32cdfd01a54165228efe0cd866d05dcd77ab6d3c3eb43239cad39525d"
+  },
+  "side_file": "h1-protocol-v13.sha256",
+  "hash_history": "h1-hash-history.json",
+  "v12_records_unchanged": {
+    "h1-v12-lock-record.json": "not written",
+    "h1-protocol-v12.sha256": "not written",
+    "archive/H1_PROTOCOL_V12_LOCKED.md": "087300540b07f69122c6b5dac4fab94def5064888abad7db80ad36f733fe7eb4",
+    "archive/h1_protocol_constants_v12_LOCKED.json": "2a888fae65093e434900d1e3571f31cd9d6045bdf3dae8f2e1a920790ff92cc0",
+    "note": "the v12 entry in h1-hash-history.json is unchanged; v13 entry appended"
+  },
+  "audit_at_lock": "independent read-only audit of Revision 12: PASS WITH FINDINGS, 0 critical, 0 high, 1 medium (COUNT code is v12-based; v13 implementation needs a separate approval), 4 low; findings not fixed by the lock",
+  "unchanged_by_lock": [
+    "strategy rules and signal logic",
+    "thresholds and numeric constants",
+    "DEV/VAL/FINAL date ranges",
+    "symbol lists (h1_symbol_lists_draft.json)",
+    "cost assumptions",
+    "COUNT and PERFORMANCE criteria (D1-D8, V1-V9, F1-F10; D2/V2/F2 thresholds 120/250/100)",
+    "controls and statistical methods",
+    "test lists (52 IDs: COUNT 35, PERFORMANCE 17)",
+    "v12 LOCKED records and archives",
+    "C20 protocol and results"
+  ],
+  "forbidden_until_new_approval": [
+    "data download or read",
+    "COUNT",
+    "PERFORMANCE",
+    "backtest or simulation",
+    "parameter optimisation",
+    "COUNT module change / v13 adaptation and synthetic test implementation or run",
+    "verify_lock update",
+    "real or demo orders",
+    "live integration",
+    "production code"
+  ],
+  "never_touch": [
+    "C20 VALID 2026-03..05",
+    "C14 OOS 2026-06-01..2026-09-30",
+    "C19 sealed forward 2026-11-10 onward",
+    "2026-10-01..2026-11-09"
+  ],
+  "c20_no_edge": "unchanged",
+  "allowed_next": [
+    "none without a new approval (LOCK does not grant implementation approval, download approval, DEV COUNT approval or any PERFORMANCE approval; each is separate, section 15)"
+  ]
+}
