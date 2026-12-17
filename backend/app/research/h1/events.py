@@ -1,9 +1,10 @@
-"""Burst testi (§5.1), tetik (§5.2) ve olay durum makinesi T1–T10 (§5.3). Olay akışı YALNIZ kapanmış 1m/5m mum verisine bağlıdır; hiçbir kapı (G1–G8) sonucu akışı değiştirmez.
+"""Burst testi (§5.1), tetik (§5.2) ve olay durum makinesi T1–T10 (§5.3; v13). Olay akışı YALNIZ kapanmış 1m/5m mum verisine bağlıdır; hiçbir kapı (G1–G8) sonucu akışı değiştirmez.
 Çıkış, P&L, kontrol (RANDOM/REVERSE/NAIVE_FADE) YOKTUR."""
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 
 from .bars import Series5m
 from .constants import (BAR_5M_MS, BURST_BARS, BURST_MOVE_ATR, BURST_VOLUME_MULT, CLOSE_LOC_MIN, COOLDOWN_MS, HISTORY_BARS_BEFORE_I,
@@ -14,6 +15,12 @@ IDLE, PENDING, COOLDOWN = "IDLE", "PENDING", "COOLDOWN"
 CANCELLED, EXPIRED, LATE, NO_DATA, TRIGGERED = "CANCELLED", "EXPIRED", "LATE", "NO_DATA", "TRIGGERED"
 TERMINAL_STATES = (CANCELLED, EXPIRED, LATE, NO_DATA)
 NOT_EVALUABLE, NO_BURST, BURST = "NOT_EVALUABLE", "NO_BURST", "BURST"
+
+
+def event_day(entry_ms: int) -> str:
+    """Olay günü (protokol §5.3, v13): `entry_ms`'in UTC takvim tarihi (YYYY-MM-DD). Tam 00:00:00.000 UTC yeni güne aittir (yerel saat/DST yok).
+    D2/V2/F2 (aday işlem içeren farklı UTC günleri) ve gün-küme bootstrap'i (§11) bu tanımı kullanır."""
+    return datetime.fromtimestamp(entry_ms // 1000, timezone.utc).strftime("%Y-%m-%d")
 
 
 def in_cooldown_window(entry_ms: int, t_ms: int) -> bool:
@@ -48,6 +55,11 @@ class EventRecord:
     @property
     def s(self) -> int:
         return -1 if self.burst.up else 1
+
+    @property
+    def event_day(self) -> str:
+        assert self.entry_ms is not None
+        return event_day(self.entry_ms)
 
     @property
     def identity(self) -> str:
@@ -124,7 +136,7 @@ def resolve_pending(sr: Series5m, ev: EventRecord, t_ms: int) -> str | None:
 class RunResult:
     events: list[EventRecord] = field(default_factory=list)
     blocked_by_cooldown: int = 0           # COOLDOWN içindeyken burst testini GEÇEN kapanış sayısı (tespit engellendi)
-    unresolved_at_window_end: int = 0      # pencere sonunda hâlâ PENDING (karar penceresi dışında çözülemez; protokol bu durumu adlandırmaz)
+    unresolved_at_window_end: int = 0      # v13 §5.3 "Window end": pencere sonunda hâlâ PENDING → UNRESOLVED_AT_WINDOW_END; burst sayısına DAHİL, kendi sayacı; asla TRIGGERED/aday/işlem değil; başka pencereye taşınmaz
     trace: list[tuple[int, str, str, str]] = field(default_factory=list)   # (t_ms, geçiş, önceki durum, yeni durum): yalnız test/denetim içindir
 
 

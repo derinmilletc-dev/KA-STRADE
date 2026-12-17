@@ -1,5 +1,7 @@
-"""Kilitli H1 v12 sabitleri (protokol §4–§9). Değerler `h1_protocol_constants_v12_draft.json` ile testte karşılaştırılır; burada değiştirilmez."""
-PROTOCOL_ID = "h1-post-burst-fade-v12-DRAFT"
+"""Kilitli H1 v13 (Revizyon 12) sabitleri (protokol §4–§9). Değerler kilitli `archive/h1_protocol_constants_v13_locked.json` ile testte karşılaştırılır; burada değiştirilmez.
+v13, v12'nin sayısal sabitlerini değiştirmez (protokol §0.2)."""
+PROTOCOL_ID = "h1-post-burst-fade-v13-DRAFT"          # kilitli dosyaların içindeki kimlik (başlık DRAFT kalır)
+LOCK_PROTOCOL_ID = "h1-post-burst-fade-v13"           # h1-v13-lock-record.json içindeki bağlayıcı kimlik
 
 BAR_1M_MS = 60_000
 BAR_5M_MS = 300_000

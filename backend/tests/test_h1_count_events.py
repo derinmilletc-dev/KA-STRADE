@@ -374,9 +374,10 @@ def test_cd14_late_returns_to_idle_and_same_close_new_burst():
     assert trace_at(res, t1, "T6") and trace_at(res, t1, "T1") and by_i(res, I + 2)
 
 
-def test_cd15_no_data_to_idle_t10_and_why_same_close_burst_cannot_be_built():
-    """CD-15: T10 zamanlaması doğru. AMA metindeki 'T10 sonrası aynı kapanışta burst' senaryosu kurulamaz: eksik mum (i+k) bir sonraki kapanışın 6'lı burst penceresinde
-    ve 1.450'lik tabanında yer alır; §4'e göre eksik mumu gerektiren her hesap NO_DATA → burst DEĞERLENDİRİLEMEZ. Test bu çelişkiyi belgeler (raporda bildirildi)."""
+def test_cd15_no_data_to_idle_t10_not_evaluable_while_missing_bar_in_range():
+    """CD-15 (LOCK'lu v13, V13-A1/V13-A2, §10.9): NO_DATA (T9) sonrası T10 bir sonraki 5m kapanışta (t0 + 5 dk) sembolü IDLE'e döndürür. Bu kapanışta burst testi §4'e göre
+    yapılır: eksik 5m mum aralıkta (i−1450 … i) olduğu için sonuç NOT_EVALUABLE'dır (olay yok, sembol IDLE kalır); aralık eksik mumu içerdiği her sonraki kapanışta da aynıdır.
+    Test, T10 sonrası AYNI kapanışta yeni burst bulunmasını ŞART KOŞMAZ. 'Soğuma başlamaz' CD-4/CD-10'da, 'ilk değerlendirilebilir kapanış' test_h1_count_v13.py'de doğrulanır."""
     s = mk(fade=False)
     res, sr, ph = run_with_missing(s, I + 2)
     t9 = s.close_ms(I + 2)
@@ -450,8 +451,156 @@ def test_cd17_terminal_events_are_never_restarted():
     assert by_i(res, I)[0].outcome == NO_DATA and not [e for e in res.events if e.outcome == TRIGGERED]
 
 
-def test_window_end_pending_is_reported_not_resolved():
-    """Protokol, karar penceresi sonunda hâlâ PENDING olan olayı adlandırmaz: sayaçla raporlanır, çözülmez (raporda bildirildi)."""
+def test_window_end_pending_event_is_reported_as_unresolved_at_window_end_and_not_resolved():
+    """§5.3 (LOCK'lu v13, V13-F1/V13-K3): karar penceresi sonunda hâlâ PENDING olan olay UNRESOLVED_AT_WINDOW_END olarak raporlanır; ayrı sayacı vardır, çözülmez
+    (TRIGGERED/aday/işlem olmaz) ve başka pencereye taşınmaz. Sayım ve taşınmama ayrıntıları test_h1_count_v13.py'dedir."""
     s = mk(fade=False)
     res, _, _ = run(s, last=I + 2)                                      # son karar kapanışı I+2'den önce biter
     assert res.unresolved_at_window_end == 1 and by_i(res, I)[0].outcome == "UNRESOLVED_AT_WINDOW_END"
+
+
+def test_me7a_entry_slot_missing_candidate_is_rejected_at_g1_and_never_a_candidate():
+    """ME-7a (§10.10/§10.11, COUNT): giriş dakikası mumu (slot e) eksik olan olay G1'de (`NO_DATA`) reddedilir ve asla aday/yürütülen işlem olmaz.
+    Aday sayısı 0, A-pop ve aday kimlik listeleri boştur; TRIGGERED olay yine vardır ve soğuma başlar (T7, olay akışı kapıdan bağımsız). ME-7b (çıkış, INV-X1) PERFORMANCE'tadır."""
+    s = mk()
+    res0 = run_events("SYMUSDT", Series5m(s.to_1m()), make_phase(s, 1460))                 # run_count ile AYNI sembol adı: kimlikler "SYMUSDT|entry_ms|side"
+    ev0 = [e for e in res0.events if e.outcome == TRIGGERED][0]
+    assert ev0.symbol == "SYMUSDT"
+    entry = ev0.entry_ms
+    inp = make_input(s, symbol="SYMUSDT", funding_entry_ms=entry, drop_1m_ms={entry})                      # giriş dakikasının 1m mumu yok
+    assert entry not in inp.bars_1m
+    out = run_count(make_phase(s, 1460, mode="MEASURED"), [inp], ["SYMUSDT"], a_spread_bp=2.0, a_spread_freeze_sha256="x" * 64)
+    rep = out.report
+    assert rep["rejections_by_reason"]["NO_DATA"] == 1 and sum(rep["rejections_by_reason"].values()) == 1      # G1 reddi, başka ret yok (G2+ değerlendirilmedi)
+    assert rep["candidates"] == 0 and rep["candidates_by_symbol"] == {} and rep["distinct_candidate_days"] == 0
+    assert out.candidate_identities == [] and out.apop_identities == []                    # asla aday değil; G1'i geçmediği için A-pop'ta da değil
+    assert rep["dev"]["n_apop"] == 0
+    assert rep["events"]["triggered"] == 1 and out.debug["triggered_identities"] == [ev0.identity]    # olay akışı değişmedi (kapı sonucundan bağımsız)
+    (ev, g), = [(e, g) for e, g in out.debug["events"]["SYMUSDT"] if e.outcome == TRIGGERED]
+    assert g.label == "NO_DATA" and not g.passed_g1_g4 and not g.passed_g1_g7
+    sr = Series5m(inp.bars_1m)
+    resm = run_events("SYMUSDT", sr, make_phase(s, 1460))
+    assert trace_at(resm, entry, "T7")                                                     # soğuma tam entry_ms'de başlar
+
+
+# ---------------------------------------------------------------- B6 (CD-1a): G1 reddi için iki akışlı test + kapı bağımsızlığı (yapısal)
+def test_cd1a_g1_rejected_event_two_streams_same_identity_t7_t8_and_second_burst_blocked_in_full_stream():
+    """CD-1 (G1 kolu, §10.9; LOCK'lu v13). Tek akışta G1 reddi ile 2. burst'un cooldown'la ENGELLENMESİ birlikte gözlenemez: giriş dakikası silinince giriş 5m mumu da yok olur ve
+    sonraki 1.450 kapanışta burst NOT_EVALUABLE olur (§4, V13-A1). Bu yüzden iki akış karşılaştırılır:
+    (a) TAM akış: 2. burst (I+12) gerçekten BURST'tür ama T7/T8 penceresinde olduğu için olay oluşmaz (blocked_by_cooldown >= 1);
+    (b) giriş dakikası SİLİNMİŞ akış: aynı olay G1 → NO_DATA ile reddedilir; olay kimliği (symbol|entry_ms|side) ve T2/T7/T8 zamanları (a) ile AYNIDIR."""
+    from app.research.h1.funding import normalize_rows
+    from app.research.h1.gates import evaluate_gates
+
+    s = Synth(1700)
+    s.burst(I, up=True)
+    s.fade(I + 1, up=True, by=0.05)
+    s.burst(I + 12, up=True)
+    entry = s.close_ms(I + 1)
+    phase = make_phase(s, 1460)
+    sr_a = Series5m(s.to_1m())
+    sr_b = Series5m(s.to_1m(drop_1m_ms={entry}))
+    res_a = run_events("SYMUSDT", sr_a, phase)
+    res_b = run_events("SYMUSDT", sr_b, phase)
+    (ev_a,) = [e for e in res_a.events if e.outcome == TRIGGERED]
+    (ev_b,) = [e for e in res_b.events if e.outcome == TRIGGERED]
+    # aynı olay kimliği ve giriş zamanı
+    assert ev_a.identity == ev_b.identity == f"SYMUSDT|{entry}|SHORT" and ev_a.entry_ms == ev_b.entry_ms == entry
+    # T2/T7/T8 zamanları iki akışta aynı; T7 tam entry_ms'de, T8 entry_ms + 60 dk'da
+    def cd(res):
+        return [(x[0], x[1]) for x in res.trace if x[1] in ("T2", "T7", "T8")]
+    assert cd(res_a) == cd(res_b)
+    assert (entry, "T7") in cd(res_a) and (entry + COOLDOWN_MS, "T8") in cd(res_a)
+    # (a) tam akış: 2. burst gerçek ve pencerede; cooldown onu engeller
+    t2 = s.close_ms(I + 12)
+    assert entry <= t2 < entry + COOLDOWN_MS
+    assert evaluate_burst(sr_a, I + 12, t2)[0] == BURST
+    assert not [e for e in res_a.events if I + 2 <= e.burst.i <= I + 12] and res_a.blocked_by_cooldown >= 1
+    # (b) silinmiş akış: 2. burst değerlendirilemez (tek akışta engelleme gözlenemeyişinin nedeni) ve aynı olay G1'de NO_DATA
+    assert evaluate_burst(sr_b, I + 12, t2)[0] == NOT_EVALUABLE
+    norm = normalize_rows(funding_rows(entry, next_in_min=300))
+    g_a = evaluate_gates(ev_a, sr_a, phase, history_ok(), norm, True, None, 2.0)
+    g_b = evaluate_gates(ev_b, sr_b, phase, history_ok(), norm, True, None, 2.0)
+    assert g_b.label == "NO_DATA" and not g_b.passed_g1_g4 and not g_b.passed_g1_g7
+    assert g_a.label != "NO_DATA"                                        # fark yalnız eksik giriş dakikasından gelir
+
+
+def test_cd1b_run_events_has_no_gate_dependency_signature_and_imports():
+    """CD-1 (§5.3: olay akışı kapı sonucundan bağımsız). run_events yalnız (symbol, sr, phase) alır; events.py kapı/spread/funding/history/count modüllerini içe aktarmaz ve
+    kapı adlarını (evaluate_gates, GateOutcome) kullanmaz. Böylece G1…G8 sonucu T7/T8'i ve cooldown engellemesini DEĞİŞTİREMEZ."""
+    import ast
+    import inspect
+
+    from app.research.h1 import events as E
+
+    assert list(inspect.signature(E.run_events).parameters) == ["symbol", "sr", "phase"]
+    tree = ast.parse(inspect.getsource(E))
+    imported = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ImportFrom):
+            imported.add((n.module or "").split(".")[-1])
+            imported.update(a.name for a in n.names)
+        elif isinstance(n, ast.Import):
+            imported.update(a.name.split(".")[-1] for a in n.names)
+    assert not imported & {"gates", "spread", "funding", "history", "count", "evaluate_gates", "GateOutcome"}
+    used = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} | {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
+    assert not used & {"evaluate_gates", "GateOutcome", "passed_g1_g4", "passed_g1_g7"}
+
+
+# ---------------------------------------------------------------- B7 (CD-16): EXPIRED / LATE t0+5 ve t0+10; NO_DATA kolu (OPEN-B7-1, kullanıcı kararı)
+def _cd16_arm(kind):
+    """Terminal duruma ulaşan olay + t0+10'da (normal) büyük aşağı burst. Dönüş: (s, t0, i5, i10); i5/i10 = t0+5 / t0+10 kapanışlarının mum indeksi."""
+    s = mk(fade=False)
+    if kind == "EXPIRED":
+        around = s.bars[I][3]
+        for k in range(I + 1, I + 8):                          # 6 sakin mum → EXPIRED @ I+6 (t0); I+7 de sakin (t0+5)
+            s.quiet(k, around)
+        t0, i5, i10 = s.close_ms(I + 6), I + 7, I + 8
+    else:
+        s.fade(I + 1, up=True, by=1.3)                         # LATE @ I+1 (t0)
+        s.quiet(I + 2, s.bars[I + 1][3])                       # t0+5: sakin
+        t0, i5, i10 = s.close_ms(I + 1), I + 2, I + 3
+    px = s.bars[i10 - 1][3]
+    s.set5(i10, px, px + 0.01, px - 3.23, px - 3.2, 1_500_000.0)   # t0+10: büyük aşağı mum + büyük hacim
+    s.rechain(i10 + 1)
+    return s, t0, i5, i10
+
+
+@pytest.mark.parametrize("kind,state", [("EXPIRED", EXPIRED), ("LATE", LATE)])
+def test_cd16_expired_and_late_t0_plus_5_idle_without_burst_and_t0_plus_10_normal_detection(kind, state):
+    """CD-16 (§10.9; LOCK'lu v13), EXPIRED ve LATE kolları ayrı ayrı: t0+5'te burst geçmez → T6 var, T1 yok, olay yok, soğuma yok (sembol IDLE);
+    t0+10'da büyük aşağı burst IDLE durumundan NORMAL tespit edilir (T1 tam o kapanışta, olay kimliği LONG)."""
+    s, t0, i5, i10 = _cd16_arm(kind)
+    res, _, _ = run(s)
+    old = by_i(res, I)[0]
+    assert old.outcome == state and old.end_ms == t0
+    t5, t10 = t0 + BAR_5M_MS, t0 + 2 * BAR_5M_MS
+    assert t5 == s.close_ms(i5) and t10 == s.close_ms(i10)
+    assert trace_at(res, t5, "T6") and not trace_at(res, t5, "T1")           # t0+5: IDLE'e dönüş, burst yok
+    assert not by_i(res, i5)
+    assert not [x for x in res.trace if x[1] in ("T7", "T8") and x[0] <= t10]  # soğuma yok
+    new = by_i(res, i10)
+    assert len(new) == 1 and new[0].side == "LONG" and new[0].burst.close_ms == t10
+    t1 = trace_at(res, t10, "T1")
+    assert len(t1) == 1 and t1[0][2] == "IDLE"                                # t0+10: IDLE → PENDING (normal tespit)
+
+
+def test_cd16_no_data_arm_stays_idle_not_evaluable_no_event_no_cooldown_and_no_positive_burst_expected():
+    """CD-16 NO_DATA kolu (§10.9; V13-A1; kullanıcı kararı OPEN-B7-1, 2026-12-17): NO_DATA CANCELLED/EXPIRED/LATE'ten FARKLIDIR. Eksik 5m mum 1.451 barlık aralıkta kaldıkça t0+10'da
+    pozitif burst tespiti BEKLENMEZ: burst NOT_EVALUABLE kalır, sembol IDLE kalır, yeni olay ve soğuma oluşmaz. Aynı veride eksik mum olmasaydı t0+10'daki mum BURST olurdu (kontrol).
+    İlk tamamen değerlendirilebilir kapanıştan itibaren normal değerlendirme test_h1_count_v13.py'de doğrulanır."""
+    s = mk(fade=False)
+    t0, t5, t10 = s.close_ms(I + 2), s.close_ms(I + 3), s.close_ms(I + 4)
+    px = s.bars[I + 3][3]
+    s.set5(I + 4, px, px + 0.01, px - 3.23, px - 3.2, 1_500_000.0)            # t0+10'da burst olacak mum
+    s.rechain(I + 5)
+    assert evaluate_burst(Series5m(s.to_1m()), I + 4, t10)[0] == BURST          # kontrol: eksik mum olmasa BURST
+    res, sr, _ = run_with_missing(s, I + 2)
+    old = by_i(res, I)[0]
+    assert old.outcome == NO_DATA and old.end_ms == t0 and trace_at(res, t0, "T9")
+    assert trace_at(res, t5, "T10") and not trace_at(res, t5, "T1")           # t0+5: IDLE'e dönüş (T10), burst yok
+    assert evaluate_burst(sr, I + 3, t5)[0] == NOT_EVALUABLE                   # t0+5: değerlendirilemez
+    assert evaluate_burst(sr, I + 4, t10)[0] == NOT_EVALUABLE                  # t0+10: eksik mum aralıkta → pozitif tespit YOK
+    assert not [e for e in res.events if e.burst.i > I]                        # yeni olay yok
+    assert not [x for x in res.trace if x[0] > t5]                             # T10'dan sonra hiçbir geçiş yok: sembol IDLE kalır
+    assert not [x for x in res.trace if x[1] in ("T7", "T8")] and res.blocked_by_cooldown == 0   # soğuma yok

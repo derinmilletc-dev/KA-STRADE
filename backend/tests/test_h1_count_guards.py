@@ -242,22 +242,52 @@ def test_symbol_lists_load_from_verified_file_with_expected_sizes():
 
 
 # ------------------------------------------------------------------ kilit ve sabitler
+V12_FILES = ("H1_PROTOCOL_V12_DRAFT.md", "h1_protocol_constants_v12_draft.json", "h1_symbol_lists_draft.json", "h1-protocol-v12.sha256", "h1-v12-lock-record.json",
+             "archive/H1_PROTOCOL_V12_LOCKED.md", "archive/h1_protocol_constants_v12_LOCKED.json")
+V13_FILES = ("H1_PROTOCOL_V13_REV12_DRAFT.md", "h1_protocol_constants_v13_rev12_draft.json", "h1-protocol-v13.sha256", "h1-v13-lock-record.json", "h1-hash-history.json",
+             "archive/H1_PROTOCOL_V13_LOCKED.md", "archive/h1_protocol_constants_v13_locked.json")
+V13_MD = "38021e6bf98f73898e23c34b0dd29716089b874b5b7fe4b0b69486d245d7b5d8"          # h1-v13-lock-record.json (2026-12-17 LOCK)
+V13_JSON = "bd785bf32cdfd01a54165228efe0cd866d05dcd77ab6d3c3eb43239cad39525d"
+
+
+def _copy_lock_files(dst, names=V12_FILES + V13_FILES):
+    for name in names:
+        (dst / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(FEAS / name, dst / name)
+
+
 def test_lock_is_verified_and_files_unchanged():
+    """verify_lock = v13 (Revizyon 12) + v12 kayıtları; ikisi de değişmemiş olmalı (CT/lock koruması)."""
     out = W.verify_lock()
+    assert out["H1_PROTOCOL_V13_REV12_DRAFT.md"] == V13_MD and out["h1_protocol_constants_v13_rev12_draft.json"] == V13_JSON
+    assert out["archive/H1_PROTOCOL_V13_LOCKED.md"] == V13_MD and out["archive/h1_protocol_constants_v13_locked.json"] == V13_JSON
     assert out["H1_PROTOCOL_V12_DRAFT.md"] == "087300540b07f69122c6b5dac4fab94def5064888abad7db80ad36f733fe7eb4"
     assert out["h1_protocol_constants_v12_draft.json"] == "2a888fae65093e434900d1e3571f31cd9d6045bdf3dae8f2e1a920790ff92cc0"
+    assert W.verify_lock_v12()["H1_PROTOCOL_V12_DRAFT.md"] == out["H1_PROTOCOL_V12_DRAFT.md"]       # v12 doğrulaması tek başına da geçer
 
 
-@pytest.mark.parametrize("victim", ["H1_PROTOCOL_V12_DRAFT.md", "h1_protocol_constants_v12_draft.json", "h1_symbol_lists_draft.json", "h1-protocol-v12.sha256"])
+@pytest.mark.parametrize("victim", ["H1_PROTOCOL_V13_REV12_DRAFT.md", "h1_protocol_constants_v13_rev12_draft.json", "h1-protocol-v13.sha256", "h1-v13-lock-record.json",
+                                    "h1-hash-history.json", "archive/H1_PROTOCOL_V13_LOCKED.md", "archive/h1_protocol_constants_v13_locked.json",
+                                    "H1_PROTOCOL_V12_DRAFT.md", "h1_protocol_constants_v12_draft.json", "h1_symbol_lists_draft.json", "h1-protocol-v12.sha256"])
 def test_lock_mismatch_stops_without_repair(tmp_path, victim):
-    for name in ("H1_PROTOCOL_V12_DRAFT.md", "h1_protocol_constants_v12_draft.json", "h1_symbol_lists_draft.json", "h1-protocol-v12.sha256", "h1-v12-lock-record.json"):
-        shutil.copy(FEAS / name, tmp_path / name)
+    _copy_lock_files(tmp_path)
     W.verify_lock(tmp_path)                                             # kopya sağlam
     p = tmp_path / victim
     if victim.endswith(".sha256"):                                      # yan dosyada bir onaltılık rakamı değiştir
         raw = p.read_text(encoding="utf-8")
         p.write_text(("1" if raw[0] != "1" else "2") + raw[1:], encoding="utf-8")
-    else:
+    elif victim == "h1-v13-lock-record.json":                           # ANLAMSAL bozulma: kayıttaki bir hash'in bir hanesi (boşluk eklemek JSON'u değiştirmez)
+        rec = json.loads(p.read_text(encoding="utf-8"))
+        name = "H1_PROTOCOL_V13_REV12_DRAFT.md"
+        rec["files"][name] = ("1" if rec["files"][name][0] != "1" else "2") + rec["files"][name][1:]
+        p.write_text(json.dumps(rec, indent=2), encoding="utf-8")
+    elif victim == "h1-hash-history.json":                              # ANLAMSAL bozulma: v13 girdisindeki bir hash'in bir hanesi
+        hist = json.loads(p.read_text(encoding="utf-8"))
+        entry = [h for h in hist["history"] if h["version"] == "h1-post-burst-fade-v13"][0]
+        name = "h1_protocol_constants_v13_rev12_draft.json"
+        entry["documents"][name] = ("1" if entry["documents"][name][0] != "1" else "2") + entry["documents"][name][1:]
+        p.write_text(json.dumps(hist, indent=2), encoding="utf-8")
+    else:                                                               # dosya baytlarına bir bayt eklemek SHA-256'yı değiştirir (JSON olmayan/hash'lenen dosyalar)
         p.write_bytes(p.read_bytes() + b" ")
     tampered = p.read_bytes()
     with pytest.raises(W.LockMismatch):
@@ -265,8 +295,49 @@ def test_lock_mismatch_stops_without_repair(tmp_path, victim):
     assert p.read_bytes() == tampered                                   # düzeltme/onarım yapılmadı
 
 
+def test_lock_v13_requires_v13_records_and_v12_alone_is_not_enough(tmp_path):
+    """v13 kayıtları eksikse (yalnız v12 var) bağlayıcı doğrulama geçmez; v12 kayıtları ise tek başına doğrulanabilir kalır."""
+    _copy_lock_files(tmp_path, V12_FILES)
+    assert W.verify_lock_v12(tmp_path)
+    with pytest.raises(FileNotFoundError):
+        W.verify_lock(tmp_path)
+
+
+def test_lock_v13_rejects_wrong_status_or_missing_history_entry(tmp_path):
+    _copy_lock_files(tmp_path)
+    rec = tmp_path / "h1-v13-lock-record.json"
+    good = rec.read_bytes()
+    data = json.loads(good)
+    data["status"] = "PREPARED"
+    rec.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(W.LockMismatch):
+        W.verify_lock(tmp_path)
+    rec.write_bytes(good)
+    W.verify_lock(tmp_path)
+    hist = tmp_path / "h1-hash-history.json"
+    h = json.loads(hist.read_text(encoding="utf-8"))
+    h["history"] = [e for e in h["history"] if e["version"] != "h1-post-burst-fade-v13"]
+    hist.write_text(json.dumps(h), encoding="utf-8")
+    with pytest.raises(W.LockMismatch):
+        W.verify_lock(tmp_path)
+
+
+def test_lock_v13_checks_are_read_only_and_leave_every_lock_file_byte_identical(tmp_path):
+    _copy_lock_files(tmp_path)
+    before = {n: (tmp_path / n).read_bytes() for n in V12_FILES + V13_FILES}
+    W.verify_lock(tmp_path)
+    assert before == {n: (tmp_path / n).read_bytes() for n in V12_FILES + V13_FILES}
+
+
+def test_hash_history_keeps_v12_entry_and_adds_v13_entry():
+    hist = json.loads((FEAS / "h1-hash-history.json").read_text(encoding="utf-8"))["history"]
+    assert [h["version"] for h in hist] == ["h1-post-burst-fade-v12", "h1-post-burst-fade-v13"]
+    v12 = json.loads((FEAS / "h1-v12-lock-record.json").read_text(encoding="utf-8"))
+    assert hist[0]["documents"] == v12["files"] and hist[0]["status"] == "LOCKED"
+
+
 def test_constants_equal_locked_json_values():
-    j = json.loads((FEAS / "h1_protocol_constants_v12_draft.json").read_text(encoding="utf-8"))
+    j = json.loads((FEAS / "archive" / "h1_protocol_constants_v13_locked.json").read_text(encoding="utf-8"))    # kilitli v13 (sayısal sabitler v12 ile aynı)
     assert j["protocol_id"] == K.PROTOCOL_ID
     pairs = {"atr_period": K.ATR_PERIOD, "atr_warmup_bars": K.ATR_WARMUP_BARS, "burst_window_bars": K.BURST_BARS, "burst_move_atr": K.BURST_MOVE_ATR,
              "burst_volume_multiple": K.BURST_VOLUME_MULT, "volume_baseline_windows": K.VOL_BASELINE_WINDOWS, "volume_window_sum_bars": K.VOL_SUM_BARS,

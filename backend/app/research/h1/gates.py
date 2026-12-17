@@ -1,8 +1,9 @@
 """Kapılar G1–G8 (§5.4, §9). Yalnız TRIGGERED olaylar kapılara girer; ilk başarısız kapı etiketi verir; hiçbir kapı olay akışını veya soğumayı değiştirmez.
 COUNT'ta kapılar yalnız ret/geçiş SAYAR; çıkış, P&L, R yoktur.
 
-Not (protokol §5.4/§8): GEOMETRY ve NET_RR giriş dolumu F = open_e·(…) ile hesaplanır; `open_e` karar anında AÇILAN 1m mumun açılışıdır (kapalı-mum kuralının protokolün kendi
-belirttiği tek istisnası). Burada yalnız `entry_open_price()` fonksiyonu bu mumu okur ve G1 aynı mumun varlığını denetler."""
+Not (protokol §5.4 v13 "Entry-bar exception", §10.2 P1): giriş dolumu F = ref_e·(…), `ref_e = open_e` = karar anında AÇILAN 1m mumun açılışıdır; bu, H1 yolunun TEK istisnasıdır.
+`open_e` yalnız dolum F için (ve F'den türeyen D_s, D_t, reward, risk → G6, G7) okunur. Giriş mumunun yüksek/düşük/kapanış/hacmi giriş kararında, olay akışında veya G1–G8'de ASLA kullanılmaz.
+Giriş mumunun VARLIĞI G1'de (NO_DATA) denetlenir. Bu mumu okuyan tek yer `ref_e()` fonksiyonudur. Kontroller (RANDOM, RANDOM_SAMEDIR, REVERSE, NAIVE_FADE) bu istisnaya girmez; COUNT'ta yoktur."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -40,10 +41,13 @@ def net_rr_ok(reward: float, risk: float) -> bool:
     return not (risk <= 0 or reward / risk < MIN_NET_RR)
 
 
-def entry_open_price(sr: Series5m, entry_ms: int) -> float | None:
-    """`open_e`: entry_ms'de açılan 1m mumun açılışı; mum yoksa None (G1 NO_DATA)."""
+def ref_e(sr: Series5m, entry_ms: int) -> float | None:
+    """`ref_e = open_e`: entry_ms'de açılan 1m mumun AÇILIŞI (yalnız indeks 0); mum yoksa None (G1 NO_DATA). Yüksek, düşük, kapanış, hacim buradan çıkmaz."""
     bar = sr.bars_1m.get(entry_ms)
     return None if bar is None else bar[0]
+
+
+entry_open_price = ref_e      # eski ad (v12 kodu/testleri); aynı fonksiyon
 
 
 def trade_plan(s: int, extreme: float, size: float, atr_ref: float, open_e: float, h_in: float) -> dict[str, float]:
@@ -63,7 +67,7 @@ def evaluate_gates(ev: EventRecord, sr: Series5m, phase: Phase, hist: HistoryInf
     assert ev.entry_ms is not None and ev.trigger_idx is not None
     t, k = ev.entry_ms, ev.trigger_idx
     b = ev.burst
-    open_e = entry_open_price(sr, t)
+    open_e = ref_e(sr, t)
     # G1 NO_DATA: giriş dakikası mumu yok veya 24 sa (288 × 5m) penceresi eksik
     if open_e is None or not sr.all_present(k - (QV_24H_BARS - 1), k):
         return GateOutcome("NO_DATA", False, False)

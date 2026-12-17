@@ -4,7 +4,7 @@ import pytest
 from app.research.h1 import count as C
 from app.research.h1.bars import Series5m
 from app.research.h1.count import InvalidRun, run_count
-from app.research.h1.events import TRIGGERED, run_events
+from app.research.h1.events import TRIGGERED, in_cooldown_window, run_events
 from app.research.h1.gates import GateOutcome, evaluate_gates, trade_plan
 from app.research.h1.history import HistoryInfo
 from app.research.h1.spread import MinuteSpread
@@ -283,3 +283,55 @@ def test_symbol_list_enforced_and_missing_symbols_reported():
     assert out.report["symbols"] == {"expected": 2, "provided": 1, "missing": ["MISSINGUSDT"]}
     with pytest.raises(InvalidRun):
         run_count(ph, [inp, inp], ["SYMUSDT"], a_spread_bp=2.0, a_spread_freeze_sha256=FROZEN)               # yinelenen sembol
+
+
+# ---------------------------------------------------------------- CD-5a / CD-7a: kanonik soğuma penceresi (COUNT aşaması; kontrol seçimi PERFORMANCE'tadır)
+MIN = 60_000
+BOUNDARIES = {-1: False, 0: True, 1: True, 59: True, 60: False}        # E + dk → t_c = E + dk için engelli mi (yarı açık [E, E+60 dk))
+
+
+def _window_answers(entry_ms):
+    return {d: in_cooldown_window(entry_ms, entry_ms + d * MIN) for d in BOUNDARIES}
+
+
+def _eligible(t_c, entries):
+    """Kanonik kural: t_c, hiçbir geçmiş olayın penceresinde değilse uygundur. entry_ms > t_c olaylar pencereye hiç girmez (pencere entry_ms'te başlar)."""
+    return not any(in_cooldown_window(e, t_c) for e in entries)
+
+
+def _triggered_pairs(kinds):
+    out, _ = dev_run(kinds)
+    return [(ev, g) for lst in out.debug["events"].values() for ev, g in lst if ev.outcome == TRIGGERED]
+
+
+def test_cd7a_canonical_window_minute_boundaries_future_events_and_rejected_or_opened_status():
+    """CD-7a (§10.9, COUNT): E−1 dk engelli DEĞİL (gelecek, hiç bakılmaz), E engelli, E+1 ve E+59 dk engelli, E+60 dk serbest; entry_ms > t_c olay ekleme/silme/değiştirme
+    uygunluğu değiştirmez; sonuç olayın reddedilmiş mi aday mı olduğundan bağımsızdır."""
+    pairs = _triggered_pairs(["OK", "LIQ", "AGE", "GEOM"])
+    labels = {g.label for _, g in pairs}
+    assert None in labels and {"LIQUIDITY", "AGE_LT_30", "GEOMETRY"} <= labels        # hem aday hem reddedilen olaylar
+    for ev, g in pairs:
+        assert _window_answers(ev.entry_ms) == BOUNDARIES, (ev.identity, g.label)     # aday da reddedilen de aynı pencere sonucu
+    E = pairs[0][0].entry_ms
+    t_c = E - MIN                                                                       # t_c = E − 1 dk
+    assert _eligible(t_c, [E]) and _eligible(E, []) and not _eligible(E, [E]) and not _eligible(E + MIN, [E]) and not _eligible(E + 59 * MIN, [E]) and _eligible(E + 60 * MIN, [E])
+    past = [t_c - 3 * 3_600_000]                                                        # t_c'den çok önce biten pencere
+    base = _eligible(t_c, past)
+    future = [t_c + 1, t_c + MIN, t_c + 30 * MIN]                                       # entry_ms > t_c olaylar
+    assert _eligible(t_c, past + future) == base == _eligible(t_c, past + [x + 7 * MIN for x in future]) == _eligible(t_c, past + future[:1]) == _eligible(t_c, past)
+    assert not _eligible(t_c, [t_c - 10 * MIN])                                         # duyarlılık: geçmişteki pencere içindeki olay engeller
+
+
+def test_cd5a_half_open_window_independent_of_rejection_and_future_events_not_consulted():
+    """CD-5a (§10.9, COUNT): `entry_ms ≤ t_c < entry_ms + 60 dk` yarı açık pencere (ms düzeyinde); olay reddedilmiş de aday da olsa aynı; entry_ms > t_c olaylara bakılmaz."""
+    pairs = _triggered_pairs(["OK", "LIQ", "UNK", "RR"])
+    assert None in {g.label for _, g in pairs} and len({g.label for _, g in pairs}) >= 3
+    for ev, g in pairs:
+        E = ev.entry_ms
+        assert not in_cooldown_window(E, E - 1)                                         # E − 1 ms: dışarıda
+        assert in_cooldown_window(E, E) and in_cooldown_window(E, E + 60 * MIN - 1)     # alt sınır dahil, üst sınırdan 1 ms önce içeride
+        assert not in_cooldown_window(E, E + 60 * MIN)                                  # üst sınır hariç
+        assert not in_cooldown_window(E + 1, E) and not in_cooldown_window(E + 5 * MIN, E + MIN)    # gelecekteki olay (entry_ms > t_c) pencerede sayılmaz
+    E = pairs[0][0].entry_ms
+    for t_c in (E - 5 * MIN, E - 1):
+        assert _eligible(t_c, []) is True and _eligible(t_c, [E]) is True and _eligible(t_c, [E, E + MIN, E + 59 * MIN]) is True   # gelecek olaylar uygunluğu değiştirmez

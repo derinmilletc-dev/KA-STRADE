@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 from typing import Mapping
 
-from .constants import ATR_PERIOD, BAR_1M_MS, BAR_5M_MS
+from .constants import ATR_PERIOD, ATR_WARMUP_BARS, BAR_1M_MS, BAR_5M_MS
 
 Bar1m = tuple[float, float, float, float, float]
 NAN = float("nan")
@@ -35,7 +35,7 @@ class Series5m:
         if not keys:
             self.n0, self.n = 0, 0
             self.present = bytearray()
-            self.o = self.h = self.l = self.c = self.q = self.tr = self.atr = self.sum6 = []
+            self.o = self.h = self.l = self.c = self.q = self.tr = self.atr = self.sum6 = self.run_len = []
             self.miss = [0]
             return
         self.n0 = keys[0] // BAR_5M_MS
@@ -66,9 +66,13 @@ class Series5m:
         self.miss = [0] * (n + 1)
         for j in range(n):
             self.miss[j + 1] = self.miss[j] + (0 if self.present[j] else 1)
-        # gerçek aralık: önceki kapanışı olan ardışık mumlar; koşu başında TR = H−L (C20 emsali), ATR tohumu ilk 14 TR ortalaması
+        # ATR (protokol §4, v13): mevcut ardışık mumların her KOŞUSU için ayrı. Eksik mum koşuyu bitirir; sonraki mum yeni koşu başlatır.
+        # (1) koşunun ilk mumunda TR = H−L, sonrakilerde §5.1 gerçek aralığı; (2) ilk ATR = koşunun ilk 14 TR'sinin aritmetik ortalaması;
+        # (3) sonra Wilder özyinelemesi; (4) bir mumun ATR'si, koşu o muma kadar (dahil) 100 tamamlanmış mum içermeden KULLANILAMAZ (NaN);
+        # (5) eksik mumdan sonra yeni koşu (1)'den başlar ve 100 mumluk ısınma yeniden uygulanır. Tek fonksiyon: COUNT ve PERFORMANCE aynı hesabı kullanır.
         self.tr = [NAN] * n
         self.atr = [NAN] * n
+        self.run_len = [0] * n                 # j'de biten koşunun tamamlanmış mum sayısı (eksik mumda 0)
         run_pos = 0
         value = NAN
         tr_seed = 0.0
@@ -84,13 +88,14 @@ class Series5m:
                 trj = max(self.h[j] - self.l[j], abs(self.h[j] - pc), abs(self.l[j] - pc))
             self.tr[j] = trj
             run_pos += 1
+            self.run_len[j] = run_pos
             if run_pos <= ATR_PERIOD:
                 tr_seed += trj
                 if run_pos == ATR_PERIOD:
                     value = tr_seed / ATR_PERIOD
-                    self.atr[j] = value
             else:
                 value = (value * (ATR_PERIOD - 1) + trj) / ATR_PERIOD
+            if run_pos >= ATR_PERIOD and run_pos >= ATR_WARMUP_BARS:   # (4): özyineleme sürer, değer yalnız ısınma bitince açılır
                 self.atr[j] = value
         # 6'lı kayan hacim toplamları (j'de biten pencere: j−5..j hepsi var)
         self.sum6 = [NAN] * n

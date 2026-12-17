@@ -10,7 +10,7 @@ from typing import Mapping, Sequence
 
 from .bars import Bar1m, Series5m
 from .constants import AGE_FOOTNOTE, FUNDING_REASONS, FUNDING_UNKNOWN_THRESHOLD_DEN, FUNDING_UNKNOWN_THRESHOLD_NUM, PROTOCOL_ID, REJECTION_LABELS
-from .events import CANCELLED, EXPIRED, LATE, NO_DATA, TRIGGERED, EventRecord, RunResult, run_events
+from .events import CANCELLED, EXPIRED, LATE, NO_DATA, TRIGGERED, EventRecord, RunResult, event_day, run_events
 from .funding import interval_stats, normalize_rows
 from .gates import GateOutcome, evaluate_gates
 from .history import HistoryInfo, gaps_over_24h
@@ -50,8 +50,7 @@ CRITERIA = {
 }
 
 
-def _day(ms: int) -> str:
-    return datetime.fromtimestamp(ms / 1000, UTC).strftime("%Y-%m-%d")
+_day = event_day      # v13 §5.3 "Event day": entry_ms'in UTC tarihi (tek tanım, events.event_day)
 
 
 def _month(ms: int) -> str:

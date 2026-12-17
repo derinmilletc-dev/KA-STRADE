@@ -74,16 +74,22 @@ def feasibility_dir() -> Path:
     return Path(__file__).resolve().parents[3] / "studies" / "feasibility"
 
 
-def verify_lock(directory: Path | None = None) -> dict[str, str]:
-    """Kilitli iki dosyanın SHA-256'sını yan dosya (`h1-protocol-v12.sha256`) ve kilit kaydıyla karşılaştırır; sembol listesi hash'ini kayıttan doğrular.
-    Uyuşmazlıkta `LockMismatch` (düzeltme yok). Dosyaları yalnız OKUR."""
-    d = Path(directory) if directory else feasibility_dir()
-    record = json.loads((d / "h1-v12-lock-record.json").read_text(encoding="utf-8"))
+def _read_side_file(path: Path) -> dict[str, str]:
     side: dict[str, str] = {}
-    for line in (d / record["side_file"]).read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         if line.strip():
             digest, name = line.split(None, 1)
             side[name.strip().lstrip("*")] = digest
+    return side
+
+
+def verify_lock_v12(directory: Path | None = None) -> dict[str, str]:
+    """v12 kayıtlarını (kilit kaydı, yan dosya, kilitli iki dosya, sembol listesi) SALT OKUMA doğrular. v12 kayıtları değiştirilmez; v13 kilidi bunları geçersiz kılmaz.
+    Sembol listesi (`h1_symbol_lists_draft.json`) v13'te değişmemiştir (v13 kilit kaydı "unchanged_by_lock"); hash'i v12 kaydındaki değerle doğrulanır.
+    Uyuşmazlıkta `LockMismatch` (düzeltme yok)."""
+    d = Path(directory) if directory else feasibility_dir()
+    record = json.loads((d / "h1-v12-lock-record.json").read_text(encoding="utf-8"))
+    side = _read_side_file(d / record["side_file"])
     out: dict[str, str] = {}
     for name, expected in record["files"].items():
         actual = sha256_file(d / name)
@@ -96,6 +102,54 @@ def verify_lock(directory: Path | None = None) -> dict[str, str]:
         raise LockMismatch(f"{sym}: hash uyuşmuyor")
     out[sym] = expected_sym
     return out
+
+
+V13_RECORD = "h1-v13-lock-record.json"
+V13_SIDE = "h1-protocol-v13.sha256"
+V13_HISTORY = "h1-hash-history.json"
+V13_ARCHIVE = {"H1_PROTOCOL_V13_REV12_DRAFT.md": "archive/H1_PROTOCOL_V13_LOCKED.md",
+               "h1_protocol_constants_v13_rev12_draft.json": "archive/h1_protocol_constants_v13_locked.json"}
+
+
+def verify_lock_v13(directory: Path | None = None) -> dict[str, str]:
+    """v13 (Revizyon 12) LOCK kayıtlarını SALT OKUMA doğrular ve v12 kayıtlarını da doğrulatır (yazma yok):
+    (1) `h1-v13-lock-record.json`: status LOCKED, iki dosya adı ve hash'leri; (2) yan dosya `h1-protocol-v13.sha256` aynı iki hash'i taşır; (3) iki LOCK dosyasının
+    gerçek SHA-256'sı kayıttakiyle aynı; (4) arşiv kopyaları `archive/…_LOCKED` kayıttaki hash'e eşit (byte-aynı kopya); (5) `h1-hash-history.json` içinde v13 girdisi
+    aynı hash'lerle, LOCKED ve kayıt/arşiv adlarıyla durur; v12 girdisi yerinde ve v12 kaydıyla aynıdır; (6) v12 kayıtları (`verify_lock_v12`) sağlamdır.
+    Herhangi bir uyuşmazlık → `LockMismatch`; hiçbir şey onarılmaz."""
+    d = Path(directory) if directory else feasibility_dir()
+    out = dict(verify_lock_v12(d))
+    record = json.loads((d / V13_RECORD).read_text(encoding="utf-8"))
+    if record.get("status") != "LOCKED" or record.get("protocol_id") != "h1-post-burst-fade-v13":
+        raise LockMismatch(f"{V13_RECORD}: durum/kimlik LOCKED v13 değil")
+    files: dict[str, str] = record["files"]
+    if set(files) != set(V13_ARCHIVE):
+        raise LockMismatch(f"{V13_RECORD}: beklenmeyen dosya adları")
+    side = _read_side_file(d / record["side_file"])
+    if record["side_file"] != V13_SIDE or set(side) != set(files):
+        raise LockMismatch(f"{V13_SIDE}: ad/içerik kayıtla uyuşmuyor")
+    for name, expected in files.items():
+        if sha256_file(d / name) != expected or side.get(name) != expected:
+            raise LockMismatch(f"{name}: hash uyuşmuyor")
+        arch = V13_ARCHIVE[name]
+        if record["archive_copies_byte_identical"].get(arch) != expected or sha256_file(d / arch) != expected:
+            raise LockMismatch(f"{arch}: arşiv kopyası hash'i uyuşmuyor")
+        out[name], out[arch] = expected, expected
+    hist = json.loads((d / V13_HISTORY).read_text(encoding="utf-8"))["history"]
+    by_ver = {h["version"]: h for h in hist}
+    h13, h12 = by_ver.get("h1-post-burst-fade-v13"), by_ver.get("h1-post-burst-fade-v12")
+    if h13 is None or h12 is None or h13["status"] != "LOCKED" or h13["documents"] != files or h13["reference_file"] != V13_RECORD \
+            or h13["archive"] != list(V13_ARCHIVE.values()):
+        raise LockMismatch(f"{V13_HISTORY}: v13 girdisi eksik/uyuşmuyor")
+    v12rec = json.loads((d / "h1-v12-lock-record.json").read_text(encoding="utf-8"))
+    if h12["documents"] != v12rec["files"] or h12["status"] != "LOCKED":
+        raise LockMismatch(f"{V13_HISTORY}: v12 girdisi v12 kaydıyla uyuşmuyor")
+    return out
+
+
+def verify_lock(directory: Path | None = None) -> dict[str, str]:
+    """Bağlayıcı kilit doğrulaması = v13 (Revizyon 12), v12 kayıtlarıyla birlikte. Yalnız okur."""
+    return verify_lock_v13(directory)
 
 
 def load_symbol_list(phase: Phase, directory: Path | None = None) -> tuple[str, ...]:
