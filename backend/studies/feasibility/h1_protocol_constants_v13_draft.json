@@ -488,14 +488,18 @@
   "CD_12_13_14_changed": false
  },
  "atr_recursion": {
-  "start": "start of the contiguous run of present 5m bars",
-  "missing_bar": "ends the run; the next run starts a new recursion",
-  "warmup_bars_reapplied_to_each_run": 100,
-  "same_definition_for": [
+  "unit": "contiguous run of present 5m bars; a missing bar ends the run and the next present bar starts a new run",
+  "first_bar_true_range": "High - Low",
+  "later_true_range": "as defined in section 5.1",
+  "first_atr": "arithmetic mean of the first 14 valid TR of the run",
+  "recursion": "Wilder ATR(14): ATR_t = (13*ATR_{t-1} + TR_t)/14",
+  "usable_after_bars_in_run": 100,
+  "after_missing_bar": "new run; first-bar rule and 100-bar warm-up apply again",
+  "same_function_for": [
    "COUNT",
    "PERFORMANCE"
   ],
-  "seed_and_first_true_range": "not defined by v13 (open item O1)"
+  "thresholds_or_strategy_rules_changed": false
  },
  "test_required_before": {
   "first_COUNT": [
@@ -522,9 +526,9 @@
    "CD-2",
    "CD-3",
    "CD-4",
-   "CD-5 (COUNT-phase part)",
+   "CD-5a",
    "CD-6",
-   "CD-7 (COUNT-phase part)",
+   "CD-7a",
    "CD-10",
    "CD-11",
    "CD-12",
@@ -533,7 +537,7 @@
    "CD-15",
    "CD-16",
    "CD-17",
-   "ME-7 (entry-slot G1 part)"
+   "ME-7a"
   ],
   "first_PERFORMANCE": [
    "ME-1",
@@ -542,22 +546,37 @@
    "ME-4",
    "ME-5",
    "ME-6",
-   "ME-7 (exit and INV-X1 parts)",
+   "ME-7b",
    "ME-8",
    "INV-B1",
    "INV-B2",
    "INV-B3",
    "INV-B4",
    "INV-B5",
-   "CD-5 (control eligibility part)",
-   "CD-7 (control eligibility part)",
+   "CD-5b",
+   "CD-7b",
    "CD-8",
    "CD-9"
   ],
+  "splits": {
+   "CD-5": [
+    "CD-5a",
+    "CD-5b"
+   ],
+   "CD-7": [
+    "CD-7a",
+    "CD-7b"
+   ],
+   "ME-7": [
+    "ME-7a",
+    "ME-7b"
+   ]
+  },
+  "each_id_has_exactly_one_stage": true,
   "tests_deleted": [],
   "count_path_contains_exit_or_pnl_logic": false
  },
- "tests_exit_missing_bars_required_before": "first PERFORMANCE (ME-7 entry-slot G1 part: first COUNT)",
+ "tests_exit_missing_bars_required_before": "see test_required_before (ME-7a: first COUNT; ME-1..6, ME-7b, ME-8: first PERFORMANCE)",
  "sample_criteria_day_definition": {
   "criteria": [
    "D2",
@@ -577,15 +596,28 @@
  },
  "window_end_pending": {
   "label": "UNRESOLVED_AT_WINDOW_END",
+  "in_burst_detection_count": true,
+  "separate_report_counter": true,
+  "reported_separately": [
+   "bursts",
+   "TRIGGERED",
+   "UNRESOLVED_AT_WINDOW_END"
+  ],
   "triggered_candidate_or_trade": false,
   "carried_to_another_window": false,
-  "continued_in_later_window": false,
-  "in_burst_count": "not decided (open item O3)"
+  "continued_in_later_window": false
  },
  "val_warmup": {
   "read_start": "2024-03-31",
-  "dev_data_carried_back_into_val": false,
-  "first_evaluable_close": "first close at which the whole required range (burst_evaluability) is present, counted from the VAL read start"
+  "embargo_days_used_only_as_warmup": [
+   "2024-03-31",
+   "2024-04-01"
+  ],
+  "decision_window_start": "2024-04-02",
+  "dev_data_in_val_warmup": false,
+  "events_or_decisions_before_decision_window": false,
+  "first_evaluable_close": "first close at which the whole 1451-bar range (section 4) is present, counted from the read start",
+  "first_evaluable_close_if_no_missing_bar": "2024-04-05 00:55 UTC"
  },
  "event_day": {
   "definition": "UTC calendar date of entry_ms",
@@ -599,12 +631,52 @@
   "entry_ms_at_00_00_utc": "belongs to the new day"
  },
  "open_items_v13": [
-  "O1 ATR seed and first true range of a run not defined",
-  "O2 VAL: history counted from the VAL read start (decision text: 'from the VAL start')",
-  "O3 UNRESOLVED_AT_WINDOW_END included in burst count or not",
-  "O4 EV-1/EV-2 use a synthetic PERFORMANCE re-derivation of identities; kept before first COUNT as decided",
-  "O5 split of CD-5, CD-7, ME-7 into COUNT and PERFORMANCE parts drafted in v13",
-  "O6 entry-bar exception stated for the H1 decision path only; control fill reference not addressed",
-  "O7 content of symbol-level exclusion information (D1 decision)"
- ]
+  "OPEN-O4 EV-1/EV-2 wording 'synthetic PERFORMANCE' read as identity re-derivation only; owner to confirm",
+  "OPEN-O6 entry price and entry-minute data of RANDOM, RANDOM_SAMEDIR, REVERSE, NAIVE_FADE: NEEDS OWNER DECISION",
+  "OPEN-R2 a/b sub-IDs of CD-5, CD-7, ME-7 are drafting names to give every ID exactly one stage"
+ ],
+ "ev_1_ev_2_scope": {
+  "required_before": "first COUNT",
+  "content": "synthetic event identities and deterministic re-derivation check (identity derivation run twice on the same synthetic bars; lists compared as exact strings)",
+  "market_data": false,
+  "pnl": false,
+  "exit": false,
+  "spread_statistic": false,
+  "performance_result": false,
+  "performance_comparison": false
+ },
+ "control_entry_price": {
+  "entry_bar_exception_applies_to": "H1 decision path only",
+  "extended_automatically_to": [],
+  "not_extended_to": [
+   "RANDOM",
+   "RANDOM_SAMEDIR",
+   "REVERSE",
+   "NAIVE_FADE"
+  ],
+  "status": "NEEDS OWNER DECISION (OPEN-O6)",
+  "options": [
+   "1 extend open-only exception to RANDOM/RANDOM_SAMEDIR (and REVERSE at the H1 entry bar)",
+   "2 control reference = close of the last completed 1m bar (open_time = t_c - 60000), no exception",
+   "3 eligibility gates use no price of the bar at t_c; F' read from that bar's open after eligibility is settled"
+  ],
+  "control_price_rule_added": false,
+  "count_affected": false
+ },
+ "history_unknown_report": {
+  "per": [
+   "phase window",
+   "symbol"
+  ],
+  "fields": [
+   "symbol",
+   "first_bar_ms known (KNOWN/UNKNOWN)",
+   "TRIGGERED events",
+   "G3 HISTORY_UNKNOWN rejections",
+   "candidate trades"
+  ],
+  "totals_equal_window_counts": true,
+  "adds_inclusion_or_exclusion_rule": false
+ },
+ "revision": 2
 }

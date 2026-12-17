@@ -1,12 +1,33 @@
-# H1 protocol: v12 → v13 change report (2026-12-17)
+# H1 protocol: v12 → v13 change report (2026-12-17, revision 2)
 
 Status: v13 is **DRAFT / PREPARED, NOT LOCKED**. This step only prepared protocol documents. No code was written or changed, no test was written or run, no data was downloaded or read, and no COUNT, PERFORMANCE, backtest, simulation or optimization was run. C20 NO_EDGE unchanged. No production, live-gate or order code touched. v12 (LOCKED) and v1–v11 are kept unmodified in place; the v12 Markdown, JSON, SHA-256 side file, lock record, hash history and archive copies were not touched.
 
-Files created (new): `H1_PROTOCOL_V13_DRAFT.md`, `h1_protocol_constants_v13_draft.json`, `H1_V12_TO_V13_CHANGE_REPORT.md`. No existing file was modified.
+Revision 2 (same day) revises the v13 files in place after the owner's review (O1–O7); v13 was never locked or hashed. Files of v13: `H1_PROTOCOL_V13_DRAFT.md`, `h1_protocol_constants_v13_draft.json`, `H1_V12_TO_V13_CHANGE_REPORT.md`. No existing file was modified.
 
 Change IDs use the prefix `V13-` so they cannot be mistaken for gates (G1…G8) or criteria (D1, F1…).
 
-## 1. Every change, v12 item → v13 item
+## 0. Revision 2: how O1–O7 were handled
+
+| Item | Done in v13 rev 2 | Where |
+|---|---|---|
+| O1 ATR | Deterministic definition added exactly as decided: first-bar `TR = High − Low`; first ATR = mean of first 14 valid TR; Wilder recursion; not usable before 100 completed bars in the run; a missing bar starts a new run and the 100-bar warm-up again; one calculation for COUNT and PERFORMANCE. No threshold or strategy rule changed | §4, JSON `atr_recursion` |
+| O2 VAL | Read window and decision window separated: read start 2024-03-31; 2024-03-31/04-01 only warm-up/embargo data; decision window from 2024-04-02; no DEV data in VAL warm-up; first evaluable close = first close with the whole 1,451-bar range present counted from 2024-03-31 (no missing bar: 2024-04-05 00:55 UTC, arithmetic checked) | §2, JSON `val_warmup` |
+| O3 Window end | Included in the burst detection count; `UNRESOLVED_AT_WINDOW_END` is a separate report counter; bursts, `TRIGGERED` and unresolved reported separately; never `TRIGGERED`, candidate or trade; not carried over | §5.3, §9, JSON `window_end_pending` |
+| O4 EV-1/EV-2 | Kept before the first COUNT; scope paragraph added: synthetic identities and deterministic re-derivation only; no market data, P&L, exit, spread statistic, PERFORMANCE result or comparison. **Check against the existing EV text:** EV-1 (identity lists equal), EV-2 (mutated list → `INVALID_RUN`), EV-3 (no spread statistic in COUNT output), EV-4 (invalid spread → `NO_SPREAD`) contain none of the forbidden content. One wording point: EV-1/EV-2 say "a synthetic PERFORMANCE" re-derives the list; I read it as the identity re-derivation step only. I found no content conflict, so I did not stop; the wording needs your confirmation (OPEN-O4) | §10.8, JSON `ev_1_ev_2_scope` |
+| O5 Stages | New §10.11 with a COUNT list (35 IDs) and a PERFORMANCE list (17 IDs); each ID exactly one stage; CD-5, CD-7, ME-7 split into a/b sub-IDs (a = COUNT, b = PERFORMANCE); CD-8, CD-9, ME-1…6, ME-8, INV-B1…5 PERFORMANCE; 35 + 17 = 52 = 49 v12 IDs + 3 splits; no ID deleted. The a/b names are my drafting (OPEN-R2) | §10.7–§10.11, §14.13, §15.2, JSON `test_required_before` |
+| O6 Controls | Exception stated as H1-path-only, not extended to RANDOM, RANDOM_SAMEDIR, REVERSE, NAIVE_FADE. From the existing text: controls use the §8 model (§10.1); `F' = open × …` (§10.3) without naming the bar; the closed-bar rule forbids reading the bar at `t_c` including its open (§10.2 P1); REVERSE shares the H1 entry minute and `h_in`; NAIVE_FADE "fades at the close of burst bar `i`". **The text does not determine** which open `F'` uses, whether the bar at `t_c` may be read for `F'` and the item 6 `NET_RR` gate, REVERSE's reference price, or NAIVE_FADE's entry price and bar. Left as **NEEDS OWNER DECISION**; options (1) extend the exception, (2) use the close of the last completed 1m bar, (3) separate decision and fill. No price rule invented; COUNT unaffected | §10.2, JSON `control_entry_price` |
+| O7 HISTORY_UNKNOWN | Auditable table per window and symbol: symbol, `first_bar_ms` KNOWN/UNKNOWN, `TRIGGERED` events, G3 `HISTORY_UNKNOWN` rejections, candidates; totals equal window counts; no inclusion or exclusion rule | §4.1, JSON `history_unknown_report` |
+
+## 0.1 Still open after revision 2
+1. **OPEN-O6 (NEEDS OWNER DECISION):** control entry price and entry-minute data (options above).
+2. **OPEN-O4 (confirm):** the words "a synthetic PERFORMANCE" in EV-1/EV-2 read as identity re-derivation only.
+3. **OPEN-R2 (confirm):** the a/b sub-IDs of CD-5, CD-7, ME-7.
+Everything else asked in O1–O7 is resolved as decided.
+
+## 0.2 Existing code and tests (not touched, not run)
+Where the COUNT code (written for v12) and the revision-2 text may differ, for review only after you approve: (a) ATR: code defines the first ATR after 14 bars and has no 100-bar rule; no output effect, because a burst needs 1,451 contiguous bars; (b) the unresolved count is already included in the burst count in code, now matching O3; (c) the HISTORY_UNKNOWN table of O7 (per window and symbol with TRIGGERED, G3 and candidate counts) is not an existing report table in that exact form; (d) test names CD-5a/b, CD-7a/b, ME-7a/b do not exist yet; (e) a test for the deleted entry bar (V13-B1 iii) is not named as such.
+
+## 1. Revision 1: every change, v12 item → v13 item (still valid unless revision 2 below replaces it)
 
 | ID | v12 item | v13 item |
 |---|---|---|
@@ -81,28 +102,4 @@ New numeric leaves in v13 (restatements of existing values, not new constants): 
 Verified by SHA-256 against the lock record and by `git status` (no modified or deleted tracked file; only the three new files). Results are in the delivery message.
 
 ## 5. Not done
-LOCK, hash of v13, code or test changes, test runs, download, data read, COUNT, PERFORMANCE, backtest, simulation, optimization, production/live/order code.
-
-## 6. Existing COUNT code and tests (not touched)
-The COUNT module and its 77 synthetic tests were written for v12. They were not changed or run in this step. Where they and v13 may differ, to be reviewed only after you approve it: (a) ATR: the code seeds the first ATR value after 14 bars of a run and defines no 100-bar warm-up; this has no effect on any output because a burst needs 1,451 contiguous bars; (b) the CT-2 test covers (i) and (ii) of V13-B1; a test for (iii) (deleted entry bar → only the G1 label) is not named as such; (c) there is no test named ME-7 for the G1 entry-slot part; (d) the code counts `UNRESOLVED_AT_WINDOW_END` events in the burst count (see O3).
-
-## 7. Derived wording (consequences of existing rules, not new rules)
-The following sentences in v13 are derived from v12 rules and are listed so you can reject any of them:
-- T10 row: "(this is the case at the first close after T9)": the missing bar `m` is always inside the range of the next close.
-- CD-15: "stays `NOT_EVALUABLE` at every later close whose range contains `m`".
-- §4.1: "when they passed G1 and G2": the first failed gate names the rejection (§9).
-- For information only (not in the protocol text): with no other missing bar, the first evaluable close after a missing bar `m` is the close of bar `m + 1,451`, i.e. 1,451 × 5 min = 7,255 min (5 days 55 min) after the close of `m`; the first evaluable VAL close with no missing bar is 2024-04-05 00:55 UTC (2024-03-31 00:00 + 7,255 min).
-
-## 8. Items not decided (stated, not resolved)
-
-| # | Item | Why open | Effect (if known) |
-|---|---|---|---|
-| O1 | ATR seed and first true range of a run | Your decision fixes the run start and re-applies the warm-up, not how the first ATR value is seeded or the true range of the first bar | none on outputs after ≥ 1,445 contiguous bars (seed influence ≈ 1e-47); a restart at only 100 bars would differ by about 6e-4 relative |
-| O2 | VAL "from the VAL start" | Decision A.G says the first evaluable VAL close is when the history is complete "from the VAL start"; the read start is 2024-03-31 and the decision start 2024-04-02. v13 uses the read start (G1 text: "counted from the VAL read start") | counting from 2024-04-02 would shift the first evaluable VAL close by 2 days |
-| O3 | Is `UNRESOLVED_AT_WINDOW_END` part of the burst count? | not stated in the decision | burst count only; no candidate effect |
-| O4 | EV-1 and EV-2 stay before the first COUNT, but they test a synthetic PERFORMANCE re-derivation of identities | kept as decided; whether that comparator counts as PERFORMANCE logic is not said | none on COUNT results |
-| O5 | CD-5, CD-7, ME-7 split | The sentence-level split into COUNT and PERFORMANCE parts is my drafting of decision C | wording only |
-| O6 | Entry-bar exception covers the H1 decision path only | The fill reference of control minutes (§10.1, §10.2 item 6 gates at `t_c`) is not addressed by the decision | none on COUNT; relevant for controls |
-| O7 | Content of "symbol-level exclusion information" (D1) | not defined in the decision; v13: symbols with unknown status and their `TRIGGERED` event counts | reporting only |
-
-No numeric constant, threshold or filter was changed or added to close any of these.
+LOCK, hash of v13, code or test changes, test runs, download, data read, COUNT, PERFORMANCE, backtest, simulation, optimization, production/live/order code. v12 LOCKED files, hash records, lock record, archive and v1–v11 untouched; C20 untouched.
