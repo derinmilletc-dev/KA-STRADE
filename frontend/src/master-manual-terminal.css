@@ -1012,3 +1012,27 @@ html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute
 }
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtPills button{flex:none!important;width:auto!important;min-width:0!important;padding-inline:8px!important}
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtOhlc>span{flex:none;min-width:max-content}
+
+/* Taşma ve sıkışma düzeltmeleri */
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtOhlc{font-size:9.5px!important;gap:0 5px}
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt :is(.mmtDock .sell,.mmtDock .buy) small{color:#fff!important;opacity:1;font-size:12px}
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtFullTrade .sell{background:var(--sell)!important;border-radius:6px!important}
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtFullTrade .buy{background:var(--buy)!important;border-radius:6px!important}
+@media (min-width:960px){ html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt>.mmtOpenStrip{display:none} }
+@media (max-width:380px){
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtBar{gap:4px;padding-inline:4px}
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtCoin{gap:4px;padding:0 2px}
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtCoin :is(b,.mmtPrice){font-size:13px}
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtFrames button{min-width:26px;padding:0 3px}
+}
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtBar .mmtCoin{justify-self:start;flex:0 1 auto;width:auto!important;justify-content:flex-start}
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtCoin svg{display:block!important;width:14px;flex:none}
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtOhlc>span{font-size:inherit!important;display:inline-block!important;line-height:14px}
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtAdvBody .mmtChips{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtAdvBody .mmtChips button{font-size:12px!important;padding-inline:2px!important}
+@media (max-width:380px){
+  html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtPriceInputs input{font-size:13px!important;padding-inline:4px!important;text-align:center}
+}
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtCoin .mmtLiveDot{position:static!important;align-self:center;margin:0!important}
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtDock{background:#0f141b!important;border:1px solid var(--line2)!important;border-radius:10px}
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtDockSize{background:#0f141b!important}
