@@ -23,6 +23,42 @@ export function buildDraft(entry: number, side: Side, stopPct: number, targetPct
   }
 }
 
+// ---- Stop ve hedefi fiyat olarak yazma ----
+export const MAX_LEVEL_DISTANCE = 0.5   // girişten en çok %50 uzak; binlik noktayla yazılan "98.500" gibi hatalar buraya takılır
+
+/** Yazılan fiyat: virgül de ondalık sayılır. Okunamıyorsa NaN. */
+export function parsePrice(text: string): number {
+  const clean = text.trim().replace(',', '.')
+  return /^(\d+\.?\d*|\.\d+)$/.test(clean) ? Number(clean) : NaN
+}
+
+/** Hedef 2 ve 3 boşsa Hedef 1 uzaklığının 2 ve 3 katı alınır. */
+export function fillTargets(entry: number, first: number, second: number, third: number): [number, number, number] {
+  const step = first - entry
+  return [sig(first), sig(Number.isNaN(second) ? entry + step * 2 : second), sig(Number.isNaN(third) ? entry + step * 3 : third)]
+}
+
+/** Yazılan fiyatlar bu yön için geçerli mi? Geçerliyse null. Yalnız elle yazılan alanlar denetlenir. */
+export function levelProblem(entry: number, side: Side, draft: Draft, typed: {stop: boolean; targets: boolean}): string | null {
+  if (!(entry > 0)) return null
+  const long = side === 'LONG'
+  const far = (value: number) => !(value > 0) || Math.abs(value - entry) / entry > MAX_LEVEL_DISTANCE
+  if (typed.stop) {
+    const stop = draft.stop
+    if (stop === null || !Number.isFinite(stop)) return 'Stop fiyatını yaz.'
+    if (far(stop)) return 'Stop fiyatı çok uzak; binlik nokta kullanmadan yaz.'
+    if (long ? stop >= entry : stop <= entry) return long ? 'Al için stop, fiyatın altında olmalı.' : 'Sat için stop, fiyatın üstünde olmalı.'
+  }
+  if (typed.targets) {
+    const targets = draft.targets
+    if (!targets || !targets.every(Number.isFinite)) return 'Hedef 1 fiyatını yaz.'
+    if (targets.some(far)) return 'Hedef fiyatı çok uzak; binlik nokta kullanmadan yaz.'
+    if (targets.some(value => long ? value <= entry : value >= entry)) return long ? 'Al için hedef, fiyatın üstünde olmalı.' : 'Sat için hedef, fiyatın altında olmalı.'
+    if (targets.some((value, index) => index > 0 && (long ? value <= targets[index - 1] : value >= targets[index - 1]))) return 'Hedefler sırayla uzaklaşmalı.'
+  }
+  return null
+}
+
 /** Stopta tahmini zarar (USDT) = pozisyon büyüklüğü × stop yüzdesi. Stop yoksa null. */
 export function lossAtStop(margin: number, leverage: number, stopPct: number): number | null {
   if (!(margin > 0) || !(leverage > 0) || !(stopPct > 0)) return null

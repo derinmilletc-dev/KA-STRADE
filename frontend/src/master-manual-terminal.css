@@ -949,3 +949,25 @@ html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt.mmt .mmtSet.mmtSet .mmtStepper.mmtStepper:not(.x):not(#a):not(#b) button{width:34px!important;height:34px!important}
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt.mmt .mmtSet.mmtSet .mmtStepper.mmtStepper:not(.x):not(#a):not(#b).mmtStepperSm input{width:2.2ch!important}
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt.mmt .mmtSet.mmtSet .mmtStepper.mmtStepper:not(.x):not(#a):not(#b) input{height:34px!important;min-height:0!important}
+
+/* Stop/hedef: % ya da fiyat */
+#root .masterTradePage .mmt .mmtLevelMode,.mmt .mmtLevelMode{display:inline-flex;gap:2px;margin-left:auto;padding:2px;border-radius:8px;background:#1c1c1e}
+#root .masterTradePage .mmt .mmtLevelMode button{min-height:0;height:26px;padding:0 10px;border:0!important;border-radius:6px!important;background:transparent!important;color:#8e8e93!important;font-size:12px}
+#root .masterTradePage .mmt .mmtLevelMode button[aria-pressed=true]{background:#3a3a3c!important;color:#fff!important}
+#root .masterTradePage .mmt .mmtPriceInput{width:100%;min-width:0;height:38px;padding:0 10px;border:1px solid #2c2c2e!important;border-radius:8px;background:#1c1c1e!important;color:#fff!important;font-size:16px}
+.mmtPriceInputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+/* Al/Sat grafiğin üstünde; açık işlem şeridi grafiğin altında */
+.mmt>.mmtOpenStrip{margin:0}
+@media (min-width:960px){
+  .mmt{grid-template-columns:minmax(0,1fr) 384px;grid-template-areas:"bar bar" "warn warn" "trade side" "chart side" "strip side";grid-template-rows:auto auto auto auto 1fr;align-items:start}
+  .mmt>.mmtOpenStrip{grid-area:strip}
+  .mmtSide{grid-row:3 / span 3;align-self:stretch}
+  .mmt .mmtChartWrap:not([data-full]) .mmtChart{height:clamp(420px,calc(100dvh - 330px),760px)!important;min-height:0!important}
+}
+
+/* Genel "kutu yok" kuralı grafikteki seviye etiketlerinin zeminini siliyordu: yazılar fiyat ekseninin üstüne biniyordu. */
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtHandle{background:#141b24!important;border:1px solid #4aa3ff!important;border-radius:4px!important}
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtHandle[data-kind=stop]{border-color:#e05c55!important}
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtHandle[data-kind=limit]{border-color:#f0b429!important}
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtPriceInput{background:#1c1c1e!important;border:1px solid #2c2c2e!important;border-radius:8px!important}
+html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt .mmtLevelMode{background:#1c1c1e!important;border-radius:8px!important}

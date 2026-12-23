@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {breakevenReady, liquidationGap, movingAverage, repriceProblem, pressOutcome, readTickets, buildDraft, checkTicket, conflictNote, levelFrom, lossAtStop, readPositions} from './master-manual-math.ts'
+import {breakevenReady, liquidationGap, movingAverage, repriceProblem, pressOutcome, readTickets, buildDraft, checkTicket, conflictNote, levelFrom, lossAtStop, readPositions, parsePrice, fillTargets, levelProblem} from './master-manual-math.ts'
 
 test('stop ters, hedef aynı tarafta; LONG ve SHORT ayna', () => {
   assert.equal(levelFrom(100, 'LONG', 2, 'stop'), 98)
@@ -232,4 +232,26 @@ test('marjin −/+ adımları düzgün değerlere gider ve 1 USDT altına inmez'
   assert.deepEqual([down(25), down(27.24), down(50), down(60), down(200), down(250), down(1000), down(5), down(3), down(1)], [20, 25, 45, 50, 190, 200, 950, 1, 1, 1])
   assert.equal(up(NaN), 5)
   assert.equal(down(NaN), 1)
+})
+
+test('yazılan fiyat: virgül kabul, bozuk metin NaN', () => {
+  assert.equal(parsePrice('98,5'), 98.5)
+  assert.equal(parsePrice('98500'), 98500)
+  assert.ok(Number.isNaN(parsePrice('98.500,5')))
+  assert.ok(Number.isNaN(parsePrice('')))
+})
+
+test('boş hedef 2 ve 3, hedef 1 uzaklığının katı olur', () => {
+  assert.deepEqual(fillTargets(100, 102, NaN, NaN), [102, 104, 106])
+  assert.deepEqual(fillTargets(100, 98, NaN, 90), [98, 96, 90])
+})
+
+test('yazılan fiyatlar yöne göre denetlenir; binlik nokta hatası yakalanır', () => {
+  const both = {stop: true, targets: true}
+  assert.equal(levelProblem(100, 'LONG', {stop: 98, targets: [102, 104, 106]}, both), null)
+  assert.match(levelProblem(100, 'SHORT', {stop: 98, targets: [102, 104, 106]}, both) ?? '', /stop/i)
+  assert.equal(levelProblem(100, 'SHORT', {stop: 102, targets: [98, 96, 94]}, both), null)
+  assert.match(levelProblem(100000, 'LONG', {stop: 98.5, targets: null}, {stop: true, targets: false}) ?? '', /uzak/)
+  assert.match(levelProblem(100, 'LONG', {stop: null, targets: null}, {stop: true, targets: false}) ?? '', /yaz/)
+  assert.match(levelProblem(100, 'LONG', {stop: null, targets: [104, 102, 106]}, {stop: false, targets: true}) ?? '', /sırayla/)
 })
