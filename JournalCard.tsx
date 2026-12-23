@@ -19,7 +19,7 @@ function Note({entry, onSave}: {entry: JournalEntry; onSave: (id: string, note: 
     placeholder={L('Not: neden girdin, ne öğrendin?', 'Note: why you entered, what you learned?')} onChange={event => setText(event.target.value)} onBlur={() => { if (text !== entry.note) onSave(entry.id, text) }}/>
 }
 
-/** Pozisyonlar sekmesi: Studio'dan açılan işlemlerin planı + borsa geçmişindeki gerçek sonucu yan yana. Kayıtlar bu tarayıcıda tutulur. */
+/** Performansım sayfası: Studio'dan açılan işlemlerin planı + borsa geçmişindeki gerçek sonucu yan yana. Kayıtlar bu tarayıcıda tutulur. */
 export default function JournalCard({history}: {history: readonly HistoryTrade[]}) {
   const [entries, setEntries] = useState<JournalEntry[]>(read)
   const [all, setAll] = useState(false)

@@ -1,4 +1,6 @@
-import JournalCard from './JournalCard'
+import {currentLang} from './i18n'
+import OpenPositionsPanel, {type BulkOutcome, type OpenRow} from './OpenPositionsPanel'
+import {closeRequest} from './positions-bulk'
 import { useLiveEventNotifications } from './notification-prefs'
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefCallback } from 'react'
 import {useCoinbaseVisible} from './frontend/src/useCoinbaseVisible'
@@ -94,11 +96,6 @@ type CloseLifecycleState = 'IDLE' | 'CLOSING' | 'CLOSED' | 'CLOSE_FAILED' | 'HIS
 // Emir etiketleri: yalnız gösterim (telefonda kullanıcı dostu metin, masaüstünde ham değer). Emir mantığına dokunmaz.
 // İşlem detayı yardımcıları (yalnız gösterim). Kayıtta olmayan bilgi uydurulmaz, "Kaydedilmedi" yazılır.
 const NOT_RECORDED = 'Kaydedilmedi'
-const TRADE_CLOSE_REASON_TEXT: Record<string, string> = {
-  MANUAL: 'Manuel kapatıldı', STOP: 'Stop çalıştı', TP1: 'TP1 hedefi', TP2: 'TP2 hedefi', TP3: 'TP3 hedefi',
-  EMERGENCY: 'Acil kapatma', SMART_EXIT: 'Akıllı Güven Puanı Çıkışı', SMART_STOP: 'Akıllı Kâr Koruma Stopu', FILL_RISK: 'Dolum riski aşıldı', UNKNOWN: 'Bilinmiyor',
-}
-const tradeCloseReasonText = (reason: string | null | undefined) => (reason && TRADE_CLOSE_REASON_TEXT[reason]) || reason || NOT_RECORDED
 const journalNumber = (value: unknown): number | null => {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null
   if (typeof value === 'string' && value.trim() !== '') { const parsed = Number(value); return Number.isFinite(parsed) ? parsed : null }
@@ -106,10 +103,6 @@ const journalNumber = (value: unknown): number | null => {
 }
 const journalText = (value: unknown): string | null => typeof value === 'string' && value.trim() !== '' ? value : null
 const validTime = (value: string | null | undefined) => { if (!value) return null; const time = new Date(value).getTime(); return Number.isFinite(time) ? time : null }
-const fmtTradeTime = (value: string | null | undefined) => {
-  const time = validTime(value)
-  return time === null ? NOT_RECORDED : new Date(time).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })
-}
 const tradeDuration = (openTime: string | null | undefined, closeTime: string | null | undefined): string | null => {
   const start = validTime(openTime), end = validTime(closeTime)
   if (start === null || end === null || end < start) return null
@@ -118,7 +111,6 @@ const tradeDuration = (openTime: string | null | undefined, closeTime: string | 
   const days = Math.floor(minutes / 1440), hours = Math.floor((minutes % 1440) / 60), rest = minutes % 60
   return [days ? `${days} g` : '', hours ? `${hours} sa` : '', rest ? `${rest} dk` : ''].filter(Boolean).join(' ')
 }
-const orRecorded = (value: number | null | undefined, format: (value: number) => string) => value === null || value === undefined || !Number.isFinite(value) ? NOT_RECORDED : format(value)
 const orderSideLabel = (side: unknown) => side === 'BUY' || side === 'LONG' ? 'Alış' : side === 'SELL' || side === 'SHORT' ? 'Satış' : String(side || '--')
 const ORDER_TYPE_LABELS: Record<string, string> = {TAKE_PROFIT_MARKET: 'Kâr al', TAKE_PROFIT: 'Kâr al', STOP_MARKET: 'Zarar durdur', STOP: 'Zarar durdur', MARKET: 'Piyasa', LIMIT: 'Limit'}
 const orderTypeLabel = (type: unknown) => ORDER_TYPE_LABELS[String(type || '').toUpperCase()] ?? String(type || '--')
@@ -130,7 +122,6 @@ const fmtCompact = (value: number | null | undefined) =>
   value === undefined || value === null ? '—' : value.toLocaleString('tr-TR', { maximumFractionDigits: 2, minimumFractionDigits: 2 })
 
 const usdtText = (value: number | null | undefined) => value === undefined || value === null || !Number.isFinite(value) ? '—' : `${fmtCompact(value)} USDT`
-const pctText = (value: number | null | undefined) => value === undefined || value === null || !Number.isFinite(value) ? '—' : `%${value.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}`
 
 const fmtPnl = (value: number | null | undefined) =>
   value === undefined || value === null || !Number.isFinite(value) ? '—' : value.toLocaleString('tr-TR', { maximumFractionDigits: 2, minimumFractionDigits: 2 })
@@ -236,7 +227,6 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
   const reactionArea = useRef<HTMLElement>(null)
   useKaisWorkspaceReaction(layoutTab, reactionArea)
   const [history, setHistory] = useState<TradeHistoryRow[]>([])
-  const [perfAdvOpen, setPerfAdvOpen] = useState(false)
   const [historySyncState, setHistorySyncState] = useState<TradeHistorySyncState>('READY')
   const [accountSyncState, setAccountSyncState] = useState<AccountSyncState>('READY')
   const [performanceSnapshot, setPerformanceSnapshot] = useState<PerformanceSnapshot | null>(null)
@@ -248,26 +238,6 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
   const [liveStatusLoading, setLiveStatusLoading] = useState(true)
   useLiveEventNotifications((liveStatus as {events?: unknown} | null)?.events)
   const [liveConnections, setLiveConnections] = useState<SharedConnectionStatus | null>(null)
-  const [selectedTrade, setSelectedTrade] = useState<TradeHistoryRow | null>(null)
-  // Geçmiş filtresi: Hepsi / Manuel (kaynağı MANUAL olanlar) / Otomatik (geri kalan). Liste 5 satırdan sonra kendi içinde kayar.
-  const [historyFilter, setHistoryFilter] = useState<'all' | 'manual' | 'auto'>('all')
-  const isManualTrade = (trade: TradeHistoryRow) => /MANUAL|MANUEL/i.test(trade.source)
-  const shownHistory = historyFilter === 'all' ? history : history.filter(trade => historyFilter === 'manual' ? isManualTrade(trade) : !isManualTrade(trade))
-  const historyWrap = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const wrap = historyWrap.current
-    if (!wrap) return
-    const apply = () => {
-      wrap.style.removeProperty('--hist-max')
-      const rows = Array.from(wrap.querySelectorAll<HTMLElement>('tbody tr.historyRow'))
-      if (rows.length <= 5) return
-      const bottom = rows[4].getBoundingClientRect().bottom - wrap.getBoundingClientRect().top + wrap.scrollTop
-      wrap.style.setProperty('--hist-max', `${Math.ceil(bottom)}px`)
-    }
-    apply()
-    window.addEventListener('resize', apply)
-    return () => window.removeEventListener('resize', apply)
-  }, [shownHistory.length, historyFilter, layoutTab])
   const [markets, setMarkets] = useState<MarketRow[]>([])
   const [scannerCandidates, setScannerCandidates] = useState<ScannerCandidate[]>([])
   const [marketQuery, setMarketQuery] = useState('')
@@ -671,14 +641,10 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
       const token = userSessionToken()
       const headers = new Headers({ 'Content-Type': 'application/json' })
       if (token) headers.set('Authorization', `Bearer ${token}`)
-      const symbolPlans = (accountRef.current?.plans ?? []).filter(plan => plan.symbol === targetSymbol) as (AccountPlan & { id?: string; direction?: string; status?: string })[]
-      const livePlan = symbolPlans.find(plan => plan.direction === positionAction.position.direction && !['KAPANDI', 'İPTAL'].includes(String(plan.status || ''))) ?? symbolPlans[0]
-      if (!livePlan?.id) throw new Error('LIVE tracked plan is unavailable for this position.')
-      const response = await fetchWithTimeout(`${API_BASE}/v25/position/close`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ plan_id: livePlan?.id, confirmation: 'CANLI POZİSYONU KAPAT' }),
-      })
+      // Takip planı olan pozisyon planıyla, dışarıda açılmış olan sembolle kapatılır (toplu kapatmayla aynı kural).
+      const request = closeRequest(positionAction.position, (accountRef.current?.plans ?? []) as Array<{id?: string; symbol?: string; direction?: string; status?: string}>, 'CANLI POZİSYONU KAPAT')
+      const planId = (request.body as {plan_id?: string}).plan_id
+      const response = await fetchWithTimeout(`${API_BASE}${request.path}`, {method: 'POST', headers, body: JSON.stringify(request.body)})
       const payload = await response.json().catch(() => null) as { detail?: unknown; message?: string } | null
       if (!response.ok) {
         const detail = typeof payload?.detail === 'string' ? payload.detail : payload?.message
@@ -689,11 +655,11 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
       const refreshedAccount = accountRef.current
       const positionsAfterClose = Array.isArray(refreshedAccount?.positions) ? refreshedAccount.positions : []
       const positionStillOpen = positionsAfterClose.some(item => item.symbol === targetSymbol && Number(item.quantity || 0) > 0)
-      const closedTrade = historyRef.current.find(row => row.id === livePlan?.id && row.symbol === targetSymbol && new Date(row.closeTime).getTime() >= new Date(closeStartedAt).getTime())
+      const closedTrade = historyRef.current.find(row => row.id === planId && row.symbol === targetSymbol && new Date(row.closeTime).getTime() >= new Date(closeStartedAt).getTime())
       const historyHasClose = Boolean(closedTrade)
       const pnlValue = closedTrade?.realizedPnl ?? null
 
-      if (!refreshed || !positionStillOpen && !historyHasClose) {
+      if (!refreshed || planId && !positionStillOpen && !historyHasClose) {
         setCloseLifecycle({ state: 'SYNC_FAILED', message: 'POSITION CLOSED · HISTORY SYNC FAILED', detail: 'Backend acknowledged the close request, but position and history verification did not complete.' })
         setPositionActionError('POSITION CLOSED · HISTORY SYNC FAILED')
         setPositionAction(null)
@@ -709,7 +675,7 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
         return
       }
 
-      if (!historyHasClose) {
+      if (planId && !historyHasClose) {
         setCloseLifecycle({ state: 'HISTORY_SYNC_FAILED', message: 'POSITION CLOSED · HISTORY SYNC FAILED', detail: 'Close was accepted by the backend, but trade history refresh did not confirm the closed record.' })
         setPositionActionError('POSITION CLOSED · HISTORY SYNC FAILED')
         setPositionAction(null)
@@ -718,7 +684,7 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
       }
 
       const acknowledgedPnl = pnlValue === null ? 'PnL unavailable' : `${pnlValue >= 0 ? '+' : ''}$${pnlValue.toFixed(2)}`
-      setCloseLifecycle({ state: 'CLOSED', message: `POSITION CLOSED · ${pnlValue === null ? 'PNL UNAVAILABLE' : `PNL ${acknowledgedPnl}`}`, detail: 'Backend close accepted and state checks passed.' })
+      setCloseLifecycle({ state: 'CLOSED', message: !planId ? 'POSITION CLOSED' : `POSITION CLOSED · ${pnlValue === null ? 'PNL UNAVAILABLE' : `PNL ${acknowledgedPnl}`}`, detail: 'Backend close accepted and state checks passed.' })
       setPositionAction(null)
       setAccountRefreshNonce(value => value + 1)
     } catch (error) {
@@ -800,7 +766,6 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
     setMarketQuery('')
   }
 
-  const performanceTrend: number[] = []
   const openPositions = embedDemo ? (demoPositions ?? []) as AccountPosition[] : account?.positions ?? []
   // Emir sonrası "Grafikte canlı takip et" / "Pozisyonlarıma git" (Manuel işlem panelinden).
   const selectMarketRef = useRef(selectMarket)
@@ -859,13 +824,63 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
   const marketAgeSeconds = snapshot?.marketUpdatedAt ? Math.max(0, (Date.now() - new Date(snapshot.marketUpdatedAt).getTime()) / 1000) : null
   const priceAgeSeconds = snapshot?.priceUpdatedAt ? Math.max(0, (Date.now() - new Date(snapshot.priceUpdatedAt).getTime()) / 1000) : null
   const dataHealth = !snapshot ? 'NO DATA' : snapshot.marketError ? 'ERROR' : priceAgeSeconds !== null && priceAgeSeconds <= 20 ? 'LIVE' : 'STALE'
+  const positionsUnavailable = accountSyncState === 'DISCONNECTED' ? 'ACCOUNT DISCONNECTED' : accountSyncState === 'DATA_UNAVAILABLE' ? 'POSITIONS UNAVAILABLE' : accountSyncState === 'STALE' ? 'POSITIONS STALE · refreshing' : null
+  const openRows: OpenRow[] = (account?.positions ?? []).filter(position => Number(position.quantity || 0) > 0).map(position => {
+    const plan = account?.plans?.find(item => item.symbol === position.symbol)
+    const levels = positionWithProtection(position)
+    const level = (value: number | undefined) => value === undefined ? '—' : String(fmtMarketPrice(value))
+    return {symbol: position.symbol, direction: position.direction, quantity: position.quantity, unrealized_pnl: position.unrealized_pnl, leverage: position.leverage ?? undefined,
+      entry: String(fmtMarketPrice(position.entry_price)), mark: String(fmtMarketPrice(position.mark_price)), stop: level(levels.stop_loss), target: level(levels.tp1),
+      margin: plan?.margin_usdt !== undefined ? usdtText(plan.margin_usdt) : position.leverage && position.entry_price ? `≈${usdtText(Number(position.quantity) * Number(position.entry_price) / position.leverage)}` : '—', pnl: position.unrealized_pnl === undefined ? '—' : signedUsdt(position.unrealized_pnl)}
+  })
+  const openPositionAction = (mode: 'DETAILS' | 'CLOSE', symbol: string) => {
+    const position = (account?.positions ?? []).find(item => item.symbol === symbol)
+    if (!position) return
+    setPositionActionError('')
+    setPositionAction({mode, position: positionWithProtection(position)})
+  }
+  // Toplu kapatma: pozisyonlar sırayla, tek tek kapatılır; biri başarısız olursa diğerleri yine denenir. Borsa hız sınırında durulur.
+  const bulkClose = async (symbols: string[]): Promise<BulkOutcome> => {
+    const outcome: BulkOutcome = {closed: [], failed: [], skipped: []}
+    if (positionActionInFlight.current) return {...outcome, skipped: symbols}
+    positionActionInFlight.current = true
+    setPositionActionBusy(true)
+    setCloseLifecycle({state: 'IDLE', message: 'READY'})
+    try {
+      const token = userSessionToken()
+      const headers = new Headers({'Content-Type': 'application/json'})
+      if (token) headers.set('Authorization', `Bearer ${token}`)
+      for (let index = 0; index < symbols.length; index += 1) {
+        const symbol = symbols[index]
+        const position = (accountRef.current?.positions ?? []).find(item => item.symbol === symbol && Number(item.quantity || 0) > 0)
+        if (!position) continue
+        const request = closeRequest(position, (accountRef.current?.plans ?? []) as Array<{id?: string; symbol?: string; direction?: string; status?: string}>, 'CANLI POZİSYONU KAPAT')
+        try {
+          const response = await fetchWithTimeout(`${API_BASE}${request.path}`, {method: 'POST', headers, body: JSON.stringify(request.body)}, 60000)
+          if (response.ok) { outcome.closed.push(symbol); continue }
+          const payload = await response.json().catch(() => null) as {detail?: unknown} | null
+          outcome.failed.push({symbol, reason: typeof payload?.detail === 'string' ? payload.detail : `HTTP ${response.status}`})
+          if (response.status === 418 || response.status === 429 || response.status === 401) { outcome.skipped.push(...symbols.slice(index + 1)); break }
+        } catch {
+          outcome.failed.push({symbol, reason: 'Cevap alınamadı; emir gitmiş olabilir. Tekrar denemeden önce listeyi kontrol et.'})
+        }
+      }
+      await refreshAccountData()
+      setAccountRefreshNonce(value => value + 1)
+    } finally {
+      positionActionInFlight.current = false
+      setPositionActionBusy(false)
+    }
+    return outcome
+  }
+  const tr = currentLang() === 'tr'
+  const maxOpen = account?.limits?.max_open_positions
   const riskMetrics = [
-    { label: 'Daily PnL', value: dailyPerformance ? `${dailyPerformance.net_profit >= 0 ? '+' : ''}$${fmtCompact(dailyPerformance.net_profit)}` : '--', tone: 'muted' },
-    { label: 'Daily Risk', value: '--', tone: 'muted' },
-    { label: 'Limit', value: account?.limits?.max_open_positions === undefined ? '--' : `${account.limits.max_open_positions} positions`, tone: 'muted' },
-    { label: 'Open Risk', value: openRisk === null ? '--' : usdtText(openRisk), tone: 'warning' },
-    { label: 'Margin Used', value: usedMargin === null ? '--' : usdtText(usedMargin), tone: 'muted' },
-    { label: 'Loss Streak', value: dailyPerformance ? String(dailyPerformance.losing_streak) : '--', tone: 'muted' },
+    { label: tr ? 'Bugünkü kâr / zarar' : 'Daily PnL', value: dailyPerformance ? `${dailyPerformance.net_profit >= 0 ? '+' : ''}$${fmtCompact(dailyPerformance.net_profit)}` : '--', tone: !dailyPerformance ? 'muted' : dailyPerformance.net_profit >= 0 ? 'positive' : 'negative' },
+    { label: tr ? 'Açık pozisyon' : 'Open positions', value: account?.positions ? `${account.positions.length}${maxOpen === undefined ? '' : ` / ${maxOpen}`}` : '--', tone: 'muted' },
+    { label: tr ? 'Riskteki para' : 'Open risk', value: openRisk === null ? '--' : usdtText(openRisk), tone: 'warning' },
+    { label: tr ? 'Kullanılan teminat' : 'Margin used', value: usedMargin === null ? '--' : usdtText(usedMargin), tone: 'muted' },
+    { label: tr ? 'Üst üste zarar' : 'Loss streak', value: dailyPerformance ? String(dailyPerformance.losing_streak) : '--', tone: 'muted' },
   ]
   const masterTradeOffline = !snapshot && !markets.length && !marketLoading
   const autoTrade = autoTradePresentation('LIVE', liveStatus?.live_auto_trade)
@@ -1187,79 +1202,27 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
           }} />}
 
         <div className="masterTradeDataGrid" hidden={layoutTab === 'canli' || layoutTab === 'baglanti'}>
-          <section className="masterTradePanel riskMonitorPanel" hidden={layoutTab !== 'baglanti'}>
+          <section className="masterTradePanel riskMonitorPanel" hidden={layoutTab !== 'baglanti'} data-i18n-skip>
             <div className="panelHeader">
               <div>
-                <span className="panelEyebrow">RISK MONITOR</span>
-                <h3>Account risk posture</h3>
+                <h3>{currentLang() === 'tr' ? 'Bugünkü risk durumu' : "Today's risk"}</h3>
               </div>
               <Gauge className="panelHeaderIcon" />
             </div>
             <div className="riskMonitorGrid">
-              {riskMetrics.map((metric) => <div key={metric.label}><small>{metric.label}</small><strong className={metric.tone}>{metric.value}</strong></div>)}
+              {riskMetrics.filter(metric => metric.value !== '--').map((metric) => <div key={metric.label}><small>{metric.label}</small><strong className={metric.tone}>{metric.value}</strong></div>)}
+              {riskMetrics.every(metric => metric.value === '--') && <div><small>{currentLang() === 'tr' ? 'Durum' : 'Status'}</small><strong className="muted">{currentLang() === 'tr' ? 'Hesap bağlanınca görünür' : 'Shown after you connect'}</strong></div>}
             </div>
-            <div className="riskMonitorFooter"><span>Open positions</span><strong>{account?.positions ? account.positions.length : '--'} / {account?.limits?.max_open_positions ?? '--'}</strong><span>Live trading</span><strong className="warning">CONTROLLED</strong></div>
           </section>
 
           <section className="masterTradePanel positionsPanel widePanel" hidden={layoutTab !== 'pozisyonlar'}>
-            <div className="panelHeader">
-              <div>
-                <span className="panelEyebrow">OPEN POSITIONS</span>
-                <h3>Portfolio</h3>
-              </div>
-              <button type="button" className="panelGhostButton">25% · 50% · 75% · 100%</button>
-            </div>
-
-            <div className="tableWrap portfolioScrollRegion">
-              {closeLifecycle.state !== 'IDLE' && <p role="status">{closeLifecycle.message}{closeLifecycle.detail ? ` · ${closeLifecycle.detail}` : ''}</p>}
-              <table>
-                <thead>
-                  <tr>
-                    <th>Symbol</th>
-                    <th>Side</th>
-                    <th>Size</th>
-                    <th>Entry</th>
-                    <th>Mark</th>
-                    <th>Leverage</th>
-                    <th>Margin</th>
-                    <th>PnL</th>
-                    <th>PnL%</th>
-                    <th>SL</th>
-                    <th>TP</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {accountSyncState === 'DISCONNECTED' ? <tr><td colSpan={13} className="emptyState">ACCOUNT DISCONNECTED</td></tr> : accountSyncState === 'DATA_UNAVAILABLE' ? <tr><td colSpan={13} className="emptyState">POSITIONS UNAVAILABLE</td></tr> : accountSyncState === 'STALE' ? <tr><td colSpan={13} className="emptyState">STALE DATA</td></tr> : openPositions.length ? openPositions.map((position) => {
-                    const plan = account?.plans?.find(item => item.symbol === position.symbol)
-                    const liveLevels = liveProtectionLevels(position)
-                    const stopLoss = position.stop_loss ?? (plan?.stop_loss ? Number(plan.stop_loss) : undefined) ?? liveLevels.stopLoss
-                    const target = plan?.targets?.[0] ? Number(plan.targets[0]) : position.tp1 ?? liveLevels.targets[0]
-                    return (
-                    <tr key={position.symbol} className="posRow">
-                      <td data-cell="symbol"><strong>{position.symbol}</strong><span className="positionAge">{position.age || '--'}</span></td>
-                      <td data-cell="side"><span className={position.direction === 'LONG' ? 'positive' : 'negative'}>{position.direction || '--'}</span></td>
-                      <td data-cell="size" data-label="Miktar">{fmtNum(position.quantity, 2)}</td>
-                      <td data-cell="entry" data-label="Giriş fiyatı">{fmtMarketPrice(position.entry_price)}</td>
-                      <td data-cell="mark" data-label="Anlık fiyat">{fmtMarketPrice(position.mark_price)}</td>
-                      <td data-cell="lev">{position.leverage ? `${position.leverage}x` : '--'}</td>
-                      <td data-cell="margin" data-label="Teminat">{plan?.margin_usdt === undefined ? '--' : usdtText(plan.margin_usdt)}</td>
-                      <td data-cell="pnl" data-label="Gerçekleşmemiş K/Z" className={(position.unrealized_pnl || 0) >= 0 ? 'positive' : 'negative'}>{position.unrealized_pnl === undefined ? '--' : signedUsdt(position.unrealized_pnl)}</td>
-                      <td data-cell="pct">--</td>
-                      <td data-cell="sl" data-label="Stop Loss">{fmtMarketPrice(stopLoss)}</td>
-                      <td data-cell="tp" data-label="Take Profit">{fmtMarketPrice(target)}</td>
-                      <td data-cell="status"><span className="statusBadge open">OPEN</span></td>
-                      <td data-cell="actions"><div className="positionActions"><button type="button" onClick={() => { setPositionActionError(''); setPositionAction({ mode: 'DETAILS', position: positionWithProtection(position) }) }}>DETAILS</button><button type="button" className="dangerAction positionCloseButton" aria-label={`Close ${position.symbol} position`} onClick={() => { setPositionActionError(''); setPositionAction({ mode: 'CLOSE', position }) }}><XCircle size={14} aria-hidden="true" /> CLOSE POSITION</button></div></td>
-                    </tr>
-                    )
-                  }) : <tr><td colSpan={13} className="emptyState">{snapshot?.accountError || 'NO OPEN POSITIONS'}</td></tr>}
-                </tbody>
-              </table>
-            </div>
+            {layoutTab === 'pozisyonlar' && <OpenPositionsPanel
+              rows={openRows} unavailable={positionsUnavailable} busy={positionActionBusy} formatPnl={signedUsdt}
+              status={closeLifecycle.state === 'IDLE' ? '' : `${closeLifecycle.message}${closeLifecycle.detail ? ` · ${closeLifecycle.detail}` : ''}`}
+              onDetails={symbol => openPositionAction('DETAILS', symbol)} onClose={symbol => openPositionAction('CLOSE', symbol)} onBulkClose={bulkClose}/>}
           </section>
 
-          <section className="masterTradePanel ordersPanel compactPanel" hidden={layoutTab !== 'pozisyonlar'}>
+          <section className="masterTradePanel ordersPanel compactPanel" hidden={layoutTab !== 'pozisyonlar' || (accountSyncState !== 'DISCONNECTED' && accountSyncState !== 'DATA_UNAVAILABLE' && !(account?.open_orders?.length || account?.open_algo_orders?.length))}>
             <div className="panelHeader">
               <div>
                 <span className="panelEyebrow">ACTIVE ORDERS</span>
@@ -1301,86 +1264,6 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
             </div>
           </section>
 
-          <section className="masterTradePanel historyPanel widePanel" hidden={layoutTab !== 'pozisyonlar'}>
-            <div className="panelHeader">
-              <div>
-                <span className="panelEyebrow">TRADE HISTORY</span>
-                <h3>PERSISTENT HISTORY</h3>
-              </div>
-              <div className="historyControls">
-                {([['all', 'All'], ['manual', 'Manual'], ['auto', 'Auto']] as const).map(([key, label]) => <button type="button" key={key} className={`chip${historyFilter === key ? ' active' : ''}`} aria-pressed={historyFilter === key} onClick={() => setHistoryFilter(key)}>{label}</button>)}
-              </div>
-            </div>
-
-            <div className="tableWrap" ref={historyWrap}>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Symbol</th>
-                    <th>Side</th>
-                    <th>Entry</th>
-                    <th>Exit</th>
-                    <th>PnL</th>
-                    <th>PnL%</th>
-                    <th>Duration</th>
-                    <th>Source</th>
-                    <th>Result</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {historySyncState === 'UNAVAILABLE' ? <tr><td colSpan={10} className="emptyState">TRADE HISTORY UNAVAILABLE</td></tr> : historySyncState === 'DISCONNECTED' ? <tr><td colSpan={10} className="emptyState">ACCOUNT DISCONNECTED</td></tr> : shownHistory.length ? shownHistory.map((trade) => (
-                    <tr key={trade.id} onClick={() => setSelectedTrade(trade)} className="historyRow">
-                      <td data-cell="date">{new Date(trade.closeTime).toLocaleDateString('en-GB')}</td>
-                      <td data-cell="symbol"><strong>{trade.symbol}</strong></td>
-                      <td data-cell="side" className={trade.side === 'LONG' ? 'positive' : 'negative'}>{trade.side}</td>
-                      <td data-cell="entry" data-label="Giriş">{fmtNum(trade.entryPrice)}</td>
-                      <td data-cell="exit" data-label="Çıkış fiyatı">{fmtNum(trade.exitPrice)}</td>
-                      <td data-cell="pnl" className={trade.realizedPnl > 0 ? 'positive' : trade.realizedPnl < 0 ? 'negative' : 'muted'}>{signedUsdt(trade.realizedPnl)}</td>
-                      <td data-cell="pct" data-empty={trade.pnlPercent === null || undefined} className={trade.pnlPercent === null ? 'muted' : trade.pnlPercent >= 0 ? 'positive' : 'negative'}>{trade.pnlPercent === null ? '--' : signedPct(trade.pnlPercent)}</td>
-                      <td data-cell="duration">{trade.duration || '--'}</td>
-                      <td data-cell="source">{trade.source}</td>
-                      <td data-cell="result"><span className={`statusBadge ${trade.realizedPnl > 0 ? 'win' : trade.realizedPnl < 0 ? 'loss' : 'open'}`}>{trade.realizedPnl > 0 ? 'WIN' : trade.realizedPnl < 0 ? 'LOSS' : '--'}</span></td>
-                    </tr>
-                  )) : <tr><td colSpan={10} className="emptyState">{history.length ? 'NO TRADES IN THIS FILTER' : 'NO TRADE HISTORY'}</td></tr>}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          {layoutTab === 'pozisyonlar' && <JournalCard history={history}/>}
-
-          <section className="masterTradePanel performancePanel compactPanel" hidden={layoutTab !== 'pozisyonlar'}>
-            <div className="panelHeader">
-              <div>
-                <span className="panelEyebrow">PERFORMANCE</span>
-                <h3>Execution summary</h3>
-              </div>
-            </div>
-
-            <div className="performanceMetrics" data-adv={perfAdvOpen || undefined}>
-              <div className="perfMain"><small>Total trades</small><strong>{performanceSnapshot?.total_trades ?? '--'}</strong></div>
-              <div className="perfMain"><small>Wins</small><strong>{performanceSnapshot?.wins ?? '--'}</strong></div>
-              <div className="perfMain"><small>Losses</small><strong>{performanceSnapshot?.losses ?? '--'}</strong></div>
-              <div className="perfHero"><small>Win rate</small><strong>{performanceSnapshot ? pctText(performanceSnapshot.win_rate) : '--'}</strong></div>
-              <div className="perfHero"><small>Total PnL</small><strong className={(performanceSnapshot?.net_profit ?? 0) >= 0 ? 'positive' : 'negative'}>{performanceSnapshot ? usdtText(performanceSnapshot.net_profit) : '--'}</strong></div>
-              <div className="perfMain"><small>Avg win</small><strong>{performanceSnapshot?.average_win === null || performanceSnapshot?.average_win === undefined ? '--' : usdtText(performanceSnapshot.average_win)}</strong></div>
-              <div className="perfMain"><small>Avg loss</small><strong>{performanceSnapshot?.average_loss === null || performanceSnapshot?.average_loss === undefined ? '--' : usdtText(performanceSnapshot.average_loss)}</strong></div>
-              <div className="perfHero"><small>Profit factor</small><strong>{performanceSnapshot?.profit_factor === null || performanceSnapshot?.profit_factor === undefined ? '--' : performanceSnapshot.profit_factor.toFixed(2)}</strong></div>
-              <div className="perfAdv"><small>Best trade</small><strong className="positive">{performanceSnapshot ? usdtText(performanceSnapshot.best_trade) : '--'}</strong></div>
-              <div className="perfAdv"><small>Worst trade</small><strong className={(performanceSnapshot?.worst_trade ?? 0) < 0 ? 'negative' : 'muted'}>{performanceSnapshot ? usdtText(performanceSnapshot.worst_trade) : '--'}</strong></div>
-              <div className="perfAdv"><small>Max drawdown</small><strong>{performanceSnapshot ? usdtText(performanceSnapshot.max_drawdown) : '--'}</strong></div>
-            
-              <button type="button" className="perfAdvToggle" aria-expanded={perfAdvOpen} onClick={() => setPerfAdvOpen(value => !value)}>{perfAdvOpen ? 'Gelişmiş istatistikleri gizle' : 'Gelişmiş istatistikleri göster'}</button>
-            </div>
-
-            <div className="miniSparkline" aria-label="Performance trend">
-              {performanceTrend.map((point, index) => (
-                <span key={index} style={{ height: `${point}%` }} />
-              ))}
-            </div>
-          </section>
-
         </div>
         </div>
       </div>
@@ -1388,7 +1271,7 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
       {positionAction && (
         <div className="positionActionBackdrop" role="presentation" onClick={() => { if (!positionActionBusy) { setPositionAction(null); setPositionActionError('') } }}>
           <section className="positionActionModal" role="dialog" aria-modal="true" onClick={event => event.stopPropagation()}>
-            <header><div><span>LIVE POSITION</span><h2>{positionAction.mode === 'DETAILS' ? 'POSITION DETAILS' : 'CLOSE LIVE POSITION'}</h2></div><button type="button" onClick={() => setPositionAction(null)} disabled={positionActionBusy}>CLOSE</button></header>
+            <header><div><span>LIVE POSITION</span><h2>{positionAction.mode === 'DETAILS' ? 'POSITION DETAILS' : 'CLOSE LIVE POSITION'}</h2></div><button type="button" aria-label="Dismiss" data-i18n-skip onClick={() => setPositionAction(null)} disabled={positionActionBusy}>✕</button></header>
             <div className="positionActionGrid">
               <div><small>Symbol</small><b>{positionAction.position.symbol}</b></div>
               <div><small>Direction</small><b>{positionAction.position.direction || '--'}</b></div>
@@ -1397,80 +1280,19 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
               <div><small>Entry Price</small><b>{fmtMarketPrice(positionAction.position.entry_price)}</b></div>
               <div><small>Mark Price</small><b>{fmtMarketPrice(positionAction.position.mark_price)}</b></div>
               <div><small>Leverage</small><b>{positionAction.position.leverage ? `${positionAction.position.leverage}x` : '--'}</b></div>
-              <div><small>Margin</small><b>--</b></div>
+              <div><small>Margin</small><b>{openRows.find(row => row.symbol === positionAction.position.symbol)?.margin ?? '--'}</b></div>
               <div><small>Liquidation</small><b>{fmtNum(positionAction.position.liquidation_price)}</b></div>
               <div><small>Unrealized PnL</small><b className={(positionAction.position.unrealized_pnl || 0) >= 0 ? 'positive' : 'negative'}>{positionAction.position.unrealized_pnl === undefined ? '--' : signedUsdt(positionAction.position.unrealized_pnl)}</b></div>
-              <div><small>PnL %</small><b>--</b></div>
               <div><small>Stop Loss</small><b>{fmtMarketPrice(positionAction.position.stop_loss)}</b></div>
               <div><small>TP1</small><b>{fmtMarketPrice(positionAction.position.tp1)}</b></div>
-              <div><small>TP2</small><b>--</b></div>
-              <div><small>TP3</small><b>--</b></div>
             </div>
-            {positionAction.mode !== 'DETAILS' && <p className="positionActionWarning">This action uses the existing V25 live ownership and confirmation checks.</p>}
+            {positionAction.mode !== 'DETAILS' && <p className="positionActionWarning" data-i18n-skip>{currentLang() === 'tr' ? 'Pozisyon piyasa fiyatından kapatılır. Geri alınamaz.' : 'This closes the position at market price. It cannot be undone.'}</p>}
             {positionActionError && <div className="positionActionError" role="alert">{positionActionError}</div>}
             {positionAction.mode !== 'DETAILS' && <footer><button type="button" onClick={() => { setPositionAction(null); setPositionActionError('') }} disabled={positionActionBusy}>CANCEL</button><button type="button" className="dangerAction" onClick={() => void submitPositionAction()} disabled={positionActionBusy}>{positionActionBusy ? 'CLOSING POSITION...' : 'CLOSE POSITION'}</button></footer>}
           </section>
         </div>
       )}
 
-      {selectedTrade && (
-        <div className="masterTradeDrawerBackdrop" onClick={() => setSelectedTrade(null)}>
-          <aside className="masterTradeDrawer" onClick={(event) => event.stopPropagation()}>
-            <header>
-              <div>
-                <span>TRADE DETAIL</span>
-                <h3>{selectedTrade.symbol}</h3>
-              </div>
-              <button type="button" onClick={() => setSelectedTrade(null)}>Close</button>
-            </header>
-            {/* İşlem detayı: yalnız sunucu kaydındaki bilgiler. Olmayan bilgi "Kaydedilmedi" yazar; tahmin yok. */}
-            <div className="drawerMeta">
-              <div><small>Yön</small><b className={selectedTrade.side === 'LONG' ? 'positive' : 'negative'}>{selectedTrade.side}</b></div>
-              <div><small>Sonuç</small><b className={selectedTrade.realizedPnl > 0 ? 'positive' : selectedTrade.realizedPnl < 0 ? 'negative' : 'muted'}>{selectedTrade.realizedPnl > 0 ? 'KÂR' : selectedTrade.realizedPnl < 0 ? 'ZARAR' : 'BAŞA BAŞ'}</b></div>
-              <div><small>Net kâr / zarar</small><b className={selectedTrade.realizedPnl >= 0 ? 'positive' : 'negative'}>{signedUsdt(selectedTrade.realizedPnl)}</b></div>
-              <div><small>ROI (marjine göre)</small><b>{orRecorded(selectedTrade.pnlPercent, value => signedPct(value))}</b></div>
-              <div><small>Planlanan giriş</small><b>{orRecorded(selectedTrade.entryPrice, value => `${fmtMarketPrice(value)}`)}</b></div>
-              <div><small>Çıkış fiyatı</small><b>{orRecorded(selectedTrade.exitPrice, value => `${fmtMarketPrice(value)}`)}</b></div>
-              <div><small>İlk stop</small><b>{orRecorded(selectedTrade.stopLoss, value => `${fmtMarketPrice(value)}`)}</b></div>
-              <div><small>Miktar</small><b>{orRecorded(selectedTrade.quantity, value => fmtNum(value, 4))}</b></div>
-              <div><small>Kaldıraç</small><b>{orRecorded(selectedTrade.leverage, value => `${value}x`)}</b></div>
-              <div><small>Marjin</small><b>{orRecorded(selectedTrade.margin, value => usdtText(value))}</b></div>
-              <div><small>Pozisyon büyüklüğü</small><b>{orRecorded(selectedTrade.notional, value => usdtText(value))}</b></div>
-              <div><small>Başlangıç riski</small><b>{orRecorded(selectedTrade.initialRisk, value => usdtText(value))}</b></div>
-              <div><small>Sonuç (R)</small><b>{orRecorded(selectedTrade.rMultiple, value => `${value >= 0 ? '+' : ''}${value.toFixed(2)}R`)}</b></div>
-              <div><small>Komisyon</small><b>{orRecorded(selectedTrade.fees, value => `${fmtPnl(value)} USDT`)}</b></div>
-              <div><small>Süre</small><b>{selectedTrade.duration ?? NOT_RECORDED}</b></div>
-              <div><small>Kaynak</small><b>{selectedTrade.source}</b></div>
-              <div><small>Kapanış nedeni</small><b>{tradeCloseReasonText(selectedTrade.closeReason)}</b></div>
-              <div><small>Fonlama ücreti</small><b>{selectedTrade.fundingIncluded ? 'Net K/Z içinde' : 'Net K/Z içinde değil'}</b></div>
-            </div>
-
-            <div className="drawerSection">
-              <h4>TRADE LIFECYCLE</h4>
-              <div className="timelineList">
-                {[
-                  ['Emir gönderildi', fmtTradeTime(selectedTrade.orderSubmittedTime)],
-                  ['Giriş gerçekleşti', fmtTradeTime(selectedTrade.openTime)],
-                  ['TP1', `${orRecorded(selectedTrade.tp1, value => `${fmtMarketPrice(value)}`)}${selectedTrade.tp1Done || selectedTrade.closeReason === 'TP1' ? ' · Ulaşıldı' : ''}`],
-                  ...(selectedTrade.breakevenTime ? [['Stop girişe çekildi', fmtTradeTime(selectedTrade.breakevenTime)]] : []),
-                  ['TP2', `${orRecorded(selectedTrade.tp2, value => `${fmtMarketPrice(value)}`)}${selectedTrade.closeReason === 'TP2' ? ' · Ulaşıldı' : ''}`],
-                  ['TP3', `${orRecorded(selectedTrade.tp3, value => `${fmtMarketPrice(value)}`)}${selectedTrade.closeReason === 'TP3' ? ' · Ulaşıldı' : ''}`],
-                  ['Kapandı', `${fmtTradeTime(selectedTrade.closeTime)} · ${tradeCloseReasonText(selectedTrade.closeReason)}`],
-                ].map(([event, detail], index) => (
-                  <div key={`${event}-${index}`} className="timelineItem">
-                    <span className="timelineDot" />
-                    <div>
-                      <strong>{event}</strong>
-                      <small>{detail}</small>
-                    </div>
-                  </div>
-                ))}
-
-              </div>
-            </div>
-          </aside>
-        </div>
-      )}
 
     </section>
     </section>

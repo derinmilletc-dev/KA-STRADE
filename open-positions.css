@@ -1,0 +1,53 @@
+/* Pozisyonlar: yalnız açık pozisyonlar. Özet, toplu kapatma, kartlar. */
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx{--up:#2ebd85;--down:#f6465d;--line:#232a34;--card:#12161c;--mute:#8b97a7;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0;color:#e6edf3;font-variant-numeric:tabular-nums}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx *{box-sizing:border-box;min-width:0}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx [data-tone=up]{color:var(--up)!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx [data-tone=down]{color:var(--down)!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx small{font-size:11px;font-weight:500;color:var(--mute)}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxSummary{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:8px;padding:12px;border-radius:12px;background:var(--card)!important;border:1px solid var(--line)}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxSummary>div{display:grid;gap:2px;align-content:center}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxSummary strong{font-size:20px;overflow-wrap:anywhere}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxSummary b{font-size:18px}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxBulk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx button{font:inherit;cursor:pointer;min-height:40px;padding:6px 8px;border:1px solid var(--line)!important;border-radius:10px!important;background:#1a2029!important;color:#e6edf3!important;box-shadow:none!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx button:disabled{opacity:.4;cursor:not-allowed}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxBulk button{display:grid;gap:2px;justify-items:center;align-content:center;min-height:54px;font-size:13px;font-weight:700;line-height:1.2;text-align:center}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxBulk button[data-kind=profit]{border-color:rgba(46,189,133,.55)!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxBulk button[data-kind=loss]{border-color:rgba(246,70,93,.55)!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxNote{display:grid;gap:4px;margin:0;padding:10px 12px;border-radius:10px;background:var(--card)!important;border:1px solid var(--line);font-size:13px}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxNote[data-tone=bad]{border-color:#8a3436}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxEmpty{margin:0;padding:28px 12px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx ul{list-style:none;margin:0;padding:0}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxList>li{display:grid;gap:10px;padding:12px;border-radius:12px;background:var(--card)!important;border:1px solid var(--line);border-left:3px solid var(--line)}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxList>li[data-tone=up]{border-left-color:var(--up);color:inherit!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxList>li[data-tone=down]{border-left-color:var(--down);color:inherit!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxHead{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxHead>b{font-size:16px}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxHead>b small{margin-left:2px}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxHead i{font-style:normal;font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;background:#222a35!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxHead i[data-side=LONG]{color:var(--up)}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxHead i[data-side=SHORT]{color:var(--down)}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxHead strong{margin-left:auto;font-size:17px}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx dt{font-size:11px;color:var(--mute)}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx dd{margin:0;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx dd[data-missing]{color:#f0b429}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxActions .close{background:#2d1518!important;border-color:#6b2a30!important;color:#ff9aa4!important;font-weight:700}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxAsk{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.7)!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxAsk section{width:min(400px,100%);max-height:80dvh;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:14px;background:#1a1f27!important;border:1px solid var(--line)}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxAsk h3{margin:0;font-size:17px}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxAsk p{margin:0;font-size:13px;color:#c5cfdb}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxAsk ul{overflow:auto;border-block:1px solid var(--line)}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxAsk li,html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxAsk .opxSum{display:flex;justify-content:space-between;gap:10px;padding:8px 0;font-size:13px}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxAsk section>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxAsk .go{background:#e5484d!important;border-color:#e5484d!important;color:#fff!important;font-weight:700}
+@media (max-width:420px){
+  html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxSummary{grid-template-columns:repeat(3,minmax(0,1fr))}
+  html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxSummary>div:first-child{grid-column:1/-1}
+  html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxBulk button{font-size:13px;padding-inline:4px}
+  html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxBulk{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxBulk button[data-kind=all]{grid-column:1/-1}
+  html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxHead strong{font-size:15px}
+}
