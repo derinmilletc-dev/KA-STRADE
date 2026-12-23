@@ -25,3 +25,5 @@
 .jcNote:focus-visible, .jcMore:focus-visible { outline: 2px solid #00e4a4; outline-offset: 2px; }
 .jcMore { margin-top: 10px; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .18); background: transparent; color: inherit; cursor: pointer; font-size: 12px; }
 @media (max-width: 480px) { .jcResult { margin-left: 0; width: 100%; } }
+.journalCard .panelHeader > div { display: grid; gap: 4px; justify-items: start; }
+.journalCard h3 { margin: 0; }

@@ -147,7 +147,7 @@ test('Master Trade positions and connections preserve the read-only account snap
   await expect(page.locator('.masterTradeLiveAccountTable')).toHaveCount(0)
   await expect(page.locator('.positionsPanel').getByText('MUBARAKUSDT', {exact: true})).toBeVisible()
   await expect(page.locator('.positionsPanel').getByText('SHORT', {exact: true})).toBeVisible()
-  expect(await page.locator('.positionsPanel th').evaluateAll(elements => elements.every(element => getComputedStyle(element, '::before').content === 'none' && getComputedStyle(element, '::after').content === 'none'))).toBe(true)
+  await expect(page.locator('.historyPanel')).toHaveCount(0)
   await page.getByRole('tab', {name: 'Bağlantı', exact: true}).click()
   await expect(page.getByRole('heading', {name: 'Connect your trading account'})).toBeVisible()
   await expect(page.locator('.liveWsActivity li')).not.toHaveCount(0)

@@ -2,6 +2,7 @@ import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from
 import {API_BASE} from './api'
 import {currentLang} from './i18n'
 import {fetchWithTimeout} from './master-trade-request'
+import JournalCard from './JournalCard'
 import './performance-live.css'
 
 type Row = {id: string; symbol: string; direction?: string; created_at?: string; opened_at?: string; reason?: string; realized_pnl: number; r_multiple?: number | null; price?: number | null; quantity?: number | null}
@@ -185,6 +186,7 @@ export default function LivePerformance({active, mode = 'live'}: {active: boolea
         </article>)}
         </div>
       </div>
+      {!demo && <JournalCard history={rows.map(r => ({id: r.id, symbol: r.symbol, side: String(r.direction || ''), openTime: r.opened_at || r.created_at || '', closeTime: '', realizedPnl: r.realized_pnl, closeReason: r.reason || null}))}/>}
       {updated && <p className="lpFoot">Son güncelleme {updated.toLocaleTimeString('tr-TR')} · 15 saniyede bir yenilenir</p>}
     </>}
   </section>

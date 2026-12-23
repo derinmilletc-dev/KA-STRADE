@@ -56,7 +56,7 @@ test('LIVE history excludes DEMO data and close confirmation uses fresh per-plan
     button.dispatchEvent(new MouseEvent('click',{bubbles:true}))
   })
   await expect(page.locator('.positionsPanel [role="status"]')).toContainText('POSITION CLOSED · PNL +$7.00')
-  await expect(page.locator('.historyPanel')).toContainText('BTCUSDT')
+  await expect(page.locator('.positionsPanel')).toContainText('No open positions.')
   expect(fixture.mutations).toEqual(['/api/v25/position/close'])
   expect(fixture.requests.filter(path => /\/v21\/(journal|performance)/.test(path))).toEqual([])
 })

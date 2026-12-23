@@ -37,6 +37,7 @@ import {computeGrid, GRID_MAX_COUNT, GRID_MIN_COUNT, type GridFilters, type Grid
 import {explainGrid, suggestGridFix, maxAffordableMargin, riskSentence, liveSummary, rangeStatus, type LiveGridStats} from './gridDecision'
 import GridSmartPlan from './GridSmartPlan'
 import type {FiltersState} from './gridAlerts'
+import SafetySummary from './SafetySummary'
 import './gridSetup.css'
 import GridSuitabilityCard from './GridSuitabilityCard'
 import {openPositionsRiskToStop} from './gridPortfolio'
@@ -2999,8 +3000,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
             {activity.length ? <ol>{activity.map((event, index) => <li key={`${event.created_at}-${event.kind}-${index}`} className={/FAIL|BLOCK|LOCK|STALE|RATE|ERROR|UNKNOWN|EMERGENCY/i.test(String(event.kind)) ? 'warn' : ''}><time>{date(event.created_at)}</time><span>{text(event.message || event.kind).replaceAll('_', ' ')}</span></li>)}</ol> : <p className="liveWsHint">Henüz canlı olay yok.</p>}
           </section>
           <section className="liveWsSection masterTradeLiveSafety">
-            <h3>Güvenlik özeti</h3>
-            <div className="liveWsGates">{safetyRows.map(([label, value, detail]) => <span key={label} className={safetyStatus(value) === 'ready' ? 'ok' : 'bad'} title={String(detail)}>{safetyStatus(value) === 'ready' ? <CheckCircle2/> : <AlertTriangle/>}{label}: {value}</span>)}</div>
+            <SafetySummary items={safetyRows.map(([key, value, detail]) => ({key, state: safetyStatus(value) === 'ready' || value === 'MANUAL READY' ? 'ready' as const : safetyStatus(value) === 'unknown' ? 'unknown' as const : 'blocked' as const, detail: String(detail)}))}/>
           </section>
         </>}
       </section>
