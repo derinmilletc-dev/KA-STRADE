@@ -32,10 +32,20 @@ export default function HomeCalendar() {
   }, [open])
   if (!next) return null
   const title = lang === 'en' ? 'Economic calendar' : 'Ekonomi takvimi'
+  // Takvimde yalnız piyasayı en çok oynatan üç ABD açıklaması var; üçü de yüksek önemli.
+  const name = {
+    fomc: {tr: 'Fed faiz kararı', en: 'Fed interest rate decision'},
+    cpi: {tr: 'ABD enflasyon verisi (TÜFE)', en: 'US inflation data (CPI)'},
+    jobs: {tr: 'ABD tarım dışı istihdam', en: 'US jobs report (payrolls)'},
+  }[next.kind][lang]
   return <>
-    <button type="button" className="hmCal" data-urgency={urgency(next.minutes)} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-      <span><small>{title}</small><b>{kindName(next.kind, lang)}</b></span>
-      <em>{countdown(next.minutes, lang)}<ChevronRight aria-hidden="true"/></em>
+    <button type="button" className="hmCal khCard" data-urgency={urgency(next.minutes)} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <span className="khEvent">
+        <span className="khPlanHead"><small>{title}</small><em className="khImpact">{lang === 'en' ? 'High impact' : 'Yüksek önem'}</em></span>
+        <b>{name}</b>
+        <small>{dayLabel(next.at, lang)} · {timeLabel(next.at, lang)} · <span className="khWhen">{countdown(next.minutes, lang)}</span></small>
+      </span>
+      <ChevronRight aria-hidden="true"/>
     </button>
     {open && createPortal(<CalendarSheet items={items} lang={lang} title={title} onClose={() => setOpen(false)}/>, document.getElementById('root') ?? document.body)}
   </>
