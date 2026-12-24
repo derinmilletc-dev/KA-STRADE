@@ -107,3 +107,24 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khSr{position:abs
 /* İşlem düğmeleri daha alçak; canlı düğme daha koyu yeşil, demodan hâlâ belirgin. */
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActions button,html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khPrimary{min-height:36px;font-size:13.5px}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActions button.khPrimary,html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khPrimary{background:#0b7a57;color:#f2f5f4}
+/* Tek ekran: kaydırma olmasın diye kartlar sıkı; kısa telefonlarda ikinci derece satırlar gizlenir. */
+html body #root main.v26App .mobileHome.mobileHome.mobileHome{gap:7px}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome :is(.khCard,.mhSkel){gap:6px;padding:10px 14px!important}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khShare>span{flex-direction:row!important;align-items:baseline!important;gap:5px!important}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlanHead b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlanHead{max-width:100%}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal{gap:2px;padding-top:6px}
+@media(max-height:780px){
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome{gap:6px}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome .mhHello{display:none}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome :is(.khCard,.mhSkel){gap:5px;padding-top:8px!important;padding-bottom:8px!important}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome .khAmount{font-size:26px}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome .khEmpty{display:none}
+}
+@media(max-height:700px){
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal{display:none}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome .khSeg button{min-height:26px}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome .khFigures{padding-top:5px}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard.khPlan{min-height:38px}
+}
+@media(max-height:600px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal{display:none} }
