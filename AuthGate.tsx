@@ -66,25 +66,29 @@ function AuthMarketCards({data,status}:{data:LiveTickerData;status:LiveTickerSta
   return <div className="authMarketGrid">{AUTH_PANEL_MARKETS.map(config => { const ticker = data[config.symbol]; const history = ticker?.history.slice(-10) || []; const low = Math.min(...history); const high = Math.max(...history); const range = high - low || 1; const points = history.map(value => 8 + ((high - value) / range) * 24); return <article className={`authMarketCard ${ticker?.flash ? `isFlash-${ticker.flash}` : ''}`} key={config.symbol} aria-label={`${config.displaySymbol} ${config.name} piyasa kartı`}><div className="authMarketTop"><div><b>{config.displaySymbol}</b><small>{config.name}</small></div><div className="authMarketQuoteStatus">{ticker && <span className={ticker.changePercent >= 0 ? 'isPositive' : 'isNegative'}>{ticker.changePercent >= 0 ? '▲' : '▼'} {Math.abs(ticker.changePercent).toFixed(2)}%</span>}<i className={`authMarketStatus status-${status}`}><i/> {status === 'live' ? 'CANLI' : status === 'offline' ? 'ÇEVRİMDIŞI' : 'BAĞLANIYOR'}</i></div></div><div className="authMarketBottom">{ticker ? <strong aria-live="off">{formatPanelPrice(config.symbol,ticker.price)}</strong> : <i className="authMarketSkeleton"/>}{ticker ? <AuthSparkline points={points} positive={ticker.changePercent >= 0}/> : <i className="authSparklineSkeleton"/>}</div><small className="authMarketNote">Veriler Binance'ten alınır, bilgi amaçlıdır, yatırım tavsiyesi değildir.</small></article> })}</div>
 }
 
-const BOOT_STEPS = ['Güvenli bağlantı kuruluyor','Oturum doğrulanıyor','Hesabın hazırlanıyor'] as const
-
-// Açılış ekranı: 250 ms'den kısa sürerse görünmez (CSS gecikmesi), uzarsa adımları gösterir, takılırsa çıkış yolu sunar.
-function AuthBootScreen({onRetry,label = 'GÜVENLİ OTURUM'}:{onRetry?:() => void;label?:string}) {
+// Açılış ekranı: siyah zemin, işaretin etrafında dönen ince halka. 250 ms'den kısa sürerse görünmez (CSS gecikmesi);
+// uzarsa altta "Bağlanıyor…", takılırsa "Yeniden dene" çıkar.
+function AuthBootScreen({onRetry}:{onRetry?:() => void}) {
   const [elapsed,setElapsed] = useState(0)
   useEffect(() => {
     const started = performance.now()
     const timer = window.setInterval(() => setElapsed(performance.now() - started),400)
     return () => window.clearInterval(timer)
   },[])
-  const step = elapsed < 1400 ? 0 : elapsed < 3200 ? 1 : 2
+  const waiting = elapsed >= 3000
   const slow = elapsed >= 8000
   return <main className="authLoading authBoot" role="status" aria-live="polite" aria-busy="true">
     <div className="authBootInner">
-      <img className="authBootLogo" src="/kaistrade-logo-trim.png" alt="KaisTrade"/>
-      <div className="authBootBar" aria-hidden="true"><i/></div>
-      <p className="authBootLabel"><ShieldCheck aria-hidden="true"/>{label}</p>
-      <ol className="authBootSteps">{BOOT_STEPS.map((text,index) => <li key={text} className={index < step ? 'isDone' : index === step ? 'isActive' : ''}><i aria-hidden="true"/>{text}</li>)}</ol>
-      {slow && <div className="authBootSlow"><span>Sunucu geç yanıt veriyor, bağlantı yeniden deneniyor…</span>{onRetry && <button type="button" onClick={onRetry}>Yeniden dene</button>}</div>}
+      {/* İşaret ve yazı sitedeki logonun kendisinden kesilir; halka işaretin etrafında döner. */}
+      <div className="authBootEmblem" aria-hidden="true">
+        <svg className="authBootRing" viewBox="0 0 120 120"><circle className="track" cx="60" cy="60" r="56"/><circle className="arc" cx="60" cy="60" r="56"/></svg>
+        <svg className="authBootMark" viewBox="6 3 211 211"><image href="/kaistrade-logo-trim.png" width="896" height="216"/></svg>
+      </div>
+      <svg className="authBootName" viewBox="258 42 636 122" role="img" aria-label="KaisTrade"><image href="/kaistrade-logo-trim.png" width="896" height="216"/></svg>
+      {waiting && <div className="authBootFoot">
+        <span>{slow ? 'Sunucu geç yanıt veriyor, bağlantı yeniden deneniyor…' : 'Bağlanıyor…'}</span>
+        {slow && onRetry && <button type="button" onClick={onRetry}>Yeniden dene</button>}
+      </div>}
     </div>
   </main>
 }
