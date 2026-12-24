@@ -4828,3 +4828,13 @@ html, body, #root, .app, .workspace, .page,
   grid-column: 1 !important;
   grid-row: 2 !important;
 }
+
+/* Bağlantı bildirimi: tek satırlık sade şerit (site bildirimleriyle aynı görünüm). */
+html body #root > main.v26App.v26App.v26App > .v26OfflineNotice.v26OfflineNotice{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;width:min(420px,calc(100% - 24px));min-height:0;margin:8px auto 0;padding:10px 12px 10px 14px;border:1px solid #38383a!important;border-radius:12px!important;background:#1c1c1e!important;box-shadow:0 8px 24px rgba(0,0,0,.4)!important}
+html body #root > main.v26App.v26App.v26App > .v26OfflineNotice.v26OfflineNotice > span{display:grid;grid-template-columns:8px minmax(0,1fr);column-gap:10px;row-gap:1px;align-items:center;min-width:0}
+html body #root > main.v26App.v26App.v26App > .v26OfflineNotice.v26OfflineNotice i{width:8px;height:8px;margin:0;border-radius:50%;background:#ff9f0a;box-shadow:none}
+html body #root > main.v26App.v26App.v26App > .v26OfflineNotice.v26OfflineNotice b{font-size:13.5px;font-weight:600;color:#fff!important}
+html body #root > main.v26App.v26App.v26App > .v26OfflineNotice.v26OfflineNotice small{grid-column:2;font-size:12px;line-height:1.35;color:#a1a1a6!important}
+html body #root > main.v26App.v26App.v26App > .v26OfflineNotice.v26OfflineNotice.online i{background:#30d158}
+html body #root > main.v26App.v26App.v26App > .v26OfflineNotice.v26OfflineNotice.online small{display:none}
+html body #root > main.v26App.v26App.v26App > .v26OfflineNotice.v26OfflineNotice button{flex:none;width:auto;min-height:32px;padding:0 12px;border:0!important;border-radius:8px!important;background:#2c2c2e!important;color:#0a84ff!important;font-size:12px;font-weight:600;letter-spacing:0}

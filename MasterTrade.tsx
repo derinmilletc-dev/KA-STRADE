@@ -1,5 +1,6 @@
 import {currentLang} from './i18n'
-import OpenPositionsPanel, {type BulkOutcome, type OpenRow} from './OpenPositionsPanel'
+import OpenPositionsPanel, {type BulkOutcome, type ManageAction, type OpenRow} from './OpenPositionsPanel'
+import {breakevenReady, readPlan, readPositions} from './frontend/src/master-manual-math'
 import {closeRequest} from './positions-bulk'
 import { useLiveEventNotifications } from './notification-prefs'
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefCallback } from 'react'
@@ -828,11 +829,46 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
   const openRows: OpenRow[] = (account?.positions ?? []).filter(position => Number(position.quantity || 0) > 0).map(position => {
     const plan = account?.plans?.find(item => item.symbol === position.symbol)
     const levels = positionWithProtection(position)
+    // Araçlar yalnız coinin ve yönün etkin, elle açılmış planında (sunucu da yalnız bunlara izin verir).
+    const record = ((account?.plans ?? []) as unknown as Array<Record<string, unknown>>).find(item => String(item.symbol ?? '').toUpperCase() === position.symbol.toUpperCase()
+      && String(item.direction ?? '').toUpperCase() === String(position.direction ?? '').toUpperCase() && !['CLOSED', 'CANCELLED', 'KAPANDI', 'İPTAL', 'DOLUM BEKLİYOR'].includes(String(item.status ?? '').toUpperCase()))
+    const view = record ? readPlan(record) : null
+    const live = readPositions([position as unknown as Record<string, unknown>])[0]
+    const manage = view?.manual && live && live.entry > 0 ? {planId: view.id, entry: Number(live.entry.toPrecision(7)), hasStop: view.stop !== null, canBreakeven: breakevenReady(live, view.stop), trailPct: view.trailPct} : null
     const level = (value: number | undefined) => value === undefined ? '—' : String(fmtMarketPrice(value))
-    return {symbol: position.symbol, direction: position.direction, quantity: position.quantity, unrealized_pnl: position.unrealized_pnl, leverage: position.leverage ?? undefined,
+    return {manage, symbol: position.symbol, direction: position.direction, quantity: position.quantity, unrealized_pnl: position.unrealized_pnl, leverage: position.leverage ?? undefined,
       entry: String(fmtMarketPrice(position.entry_price)), mark: String(fmtMarketPrice(position.mark_price)), stop: level(levels.stop_loss), target: level(levels.tp1),
       margin: plan?.margin_usdt !== undefined ? usdtText(plan.margin_usdt) : position.leverage && position.entry_price ? `≈${usdtText(Number(position.quantity) * Number(position.entry_price) / position.leverage)}` : '—', pnl: position.unrealized_pnl === undefined ? '—' : signedUsdt(position.unrealized_pnl)}
   })
+  const managePosition = async (planId: string, action: ManageAction): Promise<string | null> => {
+    if (positionActionInFlight.current) return 'Başka bir işlem sürüyor, birazdan tekrar dene.'
+    positionActionInFlight.current = true
+    setPositionActionBusy(true)
+    try {
+      const token = userSessionToken()
+      const headers = new Headers({'Content-Type': 'application/json'})
+      if (token) headers.set('Authorization', `Bearer ${token}`)
+      const request = action.kind === 'half' ? {path: '/v25/position/reduce', body: {plan_id: planId, percent: 50, confirmation: 'KISMİ KAPAT'}}
+        : action.kind === 'breakeven' ? {path: '/v25/position/protection', body: {plan_id: planId, stop_loss: action.price, confirmation: 'KORUMAYI GÜNCELLE'}}
+        : {path: '/v25/position/trail', body: {plan_id: planId, pct: action.pct, confirmation: 'İZ SÜREN STOP'}}
+      let problem: string | null = null
+      try {
+        const response = await fetchWithTimeout(`${API_BASE}${request.path}`, {method: 'POST', headers, body: JSON.stringify(request.body)}, 60000)
+        if (!response.ok) {
+          const payload = await response.json().catch(() => null) as {detail?: unknown} | null
+          problem = typeof payload?.detail === 'string' ? payload.detail : `HTTP ${response.status}`
+        }
+      } catch {
+        problem = 'Cevap alınamadı; işlem borsaya gitmiş olabilir. Tekrar denemeden önce listeyi kontrol et.'
+      }
+      await refreshAccountData().catch(() => false)
+      setAccountRefreshNonce(value => value + 1)
+      return problem
+    } finally {
+      positionActionInFlight.current = false
+      setPositionActionBusy(false)
+    }
+  }
   const openPositionAction = (mode: 'DETAILS' | 'CLOSE', symbol: string) => {
     const position = (account?.positions ?? []).find(item => item.symbol === symbol)
     if (!position) return
@@ -1211,7 +1247,7 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
             {layoutTab === 'pozisyonlar' && <OpenPositionsPanel
               rows={openRows} unavailable={positionsUnavailable} busy={positionActionBusy} formatPnl={signedUsdt}
               status={closeLifecycle.state === 'IDLE' ? '' : `${closeLifecycle.message}${closeLifecycle.detail ? ` · ${closeLifecycle.detail}` : ''}`}
-              onDetails={symbol => openPositionAction('DETAILS', symbol)} onClose={symbol => openPositionAction('CLOSE', symbol)} onBulkClose={bulkClose}/>}
+              onDetails={symbol => openPositionAction('DETAILS', symbol)} onClose={symbol => openPositionAction('CLOSE', symbol)} onBulkClose={bulkClose} onManage={managePosition}/>}
           </section>
 
           <section className="masterTradePanel ordersPanel compactPanel" hidden={layoutTab !== 'pozisyonlar' || (accountSyncState !== 'DISCONNECTED' && accountSyncState !== 'DATA_UNAVAILABLE' && !(account?.open_orders?.length || account?.open_algo_orders?.length))}>

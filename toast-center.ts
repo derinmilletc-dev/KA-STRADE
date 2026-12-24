@@ -27,33 +27,29 @@ const ICONS: Record<ToastTone, string> = {
 
 const CSS = `
 #${ROOT_ID}{position:fixed;left:0;right:0;z-index:2147483000;display:grid;grid-template-areas:'s';justify-items:center;align-items:start;padding:0 12px 24px;pointer-events:none}
-#${ROOT_ID} .ktT{--c:#3ddc97;grid-area:s;z-index:3;pointer-events:auto;position:relative;box-sizing:border-box;width:min(440px,100%);display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:start;gap:12px;padding:14px 12px 16px 14px;border-radius:20px;overflow:hidden;
-  background:linear-gradient(160deg,#1c2432,#121a26);color:#eef4fa;font:500 14px/1.45 Inter,system-ui,-apple-system,sans-serif;
-  box-shadow:0 18px 44px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.09);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+#${ROOT_ID} .ktT{--c:#30d158;grid-area:s;z-index:3;pointer-events:auto;position:relative;box-sizing:border-box;width:min(420px,100%);display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:start;gap:10px;padding:11px 8px 11px 14px;border-radius:12px;
+  background:#1c1c1e;border:1px solid #38383a;color:#f2f2f7;font:400 13px/1.4 Inter,system-ui,-apple-system,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45);
   touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;
-  transition:transform .32s cubic-bezier(.2,.9,.3,1),opacity .32s ease;animation:ktTIn .38s cubic-bezier(.2,.9,.3,1)}
-#${ROOT_ID} .ktT[data-tone=info]{--c:#7cc4ff}
-#${ROOT_ID} .ktT[data-tone=warn]{--c:#ffb84d}
-#${ROOT_ID} .ktT[data-tone=bad]{--c:#ff7a7a}
-#${ROOT_ID} .ktT::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
-#${ROOT_ID} .ktTIcon{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
-#${ROOT_ID} .ktTIcon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-#${ROOT_ID} .ktTText{display:grid;gap:2px;min-width:0;padding-top:1px}
-#${ROOT_ID} .ktTText b{font-size:15px;font-weight:800;color:#fff;letter-spacing:-.01em}
-#${ROOT_ID} .ktTText span{color:#b9c6d4;overflow-wrap:anywhere}
-#${ROOT_ID} .ktTAction{justify-self:start;margin-top:8px;padding:8px 14px;border:0;border-radius:999px;background:var(--c);color:#0b1220;font:800 13px/1 Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
-#${ROOT_ID} .ktTClose{width:32px;height:32px;margin:-4px -2px 0 0;border:0;border-radius:10px;background:rgba(255,255,255,.06);color:#9fb0c2;display:grid;place-items:center;cursor:pointer;padding:0}
-#${ROOT_ID} .ktTClose svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
-#${ROOT_ID} .ktTBar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--c);opacity:.55;transform-origin:left;animation:ktTBar linear forwards}
-#${ROOT_ID} .ktT[data-paused] .ktTBar{animation-play-state:paused}
+  transition:transform .24s ease,opacity .24s ease;animation:ktTIn .24s ease}
+#${ROOT_ID} .ktT[data-tone=info]{--c:#0a84ff}
+#${ROOT_ID} .ktT[data-tone=warn]{--c:#ff9f0a}
+#${ROOT_ID} .ktT[data-tone=bad]{--c:#ff453a}
+#${ROOT_ID} .ktTIcon{width:8px;height:8px;margin-top:5px;border-radius:50%;background:var(--c)}
+#${ROOT_ID} .ktTIcon svg{display:none}
+#${ROOT_ID} .ktTText{display:grid;gap:1px;min-width:0}
+#${ROOT_ID} .ktTText b{font-size:13.5px;font-weight:600;color:#fff}
+#${ROOT_ID} .ktTText span{color:#a1a1a6;overflow-wrap:anywhere}
+#${ROOT_ID} .ktTAction{justify-self:start;margin-top:8px;padding:8px 14px;border:0;border-radius:8px;background:#2c2c2e;color:#0a84ff;font:600 13px/1 Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+#${ROOT_ID} .ktTClose{width:28px;height:28px;margin:-5px 0 -5px 0;border:0;background:transparent;color:#8e8e93;display:grid;place-items:center;cursor:pointer;padding:0}
+#${ROOT_ID} .ktTClose svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#${ROOT_ID} .ktTBar{display:none}
 #${ROOT_ID} .ktT[data-dragging]{transition:none;cursor:grabbing}
 #${ROOT_ID} .ktT[data-stack="1"]{z-index:2;transform:translateY(12px) scale(.95);filter:brightness(.8)}
 #${ROOT_ID} .ktT[data-stack="2"]{z-index:1;transform:translateY(24px) scale(.9);filter:brightness(.65)}
 #${ROOT_ID} .ktT[data-stack] > *{visibility:hidden}
 #${ROOT_ID} .ktT[data-leaving]{opacity:0;transform:translateY(-14px) scale(.96);pointer-events:none}
 @keyframes ktTIn{from{opacity:0;transform:translateY(-16px) scale(.97)}to{opacity:1;transform:none}}
-@keyframes ktTBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
-@media (prefers-reduced-motion:reduce){#${ROOT_ID} .ktT{animation:none;transition:opacity .2s}#${ROOT_ID} .ktTBar{display:none}}
+@media (prefers-reduced-motion:reduce){#${ROOT_ID} .ktT{animation:none;transition:opacity .2s}}
 `
 
 function ensureRoot(): HTMLElement {
