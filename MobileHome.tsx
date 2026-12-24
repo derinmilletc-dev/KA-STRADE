@@ -239,11 +239,7 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
       </div>
     </div>}
 
-    {!settled ? <div className="mhPlan mhSkel mhSkelPlan" aria-hidden="true"><i className="big"/><i className="w60"/></div> : <button type="button" className="mhPlan hmPlan" onClick={() => onNavigate('billing')}>
-      <span><small>{t.subscriptionLabel}</small><b>{plan.title}</b>{plan.detail !== t.active && <small>{plan.detail}</small>}</span>
-      <em className={plan.kind === 'free' ? '' : 'up'}>{plan.kind === 'master' ? t.active : plan.kind === 'trial' && plan.days !== null ? t.daysLeft(plan.days) : t.upgrade}<ChevronRight aria-hidden="true"/></em>
-    </button>}
-
+    <div className="hmList">
     <button type="button" className="mhOpp hmMood" onClick={() => onNavigate('analyst')}>
       <span className="hmRow"><small>{t.mood}</small>{lead && <ChevronRight aria-hidden="true"/>}</span>
       {lead && longPct !== null ? <>
@@ -258,6 +254,11 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
     </button>
 
     <HomeCalendar/>
+    {!settled ? <div className="mhPlan mhSkel mhSkelPlan" aria-hidden="true"><i className="big"/><i className="w60"/></div> : <button type="button" className="mhPlan hmPlan" onClick={() => onNavigate('billing')}>
+      <span><small>{t.subscriptionLabel}</small><b>{plan.title}</b>{plan.detail !== t.active && <small>{plan.detail}</small>}</span>
+      <em className={plan.kind === 'free' ? '' : 'up'}>{plan.kind === 'master' ? t.active : plan.kind === 'trial' && plan.days !== null ? t.daysLeft(plan.days) : t.upgrade}<ChevronRight aria-hidden="true"/></em>
+    </button>}
+    </div>
 
     <div className="hmTip"><small>{t.tip}</small><p>{tips[tipIndex % tips.length]}</p></div>
   </section>
