@@ -1,0 +1,18 @@
+/* Sade ana sayfa: iki işlem kartı, Master rozeti, alt menü. */
+html body #root .mobileHome .mhTrade{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;box-sizing:border-box;min-height:64px;padding:12px 16px;border:0;border-radius:14px;background:#1c1c1e!important;color:#fff!important;text-align:left;font:inherit;cursor:pointer}
+html body #root .mobileHome .mhTrade>span{display:grid;gap:3px;min-width:0}
+html body #root .mobileHome .mhTrade b{font-size:16px;font-weight:700;color:inherit}
+html body #root .mobileHome .mhTrade small{font-size:12px;color:#8e8e93}
+html body #root .mobileHome .mhTrade svg{flex:none;width:20px;height:20px;color:#8e8e93}
+html body #root .mobileHome .mhTrade.mhTradeLive{background:#10c98f!important;color:#00140d!important}
+html body #root .mobileHome .mhTrade.mhTradeLive :is(small,svg){color:#00140d}
+html body #root .mobileHome .mhBadge{margin-left:8px;min-height:0;padding:2px 10px;border:1px solid #10c98f;border-radius:999px;background:transparent!important;color:#10c98f!important;font:600 11px/1.5 inherit;vertical-align:middle;cursor:pointer}
+html body #root .mobileHome .mhHint{margin:8px 0 0;font-size:12.5px;line-height:1.4;color:#8e8e93}
+html body #root .mobileHome .mhScoreUnit{display:block;font-size:10px;letter-spacing:0;text-transform:none;color:#8e8e93}
+html body #root .v26NavAssistantLabel{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:9.5px;color:#8e8e93;pointer-events:none}
+html body #root .v26NavAssistantHost{position:relative}
+/* Kartlar ekrana yayılmasın, alt alta toplu dursun; göz simgesi yazının üstünde kalsın. */
+html body #root main.v26App .mobileHome.mobileHome{justify-content:flex-start;align-content:start;gap:10px}
+html body #root main.v26App .mobileHome.mobileHome>*{flex:0 0 auto;margin-top:0;margin-bottom:0}
+html body #root .v26MobileBottomNav .v26NavAssistantHost>:not(.v26NavAssistantLabel){margin-bottom:12px}
+html body #root .v26NavAssistantLabel{bottom:2px}
