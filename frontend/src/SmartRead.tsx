@@ -35,7 +35,7 @@ function Skeleton() {
   return <div className="srx" data-state="loading" role="status" aria-label="Akıllı yorum hazırlanıyor"><i className="srxSk" style={{width: '38%'}}/><i className="srxSk" style={{height: 54}}/><i className="srxSk" style={{height: 38}}/></div>
 }
 
-function Levels({data}: {data: CoinRead}) {
+export function Levels({data}: {data: CoinRead}) {
   const bar = levelBar(data.price, data.levels)
   if (!bar) return null
   const res = data.levels.resistance[0], sup = data.levels.support[0]
@@ -53,7 +53,7 @@ function Levels({data}: {data: CoinRead}) {
   </div>
 }
 
-function QuickAlerts({data, alert}: {data: CoinRead; alert: AlertTarget}) {
+export function QuickAlerts({data, alert}: {data: CoinRead; alert: AlertTarget}) {
   const [note, setNote] = useState<{tone: 'ok' | 'warn'; text: string} | null>(null)
   const [busy, setBusy] = useState('')
   const items = alertCandidates(data)
@@ -74,7 +74,7 @@ function QuickAlerts({data, alert}: {data: CoinRead; alert: AlertTarget}) {
   </div>
 }
 
-function Extras({data, onApplyPlan}: {data: CoinRead; onApplyPlan?: Props['onApplyPlan']}) {
+export function Extras({data, onApplyPlan, hidePlan = false}: {data: CoinRead; onApplyPlan?: Props['onApplyPlan']; hidePlan?: boolean}) {
   const {context, plan, book, liquidations} = data
   const [applied, setApplied] = useState<string | null>(null)
   useEffect(() => { setApplied(null) }, [data.symbol, plan?.side])
@@ -85,7 +85,7 @@ function Extras({data, onApplyPlan}: {data: CoinRead; onApplyPlan?: Props['onApp
       {context.notes.map(note => <p className="srxNoteLine" key={note} data-tone={note.startsWith('Uyarı') ? 'warn' : 'flat'}>{note}</p>)}
       {context.regime_text && <p className="srxNoteLine" data-tone="flat">{context.regime_text}</p>}
     </div>}
-    {plan && <div className="srxBlock srxPlan" data-tone={plan.tone} aria-label="Stop ve hedef önerisi">
+    {plan && !hidePlan && <div className="srxBlock srxPlan" data-tone={plan.tone} aria-label="Stop ve hedef önerisi">
       <h4>{plan.side === 'LONG' ? 'LONG' : 'SHORT'} düşünülürse: stop ve hedef</h4>
       <div className="srxPlanRows">
         <span data-kind="stop"><small>Stop{plan.stop_basis === 'seviye' ? ' (seviyenin ötesi)' : ' (ATR)'}</small><b>{priceText(plan.stop)}</b><em>{signedPct(plan.stop_pct)}</em></span>
@@ -112,7 +112,7 @@ function Extras({data, onApplyPlan}: {data: CoinRead; onApplyPlan?: Props['onApp
   </>
 }
 
-function Detail({read, history}: {read: ReadTf; history: string | null}) {
+export function Detail({read, history}: {read: ReadTf; history: string | null}) {
   const chips: {key: string; text: string; tone: string}[] = [{key: 'net', text: signedPct(read.net_pct), tone: read.net_pct >= 0 ? 'up' : 'down'}]
   chips.push({key: 'rsi', text: `RSI ${Math.round(read.rsi)}${read.rsi_state === 'overbought' ? ' · aşırı alım' : read.rsi_state === 'oversold' ? ' · aşırı satım' : ''}`, tone: read.rsi_state === 'normal' ? 'flat' : 'warn'})
   if (read.ema !== 'mixed') chips.push({key: 'ema', text: read.ema === 'up' ? 'EMA yukarı dizilim' : 'EMA aşağı dizilim', tone: read.ema})
@@ -126,6 +126,21 @@ function Detail({read, history}: {read: ReadTf; history: string | null}) {
     {read.patterns.map(pattern => <p className="srxPattern" key={pattern.name} data-tone={pattern.bias}><b>{pattern.name}</b> {pattern.text}</p>)}
     {history && <p className="srxHist"><span aria-hidden="true">🕘</span> {history}</p>}
   </div>
+}
+
+export function Futures({data}: {data: CoinRead}) {
+  const {futures} = data
+  return <>
+    {futures && <div className="srxBlock" aria-label="Futures verisi">
+      <h4>Futures</h4>
+      <div className="srxFut">
+        {futures.funding_pct !== null && <span><small>Fonlama</small><b>{signedPct(futures.funding_pct, 3)}</b></span>}
+        {futures.oi_change_pct !== null && <span><small>Açık poz. (4 sa)</small><b data-tone={futures.oi_change_pct >= 0 ? 'up' : 'down'}>{signedPct(futures.oi_change_pct, 1)}</b></span>}
+        {futures.taker_ratio !== null && <span><small>Alıcı / satıcı</small><b data-tone={futures.taker_ratio >= 1.15 ? 'up' : futures.taker_ratio <= 0.87 ? 'down' : undefined}>{futures.taker_ratio.toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></span>}
+      </div>
+      {futures.notes.map(note => <p className="srxNoteLine" key={note.text} data-tone={toneOf(note.tone)}>{note.text}</p>)}
+    </div>}
+  </>
 }
 
 export default function SmartRead({symbol, focus, side = null, entry = null, onApplyPlan, alert, fold = false}: Props) {
@@ -142,15 +157,7 @@ export default function SmartRead({symbol, focus, side = null, entry = null, onA
     <Levels data={data}/>
     <Extras data={data} onApplyPlan={onApplyPlan}/>
 
-    {futures && <div className="srxBlock" aria-label="Futures verisi">
-      <h4>Futures</h4>
-      <div className="srxFut">
-        {futures.funding_pct !== null && <span><small>Fonlama</small><b>{signedPct(futures.funding_pct, 3)}</b></span>}
-        {futures.oi_change_pct !== null && <span><small>Açık poz. (4 sa)</small><b data-tone={futures.oi_change_pct >= 0 ? 'up' : 'down'}>{signedPct(futures.oi_change_pct, 1)}</b></span>}
-        {futures.taker_ratio !== null && <span><small>Alıcı / satıcı</small><b data-tone={futures.taker_ratio >= 1.15 ? 'up' : futures.taker_ratio <= 0.87 ? 'down' : undefined}>{futures.taker_ratio.toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b></span>}
-      </div>
-      {futures.notes.map(note => <p className="srxNoteLine" key={note.text} data-tone={toneOf(note.tone)}>{note.text}</p>)}
-    </div>}
+    <Futures data={data}/>
 
     {summary.flags.filter(flag => !futures?.notes.some(note => note.text === flag.text)).length > 0 && <div className="srxBlock" aria-label="Dikkat">
       <h4>Dikkat</h4>
