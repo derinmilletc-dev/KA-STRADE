@@ -79,12 +79,7 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal{padding-to
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal b{font-size:13px}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal small{font-size:11px}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard:is(.khPlan,.hmCal){flex-direction:row;align-items:center!important;justify-content:space-between;gap:12px;min-height:0}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard>:is(.khPlanText,.khEvent){display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:2px;width:auto!important;min-width:0}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlanHead{display:flex;align-items:center;gap:8px}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlan b{font-size:16px;font-weight:700;letter-spacing:.1px}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlan small{font-size:11.5px}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome :is(.khBadge,.khImpact){font-style:normal;font-size:10px;font-weight:600;line-height:1;padding:3px 6px;border-radius:4px;background:#1b2226;color:#a1aaa9;white-space:nowrap}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBadge[data-on="true"]{background:#0f2a22;color:#10b981}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khImpact{background:#2a2313;color:#e0ac50}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal b{font-size:14px;font-weight:600;line-height:1.35}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal[data-urgency="now"] .khWhen{color:#f5b84c}
@@ -100,3 +95,17 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khAmount{line-hei
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khFigures{padding:7px 0 0}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActions{margin-top:0}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal{display:flex;flex-direction:column;gap:4px}
+/* Üyelik kartı: tek satır, ince altın çerçeve; yeşil nokta üyeliğin açık olduğunu gösterir. */
+html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard.khPlan{gap:10px;padding:10px 14px 10px 10px!important;border:1px solid #3d3420!important;background:linear-gradient(100deg,#1b1710,#111619 62%)!important}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khCrown{position:relative;display:grid;place-items:center;flex:none;width:36px!important;height:36px;border-radius:9px;background:#262014}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khCrown svg{width:19px;height:19px;color:#e2b45a}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khCrown[data-on="true"]::after{content:'';position:absolute;right:-2px;bottom:-2px;width:8px;height:8px;border:2px solid #17150f;border-radius:50%;background:#10b981}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khPlan>.khPlanName{flex:1;width:auto!important;min-width:0;font-size:15.5px;line-height:1.3}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlanName b{font-weight:700}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khPlan>.khPlanInfo{flex:0 1 auto;width:auto!important;min-width:0;font-size:12px;color:#c9b78d;text-align:right!important}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khSr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard>.khEvent{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:2px;width:auto!important;min-width:0}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard.khPlan>span.khCrown{align-self:center!important;width:36px!important}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard.khPlan>span.khPlanName{align-self:center!important}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard.khPlan>span.khPlanInfo{align-self:center!important;text-align:right!important}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khImpact{font-style:normal;font-size:10px;font-weight:600;line-height:1;padding:3px 6px;border-radius:4px;background:#2a2313;color:#e0ac50;white-space:nowrap}

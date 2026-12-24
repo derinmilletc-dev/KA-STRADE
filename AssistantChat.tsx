@@ -876,6 +876,8 @@ function AssistantSession({userId, pageContext, language, launcherTarget, onNavi
   const privateDraft = Boolean(usage && sensitive(draft, usage.limits))
   const eyeState: KaisEyeState = privateFocus ? 'private' : expired || displayedIssue?.kind === 'unavailable' ? 'off'
     : busy ? 'thinking' : displayedIssue || (usage?.remaining === 0 && !usage.unlimited) ? 'error' : 'idle'
+  // Menüdeki göz uyarı/sönük hale geçmez; sorun olursa asistan açılınca yazıyla görünür.
+  const launcherState: KaisEyeState = eyeState === 'error' || eyeState === 'off' ? 'idle' : eyeState
   const unread = messages.filter(message => message.proactive && message.unread).length
   const previousUnread = useRef(unread)
   useEffect(() => {
@@ -897,7 +899,7 @@ function AssistantSession({userId, pageContext, language, launcherTarget, onNavi
       <button type="button" className="assistantVoicePillEnd" onClick={voice.stop} aria-label={voice.copy.endConversation}><X aria-hidden="true"/>{voice.copy.end}</button>
     </div>, document.body)
 
-  const launcher = <button ref={launcherRef} type="button" className="assistantLauncher" aria-label={copy.open} data-motion-paused={motionPaused} aria-describedby={unread ? 'assistant-checkin-unread' : undefined} aria-expanded={greetingVisible} onClick={() => setGreetingOpenRequest(value => value + 1)}><KaisEye size={56} state={eyeState} unreadBadge={unread > 0}/>
+  const launcher = <button ref={launcherRef} type="button" className="assistantLauncher" aria-label={copy.open} data-motion-paused={motionPaused} aria-describedby={unread ? 'assistant-checkin-unread' : undefined} aria-expanded={greetingVisible} onClick={() => setGreetingOpenRequest(value => value + 1)}><KaisEye size={56} state={launcherState} unreadBadge={unread > 0}/>
       {showIntro && !open && !privateFocus && <span className="assistantIntro" aria-hidden="true">{copy.title}</span>}
       {unread > 0 && <span id="assistant-checkin-unread" className="assistantBadge" role="status" aria-label={copy.proactiveUnread}>{unread}</span>}
     </button>
