@@ -62,3 +62,50 @@ html body #root main.v26App .mobileHome.mobileHome .hmMood>b,html body #root mai
 html body #root main.v26App .mobileHome.mobileHome .hmBar{height:4px!important;border-radius:2px}
 html body #root main.v26App .mobileHome.mobileHome .hmLegend{color:#8e8e93}
 html body #root main.v26App .mobileHome.mobileHome{padding:0 4px 12px}
+html body #root main.v26App .mobileHome.mobileHome .hmTip{border-top:1px solid #1f1f23;padding:20px 0 4px}
+html body #root main.v26App .mobileHome.mobileHome .hmTip small{display:block;margin-bottom:6px;font-size:13px;color:#8e8e93}
+html body #root main.v26App .mobileHome.mobileHome .hmTip p{margin:0;min-height:3em;font-size:15px;line-height:1.5;color:#fff}
+
+/* Bölümler ayrı yüzeylerde: eşit boşluk, ortak iç kenar; kenarlık ve gölge yok. */
+html body #root main.v26App .mobileHome.mobileHome{gap:14px;padding:0 0 16px}
+html body #root main.v26App .mobileHome.mobileHome .mhHello{padding:4px 16px 2px}
+html body #root main.v26App .mobileHome.mobileHome :is(.hmCard,.hmPlan,.hmMood,.hmTip,.mhSkel){margin:0;padding:18px 16px!important;border:0!important;border-radius:14px!important;background:#111318!important}
+html body #root main.v26App .mobileHome.mobileHome .hmActions{margin-top:14px}
+html body #root main.v26App .mobileHome.mobileHome .hmPlan{min-height:74px}
+html body #root main.v26App .mobileHome.mobileHome .hmCal{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:0;padding:16px;border:0;border-radius:14px;background:#111318;box-shadow:none;text-align:left;color:#fff}
+html body #root main.v26App .mobileHome.mobileHome .hmCal>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+html body #root main.v26App .mobileHome.mobileHome .hmCal small{font-size:13px;color:#8e8e93}
+html body #root main.v26App .mobileHome.mobileHome .hmCal b{font-size:15px;font-weight:600}
+html body #root main.v26App .mobileHome.mobileHome .hmCal em{flex:none;display:flex;align-items:center;gap:4px;font-style:normal;font-size:13px;color:#8e8e93}
+html body #root main.v26App .mobileHome.mobileHome .hmCal em svg{width:18px;height:18px}
+html body #root main.v26App .mobileHome.mobileHome .hmCal[data-urgency="now"] em{color:#f5b84c}
+
+/* Detaylı takvim: alttan açılan sade liste; satıra basınca ayrıntı açılır. */
+html body #root .hmSheet{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;background:rgba(0,0,0,.6)}
+html body #root .hmSheet>div{width:100%;max-height:86dvh;overflow-y:auto;overscroll-behavior:contain;padding:0 20px calc(20px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;background:#111318;color:#fff;text-align:left}
+html body #root .hmSheet header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:18px 0 12px;border:0;background:#111318}
+html body #root .hmSheet header span{display:flex;flex-direction:column;gap:3px;min-width:0}
+html body #root .hmSheet header b{font-size:18px;font-weight:600}
+html body #root .hmSheet small{font-size:12px;color:#8e8e93}
+html body #root .hmSheet button{margin:0;border:0;background:transparent;box-shadow:none;color:#fff;font:inherit;text-align:left}
+html body #root .hmSheet button.hmSheetClose{flex:none;display:grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;background:#1b1e25}
+html body #root .hmSheet .hmSheetClose svg{width:18px;height:18px}
+html body #root .hmSheet button.hmAlert{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:0 14px;border-radius:12px;background:#1b1e25;font-size:14px}
+html body #root .hmSheet .hmAlert i{flex:none;position:relative;width:42px;height:24px;border-radius:12px;background:#3a3a40}
+html body #root .hmSheet .hmAlert i::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+html body #root .hmSheet .hmAlert[aria-checked="true"] i{background:#10c98f}
+html body #root .hmSheet .hmAlert[aria-checked="true"] i::after{transform:translateX(18px)}
+html body #root .hmSheet ol{list-style:none;margin:8px 0 0;padding:0}
+html body #root .hmSheet li{margin:0;padding:0;border-bottom:1px solid #23252c}
+html body #root .hmSheet li>button{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;padding:10px 0}
+html body #root .hmSheet li>button span{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+html body #root .hmSheet li>button b{font-size:15px;font-weight:600;line-height:1.3}
+html body #root .hmSheet li>button em{flex:none;max-width:42%;font-style:normal;font-size:12px;color:#8e8e93;text-align:right}
+html body #root .hmSheet li[data-urgency="now"]>button em{color:#f5b84c}
+html body #root .hmSheet li>button svg{flex:none;width:16px;height:16px;color:#8e8e93}
+html body #root .hmSheet li>button[aria-expanded="true"] svg{transform:rotate(180deg)}
+html body #root .hmSheet li>div{padding:0 0 16px}
+html body #root .hmSheet li p{margin:0 0 10px;font-size:13.5px;line-height:1.55;color:#d6d6da}
+html body #root .hmSheet li p.hmExpect{margin:0 0 6px;padding-left:12px;border-left:2px solid #2c2f37;color:#a5a5ad}
+html body #root .hmSheet li>div>button{width:100%;min-height:44px;margin-top:8px;border:1px solid #2c2f37;border-radius:10px;font-size:14px;text-align:center}
+html body #root .hmSheet .hmSheetNote{margin:12px 0 0;font-size:12px;color:#8e8e93}

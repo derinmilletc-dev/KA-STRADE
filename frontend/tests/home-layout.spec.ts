@@ -6,10 +6,6 @@ import {mockAssistant} from './helpers/assistant-api'
 test.use({locale: 'tr-TR', viewport: {width: 390, height: 844}})
 const base = 'http://127.0.0.1:4177'
 
-const universe = Array.from({length: 12}, (_, i) => ({
-  symbol: `COIN${i}USDT`, display: `COIN${i}/USDT`, price: 1.2345 + i, change: i % 2 ? 2.5 : -1.4,
-  direction: i < 5 ? 'LONG' : i < 8 ? 'SHORT' : 'BEKLE', final_decision_score: 60 + i, smart_score: 55 + i,
-}))
 const markets = ['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'SOLUSDT'].map((symbol, i) => ({symbol, display: symbol.replace('USDT', '/USDT'), price: 100 * (i + 1) + 0.1234, change: i % 2 ? 1.23 : -0.87, volume: 1e6}))
 
 async function prepare(page: Page, connected: boolean) {
@@ -21,7 +17,7 @@ async function prepare(page: Page, connected: boolean) {
   await page.route('**/api/web/access/check', route => route.fulfill({json: {authorized: true}}))
   await page.route('**/api/v22/{session,profile}', route => route.fulfill({json: {user: {id: 'home-layout', display_name: 'Ada Yılmaz', email: 'ada@example.test', role: 'CUSTOMER', active: true, email_verified: true}, profile: {preferences: {trading_mode: 'MANUAL', timeframe: '15m', exchange: 'BINANCE', risk_per_trade: 1, symbols: ['BTCUSDT']}}, access: {isPremium: false, canAccessMasterTrade: false}}}))
   await page.route('**/api/v22/subscription', route => route.fulfill({json: {status: 'NONE', plan: 'FREE'}}))
-  await page.route('**/api/analysis-universe**', route => route.fulfill({json: {results: universe}}))
+  await page.route('**/api/market-breadth', route => route.fulfill({json: {scanned: 524, total: 524, long: 301, short: 128, updated_at: 1798000000, scanning: false, progress: 524, progress_total: 524, interval_minutes: 15}}))
   await page.route(/\/api\/(markets|tickers|market)(\?.*)?$/, route => route.fulfill({json: markets}))
   if (connected) {
     await page.route('**/api/v25/status', route => route.fulfill({json: {connected: true, credentials: {configured: true}, account: {wallet_balance: 1234.56, unrealized_pnl: 12.34, positions: []}}}))

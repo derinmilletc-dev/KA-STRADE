@@ -38,21 +38,12 @@ function NextEvent({item, lang, alertOn, alertBusy, onToggleAlert, notice}: {ite
   </article>
 }
 
-/** Piyasa takvimi: önümüzdeki büyük haber günleri, saatleriyle ve ne olabileceğiyle. */
-export default function MarketCalendar() {
-  const lang = currentLang() === 'en' ? 'en' : 'tr'
-  const [data, setData] = useState<CalendarData | 'denied' | null | 'loading'>('loading')
+/** Büyük haberlerden 1 saat önce telefona bildirim ayarı (takvim kartı ve ana sayfa takvimi ortak kullanır). */
+export function useEventAlert() {
   const [digest, setDigest] = useState<DigestSettings | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
-  useEffect(() => {
-    const controller = new AbortController()
-    void fetchCalendar(controller.signal).then(setData)
-    void fetchDigest().then(result => setDigest(result && result !== 'denied' ? result : null))
-    const timer = window.setInterval(() => void fetchCalendar(controller.signal).then(result => setData(current => result ?? current)), 300_000)
-    return () => { controller.abort(); window.clearInterval(timer) }
-  }, [])
-
+  useEffect(() => { void fetchDigest().then(result => setDigest(result && result !== 'denied' ? result : null)) }, [])
   async function toggleAlert() {
     if (busy || !digest) return
     setBusy(true); setNotice('')
@@ -66,6 +57,20 @@ export default function MarketCalendar() {
     if (saved.ok) { setDigest(saved.settings); setNotice(next ? L('Tamam: büyük haberlerden 1 saat önce telefona haber vereceğim.', 'Done: I will notify your phone 1 hour before big news.') : L('Hatırlatma kapatıldı.', 'Reminder turned off.')) }
     else setNotice(saved.message || L('Kaydedilemedi. Biraz sonra dene.', 'Could not save. Try again shortly.'))
   }
+  return {digest, busy, notice, toggleAlert}
+}
+
+/** Piyasa takvimi: önümüzdeki büyük haber günleri, saatleriyle ve ne olabileceğiyle. */
+export default function MarketCalendar() {
+  const lang = currentLang() === 'en' ? 'en' : 'tr'
+  const [data, setData] = useState<CalendarData | 'denied' | null | 'loading'>('loading')
+  const {digest, busy, notice, toggleAlert} = useEventAlert()
+  useEffect(() => {
+    const controller = new AbortController()
+    void fetchCalendar(controller.signal).then(setData)
+    const timer = window.setInterval(() => void fetchCalendar(controller.signal).then(result => setData(current => result ?? current)), 300_000)
+    return () => { controller.abort(); window.clearInterval(timer) }
+  }, [])
 
   if (data === 'denied') return null
   const items = data && data !== 'loading' ? data.items : []

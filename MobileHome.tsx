@@ -1,4 +1,4 @@
-import MarketCalendarStrip from './MarketCalendarStrip'
+import HomeCalendar from './HomeCalendar'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { API_BASE } from './api'
@@ -12,6 +12,8 @@ import {readExchange, writeExchange, COINBASE_FROZEN, notifyCoinbaseSoon} from '
 import type {Exchange} from './frontend/src/CoinbaseExchangeSwitch'
 import './mobile-home.css'
 import './home-simple.css'
+import {homeTips} from './home-tips'
+import {homeCache} from './home-cache'
 
 // Telefon ana sayfası (<=700px). Tek ekran, kaydırma yok: selam, canlı/demo bakiye, abonelik durumu,
 // piyasa ve öne çıkan fırsat. Sayfalar arası geçiş alttaki menüden yapılır.
@@ -22,7 +24,7 @@ type CbPnlRow = {product_id?: unknown; unrealized_pnl?: unknown}
 type LiveStatus = {connected?: boolean; credentials?: {configured?: boolean}; account?: Account}
 type DemoAccount = Account & {configured?: boolean}
 type Subscription = {status?: string; plan?: string; current_period_end?: string | null; trial_end?: string | null; cancel_at_period_end?: boolean; master_trade_access?: boolean}
-type UniverseRow = {symbol: string; display: string; price: number; change: number; direction: string; final_decision_score?: number; smart_score?: number}
+type Breadth = {scanned: number; long: number; short: number; updated_at: number | null; scanning: boolean; progress: number; progress_total: number; interval_minutes: number}
 
 // Metinler bileşende iki dilli tutulur: tarihli cümleler sözlük çevirisiyle doğru kurulamaz.
 const COPY = {
@@ -37,6 +39,7 @@ const COPY = {
     featured: 'Öne çıkan fırsat', scanning: 'Tarama yapılıyor…', change24: '24s', locale: 'tr-TR',
     subscriptionLabel: 'Abonelik', daysLeft: (n: number) => `${n} gün kaldı`, mood: 'Piyasa durumu', noDirection: 'Belirgin yön yok', share: (p: number, side: string) => `%${p} ${side}`, pctText: (p: number) => `%${p}`,
     moodNote: (all: number, l: number, sh: number) => `Taranan ${all} coin: ${l} long, ${sh} short sinyali`,
+    updated: (at: string, every: number) => `Son güncelleme ${at} · ${every} dakikada bir yenilenir`, progress: (d: number, n: number) => `${n} coinden ${d} tanesi tarandı`, tip: 'Sana öneri',
     goLive: 'Canlı işlem', goLiveSub: (n: number | null) => n === null ? 'Gerçek hesap' : `Gerçek hesap · ${n} açık işlem`, goDemo: 'Demo işlem', goDemoSub: 'Gerçek para kullanmadan dene',
     emptyWallet: 'Bakiyen boş. Binance Futures hesabına para aktar.', emptyCoinbase: 'Bakiyen boş. Coinbase hesabına para aktar.', score: 'puan / 100'},
   en: {greet: (h: number) => h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening', home: 'Home',
@@ -50,6 +53,7 @@ const COPY = {
     featured: 'Top opportunity', scanning: 'Scanning…', change24: '24h', locale: 'en-US',
     subscriptionLabel: 'Subscription', daysLeft: (n: number) => `${n} days left`, mood: 'Market outlook', noDirection: 'No clear direction', share: (p: number, side: string) => `${p}% ${side}`, pctText: (p: number) => `${p}%`,
     moodNote: (all: number, l: number, sh: number) => `${all} coins scanned: ${l} long, ${sh} short signals`,
+    updated: (at: string, every: number) => `Updated ${at} · refreshes every ${every} minutes`, progress: (d: number, n: number) => `${d} of ${n} coins scanned`, tip: 'Tip for you',
     goLive: 'Live trade', goLiveSub: (n: number | null) => n === null ? 'Real account' : `Real account · ${n} open ${n === 1 ? 'trade' : 'trades'}`, goDemo: 'Demo trade', goDemoSub: 'Practice without real money',
     emptyWallet: 'Your balance is empty. Transfer funds to Binance Futures.', emptyCoinbase: 'Your balance is empty. Add funds to Coinbase.', score: 'score / 100'},
 }
@@ -69,14 +73,15 @@ async function getJson<T>(path: string, signal: AbortSignal): Promise<T | null> 
 export default function MobileHome({onNavigate}: {onNavigate: (target: Target) => void}) {
   const {premium, freeTrial, ready} = useMemberAccess()
   const t = COPY[currentLang() === 'en' ? 'en' : 'tr']
-  const [name, setName] = useState('')
-  const [subscription, setSubscription] = useState<Subscription | null>(null)
-  const [live, setLive] = useState<LiveStatus | null>(null)
-  const [demo, setDemo] = useState<DemoAccount | null>(null)
-  const [universe, setUniverse] = useState<UniverseRow[]>([])
+  const [name, setName] = useState((homeCache.name ?? '') as string)
+  const [subscription, setSubscription] = useState((homeCache.subscription ?? null) as Subscription | null)
+  const [live, setLive] = useState((homeCache.live ?? null) as LiveStatus | null)
+  const [demo, setDemo] = useState((homeCache.demo ?? null) as DemoAccount | null)
+  const [breadth, setBreadth] = useState((homeCache.breadth ?? null) as Breadth | null)
+  const [tipIndex, setTipIndex] = useState(0)
   const [tab, setTab] = useState<'live' | 'demo' | null>(null)
   const coinbaseVisible = useCoinbaseVisible()
-  const [coinbase, setCoinbase] = useState<Account | null>(null)
+  const [coinbase, setCoinbase] = useState((homeCache.coinbase ?? null) as Account | null)
   const cbFees = useRef<Record<string, string | null>>({})
   const cbOpen = useRef(false)
   useEffect(() => { cbOpen.current = (coinbase?.positions?.length ?? 0) > 0 }, [coinbase])
@@ -84,8 +89,12 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
   // İlk yanıtlar gelene kadar yanlış durum (ör. bağlı hesap için "Hesabını bağla", premium için "Ücretsiz plan") göstermeyiz.
   const [loaded, setLoaded] = useState({session: false, subscription: false, live: false, demo: false})
   const [timedOut, setTimedOut] = useState(false)
-  const settled = timedOut || (ready && loaded.session && loaded.subscription && loaded.live && loaded.demo)
+  const settled = homeCache.ready === true || timedOut || (ready && loaded.session && loaded.subscription && loaded.live && loaded.demo)
   const markLoaded = (key: keyof typeof loaded) => setLoaded(current => current[key] ? current : {...current, [key]: true})
+
+  useEffect(() => {
+    if (settled) Object.assign(homeCache, {ready: true, name, subscription, live, demo, breadth, coinbase})
+  }, [settled, name, subscription, live, demo, breadth, coinbase])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -99,7 +108,14 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
       void getJson<LiveStatus>('/v25/status', controller.signal).then(value => { setLive(value); markLoaded('live') })
       void getJson<DemoAccount>('/binance-demo/account', controller.signal).then(value => { setDemo(value); markLoaded('demo') })
     }
-    const scan = () => void getJson<{results?: UniverseRow[]}>('/analysis-universe?interval=15m&limit=40', controller.signal).then(payload => setUniverse(Array.isArray(payload?.results) ? payload.results : []))
+    // Sunucu henüz güncellenmediyse (market-breadth yok) eski analiz listesine düşülür; kaç coin olduğu ekranda yazar.
+    const scan = () => void getJson<Breadth>('/market-breadth', controller.signal).then(async value => {
+      if (value && typeof value.scanning === 'boolean') return setBreadth(value)
+      const old = await getJson<{results?: {direction: string}[]}>('/analysis-universe?interval=15m&limit=100', controller.signal)
+      if (!old?.results?.length) return
+      const count = (side: string) => old.results!.filter(row => row.direction === side).length
+      setBreadth({scanned: old.results.length, long: count('LONG'), short: count('SHORT'), updated_at: null, scanning: false, progress: 0, progress_total: 0, interval_minutes: 15})
+    })
     // Coinbase (yalnız izinli hesaplarda): anahtar kayıtlı değilse ya da okunamazsa istek null döner, kart Binance'te kalır.
     const coinbaseBalance = () => void Promise.all([
       getJson<{balance?: {cfm_usd_balance?: {value?: string | null} | null; total_usd_balance?: {value?: string | null} | null; unrealized_pnl?: {value?: string | null} | null}}>('/coinbase/account', controller.signal),
@@ -134,10 +150,11 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
     const feeTimer = window.setInterval(() => { if (coinbaseVisible && cbOpen.current) coinbaseFees() }, 30_000)
     balances(); scan()
     const balanceTimer = window.setInterval(() => { balances(); if (coinbaseVisible) coinbaseBalance() }, 30_000)
-    const scanTimer = window.setInterval(scan, 60_000)
+    const scanTimer = window.setInterval(scan, 20_000)
+    const tipTimer = window.setInterval(() => setTipIndex(index => index + 1), 20_000)
     // Yavaş/asılı istekte sayfa sonsuza dek iskelette kalmasın.
     const settleTimer = window.setTimeout(() => setTimedOut(true), 4000)
-    return () => { controller.abort(); window.clearInterval(pnlTimer); window.clearInterval(feeTimer); window.clearInterval(balanceTimer); window.clearInterval(scanTimer); window.clearTimeout(settleTimer) }
+    return () => { controller.abort(); window.clearInterval(pnlTimer); window.clearInterval(feeTimer); window.clearInterval(balanceTimer); window.clearInterval(scanTimer); window.clearInterval(tipTimer); window.clearTimeout(settleTimer) }
   }, [coinbaseVisible])
 
   const liveReady = Boolean(live && (live.connected || live.credentials?.configured) && finite(live.account?.wallet_balance))
@@ -168,16 +185,22 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
     return {kind: 'free', title: t.free, detail: t.freeDetail, days: null, progress: 0}
   })()
 
-  const longs = universe.filter(row => row.direction === 'LONG').length
-  const shorts = universe.filter(row => row.direction === 'SHORT').length
+  const longs = breadth?.long ?? 0
+  const shorts = breadth?.short ?? 0
   // Genel piyasa: taranan coinlerde yön veren sinyallerin long/short payı (yön yoksa yüzde gösterilmez).
   const directional = longs + shorts
   const longPct = directional ? Math.round(longs / directional * 100) : null
   const lead = longPct === null ? null : longPct === 50 ? {text: t.flat, tone: ''} : longPct > 50 ? {text: t.share(longPct, 'Long'), tone: 'up'} : {text: t.share(100 - longPct, 'Short'), tone: 'down'}
 
+  const liveAccount = onCoinbase ? coinbase : live?.account
+  const openCount = Array.isArray(liveAccount?.positions) ? liveAccount.positions.length : 0
+  const tips = homeTips(currentLang() === 'en' ? 'en' : 'tr', {open: openCount, pnl: finite(liveAccount?.unrealized_pnl) ? liveAccount.unrealized_pnl : 0,
+    balance: liveShownReady ? liveAccount?.wallet_balance ?? 0 : 0,
+    emptyBalance: liveShownReady && (liveAccount?.wallet_balance ?? 0) <= 0, longPct})
+  const updatedAt = breadth?.updated_at ? new Date(breadth.updated_at * 1000).toLocaleTimeString(t.locale, {hour: '2-digit', minute: '2-digit'}) : ''
+
   return <section className="mobileHome" aria-label={t.home} data-i18n-skip="">
     <p className="mhHello">{t.greet(new Date().getHours())}{name ? <>, <b>{name}</b></> : null}</p>
-    <MarketCalendarStrip onOpen={() => onNavigate('analyst')}/>
 
     {!settled ? <div className="mhCard mhSkel" aria-busy="true" aria-hidden="true"><i className="w40"/><i className="big"/><i className="w60"/></div>
     : <div className="mhCard hmCard">
@@ -227,8 +250,15 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
         <b className={lead.tone}>{lead.text}</b>
         <span className="hmBar" aria-hidden="true"><i style={{width: `${longPct}%`}}/></span>
         <span className="hmRow hmLegend"><span>Long {t.pctText(longPct)}</span><span>Short {t.pctText(100 - longPct)}</span></span>
-        <small>{t.moodNote(universe.length, longs, shorts)}</small>
-      </> : <b>{universe.length ? t.noDirection : t.scanning}</b>}
+        <small>{t.moodNote(breadth?.scanned ?? 0, longs, shorts)}</small>
+        {updatedAt && <small>{t.updated(updatedAt, breadth?.interval_minutes ?? 15)}</small>}
+      </> : <><b>{breadth?.scanned && !breadth.scanning ? t.noDirection : t.scanning}</b>
+        {breadth?.scanning && breadth.progress_total > 0 && <small>{t.progress(breadth.progress, breadth.progress_total)}</small>}
+      </>}
     </button>
+
+    <HomeCalendar/>
+
+    <div className="hmTip"><small>{t.tip}</small><p>{tips[tipIndex % tips.length]}</p></div>
   </section>
 }
