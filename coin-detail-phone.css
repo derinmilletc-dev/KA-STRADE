@@ -42,7 +42,7 @@ html body .cdSheet>header svg{width:20px!important;height:20px!important;}
 html body .cdSheet>div{overflow-y:auto!important;overscroll-behavior:contain!important;padding:12px 12px calc(20px + env(safe-area-inset-bottom))!important;}
 html body .cdSheet .srx, html body .cdSheet .mxaBox{margin:0 0 10px!important;background:#111318!important;background-image:none!important;border:0!important;border-radius:12px!important;box-shadow:none!important;}
 html body .cdSheet .srx .srxBlock{border:0!important;background:transparent!important;margin:0!important;}
-html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .apDetailHead{margin:10px 0 10px!important}
+html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .apDetailHead.apDetailHead{margin:-4px 0 14px!important}
 /* Alarm penceresi: tek nötr renk; yeşil/kırmızı yalnız yön için. */
 html body .cdSheet .srxQa button, html body .cdSheet .mxaChips button{background:#1a1d24!important;background-image:none!important;border:0!important;box-shadow:none!important}
 html body .cdSheet .mxaHead>svg{display:none!important}
@@ -52,3 +52,13 @@ html body .cdSheet .srxWatchMain[data-on="true"]{background:#0ea673!important}
 html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .apDetailHead p{flex-wrap:wrap!important;row-gap:0!important}
 html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .apDetailHead p span,html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .apDetailHead p em{white-space:nowrap!important}
 @media (max-width:350px){html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .apDetailHead .apStudioMini{width:36px!important;padding:0!important;justify-content:center!important;font-size:0!important;gap:0!important}}
+/* Grafik kütüphanesi tablo kullanır; sitenin genel tablo boşlukları grafiği kaydırıp saat satırını kesiyordu. */
+html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .cdChart table td{padding:0!important;border:0!important;background:transparent!important;min-width:0!important;}
+html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .cdChart table{margin:0!important;min-width:0!important;border-spacing:0!important;}
+html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .cdChart.cdChart{padding:14px 6px 6px 0!important;}
+/* Üstteki "Ana sayfa" düğmesi boşluk yapıyordu; ana sayfa alt menüde ve logoda zaten var. */
+body:has(.apPage) #root main .homeBackButton{display:none!important}
+@media (max-width:350px){
+  html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .cdTabs button{font-size:11px!important;}
+  html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .cdActions .cdButton{font-size:12px!important;padding:0 6px!important;white-space:nowrap!important;}
+}

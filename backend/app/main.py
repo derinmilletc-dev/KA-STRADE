@@ -4968,9 +4968,13 @@ async def smart_scan(limit: int = Query(18, ge=6, le=30), interval: str = "15m")
 MARKET_BREADTH = MarketBreadth()
 
 
+# Analist görüşü en az PREF_BARS kapanmış mum ister; 499 (+ açık mum) Binance'te en ucuz istek ağırlığında kalır.
+BREADTH_CANDLES = 499
+
+
 async def _breadth_direction(symbol: str) -> tuple[str, list]:
     response = await market_data_request(
-        app, "/fapi/v1/klines", params={"symbol": symbol, "interval": "15m", "limit": 260}, source="analysis",
+        app, "/fapi/v1/klines", params={"symbol": symbol, "interval": "15m", "limit": BREADTH_CANDLES}, source="analysis",
     )
     response.raise_for_status()
     candles = [
@@ -4982,6 +4986,8 @@ async def _breadth_direction(symbol: str) -> tuple[str, list]:
     # Piyasa puanı eski taramanın yönüyle; listede detay sayfasıyla aynı olsun diye analist görüşü.
     view = await asyncio.to_thread(_analyst_v2_snapshot, candles)
     if view:
+        if view.get("status") != "OK":  # geçmişi kısa (yeni listelenen) coin: "Bekle" değil, sinyal yok
+            return result["direction"], ["", None]
         return result["direction"], [view["analyst_direction"], view["analyst_score"]]
     return result["direction"], [result["direction"], round(float(result["confidence"]))]
 
