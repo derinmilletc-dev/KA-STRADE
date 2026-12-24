@@ -34,10 +34,9 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar{display:fle
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar i{display:block;flex-basis:0;height:100%;background:#2b3338}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar i[data-side="long"]{background:#10b981}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar i[data-side="short"]{background:#f0525f}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal{display:flex;flex-direction:column;gap:2px;padding-top:10px;border-top:1px solid #1e2529;font-size:13px;color:#f2f5f4}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal .khRow{flex-wrap:wrap;row-gap:0}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal{flex-wrap:wrap;row-gap:0;padding-top:8px;border-top:1px solid #1e2529}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khList{display:flex;flex-direction:column;overflow:hidden}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khList>:is(.hmCal,.khPlan){display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;width:100%;min-height:52px;padding:10px 14px;border-radius:0;text-align:left}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khList>.hmCal{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;width:100%;min-height:52px;padding:10px 14px;border-radius:0;text-align:left}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khList>*+*{border-top:1px solid #1e2529}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khList>*>span{display:flex;flex-direction:column;min-width:0}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khList b{font-size:13.5px;font-weight:500}
@@ -85,5 +84,12 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard{alig
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khCard>span,html body #root main.v26App .mobileHome.mobileHome.mobileHome .khCard>small{align-self:stretch!important;width:100%!important;box-sizing:border-box!important;text-align:left!important;}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khList>*{border-left:0!important;border-right:0!important;border-bottom:0!important;}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khList>*:first-child{border-top:0!important;}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khList>.khPlan{background:transparent!important;}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khList>.khPlan{border:0!important;border-top:1px solid #1e2529!important;border-radius:0!important;box-shadow:none!important;margin:0!important;}
+/* Bakiye kartı: tutar ile alt rakamlar ayrı bölüm. */
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBalance{display:flex;flex-direction:column;gap:4px;padding-top:4px}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khFigures{padding:12px 0 2px;border-top:1px solid #1e2529}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khFigures b{margin-top:2px}
+@media(max-width:360px){html body #root main.v26App .mobileHome.mobileHome.mobileHome .khStats{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlan{gap:4px}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlanText{display:flex!important;flex-direction:column;align-items:flex-start!important;gap:0!important}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBadge{font-style:normal;font-size:11.5px;font-weight:600;line-height:1;padding:5px 8px;border-radius:6px;background:#1b2226;color:#a1aaa9;white-space:nowrap}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBadge[data-on="true"]{background:#0f2a22;color:#10b981}
