@@ -1379,6 +1379,7 @@ _LIMIT_REJECTION_PER_TRADE_KEYS = frozenset({"risk_budget"})  # işlem seviyesi:
 
 def limit_rejection_kind(error: BaseException) -> str | None:
     """'account' | 'trade' yalnız emirsiz, açık bir limit reddi için; aksi halde None (eski davranış: hata akışı)."""
+    from . import v25_execution as live
     if not isinstance(error, live.LiveExchangeError):
         return None
     if getattr(error, "unknown_execution", False) or getattr(error, "timed_out", False):
