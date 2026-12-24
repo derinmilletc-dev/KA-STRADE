@@ -71,9 +71,10 @@ function ensureRoot(): HTMLElement {
   for (const header of Array.from(document.querySelectorAll<HTMLElement>('header, [role="banner"]'))) {
     const rect = header.getBoundingClientRect()
     const position = getComputedStyle(header).position
-    if ((position === 'fixed' || position === 'sticky') && rect.top <= 4 && rect.bottom > 0 && rect.bottom < 160) top = Math.max(top, rect.bottom + 10)
+    if (rect.height > 0 && rect.top <= (position === 'fixed' || position === 'sticky' ? 4 : 80) && rect.bottom > 0 && rect.bottom < 160) top = Math.max(top, rect.bottom + 10)
   }
-  root.style.top = `max(${Math.round(top)}px, calc(env(safe-area-inset-top, 0px) + 12px))`
+  // Ana ekrana eklenen uygulamada bildirim durum çubuğuna yapışmasın: güvenli alanın altında, kenardan boşluklu.
+  root.style.top = `calc(env(safe-area-inset-top, 0px) + ${Math.round(Math.max(top, 20))}px)`
   return root
 }
 
