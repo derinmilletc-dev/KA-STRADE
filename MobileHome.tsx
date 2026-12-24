@@ -257,7 +257,7 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
       </>}
     </button>
 
-    <HomeCalendar onOpen={() => onNavigate('analyst')}/>
+    <HomeCalendar/>
 
     <div className="hmTip"><small>{t.tip}</small><p>{tips[tipIndex % tips.length]}</p></div>
   </section>
