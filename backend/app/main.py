@@ -1809,10 +1809,19 @@ include_coinbase_if_enabled(app)  # COINBASE_ENABLED açık değilse hiçbir şe
 
 
 async def analyst_analysis(symbol: str, timeframe: str) -> dict:
-    snapshot = await analysis_universe(interval=timeframe, limit=100)
-    row = next((item for item in snapshot["results"] if item["symbol"] == symbol), None)
+    """Yalnız istenen coin hesaplanır: 100 coinlik tarama beklenmez, ilk 100 dışındaki coinler de açılır."""
+    cached = ANALYSIS_UNIVERSE_CACHE.get(timeframe)
+    if cached and time.monotonic() - cached[0] < ANALYSIS_UNIVERSE_FRESH_SECONDS:
+        row = next((item for item in cached[1] if item["symbol"] == symbol), None)
+        if row is not None:
+            return row
+    market = next((item for item in await _markets(limit=1000) if item["symbol"] == symbol), None)
+    if market is None:
+        raise HTTPException(404, "Analyst sembolü güncel piyasada bulunamadı")
+    semaphore, timing = asyncio.Semaphore(1), {"candle_fetch_total": 0.0, "indicator_total": 0.0, "scoring_total": 0.0}
+    row = await _inspect_market(market, timeframe, semaphore, timing) or await _inspect_market(market, timeframe, semaphore, timing)
     if row is None:
-        raise HTTPException(404, "Analyst sembolü güncel analiz evreninde bulunamadı")
+        raise HTTPException(502, "Coin verisi alınamadı")
     return row
 
 
@@ -5100,6 +5109,96 @@ def _analyst_v2_snapshot(candles: list[dict]) -> dict | None:
         return None
 
 
+async def _inspect_market(market: dict, interval: str, semaphore: asyncio.Semaphore, timing: dict[str, float]) -> dict | None:
+    try:
+        side_scores: dict[str, int] = {}  # analyze() doldurur: yön bazlı puanlar (LONG / SHORT, 0-100)
+        async with semaphore:
+            candle_started = time.monotonic()
+            candles = await fetch_candles(market["symbol"], interval, 500)
+            if interval == "15m":
+                mtf_intervals = ("1h", "4h", "1d")
+                higher_timeframes = await asyncio.gather(
+                    *(fetch_candles(market["symbol"], timeframe, 260) for timeframe in mtf_intervals)
+                )
+                timing["candle_fetch_total"] += time.monotonic() - candle_started
+                mtf_candles = {"15m": candles[-260:]}
+                mtf_candles.update(dict(zip(mtf_intervals, higher_timeframes)))
+                indicator_started = time.monotonic()
+                result, mtf = await asyncio.gather(
+                    asyncio.to_thread(analyze, candles, observation_scores=side_scores),
+                    consensus_from_candles(market["symbol"], mtf_candles),
+                )
+            else:
+                timing["candle_fetch_total"] += time.monotonic() - candle_started
+                indicator_started = time.monotonic()
+                result, mtf = await asyncio.gather(
+                    asyncio.to_thread(analyze, candles, observation_scores=side_scores),
+                    multi_timeframe_consensus(market["symbol"]),
+                )
+            timing["indicator_total"] += time.monotonic() - indicator_started
+        direction = result["direction"]
+        aligned = (
+            result["ema"]["ema20"] > result["ema"]["ema50"] > result["ema"]["ema200"]
+            if direction == "LONG" else
+            result["ema"]["ema20"] < result["ema"]["ema50"] < result["ema"]["ema200"]
+            if direction == "SHORT" else False
+        )
+        rsi_fit = 1.0 if (direction == "LONG" and 50 <= result["rsi"] <= 70) or (direction == "SHORT" and 30 <= result["rsi"] <= 50) else .45
+        mtf_fit = min(100.0, float(mtf["alignment"]))
+        volatility_pct = abs(candles[-1]["high"] - candles[-1]["low"]) / max(candles[-1]["close"], 1e-9) * 100
+        volatility_fit = 1.0 if volatility_pct < 3 else .55
+        scoring_started = time.monotonic()
+        smart_score = round(min(100.0, max(0.0, result["confidence"] * .30 + mtf_fit * .20 + (18 if aligned else 7) + rsi_fit * 14 + min(12, result["volume_ratio"] * 6) + min(10, result["risk_reward"] / 3 * 10) * volatility_fit)), 1)
+        confidence_score = max(0.0, min(100.0, float(result["confidence"])))
+        liquidity_score = max(0.0, min(100.0, float(result["volume_ratio"]) / 1.5 * 100.0))
+        volatility_score = max(0.0, min(100.0, 100.0 - max(0.0, volatility_pct - 3.0) * 25.0))
+        matching_timeframes = sum(item.get("direction") == result["direction"] for item in mtf["timeframes"])
+        mtf_score = matching_timeframes / max(1, len(mtf["timeframes"])) * 100.0
+        freshness_score = max(0.0, min(100.0, 100.0 - max(0.0, time.time() - candles[-1]["time"]) / 7200.0 * 100.0))
+        risk_reward_score = max(0.0, min(100.0, float(result["risk_reward"]) / 3.0 * 100.0))
+        final_decision_score = round(
+            confidence_score * .45 + liquidity_score * .15 + volatility_score * .10
+            + mtf_score * .15 + freshness_score * .10 + risk_reward_score * .05,
+            1,
+        )
+        timing["scoring_total"] += time.monotonic() - scoring_started
+        analyst_v2 = await asyncio.to_thread(_analyst_v2_snapshot, candles) if interval == "15m" else None
+        risk_pct = abs(result["entry"] - result["stop_loss"]) / result["entry"] * 100
+        potential_tp3_pct = abs(result["tp3"] - result["entry"]) / result["entry"] * 100
+        previous_volume = sum(candle["volume"] for candle in candles[-21:-1]) / max(1, len(candles[-21:-1]))
+        previous_close = candles[-2]["close"] if len(candles) > 1 else candles[-1]["close"]
+        anomaly = None
+        if result["volume_ratio"] >= 2:
+            anomaly = {"kind": "VOLUME_SPIKE", "label": "Volume spike", "strength": round(result["volume_ratio"] * 50)}
+        elif abs(candles[-1]["close"] - previous_close) / max(previous_close, 1e-9) >= .03:
+            anomaly = {"kind": "PRICE_SPIKE", "label": "Price spike", "strength": round(abs(candles[-1]["close"] - previous_close) / previous_close * 100)}
+        elif aligned and result["ema"]["ema20"] != result["ema"]["ema50"]:
+            anomaly = {"kind": "EMA_ALIGNMENT", "label": "EMA trend alignment", "strength": round(abs(result["ema"]["ema20"] - result["ema"]["ema50"]) / result["ema"]["ema50"] * 100, 2)}
+        return {
+            **market, "rsi": round(float(result["rsi"]), 2),
+            "ema20": result["ema"]["ema20"], "ema50": result["ema"]["ema50"],
+            "ema200": result["ema"]["ema200"], "trend": result["trend"],
+            "direction": result["direction"], "confidence": result["confidence"],
+            "long_score": min(100, max(0, int(side_scores.get("long_score", 0)))),
+            "short_score": min(100, max(0, int(side_scores.get("short_score", 0)))),
+            "entry": result["entry"], "stop_loss": result["stop_loss"],
+            "tp1": result["tp1"], "tp2": result["tp2"], "tp3": result["tp3"],
+            "support": result["support"], "resistance": result["resistance"],
+            "volume_ratio": round(float(result["volume_ratio"]), 2),
+            "risk_reward": result["risk_reward"], "smart_score": smart_score,
+            "opportunity_score": final_decision_score,
+            "final_decision_score": final_decision_score,
+            "risk_pct": round(risk_pct, 2), "potential_tp3_pct": round(potential_tp3_pct, 2),
+            "mtf_direction": mtf["direction"], "mtf_alignment": mtf["alignment"],
+            "mtf_timeframes": mtf["timeframes"], "anomaly": anomaly,
+            "volatility_pct": round(volatility_pct, 3),
+            "volume_change_pct": round((candles[-1]["volume"] - previous_volume) / max(previous_volume, 1e-9) * 100, 2),
+            "analyst_v2": analyst_v2,
+        }
+    except Exception:
+        return None
+
+
 async def _analysis_universe(interval: str, limit: int, max_age: float = ANALYSIS_UNIVERSE_FRESH_SECONDS):
     """Return cached, read-only technical snapshots for eligible USDT pairs."""
     analysis_started = time.monotonic()
@@ -5122,96 +5221,7 @@ async def _analysis_universe(interval: str, limit: int, max_age: float = ANALYSI
         raise HTTPException(502, "Binance Futures market data unavailable: no tradable markets returned.")
     semaphore = asyncio.Semaphore(4)   # eşzamanlı analiz azaltıldı: CPU'yu uzun süre tutup diğer isteklerin (hesap durumu) zaman aşımına düşmesini önler
 
-    async def inspect(market: dict) -> dict | None:
-        try:
-            side_scores: dict[str, int] = {}  # analyze() doldurur: yön bazlı puanlar (LONG / SHORT, 0-100)
-            async with semaphore:
-                candle_started = time.monotonic()
-                candles = await fetch_candles(market["symbol"], interval, 500)
-                if interval == "15m":
-                    mtf_intervals = ("1h", "4h", "1d")
-                    higher_timeframes = await asyncio.gather(
-                        *(fetch_candles(market["symbol"], timeframe, 260) for timeframe in mtf_intervals)
-                    )
-                    timing["candle_fetch_total"] += time.monotonic() - candle_started
-                    mtf_candles = {"15m": candles[-260:]}
-                    mtf_candles.update(dict(zip(mtf_intervals, higher_timeframes)))
-                    indicator_started = time.monotonic()
-                    result, mtf = await asyncio.gather(
-                        asyncio.to_thread(analyze, candles, observation_scores=side_scores),
-                        consensus_from_candles(market["symbol"], mtf_candles),
-                    )
-                else:
-                    timing["candle_fetch_total"] += time.monotonic() - candle_started
-                    indicator_started = time.monotonic()
-                    result, mtf = await asyncio.gather(
-                        asyncio.to_thread(analyze, candles, observation_scores=side_scores),
-                        multi_timeframe_consensus(market["symbol"]),
-                    )
-                timing["indicator_total"] += time.monotonic() - indicator_started
-            direction = result["direction"]
-            aligned = (
-                result["ema"]["ema20"] > result["ema"]["ema50"] > result["ema"]["ema200"]
-                if direction == "LONG" else
-                result["ema"]["ema20"] < result["ema"]["ema50"] < result["ema"]["ema200"]
-                if direction == "SHORT" else False
-            )
-            rsi_fit = 1.0 if (direction == "LONG" and 50 <= result["rsi"] <= 70) or (direction == "SHORT" and 30 <= result["rsi"] <= 50) else .45
-            mtf_fit = min(100.0, float(mtf["alignment"]))
-            volatility_pct = abs(candles[-1]["high"] - candles[-1]["low"]) / max(candles[-1]["close"], 1e-9) * 100
-            volatility_fit = 1.0 if volatility_pct < 3 else .55
-            scoring_started = time.monotonic()
-            smart_score = round(min(100.0, max(0.0, result["confidence"] * .30 + mtf_fit * .20 + (18 if aligned else 7) + rsi_fit * 14 + min(12, result["volume_ratio"] * 6) + min(10, result["risk_reward"] / 3 * 10) * volatility_fit)), 1)
-            confidence_score = max(0.0, min(100.0, float(result["confidence"])))
-            liquidity_score = max(0.0, min(100.0, float(result["volume_ratio"]) / 1.5 * 100.0))
-            volatility_score = max(0.0, min(100.0, 100.0 - max(0.0, volatility_pct - 3.0) * 25.0))
-            matching_timeframes = sum(item.get("direction") == result["direction"] for item in mtf["timeframes"])
-            mtf_score = matching_timeframes / max(1, len(mtf["timeframes"])) * 100.0
-            freshness_score = max(0.0, min(100.0, 100.0 - max(0.0, time.time() - candles[-1]["time"]) / 7200.0 * 100.0))
-            risk_reward_score = max(0.0, min(100.0, float(result["risk_reward"]) / 3.0 * 100.0))
-            final_decision_score = round(
-                confidence_score * .45 + liquidity_score * .15 + volatility_score * .10
-                + mtf_score * .15 + freshness_score * .10 + risk_reward_score * .05,
-                1,
-            )
-            timing["scoring_total"] += time.monotonic() - scoring_started
-            analyst_v2 = await asyncio.to_thread(_analyst_v2_snapshot, candles) if interval == "15m" else None
-            risk_pct = abs(result["entry"] - result["stop_loss"]) / result["entry"] * 100
-            potential_tp3_pct = abs(result["tp3"] - result["entry"]) / result["entry"] * 100
-            previous_volume = sum(candle["volume"] for candle in candles[-21:-1]) / max(1, len(candles[-21:-1]))
-            previous_close = candles[-2]["close"] if len(candles) > 1 else candles[-1]["close"]
-            anomaly = None
-            if result["volume_ratio"] >= 2:
-                anomaly = {"kind": "VOLUME_SPIKE", "label": "Volume spike", "strength": round(result["volume_ratio"] * 50)}
-            elif abs(candles[-1]["close"] - previous_close) / max(previous_close, 1e-9) >= .03:
-                anomaly = {"kind": "PRICE_SPIKE", "label": "Price spike", "strength": round(abs(candles[-1]["close"] - previous_close) / previous_close * 100)}
-            elif aligned and result["ema"]["ema20"] != result["ema"]["ema50"]:
-                anomaly = {"kind": "EMA_ALIGNMENT", "label": "EMA trend alignment", "strength": round(abs(result["ema"]["ema20"] - result["ema"]["ema50"]) / result["ema"]["ema50"] * 100, 2)}
-            return {
-                **market, "rsi": round(float(result["rsi"]), 2),
-                "ema20": result["ema"]["ema20"], "ema50": result["ema"]["ema50"],
-                "ema200": result["ema"]["ema200"], "trend": result["trend"],
-                "direction": result["direction"], "confidence": result["confidence"],
-                "long_score": min(100, max(0, int(side_scores.get("long_score", 0)))),
-                "short_score": min(100, max(0, int(side_scores.get("short_score", 0)))),
-                "entry": result["entry"], "stop_loss": result["stop_loss"],
-                "tp1": result["tp1"], "tp2": result["tp2"], "tp3": result["tp3"],
-                "support": result["support"], "resistance": result["resistance"],
-                "volume_ratio": round(float(result["volume_ratio"]), 2),
-                "risk_reward": result["risk_reward"], "smart_score": smart_score,
-                "opportunity_score": final_decision_score,
-                "final_decision_score": final_decision_score,
-                "risk_pct": round(risk_pct, 2), "potential_tp3_pct": round(potential_tp3_pct, 2),
-                "mtf_direction": mtf["direction"], "mtf_alignment": mtf["alignment"],
-                "mtf_timeframes": mtf["timeframes"], "anomaly": anomaly,
-                "volatility_pct": round(volatility_pct, 3),
-                "volume_change_pct": round((candles[-1]["volume"] - previous_volume) / max(previous_volume, 1e-9) * 100, 2),
-                "analyst_v2": analyst_v2,
-            }
-        except Exception:
-            return None
-
-    inspected = await asyncio.gather(*(inspect(market) for market in market_list))
+    inspected = await asyncio.gather(*(_inspect_market(market, interval, semaphore, timing) for market in market_list))
     results = [item for item in inspected if item is not None]
     if not results:
         raise HTTPException(502, "Binance Futures market data unavailable: no valid market snapshots returned.")
