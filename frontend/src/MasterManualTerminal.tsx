@@ -860,11 +860,11 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const dockShown = rootInView && !tradeInView && !ask && !pickerOpen && !full && (open.length > 0 || pending.length > 0)   // boşken sayfa kısa; Sat/Al hemen yukarıda
   const marginPreset = MARGINS.some(value => String(value) === margin)
   // Borsa miktarı adım adım satar (BTC 0,001): seçilen marjin aşağı yuvarlanır. Gerçekte kullanılacak teminat gösterilir.
+  // Sunucudaki sınırla aynı (execution_core.manual_stop_cap_pct): stop tasfiyeden önce çalışmalı.
+  const stopLimit = Math.floor(Math.min(50, 90 / Math.max(leverageValue || 1, 1)) * 10) / 10
   const setRow = (key: 'margin' | 'leverage' | 'stop' | 'target', label: string, value: string, extra?: string) => <button type="button" className="mmtSetRow" aria-expanded={openSet === key} onClick={() => setOpenSet(current => current === key ? null : key)} data-i18n-skip>
     <span>{label}</span><span className="mmtSetValue"><b>{value}</b>{extra && <small>{extra}</small>}</span><ChevronDown aria-hidden="true"/>
   </button>
-  // Sunucudaki sınırla aynı (execution_core.manual_stop_cap_pct): stop tasfiyeden önce çalışmalı.
-  const stopLimit = Math.floor(Math.min(50, 90 / Math.max(leverageValue || 1, 1)) * 10) / 10
   const usedMargin = summaryPreview && summaryPreview.long.quantity > 0 ? summaryPreview.long.margin_usdt : null
   const rounded = usedMargin !== null && Number.isFinite(marginValue) && marginValue > 0 && Math.abs(usedMargin - marginValue) / marginValue > 0.01
   const sizeLabel = !Number.isFinite(marginValue) ? '—' : rounded && usedMargin !== null ? `${usedMargin.toLocaleString(english ? 'en-US' : 'tr-TR', {maximumFractionDigits: usedMargin < 100 ? 2 : 0})}` : String(marginValue)
@@ -1042,7 +1042,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         </div>}
         </div>}
         {!adding && <div className="mmtSet" data-off={(!typedStop && stopPct === 0) || undefined}>
-          {setRow('stop', english ? 'Stop loss' : 'Stop', stopByPrice ? (stopPriceText || (english ? 'Enter price' : 'Fiyat gir')) : stopPct > 0 ? (english ? `${stopPct}%` : `%${String(stopPct).replace('.', ',')}`) : (english ? 'Off' : 'Kapalı'))}
+          {setRow('stop', english ? 'Stop loss' : 'Stop', stopByPrice ? (stopPriceText || (english ? 'Enter price' : 'Fiyat gir')) : stopPct > 0 ? (english ? `${stopPct}%` : `%${String(stopPct).replace('.', ',')}`) : (english ? 'Off' : 'Kapalı'), !stopByPrice && stopPct > stopLimit ? (english ? `too far, max ${stopLimit}%` : `uzak, en fazla %${String(stopLimit).replace('.', ',')}`) : undefined)}
           {openSet === 'stop' && <div className="mmtSetBody">
           <div className="mmtSetHead">
             {levelMode(stopByPrice, setStopByPrice, 'Stop')}
