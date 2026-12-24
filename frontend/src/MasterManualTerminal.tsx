@@ -7,7 +7,7 @@ import {useLiveCandles} from '../../useLiveCandles'
 import {useBookTicker} from '../../useBookTicker'
 import {currentLang} from '../../i18n'
 import {
-  EXPIRY_CHOICES, SLIPPAGE_CHOICES, DEFAULT_SLIPPAGE, priceFreshness, seenPrice, fillNote, STOP_CHOICES, TARGET_CHOICES, TRAIL_CHOICES, breakevenReady, buildDraft, liquidationGap, movingAverage, repriceProblem, checkTicket, conflictNote, formatPx, formatUsd, handleProblem, limitFromPct, limitProblem,
+  EXPIRY_CHOICES, SLIPPAGE_CHOICES, DEFAULT_SLIPPAGE, priceFreshness, seenPrice, fillNote, TARGET_CHOICES, TRAIL_CHOICES, breakevenReady, buildDraft, liquidationGap, movingAverage, repriceProblem, checkTicket, conflictNote, formatPx, formatUsd, handleProblem, limitFromPct, limitProblem,
   lossAtStop, parsePrice, fillTargets, levelProblem, pressOutcome, readPending, readPlan, readPositions, readTickets, localPreview, DEFAULT_FEE_RATE, stepMargin, MARGIN_MIN, type Preview, type PreviewRequest, type PreviewBlocker, type Expiry, type Ticket, type HandleKind, type OpenPosition, type PlanView, type Side,
 } from './master-manual-math'
 import {ChartMenu, CoinList, PositionStrip, SizeSheet, type MenuAction} from './FullScreenPro'
@@ -60,9 +60,15 @@ export type DailyLimit = {set_today: boolean; mode: 'fixed' | 'auto' | 'none' | 
 }
 
 const INTERVALS = ['1m', '5m', '15m', '1h', '4h'] as const
-const MARGINS = [10, 25, 50, 100]
-const LEVERAGES = [1, 3, 5, 10, 20]
+const MARGINS = [10, 25, 50, 75, 100, 150, 200, 250, 300]
+const LEVERAGES = [1, 3, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
 const LEVERAGE_MAX = 50          // sunucudaki manuel emir sınırıyla aynı
+const STOP_CHIPS = [0.5, 1, 2, 3, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
+// Seçenek şeridi açıldığında seçili olan görünsün (sabit fonksiyon: yalnız ilk açılışta çalışır, parmakla kaydırmayı bozmaz).
+const showChosen = (row: HTMLDivElement | null) => {
+  const chosen = row?.querySelector<HTMLElement>('[aria-pressed=true]')
+  if (row && chosen) row.scrollLeft = chosen.offsetLeft - row.offsetLeft - (row.clientWidth - chosen.offsetWidth) / 2
+}
 type FieldKey = 'margin' | 'leverage' | 'stop' | 'target'
 const FIELD_TABS: Array<[FieldKey, string]> = [['margin', 'Marjin'], ['leverage', 'Kaldıraç'], ['stop', 'Stop'], ['target', 'Hedef']]
 const TAB_EN: Record<FieldKey, [string, string]> = {margin: ['Margin', 'Margin'], leverage: ['Leverage', 'Lev.'], stop: ['Stop Loss', 'SL'], target: ['Take Profit', 'TP']}
@@ -857,6 +863,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const setRow = (key: 'margin' | 'leverage' | 'stop' | 'target', label: string, value: string, extra?: string) => <button type="button" className="mmtSetRow" aria-expanded={openSet === key} onClick={() => setOpenSet(current => current === key ? null : key)} data-i18n-skip>
     <span>{label}</span><span className="mmtSetValue"><b>{value}</b>{extra && <small>{extra}</small>}</span><ChevronDown aria-hidden="true"/>
   </button>
+  // Sunucudaki sınırla aynı (execution_core.manual_stop_cap_pct): stop tasfiyeden önce çalışmalı.
+  const stopLimit = Math.floor(Math.min(50, 90 / Math.max(leverageValue || 1, 1)) * 10) / 10
   const usedMargin = summaryPreview && summaryPreview.long.quantity > 0 ? summaryPreview.long.margin_usdt : null
   const rounded = usedMargin !== null && Number.isFinite(marginValue) && marginValue > 0 && Math.abs(usedMargin - marginValue) / marginValue > 0.01
   const sizeLabel = !Number.isFinite(marginValue) ? '—' : rounded && usedMargin !== null ? `${usedMargin.toLocaleString(english ? 'en-US' : 'tr-TR', {maximumFractionDigits: usedMargin < 100 ? 2 : 0})}` : String(marginValue)
@@ -1007,7 +1015,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       {/* Emir ayarları: dört ayar tek kartta, her biri bir kez. Kapalı stop/hedefte seçenekler gizli. */}
       <div className="mmtCard mmtSettings" role="group" aria-label="Emir ayarları">
         <div className="mmtSet">
-          {setRow('margin', english ? 'Margin' : 'Marjin', `${margin || '—'} USDT`, !adding && rounded && usedMargin !== null ? `${english ? 'used' : 'kullanılan'} ${money(usedMargin)}` : undefined)}
+          {setRow('margin', english ? 'Margin' : 'Marjin', margin ? `${margin} USDT` : (english ? 'Select' : 'Seç'), !adding && rounded && usedMargin !== null ? `${english ? 'used' : 'kullanılan'} ${money(usedMargin)}` : undefined)}
           {openSet === 'margin' && <div className="mmtSetBody">
           <div className="mmtSetHead">
             <div className="mmtStepper">
@@ -1017,7 +1025,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
               <button type="button" onClick={() => setMargin(String(stepMargin(marginValue, 1)))} aria-label="Marjini artır"><Plus aria-hidden="true"/></button>
             </div>
           </div>
-          <div className="mmtCardChips">{MARGINS.map(value => <button type="button" key={value} aria-pressed={margin === String(value)} onClick={() => setMargin(String(value))}>{value}</button>)}</div>
+          <div className="mmtCardChips mmtScrollChips" ref={showChosen}>{MARGINS.map(value => <button type="button" key={value} aria-pressed={margin === String(value)} onClick={() => setMargin(String(value))}>{value}</button>)}</div>
         </div>}
         </div>
         {!adding && <div className="mmtSet">
@@ -1030,7 +1038,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
               <button type="button" disabled={!(leverageValue < LEVERAGE_MAX)} onClick={() => setLeverage(String(Math.min(LEVERAGE_MAX, Math.round(leverageValue || 0) + 1)))} aria-label="Kaldıracı artır"><Plus aria-hidden="true"/></button>
             </div>
           </div>
-          <div className="mmtCardChips">{LEVERAGES.map(value => <button type="button" key={value} aria-pressed={leverage === String(value)} onClick={() => setLeverage(String(value))}>{value}x</button>)}</div>
+          <div className="mmtCardChips mmtScrollChips" ref={showChosen}>{LEVERAGES.map(value => <button type="button" key={value} aria-pressed={leverage === String(value)} onClick={() => setLeverage(String(value))}>{value}x</button>)}</div>
         </div>}
         </div>}
         {!adding && <div className="mmtSet" data-off={(!typedStop && stopPct === 0) || undefined}>
@@ -1048,7 +1056,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
               onClick={() => { if (stopPct > 0) { lastStop.current = stopPct; setStopPct(0) } else setStopPct(lastStop.current || 2) }}><i aria-hidden="true"/></button>}
           </div>
           {stopByPrice && <input className="mmtPriceInput" inputMode="decimal" value={stopPriceText} onChange={event => setStopPriceText(event.target.value)} placeholder={english ? 'Stop price' : 'Stop fiyatı'} aria-label={english ? 'Stop price' : 'Stop fiyatı'} data-i18n-skip/>}
-          {!stopByPrice && <div className="mmtCardChips">{STOP_CHOICES.filter(value => value > 0).map(value => <button type="button" key={value} aria-pressed={stopPct === value} onClick={() => setStopPct(value)}>{english ? `${value}%` : `%${value}`}</button>)}</div>}
+          {!stopByPrice && <div className="mmtCardChips mmtScrollChips" ref={showChosen}>{STOP_CHIPS.filter(value => value <= stopLimit).map(value => <button type="button" key={value} aria-pressed={stopPct === value} onClick={() => setStopPct(value)}>{english ? `${value}%` : `%${String(value).replace('.', ',')}`}</button>)}</div>}
+          {!stopByPrice && stopLimit < 50 && <p className="mmtSetHint" data-i18n-skip>{english ? `At ${leverageValue}x the stop can be at most ${stopLimit}%` : `${leverageValue}x kaldıraçta stop en fazla %${String(stopLimit).replace('.', ',')} olabilir`}</p>}
         </div>}
         </div>}
         {!adding && <div className="mmtSet" data-off={(!targetByPrice && noTargets) || undefined}>

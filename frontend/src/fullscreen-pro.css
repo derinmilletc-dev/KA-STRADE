@@ -81,6 +81,8 @@ body #root .mmtAsk .mmtAskCard label.mmtRemember.mmtRemember input[type=checkbox
   html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mmtChartWrap[data-full] .mmtLegend{top:90px}
   html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mmtChartWrap[data-full] .mmtChartBtns,html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mmtChartWrap[data-full] .mmtChartBtns .mmtJump{top:94px}
 }
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mmtChartWrap[data-full] .fsChips.fsChips{display:flex;flex-wrap:nowrap;min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:none;touch-action:pan-x pan-y}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mmtChartWrap[data-full] .fsChips.fsChips button{flex:0 0 64px}
 @media (orientation:landscape) and (max-height:540px){
 html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mmtChartWrap[data-full]{display:grid!important;grid-template-columns:minmax(0,1fr) 208px;grid-template-rows:auto minmax(0,1fr);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mmtChartWrap[data-full] .mmtFullBar{grid-column:1 / -1;grid-row:1;padding:4px 8px}
