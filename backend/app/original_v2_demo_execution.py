@@ -21,6 +21,7 @@ from typing import Any, Awaitable, Callable, NoReturn, Protocol
 from fastapi import HTTPException
 
 from . import binance_demo as demo
+from . import demo_kais_long as kais_like
 from .maintenance import is_maintenance_rejection
 from .kais_shadow_score import shadow_score
 from .strategies import original_v2_demo as strategy
@@ -120,6 +121,12 @@ def validate_result(result: StrategyResult) -> None:
     strategy.decision_record(result)
     if result.signal.exit_policy_id != EXIT_ID:
         fail("ORIGINAL_EXIT_ID_MISMATCH")
+    like_live = kais_like.active()
+    if like_live is not None:
+        # Demo Kais Long (bayrak açık, yalnız bu bağlamda): canlıdaki gibi günlük coin listesi geçerlidir.
+        if result.signal.symbol not in like_live["symbols"]:
+            fail("SYMBOL_OUTSIDE_LIVE_UNIVERSE")
+        return
     if result.signal.symbol not in strategy.fixed_profile()["execution_policy"]["allowed_symbols"]:
         fail("SYMBOL_OUTSIDE_FIXED_UNIVERSE")
 
@@ -186,7 +193,11 @@ def tp1_quantity(plan: dict[str, Any], quantity: Decimal, mark_entry: Decimal) -
     if plan.get("tp1_fill_confirmed") is True:
         return Decimal(0)
     initial = Decimal(str(plan.get("initial_quantity") or quantity))
-    partial = demo.floor_step(initial * Decimal("0.60"), Decimal(str(plan["step"])))
+    # Planın kendi TP1 oranı (Demo Kais Long: 0.70); alan yoksa eski %60 kalır.
+    fraction = Decimal(str(plan["tp1_fraction"])) if plan.get("tp1_fraction") is not None else Decimal("0.60")
+    if not fraction.is_finite() or not Decimal(0) < fraction < Decimal(1):
+        fail("ORIGINAL_TP1_FRACTION_INVALID")
+    partial = demo.floor_step(initial * fraction, Decimal(str(plan["step"])))
     allocation = partial if (
         partial >= Decimal(str(plan["min_qty"]))
         and partial * mark_entry >= Decimal(str(plan["min_notional"]))
@@ -197,7 +208,24 @@ def tp1_quantity(plan: dict[str, Any], quantity: Decimal, mark_entry: Decimal) -
 
 async def build_spec(client: demo.BinanceDemoClient, result: StrategyResult) -> dict[str, Any]:
     validate_result(result)
+    like_live = kais_like.active()
+    if like_live is not None:
+        return await _build_spec_like_live(client, result, like_live)
     return await _build_spec(client, result)
+
+
+async def _build_spec_like_live(client: demo.BinanceDemoClient, result: StrategyResult, context: dict[str, Any]) -> dict[str, Any]:
+    """Demo Kais Long: fiyat seviyeleri doğrulanır, miktar/risk canlıdaki kuralla bakiyeden hesaplanır (TP1 %80, 70/30)."""
+    spec = await _build_spec(client, result, enforce_minimum=False, profile_sized=False)
+    snapshot = await demo.account_snapshot(client)
+    policy = kais_like.execution_policy(snapshot, strategy.fixed_profile()["execution_policy"])
+    rules = await demo.symbol_rules(client, spec["symbol"])
+    open_margin, open_risk = kais_like.open_plan_totals(context["demo_state"])
+    realized = float(daily_metrics(context["state"], context["demo_state"])["realized_pnl"])
+    return kais_like.size_spec(
+        spec, policy=policy, rules=rules, open_margin=open_margin, open_risk=open_risk,
+        realized_pnl=realized, minimum_parts=minimum_order_parts,
+    )
 
 
 async def build_live_spec(
@@ -410,6 +438,13 @@ def validate_gates(
     result: StrategyResult, snapshot: dict[str, Any], state: dict[str, Any],
     demo_state: dict[str, Any], notional: float = 0, *, margin_usdt: float = 0,
 ) -> None:
+    if kais_like.active() is not None:
+        reasons = kais_like.gate_reasons(
+            snapshot, demo_state, margin_usdt=margin_usdt, kill_switch=bool(state.get("risk", {}).get("kill_switch")),
+        )
+        if reasons:
+            fail(",".join(reasons))
+        return
     gates = strategy.account_gates(
         result, snapshot=snapshot, daily=daily_metrics(state, demo_state),
         active_plans=list(demo_state.get("plans", {}).values()),
@@ -1021,6 +1056,10 @@ async def automatic_cycle(
         plan["symbol"] for plan in demo_state.get("plans", {}).values()
         if plan.get("position_status") != "CLOSED"
     }
+    if kais_like.enabled():
+        await _live_like_cycle(application, request=request, demo_state=demo_state, state=state, client=client, at=at, occupied=occupied)
+        control.persist_state(state)
+        return
     eligible, results = await candidates(client, at, occupied)
     dry_only = not (strategy.feature_enabled() and send_orders_enabled())
     for result in results.values():
@@ -1055,3 +1094,68 @@ async def automatic_cycle(
                 source="ORIGINAL_V2", plan={**identity(result, demo.new_client_id("REJECT"))},
             )
     control.persist_state(state)
+
+
+async def _live_like_cycle(
+    application: Any, *, request: Any, demo_state: dict[str, Any], state: dict[str, Any],
+    client: Any, at: int, occupied: set[str],
+) -> None:
+    """Demo Kais Long (bayrak açık): canlıdaki tarama ve giriş kuralları, emirler yalnız Binance Demo'ya."""
+    from . import v21_demo as control
+
+    store = state.setdefault("original_v2", {}).setdefault("live_like", {})
+    symbols = await kais_like.resolve_universe(client, store)
+    if not symbols:
+        store["last_scan"] = {"at": at, "symbols": 0, "candidates": 0}
+        return
+    token = kais_like.CONTEXT.set({"symbols": symbols, "demo_state": demo_state, "state": state})
+    try:
+        private = demo.client_for(request) if request is not None else demo.client_for_state(application, demo_state)
+        snapshot = await demo.account_snapshot(private)
+        policy = kais_like.execution_policy(snapshot, strategy.fixed_profile()["execution_policy"])
+        sizing_context = {
+            "max_loss_per_trade": policy["max_loss_per_trade"], "max_margin_per_trade": policy["max_margin_per_trade"],
+            "fee_bps_per_side": policy["fee_bps_per_side"], "slippage_bps_per_side": policy["slippage_bps_per_side"],
+            "tp1_fraction": str(kais_like.TP1_FRACTION), "split_steps": kais_like.SPLIT_STEPS,
+        }
+        diagnostics: dict[str, Any] = {}
+        eligible, results = await live_candidates(
+            client, at, occupied, symbols, require_complete=True, diagnostics=diagnostics, sizing_context=sizing_context,
+        )
+        store["last_scan"] = {
+            "at": at, "symbols": len(symbols), "candidates": len(eligible),
+            "rejection_counts": diagnostics.get("rejection_counts", {}),
+        }
+        dry_only = not (strategy.feature_enabled() and send_orders_enabled())
+        for result in results.values():
+            if dry_only or not result.signal.strategy_eligible:
+                record_dry_run(result, demo_state, state)
+        for candidate, result in eligible[:3]:
+            signal = result.legacy["analysis"]
+            body = demo.DemoOrderRequest(
+                symbol=candidate["symbol"], direction=signal["direction"], order_type="MARKET",
+                margin_usdt=float(kais_like.MIN_MARGIN_USDT), leverage=kais_like.LEVERAGE,
+                stop_loss=signal["stop_loss"], tp1=signal["tp1"], tp2=signal["tp2"], tp3=signal["tp3"],
+            )
+            try:
+                await demo.execute_demo_order(
+                    application, body, source="ORIGINAL_V2", request=request,
+                    demo_state=demo_state, v21_state=state, strategy_result=result,
+                )
+            except demo.BinanceDemoError as exc:
+                control.record_event(
+                    state, "ORIGINAL_REJECTED", str(exc), symbol=result.signal.symbol,
+                    source="ORIGINAL_V2", plan={**identity(result, demo.new_client_id("REJECT"))},
+                )
+            except HTTPException as exc:
+                if is_maintenance_rejection(exc):
+                    control._set_rejection(state, control.MAINTENANCE_GATE, control.MAINTENANCE_DEMO_MESSAGE)
+                    break
+                if exc.status_code not in {409, 422, 423}:
+                    raise
+                control.record_event(
+                    state, "ORIGINAL_REJECTED", str(exc.detail), symbol=result.signal.symbol,
+                    source="ORIGINAL_V2", plan={**identity(result, demo.new_client_id("REJECT"))},
+                )
+    finally:
+        kais_like.CONTEXT.reset(token)
