@@ -2234,6 +2234,12 @@ async def _automatic_cycle_impl(
         _set_rejection(state, MAINTENANCE_GATE, MAINTENANCE_DEMO_MESSAGE)
         persist_state(state)
         return
+    # Kayıtlı günlük işlem sayısı dolunca yeni otomatik giriş yok; ertesi gün kendiliğinden açılır.
+    entries_left = int(settings["daily_trade_limit"]) - daily["auto_entries"]
+    if entries_left <= 0:
+        _set_rejection(state, "DAILY_TRADE_LIMIT", "Günlük Demo işlem sayısı doldu; yarın yeniden açılır.")
+        persist_state(state)
+        return
     max_positions = min(settings["max_positions"], MAX_OPEN_POSITIONS)
     pending_entries = sum(1 for item in snapshot.get("open_orders", []) if not bool(item.get("reduce_only", False)))
     pending_entries += len(state.get("paper_positions", []))
@@ -2271,6 +2277,8 @@ async def _automatic_cycle_impl(
     selected: list[str] = []
     cooldowns = auto.setdefault("cooldown_until", {})
     for index, candidate in enumerate(top_candidates[:available_slots]):
+        if len(selected) >= entries_left:
+            break
         symbol = str(candidate.get("symbol") or "")
         direction = str(candidate.get("direction") or "NEUTRAL").upper()
         if not symbol or direction == "NEUTRAL":
