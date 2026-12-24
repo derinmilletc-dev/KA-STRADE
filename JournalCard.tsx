@@ -37,11 +37,10 @@ export default function JournalCard({history}: {history: readonly HistoryTrade[]
   }
   const shown = all ? entries : entries.slice(0, SHOWN)
   const enough = stats.followed !== null && stats.against !== null && stats.followed.count >= 5 && stats.against.count >= 5
+  if (entries.length === 0) return null // boş günlük sayfada yer kaplamasın
   return <section className="masterTradePanel journalCard widePanel" aria-label={L('İşlem günlüğüm', 'My trade journal')}>
     <div className="panelHeader"><div><span className="panelEyebrow">{L('GÜNLÜK', 'JOURNAL')}</span><h3><BookOpen aria-hidden="true"/> {L('İşlem günlüğüm', 'My trade journal')}</h3></div>{entries.length > 0 && <small>{entries.length}</small>}</div>
-    {entries.length === 0
-      ? <p className="jcEmpty">{L('Henüz kayıt yok. Studio’dan gönderdiğin her emir burada planı ve gerçek sonucuyla listelenir.', 'No entries yet. Every order you send from the Studio is listed here with its plan and real result.')}</p>
-      : <>
+    <>
         <dl className="jcStats">
           <div><dt>{L('Kayıt', 'Entries')}</dt><dd>{stats.total}</dd></div>
           <div><dt>{L('Sonucu bulunan', 'With result')}</dt><dd>{stats.matched}</dd></div>
@@ -64,6 +63,6 @@ export default function JournalCard({history}: {history: readonly HistoryTrade[]
         })}</ul>
         {entries.length > SHOWN && <button type="button" className="jcMore" onClick={() => setAll(value => !value)}>{all ? L('Daha az göster', 'Show less') : L(`Tümünü göster (${entries.length})`, `Show all (${entries.length})`)}</button>}
         <p className="jcFine">{L('Kayıtlar yalnız bu tarayıcıda tutulur. Sonuç, aynı coin ve yönde açılış zamanı yakın olan borsa kaydıyla eşleştirilir; eşleşme yoksa sonuç gösterilmez.', 'Entries are kept in this browser only. The result is matched to the exchange record with the same coin and side opened at a similar time; with no match, no result is shown.')}</p>
-      </>}
+    </>
   </section>
 }

@@ -1,70 +1,68 @@
-#root .perfSwitch { display: inline-flex; gap: 6px; padding: 5px; margin-bottom: 18px; border-radius: 16px; background: rgba(255,255,255,.06) !important; }
-#root .perfSwitch button { padding: 10px 22px; border: 0 !important; border-radius: 12px; background: transparent !important; color: #c9d4e0; font: inherit; font-weight: 650; cursor: pointer; }
-#root .perfSwitch button.on { background: linear-gradient(135deg, #34d399, #38bdf8) !important; color: #06201a; }
-#root .lpWrap { display: grid; gap: 18px; width: 100%; box-sizing: border-box; }
-#root .lpHead { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: flex-start; }
-#root .lpHead span { font-size: 11px; letter-spacing: .12em; color: #34d399; }
-#root .lpHead h2 { margin: 4px 0; font-size: 24px; }
-#root .lpHead p { margin: 0; color: #9aa9ba; font-size: 14px; }
-
-#root .lpNote { padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,.05) !important; color: #c9d4e0; font-size: 14px; }
-#root .lpHero { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-#root .lpHero span, #root .lpGrid span { display: grid; gap: 4px; padding: 18px; border-radius: 18px; background: rgba(255,255,255,.05) !important; }
-#root .lpHero small, #root .lpGrid small { color: #9aa9ba; font-size: 12.5px; }
-#root .lpHero b { font-size: 24px; }
-#root .lpHero em { font-style: normal; color: #9aa9ba; font-size: 13px; }
-#root .lpGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-#root .lpGrid b { font-size: 18px; }
-#root .lpWrap .win { color: #34d399; }
-#root .lpWrap .loss { color: #f87171; }
-#root .lpCurve { display: flex; align-items: flex-end; gap: 4px; height: 110px; padding: 14px; border-radius: 18px; background: rgba(255,255,255,.04) !important; overflow: hidden; }
-#root .lpCurve i { flex: 1; min-width: 3px; border-radius: 4px 4px 0 0; }
-#root .lpCurve i.win { background: #34d399 !important; }
-#root .lpCurve i.loss { background: #f87171 !important; }
-#root .lpList { display: grid; gap: 10px; }
-#root .lpList h3 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; }
-#root .lpList h3 .lpCount { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; color: #9aa9ba; background: rgba(255,255,255,.07) !important; }
-#root .lpScroll { display: grid; gap: 10px; position: relative; }
-#root .lpScroll.scrolls { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; padding-right: 4px; margin-right: -4px; border-radius: 16px; }
-#root .lpScroll.scrolls:focus-visible { outline: 2px solid rgba(52,211,153,.55); outline-offset: 3px; }
-#root .lpScroll.scrolls[data-edge="start"] { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); }
-#root .lpScroll.scrolls[data-edge="mid"] { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 16px, #000 calc(100% - 18px), transparent); }
-#root .lpScroll.scrolls[data-edge="end"] { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16px); mask-image: linear-gradient(to bottom, transparent, #000 16px); }
-#root .lpScroll.scrolls::-webkit-scrollbar { width: 4px; }
-#root .lpScroll.scrolls::-webkit-scrollbar-thumb { background: rgba(255,255,255,.22); border-radius: 4px; }
-#root .lpScroll article { flex: none; }
-#root .lpList article { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 14px 18px; border-radius: 16px; background: rgba(255,255,255,.05) !important; }
-#root .lpList article > div { display: flex; align-items: center; gap: 10px; }
-#root .lpList article em { font-style: normal; font-size: 12px; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.08) !important; }
-#root .lpList article em.long { color: #34d399; }
-#root .lpList article em.short { color: #f87171; }
-#root .lpList article small { grid-column: 1; color: #9aa9ba; font-size: 12.5px; }
-#root .lpList article strong { grid-column: 2; grid-row: 1 / span 2; font-size: 17px; }
-#root .lpEmpty { padding: 28px 18px; text-align: center; border-radius: 16px; background: rgba(255,255,255,.04) !important; }
-#root .lpEmpty p { margin: 4px 0 0; color: #9aa9ba; font-size: 14px; }
-#root .lpFoot { margin: 0; color: #9aa9ba; font-size: 12.5px; }
-#root .lpFilters { display: grid; gap: 12px; padding: 16px; border-radius: 20px; background: rgba(255,255,255,.04) !important; }
-#root .lpRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-#root .lpRow > button, #root .lpSeg button, #root .lpPop > button { padding: 9px 16px; border: 0 !important; border-radius: 999px; background: rgba(255,255,255,.07) !important; color: #c9d4e0; font: inherit; font-size: 14px; cursor: pointer; transition: background .15s ease; }
-#root .lpRow > button:hover, #root .lpSeg button:hover { background: rgba(255,255,255,.12) !important; }
-#root .lpRow > button.on, #root .lpSeg button.on { background: linear-gradient(135deg, #34d399, #38bdf8) !important; color: #06201a; font-weight: 700; }
-#root .lpSub { padding-top: 12px; border-top: 1px solid rgba(255,255,255,.07); }
-#root .lpSeg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.05) !important; }
-#root .lpSeg button { padding: 7px 14px; font-size: 13.5px; }
-#root .lpFilters select { height: 38px; padding: 0 12px; border: 0 !important; border-radius: 12px; background: rgba(255,255,255,.07) !important; color: #c9d4e0; font: inherit; font-size: 14px; }
-#root .lpFilters select option { background: #121a24; color: #edf2f8; }
-#root .lpReset { margin-left: auto; padding: 8px 14px; border: 0 !important; border-radius: 999px; background: rgba(248,113,113,.14) !important; color: #f87171; font: inherit; font-size: 13.5px; cursor: pointer; }
-#root .lpPop { padding: 14px; border-radius: 16px; background: rgba(255,255,255,.05) !important; }
-#root .lpPop p { margin: 0; color: #9aa9ba; font-size: 14px; }
-#root .lpMonths { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
-#root .lpMonths button { display: grid; gap: 2px; justify-items: start; padding: 12px 14px; border: 0 !important; border-radius: 14px; background: rgba(255,255,255,.06) !important; color: #edf2f8; font: inherit; text-align: left; cursor: pointer; }
-#root .lpMonths button.on { outline: 2px solid #34d399; }
-#root .lpMonths b { text-transform: capitalize; font-size: 14.5px; }
-#root .lpMonths small { color: #9aa9ba; font-size: 12.5px; }
-#root .lpMonths em { font-style: normal; font-weight: 700; font-size: 14px; }
-#root .lpMonths .win { color: #34d399; } #root .lpMonths .loss { color: #f87171; }
-#root .lpDates { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
-#root .lpDates label { display: grid; gap: 4px; color: #9aa9ba; font-size: 12.5px; }
-#root .lpDates input { height: 40px; padding: 0 12px; border: 0 !important; border-radius: 12px; background: rgba(255,255,255,.08) !important; color: #edf2f8; font: inherit; color-scheme: dark; }
-#root .lpDates button { height: 40px; padding: 0 20px; border: 0 !important; border-radius: 12px; background: linear-gradient(135deg, #34d399, #38bdf8) !important; color: #06201a; font-weight: 700; cursor: pointer; }
-@media (max-width: 560px) { #root .lpReset { margin-left: 0; } #root .lpSeg { width: 100%; } #root .lpSeg button { flex: 1; } }
+/* Performans sayfası: dönem, tek özet kartı, ayrıntı satırları, işlem listesi. Renk yalnız kâr/zarar için. */
+html body #root main.v26App .perfSwitch{display:grid!important;grid-template-columns:1fr 1fr!important;gap:3px!important;width:100%!important;max-width:760px!important;box-sizing:border-box!important;margin:0 auto 10px!important;padding:3px!important;border:0!important;border-radius:10px!important;background:#111318!important}
+html body #root main.v26App .perfSwitch button{min-height:38px!important;margin:0!important;padding:0 8px!important;border:0!important;border-radius:8px!important;background:transparent!important;background-image:none!important;box-shadow:none!important;color:#8e8e93!important;font-size:13px!important;font-weight:600!important}
+html body #root main.v26App .perfSwitch button.on{background:#2a2d35!important;color:#fff!important}
+html body #root main.v26App .pf{display:flex!important;flex-direction:column!important;gap:10px!important;width:100%!important;max-width:760px!important;margin:0 auto!important;padding:0 0 24px!important;color:#d6d8dd!important;font-size:13px!important}
+html body #root main.v26App .pf button{margin:0!important;border:0!important;border-radius:8px!important;background:transparent!important;background-image:none!important;box-shadow:none!important;color:#8e8e93!important;font-family:inherit!important;font-size:13px!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important;min-width:0!important;cursor:pointer!important}
+html body #root main.v26App .pf p,html body #root main.v26App .pf h3,html body #root main.v26App .pf dl,html body #root main.v26App .pf dd,html body #root main.v26App .pf dt,html body #root main.v26App .pf ul,html body #root main.v26App .pf li{margin:0!important;padding:0!important;list-style:none!important}
+html body #root main.v26App .pf .win{color:#2ebd85!important}
+html body #root main.v26App .pf .loss{color:#f6465d!important}
+html body #root main.v26App .pf .pfPeriod{display:flex!important;gap:3px!important;padding:3px!important;border-radius:10px!important;background:#111318!important}
+html body #root main.v26App .pf .pfPeriod button{flex:1 1 auto!important;min-height:36px!important;height:36px!important;padding:0 4px!important;white-space:nowrap!important}
+html body #root main.v26App .pf .pfPeriod button[aria-pressed="true"]{background:#2a2d35!important;color:#fff!important}
+html body #root main.v26App .pf .pfFilterBtn{display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important}
+html body #root main.v26App .pf .pfFilterBtn svg{width:15px!important;height:15px!important}
+html body #root main.v26App .pf .pfFilterBtn em{font-style:normal!important;color:#2ebd85!important}
+html body #root main.v26App .pf .pfCard{box-sizing:border-box!important;width:100%!important;padding:14px!important;border:0!important;border-radius:12px!important;background:#111318!important;box-shadow:none!important}
+html body #root main.v26App .pf .pfPanel{display:flex!important;flex-direction:column!important;gap:12px!important}
+html body #root main.v26App .pf .pfField{display:flex!important;flex-direction:column!important;gap:6px!important}
+html body #root main.v26App .pf .pfField>span,html body #root main.v26App .pf .pfDates span,html body #root main.v26App .pf .pfLabel{color:#8e8e93!important;font-size:12px!important}
+html body #root main.v26App .pf .pfSeg{display:flex!important;gap:6px!important}
+html body #root main.v26App .pf .pfSeg button{flex:1 1 0!important;min-height:38px!important;padding:0 6px!important;background:#1a1d24!important}
+html body #root main.v26App .pf .pfSeg button[aria-pressed="true"],html body #root main.v26App .pf .pfMonths button[aria-pressed="true"]{background:#2a2d35!important;color:#fff!important}
+html body #root main.v26App .pf select,html body #root main.v26App .pf input[type="date"]{box-sizing:border-box!important;width:100%!important;min-width:0!important;height:40px!important;margin:0!important;padding:0 10px!important;border:0!important;border-radius:8px!important;background:#1a1d24!important;color:#fff!important;font-size:14px!important;color-scheme:dark!important}
+html body #root main.v26App .pf .pfDates{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
+html body #root main.v26App .pf .pfDates label{display:flex!important;flex-direction:column!important;gap:6px!important;min-width:0!important}
+html body #root main.v26App .pf .pfMonths{display:flex!important;flex-direction:column!important;gap:4px!important;max-height:220px!important;overflow-y:auto!important}
+html body #root main.v26App .pf .pfMonths button{display:grid!important;grid-template-columns:1fr auto auto!important;gap:12px!important;align-items:center!important;flex:none!important;min-height:40px!important;padding:0 10px!important;text-align:left!important;background:#1a1d24!important}
+html body #root main.v26App .pf .pfMonths b{color:#fff!important;font-size:13px!important}
+html body #root main.v26App .pf .pfMonths small,html body #root main.v26App .pf .pfMonths em{font-style:normal!important;font-size:12px!important}
+html body #root main.v26App .pf .pfText{min-height:36px!important;color:#2ebd85!important}
+html body #root main.v26App .pf .pfNet{display:block!important;margin:2px 0 0!important;font-size:28px!important;font-weight:700!important;font-variant-numeric:tabular-nums!important;line-height:1.3!important}
+html body #root main.v26App .pf .pfNet small{font-size:13px!important;color:#8e8e93!important;font-weight:600!important}
+html body #root main.v26App .pf .pfLine{display:block!important;width:100%!important;height:64px!important;margin:10px 0 0!important;fill:none!important}
+html body #root main.v26App .pf .pfLine polyline{stroke:currentColor!important;stroke-width:1.6px!important;fill:none!important;vector-effect:non-scaling-stroke}
+html body #root main.v26App .pf .pfLine line{stroke:#2a2d35!important;stroke-width:1px!important;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
+html body #root main.v26App .pf .pfRatio{display:flex!important;gap:2px!important;height:4px!important;margin:12px 0 6px!important;border-radius:2px!important;overflow:hidden!important}
+html body #root main.v26App .pf .pfRatio i{display:block!important;flex-basis:0!important}
+html body #root main.v26App .pf .pfRatio i.win{background:#2ebd85!important}
+html body #root main.v26App .pf .pfRatio i.loss{background:#f6465d!important}
+html body #root main.v26App .pf .pfRatioText{display:flex!important;justify-content:space-between!important;gap:8px!important;color:#8e8e93!important;font-size:12px!important}
+html body #root main.v26App .pf .pfRatioText span:nth-child(2){color:#fff!important;font-weight:600!important;text-align:center!important}
+html body #root main.v26App .pf .pfHint{margin-top:10px!important;color:#d6d8dd!important;font-size:13px!important;line-height:1.5!important}
+html body #root main.v26App .pf .pfStats{padding-top:2px!important;padding-bottom:2px!important}
+html body #root main.v26App .pf .pfStats>div{display:flex!important;justify-content:space-between!important;align-items:baseline!important;gap:12px!important;padding:11px 0!important;border-bottom:1px solid #1b1e25!important}
+html body #root main.v26App .pf .pfStats>div:last-child,html body #root main.v26App .pf .pfList li:last-child{border-bottom:0!important}
+html body #root main.v26App .pf .pfStats dt{color:#8e8e93!important;font-size:13px!important}
+html body #root main.v26App .pf .pfStats dd{color:#fff;font-size:14px!important;font-weight:600!important;font-variant-numeric:tabular-nums!important}
+html body #root main.v26App .pf .pfTitle{display:flex!important;gap:8px!important;align-items:baseline!important;margin-top:8px!important;padding:0 2px!important;font-size:15px!important;font-weight:600!important;color:#fff!important}
+html body #root main.v26App .pf .pfTitle span{font-size:12px!important;color:#8e8e93!important}
+html body #root main.v26App .pf .pfList{padding-top:2px!important;padding-bottom:2px!important}
+html body #root main.v26App .pf .pfList li{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:2px 10px!important;align-items:center!important;padding:10px 0!important;border-bottom:1px solid #1b1e25!important}
+html body #root main.v26App .pf .pfList li>div{display:flex!important;gap:8px!important;align-items:baseline!important}
+html body #root main.v26App .pf .pfList b{color:#fff!important;font-size:14px!important}
+html body #root main.v26App .pf .pfList em{font-style:normal!important;font-size:12px!important}
+html body #root main.v26App .pf .pfList strong{grid-column:2!important;grid-row:1 / span 2!important;font-size:14px!important;font-weight:600!important;font-variant-numeric:tabular-nums!important}
+html body #root main.v26App .pf .pfList small{color:#8e8e93!important;font-size:12px!important}
+html body #root main.v26App .pf .pfMore{min-height:42px!important;background:#111318!important;color:#fff!important}
+html body #root main.v26App .pf .pfEmpty{text-align:center!important}
+html body #root main.v26App .pf .pfEmpty b{color:#fff!important;font-size:14px!important}
+html body #root main.v26App .pf .pfEmpty p,html body #root main.v26App .pf .pfMuted{color:#8e8e93!important;line-height:1.5!important}
+html body #root main.v26App .pf .pfEmpty p{margin-top:4px!important}
+html body #root main.v26App .pf .pfFoot{padding:0 2px!important;color:#6b6f78!important;font-size:11px!important}
+@media (max-width:900px){
+  /* Ana sayfa alt menüde var; üstteki düğme boşluk yapıyordu. */
+  body:has(.pf) #root main .homeBackButton{display:none!important}
+}
+/* Sayfanın kendisi kutu değil; genel "section" çerçevesi kapatılır. */
+html body #root main.v26App section.pf.pf{border:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;border-radius:0!important;}
