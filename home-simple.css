@@ -1,14 +1,14 @@
 /* Telefon ana sayfası: bakiye, son 24 saat, sinyal dağılımı, takvim ve üyelik. Yeşil yalnız ana düğme ve artı değerler için. */
 html body:has(.mobileHome),html body #root:has(.mobileHome),html body #root main.v26App:has(.mobileHome){background-color:#080b0d!important}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome{display:flex;flex-direction:column;justify-content:flex-start;gap:10px;margin:0;padding:0 0 82px!important;min-height:0;color:#f2f5f4;text-align:left}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome{display:flex;flex-direction:column;justify-content:flex-start;gap:8px;margin:0;padding:0 0 82px!important;min-height:0;color:#f2f5f4;text-align:left}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome>*{flex:none;margin:0}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome :is(p,small){margin:0;font-size:12px;font-weight:400;line-height:1.45;letter-spacing:0;text-transform:none;color:#a1aaa9}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .mhHello{padding:2px 4px;font-size:13px;color:#a1aaa9}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .mhHello b{font-weight:600;color:#f2f5f4}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .up{color:#10b981} html body #root main.v26App .mobileHome.mobileHome.mobileHome .down{color:#f0525f}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome button{margin:0;border:0;background:transparent;background-image:none;box-shadow:none;color:#f2f5f4;font-family:inherit;letter-spacing:0;text-transform:none;cursor:pointer}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome :is(.khCard,.khList,.mhSkel){box-sizing:border-box;width:100%;border:0!important;border-radius:10px!important;background:#111619!important;box-shadow:none!important}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome :is(.khCard,.mhSkel){display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px;padding:14px!important;text-align:left}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome :is(.khCard,.mhSkel){box-sizing:border-box;width:100%;border:0!important;border-radius:10px!important;background:#111619!important;box-shadow:none!important}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome :is(.khCard,.mhSkel){display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;padding:12px 14px!important;text-align:left}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khRow{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;min-width:0}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khRow>span:first-child{display:flex;align-items:baseline;gap:8px;min-width:0}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khTitle{font-size:14px;font-weight:600;color:#f2f5f4}
@@ -28,21 +28,10 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActions button,
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActions button.khPrimary,html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khPrimary{background:#10b981;color:#03140e}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khLink{min-height:28px;padding:0;font-size:13px;font-weight:600;color:#10b981}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khFoot{font-size:11.5px}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khState{font-size:12px;font-weight:600;color:#a1aaa9}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khState[data-on="true"]{color:#10b981}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar{display:flex;gap:2px;height:4px;overflow:hidden;border-radius:2px}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar{display:flex;gap:2px;height:3px;overflow:hidden;border-radius:2px}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar i{display:block;flex-basis:0;height:100%;background:#2b3338}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar i[data-side="long"]{background:#10b981}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar i[data-side="short"]{background:#f0525f}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal{flex-wrap:wrap;row-gap:0;padding-top:8px;border-top:1px solid #1e2529}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khList{display:flex;flex-direction:column;overflow:hidden}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khList>.hmCal{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;width:100%;min-height:52px;padding:10px 14px;border-radius:0;text-align:left}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khList>*+*{border-top:1px solid #1e2529}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khList>*>span{display:flex;flex-direction:column;min-width:0}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khList b{font-size:13.5px;font-weight:500}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khList em{display:flex;flex:none;align-items:center;gap:4px;font-style:normal;font-size:12.5px;color:#a1aaa9}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khList em.up{color:#10b981}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal[data-urgency="now"] em{color:#f5b84c}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khTip{padding:2px 4px 0;font-size:12.5px}
 
 /* Detaylı takvim: alttan açılan sade liste; satıra basınca ayrıntı açılır. */
@@ -82,14 +71,26 @@ html body #root .v26NavAssistantLabel{bottom:2px}
 /* Genel düğme stilleri kart içeriğini ortaya topluyordu: satırlar kart genişliğince yayılır. */
 html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard{align-items:stretch!important;text-align:left!important;}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khCard>span,html body #root main.v26App .mobileHome.mobileHome.mobileHome .khCard>small{align-self:stretch!important;width:100%!important;box-sizing:border-box!important;text-align:left!important;}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khList>*{border-left:0!important;border-right:0!important;border-bottom:0!important;}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khList>*:first-child{border-top:0!important;}
 /* Bakiye kartı: tutar ile alt rakamlar ayrı bölüm. */
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBalance{display:flex;flex-direction:column;gap:4px;padding-top:4px}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khFigures{padding:12px 0 2px;border-top:1px solid #1e2529}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khFigures b{margin-top:2px}
-@media(max-width:360px){html body #root main.v26App .mobileHome.mobileHome.mobileHome .khStats{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlan{gap:4px}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlanText{display:flex!important;flex-direction:column;align-items:flex-start!important;gap:0!important}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBadge{font-style:normal;font-size:11.5px;font-weight:600;line-height:1;padding:5px 8px;border-radius:6px;background:#1b2226;color:#a1aaa9;white-space:nowrap}
+/* Piyasa özeti, üyelik ve takvim kartları. */
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal{padding-top:8px;border-top:1px solid #1e2529}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal b{font-size:13px}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal small{font-size:11px}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard:is(.khPlan,.hmCal){flex-direction:row;align-items:center!important;justify-content:space-between;gap:12px;min-height:0}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard>:is(.khPlanText,.khEvent){display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:2px;width:auto!important;min-width:0}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlanHead{display:flex;align-items:center;gap:8px}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlan b{font-size:16px;font-weight:700;letter-spacing:.1px}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlan small{font-size:11.5px}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome :is(.khBadge,.khImpact){font-style:normal;font-size:10px;font-weight:600;line-height:1;padding:3px 6px;border-radius:4px;background:#1b2226;color:#a1aaa9;white-space:nowrap}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBadge[data-on="true"]{background:#0f2a22;color:#10b981}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khImpact{background:#2a2313;color:#e0ac50}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal b{font-size:14px;font-weight:600;line-height:1.35}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal[data-urgency="now"] .khWhen{color:#f5b84c}
+/* Son 24 saat: ince kart, dört rakam her ekranda tek satır. */
+html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard.khActivity{gap:4px;padding:9px 14px 10px!important;min-height:0}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActivity .khCols{grid-auto-columns:auto;justify-content:space-between}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActivity .khCols b{font-size:14px;line-height:1.3}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActivity .khCols small{font-size:11px}

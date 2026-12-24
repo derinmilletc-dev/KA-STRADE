@@ -22,8 +22,8 @@ type Target = 'setup' | 'billing' | 'analyst' | 'trading' | 'master-trade' | 'pe
 type Account = {wallet_balance?: number | null; available_balance?: number | null; unrealized_pnl?: number | null; positions?: unknown[]; net?: boolean; today?: string | null}
 type CbPnlRow = {product_id?: unknown; unrealized_pnl?: unknown}
 type Trade = {created_at?: string; realized_pnl?: number; verified_realized?: boolean}
-type LiveStatus = {connected?: boolean; credentials?: {configured?: boolean}; account?: Account; journal?: Trade[]; auto?: {enabled?: boolean}; live_auto_trade?: boolean}
-type DemoSummary = {journal?: Trade[]; auto?: {enabled?: boolean}}
+type LiveStatus = {connected?: boolean; credentials?: {configured?: boolean}; account?: Account; journal?: Trade[]}
+type DemoSummary = {journal?: Trade[]}
 type Real = {up: number; down: number; btc: number | null}
 type DemoAccount = Account & {configured?: boolean}
 type Subscription = {status?: string; plan?: string; current_period_end?: string | null; trial_end?: string | null; cancel_at_period_end?: boolean; master_trade_access?: boolean}
@@ -44,7 +44,7 @@ const COPY = {
     subscriptionLabel: 'Abonelik', daysLeft: (n: number) => `${n} gün kaldı`, mood: 'Piyasa durumu', noDirection: 'Belirgin yön yok', share: (p: number, side: string) => `%${p} ${side}`, pctText: (p: number) => `%${p}`,
     moodNote: (all: number, l: number, sh: number) => `Taranan ${all} coin: ${l} long, ${sh} short sinyali`,
     updated: (at: string, every: number) => `Son güncelleme ${at} · ${every} dakikada bir yenilenir`, progress: (d: number, n: number) => `${n} coinden ${d} tanesi tarandı`, tip: 'Sana öneri',
-    activity: 'Son 24 saat', closed: 'Kapanan', won: 'Kazanan', result: 'Net sonuç', winRate: 'Kazanma oranı', none: 'Yok', membership: 'Üyelik', move: (u: number, d: number) => `24 saat: ${u} yükselen · ${d} düşen`, auto: 'Otomatik işlem', autoOn: 'Açık', autoOff: 'Kapalı',
+    activity: 'Son 24 saat', closed: 'Kapanan', won: 'Kazanan', result: 'Net sonuç', winRate: 'Başarı', none: 'Yok', rising: 'Yükselen', falling: 'Düşen', btc24: 'BTC · 24 sa',
     signals: 'Sinyal dağılımı', signalsSub: '15 dk’lık grafik', wait: 'Bekle', realTitle: 'Gerçek hareket · 24 saat', real: (u: number, d: number) => `${u} coin yükseldi, ${d} coin düştü`,
     stamp: (n: number, at: string) => `${n} coin${at ? ` · güncelleme ${at}` : ''}`, masterDetail: 'Master üyeliğin açık',
     goLive: 'Canlı işlem', goLiveSub: (n: number | null) => n === null ? 'Gerçek hesap' : `Gerçek hesap · ${n} açık işlem`, goDemo: 'Demo işlem', goDemoSub: 'Gerçek para kullanmadan dene',
@@ -62,7 +62,7 @@ const COPY = {
     subscriptionLabel: 'Subscription', daysLeft: (n: number) => `${n} days left`, mood: 'Market outlook', noDirection: 'No clear direction', share: (p: number, side: string) => `${p}% ${side}`, pctText: (p: number) => `${p}%`,
     moodNote: (all: number, l: number, sh: number) => `${all} coins scanned: ${l} long, ${sh} short signals`,
     updated: (at: string, every: number) => `Updated ${at} · refreshes every ${every} minutes`, progress: (d: number, n: number) => `${d} of ${n} coins scanned`, tip: 'Tip for you',
-    activity: 'Last 24 hours', closed: 'Closed', won: 'Won', result: 'Net result', winRate: 'Win rate', none: 'N/A', membership: 'Membership', move: (u: number, d: number) => `24h: ${u} up · ${d} down`, auto: 'Auto trading', autoOn: 'On', autoOff: 'Off',
+    activity: 'Last 24 hours', closed: 'Closed', won: 'Won', result: 'Net result', winRate: 'Win rate', none: 'N/A', rising: 'Rising', falling: 'Falling', btc24: 'BTC · 24h',
     signals: 'Signal spread', signalsSub: '15m chart', wait: 'Wait', realTitle: 'Actual move · 24 hours', real: (u: number, d: number) => `${u} coins up, ${d} down`,
     stamp: (n: number, at: string) => `${n} coins${at ? ` · updated ${at}` : ''}`, masterDetail: 'Your Master membership is on',
     goLive: 'Live trade', goLiveSub: (n: number | null) => n === null ? 'Real account' : `Real account · ${n} open ${n === 1 ? 'trade' : 'trades'}`, goDemo: 'Demo trade', goDemoSub: 'Practice without real money',
@@ -229,7 +229,6 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
   const day = shownReady && journal ? journal.filter(item => finite(item.realized_pnl) && Date.now() - Date.parse(item.created_at ?? '') < 86_400_000) : null
   const dayNet = day?.reduce((sum, item) => sum + (item.realized_pnl as number), 0) ?? 0
   const won = day?.filter(item => (item.realized_pnl as number) > 0).length ?? 0
-  const autoOn = active === 'demo' ? Boolean(demoSummary?.auto?.enabled) : Boolean(live?.auto?.enabled || live?.live_auto_trade)
 
     return <section className="mobileHome" aria-label={t.home} data-i18n-skip="">
     <p className="mhHello">{t.greet(new Date().getHours())}{name ? <>, <b>{name}</b></> : null}</p>
@@ -285,12 +284,14 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
         <span><small>{t.winRate}</small><b>{day.length ? t.pctText(Math.round(won / day.length * 100)) : t.none}</b></span>
         <span><small>{t.result}</small><b className={hidden ? '' : dayNet > 0 ? 'up' : dayNet < 0 ? 'down' : ''}>{hidden ? '••••' : signed(dayNet)}</b></span>
       </span>
-      <span className="khRow khFoot"><small>{t.auto}</small><span className="khState" data-on={autoOn}>{autoOn ? t.autoOn : t.autoOff}</span></span>
     </button>}
 
     {!settled ? <div className="mhPlan mhSkel mhSkelPlan" aria-hidden="true"><i className="big"/><i className="w60"/></div> : <button type="button" className="mhPlan khCard khPlan" onClick={() => onNavigate('billing')}>
-      <span className="khRow"><small>{t.membership}</small><em className="khBadge" data-on={plan.kind !== 'free'}>{plan.kind === 'master' ? t.active : plan.kind === 'trial' && plan.days !== null ? t.daysLeft(plan.days) : t.upgrade}</em></span>
-      <span className="khRow"><span className="khPlanText"><b className="khTitle">{plan.title}</b><small>{plan.kind === 'master' && plan.detail === t.active ? t.masterDetail : plan.detail}</small></span><ChevronRight aria-hidden="true"/></span>
+      <span className="khPlanText">
+        <span className="khPlanHead"><b>{plan.title}</b><em className="khBadge" data-on={plan.kind !== 'free'}>{plan.kind === 'master' ? t.active : plan.kind === 'trial' && plan.days !== null ? t.daysLeft(plan.days) : t.upgrade}</em></span>
+        <small>{plan.kind === 'master' && plan.detail === t.active ? t.masterDetail : plan.detail}</small>
+      </span>
+      <ChevronRight aria-hidden="true"/>
     </button>}
 
     <button type="button" className="mhOpp khCard khMarket" onClick={() => onNavigate('analyst')}>
@@ -305,13 +306,15 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
       </> : <><small>{breadth?.scanned && !breadth.scanning ? t.noDirection : t.scanning}</small>
         {breadth?.scanning && breadth.progress_total > 0 && <small>{t.progress(breadth.progress, breadth.progress_total)}</small>}
       </>}
-      {real && <span className="khReal khRow"><small>{t.move(real.up, real.down)}</small>{real.btc !== null && <small className={real.btc >= 0 ? 'up' : 'down'}>BTC {real.btc >= 0 ? '+' : '−'}{t.pctText(Math.abs(real.btc).toLocaleString(currentLang() === 'en' ? 'en-US' : 'tr-TR', {maximumFractionDigits: 1}) as unknown as number)}</small>}</span>}
+      {real && <span className="khReal khCols">
+        {real.btc !== null && <span><small>{t.btc24}</small><b className={real.btc >= 0 ? 'up' : 'down'}>{real.btc >= 0 ? '+' : '−'}{t.pctText(Math.abs(real.btc).toLocaleString(currentLang() === 'en' ? 'en-US' : 'tr-TR', {maximumFractionDigits: 1}) as unknown as number)}</b></span>}
+        <span><small>{t.rising}</small><b>{real.up}</b></span>
+        <span><small>{t.falling}</small><b>{real.down}</b></span>
+      </span>}
       {spread && <small className="khFoot">{t.stamp(scanned, updatedAt)}</small>}
     </button>
 
-    <div className="khList">
     <HomeCalendar/>
-    </div>
 
     <p className="khTip">{tips[tipIndex % tips.length]}</p>
   </section>
