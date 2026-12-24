@@ -1100,8 +1100,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
           ? `${buyWordShort} ${L.funding_8h_usdt >= 0 ? '+' : '−'}${money(Math.abs(L.funding_8h_usdt))} · ${sellWordShort} ${S.funding_8h_usdt >= 0 ? '+' : '−'}${money(Math.abs(S.funding_8h_usdt))}` : null
         return <div className="mmtSum mmtSum2" data-approx={approx || undefined} aria-label="Emir özeti">
           {!adding && <div className="mmtTiles" data-i18n-skip>
-            <p>{english ? 'Max loss' : 'En fazla kayıp'} = <b data-tone="down">{maxLoss !== null ? `${money(maxLoss)} USDT` : '—'}</b></p>
-            <p>{english ? 'Target profit' : 'Hedef kârı'} = <b data-tone={profit !== null ? 'up' : undefined}>{profit !== null ? `${profit < 0 ? '−' : ''}${money(Math.abs(profit))} USDT` : '—'}</b></p>
+            <p><span>{english ? 'Max loss' : 'En fazla kayıp'}</span><b data-tone="down">{maxLoss !== null ? `${money(maxLoss)} USDT` : '—'}</b></p>
+            <p><span>{english ? 'Target profit' : 'Hedef kârı'}</span><b data-tone={profit !== null ? 'up' : undefined}>{profit !== null ? `${profit < 0 ? '−' : ''}${money(Math.abs(profit))} USDT` : '—'}</b></p>
           </div>}
           <button type="button" className="mmtDetailBtn" aria-expanded={infoOpen} onClick={() => setInfoOpen(value => !value)} data-i18n-skip>
             <span>{english ? 'Details' : 'Detaylar'}</span><ChevronDown aria-hidden="true"/>
