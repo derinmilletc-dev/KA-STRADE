@@ -90,9 +90,11 @@ const errorText = (error: unknown) => {
   if (/invalid|geçersiz|-1102|-1013|-4003|-4028/.test(text)) return `Emir bilgileri geçersiz. (${raw})`
   return raw
 }
-const legendPx = (value: number) => value >= 1000 ? value.toLocaleString('tr-TR', {maximumFractionDigits: 1}) : formatPx(value)
+// Sayılar ekranın diliyle yazılır (i18n dili bildirir); bildirilmemişse eski varsayılan korunur.
+const numberLocale = (fallback: string) => { const lang = (globalThis as {ktLang?: string}).ktLang; return lang === 'en' ? 'en-US' : lang === 'tr' ? 'tr-TR' : fallback }
+const legendPx = (value: number) => value >= 1000 ? value.toLocaleString(numberLocale('tr-TR'), {maximumFractionDigits: 1}) : formatPx(value)
 const coin = (symbol: string) => symbol.replace('USDT', '')
-const formatQty = (value: number) => Number.isFinite(value) ? value.toLocaleString('tr-TR', {maximumFractionDigits: 6}) : '—'
+const formatQty = (value: number) => Number.isFinite(value) ? value.toLocaleString(numberLocale('tr-TR'), {maximumFractionDigits: 6}) : '—'
 const sideWord = (side: Side) => side === 'LONG' ? 'Long' : 'Short'
 const cols = (count: number) => ({'--n': count} as CSSProperties)
 type LevelKind = HandleKind | 'limit'
@@ -343,6 +345,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const container = box.current
     const instance = createChart(container, {
       autoSize: true,
+      // Fiyat ekseni ve çizgi etiketleri de ekranın diliyle yazılır (96.498,87).
+      localization: {priceFormatter: (value: number) => { const digits = chartPriceFormat(value).precision; return value.toLocaleString(numberLocale('tr-TR'), {minimumFractionDigits: digits, maximumFractionDigits: digits}) }},
       layout: {background: {type: ColorType.Solid, color: '#000000'}, textColor: '#c9ccd1', fontSize: 11, attributionLogo: false},
       grid: {vertLines: {color: '#262626', style: LineStyle.Dashed}, horzLines: {color: '#262626', style: LineStyle.Dashed}},
       rightPriceScale: {borderColor: '#3a3a3a', scaleMargins: {top: 0.22, bottom: 0.1}}, timeScale: {borderColor: '#3a3a3a', timeVisible: true, rightOffset: 5, fixLeftEdge: true, fixRightEdge: true, lockVisibleTimeRangeOnResize: true, minBarSpacing: 2},
@@ -944,7 +948,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         <b>{coin(symbol)}<small>/USDT</small></b>
         <span className="mmtPrice">{formatPx(price)}</span>
         <i className="mmtLiveDot" data-state={freshness} role="img" aria-label={freshness === 'live' ? 'Fiyat canlı' : freshness === 'quiet' ? 'Fiyat sessiz' : 'Fiyat yenileniyor'} title={freshness === 'live' ? 'Fiyat canlı akıyor' : freshness === 'quiet' ? 'Birkaç saniyedir yeni fiyat gelmedi' : 'Canlı fiyat yok, yenileniyor'}/>
-        {row && Number.isFinite(row.change) && <em data-tone={row.change >= 0 ? 'up' : 'down'}>{row.change >= 0 ? '+' : ''}{row.change.toFixed(2)}%</em>}
+        {row && Number.isFinite(row.change) && <em data-tone={row.change >= 0 ? 'up' : 'down'}>{row.change >= 0 ? '+' : ''}{row.change.toLocaleString(numberLocale('tr-TR'), {minimumFractionDigits: 2, maximumFractionDigits: 2})}%</em>}
         <ChevronDown aria-hidden="true"/>
       </button>
       <div className="mmtFrames" role="group" aria-label="Zaman dilimi">
@@ -976,7 +980,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       {full && <div className="mmtFullBar">
         <button type="button" className="fsCoinBtn" aria-haspopup="listbox" aria-expanded={sheet === 'coin'} onClick={() => { setMenuPrice(null); setQuery(''); setSheet(value => value === 'coin' ? null : 'coin') }}><span data-i18n-skip>{coin(symbol)}</span><ChevronDown aria-hidden="true"/></button>
         <span className="mmtPrice">{formatPx(price)}</span>
-        {row && Number.isFinite(row.change) && <em data-tone={row.change >= 0 ? 'up' : 'down'}>{row.change >= 0 ? '+' : ''}{row.change.toFixed(2)}%</em>}
+        {row && Number.isFinite(row.change) && <em data-tone={row.change >= 0 ? 'up' : 'down'}>{row.change >= 0 ? '+' : ''}{row.change.toLocaleString(numberLocale('tr-TR'), {minimumFractionDigits: 2, maximumFractionDigits: 2})}%</em>}
         <div className="mmtFrames" role="group" aria-label="Zaman dilimi">
           {INTERVALS.map(item => <button type="button" key={item} aria-pressed={interval === item} onClick={() => setIntervalValue(item)}>{item}</button>)}
         </div>

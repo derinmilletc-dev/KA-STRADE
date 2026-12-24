@@ -103,14 +103,16 @@ export function conflictNote(symbol: string, positions: readonly OpenPosition[],
   return `${symbol.replace('USDT', '')} için açık pozisyon var (${sides}) ve otomatik işlem açık. Otomatik işlem bu coine de işlem açıyor olabilir.`
 }
 
-export const formatUsd = (value: number, digits = 2) => Number.isFinite(value) ? value.toLocaleString('tr-TR', {minimumFractionDigits: digits, maximumFractionDigits: digits}) : '—'
+// Sayılar ekranın diliyle yazılır (i18n dili bildirir); bildirilmemişse eski varsayılan korunur.
+const numberLocale = (fallback: string) => { const lang = (globalThis as {ktLang?: string}).ktLang; return lang === 'en' ? 'en-US' : lang === 'tr' ? 'tr-TR' : fallback }
+export const formatUsd = (value: number, digits = 2) => Number.isFinite(value) ? value.toLocaleString(numberLocale('tr-TR'), {minimumFractionDigits: digits, maximumFractionDigits: digits}) : '—'
 /** Grafiğin fiyat basamağı: ucuz coinde (PUMP, PEPE) 2 hane "0.00" gösterir. */
 export function chartPriceFormat(price: number): {type: 'price'; precision: number; minMove: number} {
   const precision = !(price > 0) || price >= 100 ? 2 : price >= 1 ? 4 : Math.min(10, 3 - Math.floor(Math.log10(price)))
   return {type: 'price', precision, minMove: Number((10 ** -precision).toFixed(precision))}
 }
 
-export const formatPx = (value: number) => Number.isFinite(value) ? value.toLocaleString('tr-TR', {maximumFractionDigits: value < 0.001 ? 10 : value < 1 ? 6 : value < 100 ? 4 : 2}) : '—'
+export const formatPx = (value: number) => Number.isFinite(value) ? value.toLocaleString(numberLocale('tr-TR'), {maximumFractionDigits: value < 0.001 ? 10 : value < 1 ? 6 : value < 100 ? 4 : 2}) : '—'
 
 // ---- Limit emri ----
 export const EXPIRY_CHOICES = [[null, 'Süresiz'], [60, '1 sa'], [240, '4 sa'], [1440, '24 sa']] as const

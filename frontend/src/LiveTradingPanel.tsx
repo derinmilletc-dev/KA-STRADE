@@ -294,6 +294,8 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
   const [showSecret, setShowSecret] = useState(false)
   const [ipCopied, setIpCopied] = useState(false)
   const [showConnectGuide, setShowConnectGuide] = useState(false)
+  // Hesap bağlıyken anahtar kutuları kapalı durur; yalnız "Anahtarı değiştir" ile açılır.
+  const [editKey, setEditKey] = useState(false)
   const [order, setOrder] = useState<OrderDraft>(() => {
     const base = initialOrder(symbol)
     const draft = readDraft()
@@ -1043,6 +1045,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
           expected_fingerprint: connection.fingerprint,
         })})
         if (activation.connected !== true) throw new Error('Sunucu salt-okunur hesap bağlantısının açıldığını doğrulamadı.')
+        setEditKey(false)
       } catch (error) {
         const phase = saved ? 'Anahtar kasada kayıtlı; salt-okunur bağlantı doğrulanamadı.' : 'Yeni anahtar kaydı doğrulanamadı; bağlantı açılmadı.'
         throw new Error(`${phase} ${connectionFailureMessage(error, [credentials.apiKey, credentials.secretKey])}`)
@@ -2808,8 +2811,9 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
     )
     const connectionBlock = <div className="liveWsConnect">
       <div className="liveWsConnectMain">
-      <div className="liveWsConnectHead"><span className={`liveWsDot ${connected ? 'on' : ''}`}/><div><b>{connected ? 'Hesap bağlı' : 'Hesap bağlı değil'}</b><small>Binance · USDT-M Futures · Son kontrol: {date(testResult?.testedAt || status?.connection?.last_checked)}</small></div><div className="liveWsConnectActions">{connectGuideButton}{configured && <button type="button" className="liveWsGhost liveWsDisconnect" disabled={Boolean(busy)} onClick={disconnectBinance}><Trash2 aria-hidden="true"/> Bağlantıyı kes</button>}</div></div>
+      <div className="liveWsConnectHead"><span className={`liveWsDot ${connected ? 'on' : ''}`}/><div><b>{connected ? 'Hesap bağlı' : 'Hesap bağlı değil'}</b><small>Binance · USDT-M Futures · Son kontrol: {date(testResult?.testedAt || status?.connection?.last_checked)}</small></div><div className="liveWsConnectActions">{connectGuideButton}{connected && <button type="button" className="liveWsGhost" onClick={() => setEditKey(open => !open)} aria-expanded={editKey}>{editKey ? 'Vazgeç' : 'Anahtarı değiştir'}</button>}{configured && <button type="button" className="liveWsGhost liveWsDisconnect" disabled={Boolean(busy)} onClick={disconnectBinance}><Trash2 aria-hidden="true"/> Bağlantıyı kes</button>}</div></div>
       {status?.connection?.last_error && !connected && <p className="liveWsWarn">Bağlantı hatası: {text(status.connection.last_error)}</p>}
+      {(!connected || editKey) && <>
       <div className="liveWsFields">
         <label>API anahtarı<input id="live-api-key" data-private="true" type="password" autoComplete="new-password" value={credentials.apiKey} onChange={event => setCredentials({...credentials, apiKey: event.target.value})} placeholder="API anahtarını yapıştır"/></label>
         <label>Gizli anahtar<div className="masterTradeLiveSecretField"><input data-private="true" type={showSecret ? 'text' : 'password'} autoComplete="new-password" value={credentials.secretKey} onChange={event => setCredentials({...credentials, secretKey: event.target.value})} placeholder="Gizli anahtarı yapıştır"/><button type="button" aria-label={showSecret ? 'Gizli anahtarı gizle' : 'Gizli anahtarı göster'} onClick={() => setShowSecret(value => !value)}>{showSecret ? <EyeOff/> : <Eye/>}</button></div></label>
@@ -2824,8 +2828,9 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
         <div className="liveWsIpList">{connections?.binance_allowlist_ips?.map(ip => <code key={ip}>{ip}</code>)}</div>
         <button type="button" className="liveWsGhost" onClick={() => { try { void navigator.clipboard.writeText((connections?.binance_allowlist_ips ?? []).join(', ')).then(() => { setIpCopied(true); window.setTimeout(() => setIpCopied(false), 2500) }).catch(() => undefined) } catch { /* panoya kopyalanamadi */ } }}>{ipCopied ? 'Kopyalandı' : 'IP adreslerini kopyala'}</button>
       </div>}
+      </>}
       </div>
-      {connectGuidePreview}
+      {(!connected || editKey) && connectGuidePreview}
       {connectGuideModal}
     </div>
     const manualOrderCard = renderManualOrderCard()

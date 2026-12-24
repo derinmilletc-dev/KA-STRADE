@@ -7,9 +7,11 @@ export function masterLayoutV2Enabled(search: string, width: number): boolean {
   return width > 0 && new URLSearchParams(search).get('masterLayoutV2') !== '0'
 }
 
+// Sayılar ekranın diliyle yazılır (i18n dili bildirir); bildirilmemişse eski varsayılan korunur.
+const numberLocale = (fallback: string) => { const lang = (globalThis as {ktLang?: string}).ktLang; return lang === 'en' ? 'en-US' : lang === 'tr' ? 'tr-TR' : fallback }
 export function analysisValue(value: number | null | undefined): string {
   return typeof value === 'number' && Number.isFinite(value)
-    ? value.toLocaleString('tr-TR', Math.abs(value) > 0 && Math.abs(value) < 1
+    ? value.toLocaleString(numberLocale('tr-TR'), Math.abs(value) > 0 && Math.abs(value) < 1
       ? {minimumSignificantDigits: 3, maximumSignificantDigits: 5}
       : {minimumFractionDigits: 2, maximumFractionDigits: 2})
     : '—'

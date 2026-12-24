@@ -1057,3 +1057,11 @@ html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt.mmt .mmtLevelMode button{padding-inline:9px!important}
   html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt.mmt .mmtSum2 .mmtSumHead,html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt.mmt .mmtSettings~* :is(b,span){overflow-wrap:normal}
 }
+
+/* 320px: fiyat "96.49..." diye kesilmesin; coin ve zaman dilimleri biraz küçülür. */
+@media (max-width:360px){
+  html body #root .mmt .mmtBar .mmtCoin{flex:0 0 auto;gap:4px}
+  html body #root .mmt .mmtBar .mmtCoin :is(b,.mmtPrice){font-size:12px!important;overflow:visible;max-width:none}
+  html body #root .mmt .mmtBar .mmtCoin svg{display:none}
+  html body #root .mmt .mmtBar [class*="Tf"] button,html body #root .mmt .mmtBar [role="group"] button{min-width:0!important;padding-inline:3px!important;font-size:12px!important}
+}

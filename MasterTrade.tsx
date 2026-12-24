@@ -24,6 +24,7 @@ import { fetchPublicMarketData, fetchWithTimeout } from './master-trade-request'
 import { fetchMtfAnalyses } from './master-trade-mtf'
 import { analysisPrice, analysisValue, autoTradePresentation, masterLayoutV2Enabled, MASTER_LAYOUT_DESKTOP_WIDTH, MASTER_MTF_INTERVALS } from './master-trade-presentation'
 import './master-trade-analysis-v2.css'
+import './master-tabs-match.css'
 import './live-modern.css'
 import './live-terminal.css'
 import './live-mobile.css'
@@ -116,27 +117,29 @@ const orderSideLabel = (side: unknown) => side === 'BUY' || side === 'LONG' ? 'A
 const ORDER_TYPE_LABELS: Record<string, string> = {TAKE_PROFIT_MARKET: 'Kâr al', TAKE_PROFIT: 'Kâr al', STOP_MARKET: 'Zarar durdur', STOP: 'Zarar durdur', MARKET: 'Piyasa', LIMIT: 'Limit'}
 const orderTypeLabel = (type: unknown) => ORDER_TYPE_LABELS[String(type || '').toUpperCase()] ?? String(type || '--')
 
+// Sayılar ekranın diliyle yazılır (i18n dili bildirir); bildirilmemişse eski varsayılan korunur.
+const numberLocale = (fallback: string) => { const lang = (globalThis as {ktLang?: string}).ktLang; return lang === 'en' ? 'en-US' : lang === 'tr' ? 'tr-TR' : fallback }
 const fmtNum = (value: number | null | undefined, decimals = 2) =>
-  value === undefined || value === null ? '—' : value.toLocaleString('tr-TR', { maximumFractionDigits: decimals, minimumFractionDigits: decimals })
+  value === undefined || value === null ? '—' : value.toLocaleString(numberLocale('tr-TR'), { maximumFractionDigits: decimals, minimumFractionDigits: decimals })
 
 const fmtCompact = (value: number | null | undefined) =>
-  value === undefined || value === null ? '—' : value.toLocaleString('tr-TR', { maximumFractionDigits: 2, minimumFractionDigits: 2 })
+  value === undefined || value === null ? '—' : value.toLocaleString(numberLocale('tr-TR'), { maximumFractionDigits: 2, minimumFractionDigits: 2 })
 
 const usdtText = (value: number | null | undefined) => value === undefined || value === null || !Number.isFinite(value) ? '—' : `${fmtCompact(value)} USDT`
 
 const fmtPnl = (value: number | null | undefined) =>
-  value === undefined || value === null || !Number.isFinite(value) ? '—' : value.toLocaleString('tr-TR', { maximumFractionDigits: 2, minimumFractionDigits: 2 })
+  value === undefined || value === null || !Number.isFinite(value) ? '—' : value.toLocaleString(numberLocale('tr-TR'), { maximumFractionDigits: 2, minimumFractionDigits: 2 })
 
 const signedUsdt = (value: number | null | undefined) => value === undefined || value === null || !Number.isFinite(value) ? '—' : `${value > 0 ? '+' : ''}${fmtPnl(value)} USDT`
-const signedPct = (value: number | null | undefined) => value === undefined || value === null || !Number.isFinite(value) ? '—' : `${value < 0 ? '-' : value > 0 ? '+' : ''}%${Math.abs(value).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const signedPct = (value: number | null | undefined) => value === undefined || value === null || !Number.isFinite(value) ? '—' : `${value < 0 ? '-' : value > 0 ? '+' : ''}%${Math.abs(value).toLocaleString(numberLocale('tr-TR'), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 const fmtDecisionNumber = (value: number | null | undefined, decimals = 0) =>
-  value === null || value === undefined || !Number.isFinite(value) ? '--' : value.toLocaleString('en-US', { maximumFractionDigits: decimals, minimumFractionDigits: decimals })
+  value === null || value === undefined || !Number.isFinite(value) ? '--' : value.toLocaleString(numberLocale('en-US'), { maximumFractionDigits: decimals, minimumFractionDigits: decimals })
 
 const fmtMarketPrice = (value: number | null | undefined) => {
   if (value === null || value === undefined || !Number.isFinite(value)) return '--'
   const decimals = Math.abs(value) >= 100 ? 2 : Math.abs(value) >= 1 ? 4 : 6
-  return value.toLocaleString('en-US', { maximumFractionDigits: decimals, minimumFractionDigits: decimals })
+  return value.toLocaleString(numberLocale('en-US'), { maximumFractionDigits: decimals, minimumFractionDigits: decimals })
 }
 
 const fmtSigned = (value: number | null | undefined) => {

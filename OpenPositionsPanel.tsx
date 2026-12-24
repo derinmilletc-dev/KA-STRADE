@@ -102,7 +102,7 @@ export default function OpenPositionsPanel({rows, unavailable, busy, formatPnl, 
           <div><dt>{tx('Teminat (USDT)', 'Margin (USDT)')}</dt><dd>{row.margin.replace(' USDT', '')}</dd></div>
           <div><dt>Stop</dt><dd data-missing={row.stop === '—' || undefined}>{row.stop === '—' ? tx('Yok', 'None') : row.stop}</dd></div>
           <div><dt>{tx('Hedef', 'Target')}</dt><dd>{row.target}</dd></div>
-          <div><dt>{tx('Miktar', 'Size')}</dt><dd>{row.quantity ?? '—'}</dd></div>
+          <div><dt>{tx('Miktar', 'Size')}</dt><dd>{row.quantity === undefined ? '—' : Number(row.quantity).toLocaleString((globalThis as {ktLang?: string}).ktLang === 'en' ? 'en-US' : 'tr-TR', {maximumFractionDigits: 8})}</dd></div>
         </dl>
         {row.manage && <div className="opxManage">
           <div className="opxActions">
