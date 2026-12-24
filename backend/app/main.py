@@ -4959,7 +4959,7 @@ async def smart_scan(limit: int = Query(18, ge=6, le=30), interval: str = "15m")
 MARKET_BREADTH = MarketBreadth()
 
 
-async def _breadth_direction(symbol: str) -> str:
+async def _breadth_direction(symbol: str) -> tuple[str, list]:
     response = await market_data_request(
         app, "/fapi/v1/klines", params={"symbol": symbol, "interval": "15m", "limit": 260}, source="analysis",
     )
@@ -4969,7 +4969,12 @@ async def _breadth_direction(symbol: str) -> str:
          "low": float(row[3]), "close": float(row[4]), "volume": float(row[5])}
         for row in response.json()[:-1]
     ]
-    return (await asyncio.to_thread(analyze, candles))["direction"]
+    result = await asyncio.to_thread(analyze, candles)
+    # Piyasa puanı eski taramanın yönüyle; listede detay sayfasıyla aynı olsun diye analist görüşü.
+    view = await asyncio.to_thread(_analyst_v2_snapshot, candles)
+    if view:
+        return result["direction"], [view["analyst_direction"], view["analyst_score"]]
+    return result["direction"], [result["direction"], round(float(result["confidence"]))]
 
 
 def _breadth_busy() -> bool:
@@ -4999,6 +5004,14 @@ async def market_breadth():
     MARKET_BREADTH.last_used = time.time()
     _start_breadth_if_due()
     return MARKET_BREADTH.snapshot()
+
+
+@app.get("/api/market-signals")
+async def market_signals():
+    """Genel taramanın coin bazlı sonucu (15 dk); ana sayfa puanıyla aynı turdan gelir."""
+    MARKET_BREADTH.last_used = time.time()
+    _start_breadth_if_due()
+    return MARKET_BREADTH.listing()
 
 
 @app.get("/api/analysis-universe")

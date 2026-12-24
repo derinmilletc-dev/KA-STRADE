@@ -26,6 +26,14 @@ class BreadthTests(unittest.TestCase):
         self.assertEqual((view["total"], view["scanned"], view["long"], view["short"]), (600, 600, 200, 200))
         self.assertFalse(breadth.due())
 
+    def test_keeps_signal_per_symbol(self):
+        async def direction(symbol):
+            return ("LONG", ["SHORT", 90]) if symbol == "A" else ("SHORT", ["BEKLE", 40])
+        breadth = MarketBreadth(clock=lambda: 1000.0)
+        self.run_scan(breadth, ["A", "B"], direction)
+        self.assertEqual(breadth.listing()["signals"], {"A": ["SHORT", 90], "B": ["BEKLE", 40]})
+        self.assertEqual((breadth.snapshot()["long"], breadth.snapshot()["short"]), (1, 1))
+
     def test_busy_or_failing_scan_keeps_previous_result(self):
         async def ok(_symbol):
             return "LONG"

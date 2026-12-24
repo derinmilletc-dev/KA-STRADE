@@ -16,6 +16,7 @@ import { type CSSProperties, type ReactNode, useEffect, useId, useMemo, useRef, 
 import { BarChart3, CalendarDays, Check, ChevronDown, ChevronUp, Filter, LockKeyhole, Radar, RefreshCw, Search, Star, Wrench, X, type LucideIcon } from 'lucide-react'
 import { API_BASE } from './api'
 import AnalystInsight from './frontend/src/AnalystInsight'
+import AnalystPhone from './AnalystPhone'
 import CoinDetailPanel from './CoinDetailPanel'
 import { analystCopy, marketCopy } from './ui-copy'
 import { AnalystCreditBadge, AnalystCreditsExhausted, useAnalystCredits } from './analyst-credit-ui'
@@ -188,6 +189,8 @@ const ANALYST_VIEWS:Array<[AnalystView,string,LucideIcon]> = [['today','Bugün',
 export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOpenTrade}:{interval:string;onIntervalChange:(value:string)=>void;onOpenTrade?:(symbol:string)=>void;chart:(symbol:string,interval:string,showLevels:boolean,showEma:boolean)=>ReactNode}) {
   const {premium, userId, openUpgrade} = useMemberAccess()
   const credits = useAnalystCredits()
+  const [isPhone,setIsPhone] = useState(() => window.matchMedia('(max-width: 820px)').matches)
+  useEffect(() => { const media = window.matchMedia('(max-width: 820px)'); const sync = () => setIsPhone(media.matches); media.addEventListener('change',sync); return () => media.removeEventListener('change',sync) }, [])
   const {favorites, toggle: toggleFavorite} = useFavorites(userId)
   const [detail, setDetail] = useState<{userId: string | null; row: Row; timeframe: string; expiresAt: number; cached: boolean} | null>(null)
   const [purchasing, setPurchasing] = useState(false)
@@ -260,7 +263,7 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
       if (!background) { setAnalystSelection(''); setAnalystAnswer('') }
       rowsIntervalRef.current = interval; setRowsInterval(interval); setSwitchFailed(false)
       setRows(payload.results || []); setError(''); setScanMessage(`${payload.results?.length || 0} coin analiz edildi${manual ? ` · ${new Date().toLocaleTimeString('tr-TR')}` : ''}`)
-      if (payload.results?.length && !payload.results.some(row => row.symbol === selected)) setSelectedSymbol(payload.results[0].symbol)
+      if (!isPhone && payload.results?.length && !payload.results.some(row => row.symbol === selected)) setSelectedSymbol(payload.results[0].symbol)
     } catch (reason) {
       if (!controller.signal.aborted || timedOut) setSwitchFailed(rowsIntervalRef.current !== interval)
       if (background) {
@@ -297,10 +300,11 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
     return (leftValue < rightValue ? -1 : leftValue > rightValue ? 1 : 0) * (ascending ? 1 : -1)
   }),[rows,debouncedQuery,filters,sort,ascending])
   const authorizedDetail = !credits.exhausted && detail?.userId === userId && detail?.row.symbol === selected && detail.timeframe === interval && detail.expiresAt > credits.now ? detail : null
-  const active = authorizedDetail?.row || rows.find(row => row.symbol === selected) || visible[0]
+  // Telefonda başka bir coinin verisi asla açılan coinin yerine geçmez.
+  const active = authorizedDetail?.row || rows.find(row => row.symbol === selected) || (isPhone ? undefined : visible[0])
   const activeV2 = analystV2Of(active)
   const analystAnswer = premium || authorizedDetail ? storedAnalystAnswer : ''
-  const activeSymbol = active?.symbol || ''
+  const activeSymbol = active?.symbol || (isPhone ? selected : '')
   const consensus = active ? {direction:active.mtf_direction,alignment:active.mtf_alignment,timeframes:active.mtf_timeframes} : null
   useEffect(() => {
     setAnalystSelection('')
@@ -444,6 +448,38 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
       setPendingAction(null)
     }
   }, [pendingAction, authorizedDetail?.row, credits.exhausted, interval])
+  const phoneInterval = useRef(interval)
+  useEffect(() => {
+    if (phoneInterval.current === interval) return
+    phoneInterval.current = interval
+    if (isPhone && document.querySelector('.apDetailHead')) void requestAnalysis(selected)
+  }, [interval])
+  const openStudio = (symbol:string) => { if (!premium) { openUpgrade('Analiz Stüdyosu'); return } openStudioFromElsewhere(symbol) }
+  const phoneDetail = (symbol:string) => {
+    const row = active?.symbol === symbol ? active : undefined
+    const v2 = analystV2Of(row)
+    const opened = authorizedDetail?.row.symbol === symbol
+    const compareRows = row && !rows.some(item => item.symbol === symbol) ? [row,...rows] : rows
+    return <>
+      <div className="apChips" role="group" aria-label="Zaman aralığı">{intervals.map(item => <button type="button" key={item} aria-pressed={interval === item} onClick={() => onIntervalChange(item)}>{item.toUpperCase()}</button>)}</div>
+      {credits.exhausted && credits.budget ? <AnalystCreditsExhausted budget={credits.budget} now={credits.now}/>
+        : analystError ? <div className="apCard" role="alert"><p>{analystError}</p><button type="button" className="apAction" onClick={() => void requestAnalysis(symbol)}>Tekrar dene</button></div>
+        : !row || (!opened && (purchasing || analystLoading)) ? <div className="apCard" role="status"><p>{purchasing || analystLoading ? 'Analiz hazırlanıyor…' : 'Bu coin için analiz açılmadı.'}</p>{!purchasing && !analystLoading && <button type="button" className="apAction" onClick={() => void requestAnalysis(symbol)}>Analizi aç</button>}</div>
+        : <>
+          {v2 ? <div className="apCard" id="kaisAv2"><AnalystV2Panel v2={v2}/></div> : <div className="apCard">
+            <strong className="apVerdict" data-tone={row.direction === 'LONG' ? 'up' : row.direction === 'SHORT' ? 'down' : undefined}>{row.direction} · {pctTr(row.confidence)}</strong>
+            <p>{signalVerdict(row)}</p>
+            {levelsLocked ? <button type="button" className="apAction" onClick={() => openUpgrade('Seviyeler')}>Giriş, stop ve hedefler Master üyelikte</button>
+              : <dl className="apPlan"><dt>Giriş</dt><dd>{fmt(row.entry)}</dd><dt>Stop</dt><dd data-tone="down">{fmt(row.stop_loss)}</dd><dt>Hedefler</dt><dd data-tone="up">{fmt(row.tp1)} · {fmt(row.tp2)} · {fmt(row.tp3)}</dd></dl>}
+          </div>}
+          <AnalystInsight key={`${symbol}-${interval}`} symbol={symbol} display={row.display} price={row.price} interval={interval}/>
+          <details className="apFold"><summary>Kais özeti</summary><CoinSnapshot input={{symbol,display:row.display,price:row.price,change:row.change,rsi:row.rsi,volume_ratio:row.volume_ratio,mtf_timeframes:row.mtf_timeframes ?? [],analystScore:v2?.analyst_score ?? null,analystDirection:v2?.analyst_direction ?? null}} favorite={false} canFavorite={false} onToggleFavorite={() => toggleFavorite(symbol)}/></details>
+          <details className="apFold"><summary>Geçmiş sinyaller</summary>{history.length ? <><div className="apHistory">{history.slice(0,10).map(item => <p key={item.id}><b data-tone={item.signal === 'LONG' ? 'up' : 'down'}>{item.signal}</b><span>{fmt(item.entry)}</span><span>Skor {fmt(item.score)}</span><em>{item.status}</em></p>)}</div><SignalScorecard perf={performance}/></> : <p className="apEmpty">Henüz geçmiş sinyal yok.</p>}</details>
+          <details className="apFold"><summary>Karşılaştır</summary><CoinCompare selected={symbol} onOpen={next => { setSelected(next) }} rows={compareRows.map(item => ({symbol:item.symbol,display:item.display,price:item.price,change:item.change,rsi:item.rsi,volume_ratio:item.volume_ratio,mtf_timeframes:item.mtf_timeframes ?? [],analystScore:analystV2Of(item)?.analyst_score ?? null,analystDirection:analystV2Of(item)?.analyst_direction ?? null,score:item.smart_score,rr:item.risk_reward ?? null}))}/></details>
+          {onOpenTrade && <button type="button" className="apAction" onClick={() => onOpenTrade(symbol)}>Paper işlem aç</button>}
+        </>}
+    </>
+  }
   const selectAnalystCoin = (symbol:string) => {
     setSelected(symbol)
     setAnalystSelection('')
@@ -484,6 +520,11 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
   </section>
 
   const stripRows = (() => { const top = [...rows].sort((left,right) => right.confidence - left.confidence).slice(0,8); if (active && !top.some(row => row.symbol === active.symbol)) top.unshift(active); return top })()
+  if (isPhone) return <section className="coinAnalysisCenter" data-view="phone">
+    <AnalystPhone fallback={rows} favorites={favorites} canFavorite={Boolean(userId)} onToggleFavorite={toggleFavorite}
+      current={selected} onOpen={setSelected} onStudio={openStudio} detail={phoneDetail} initialSymbol={detailsOpen ? selected : null}
+      watchExtra={<details className="apFold"><summary>Sabah özeti</summary><MorningDigest favorites={favorites} signedIn={Boolean(userId)}/></details>}/>
+  </section>
   return <section className="coinAnalysisCenter" data-view={view}>
     <section className="analystWorkspace" aria-label={analystCopy.ariaLabel}>
       <header className="analystWorkspaceHeader">
