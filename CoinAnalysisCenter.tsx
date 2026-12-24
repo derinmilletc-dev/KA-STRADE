@@ -8,7 +8,6 @@ import CoinSnapshot from './CoinSnapshot'
 import WatchlistTable from './WatchlistTable'
 import MorningDigest from './MorningDigest'
 import {readCoinParam, stripCoinParam} from './deeplink'
-import MarketCalendar from './MarketCalendar'
 import MarketCard from './MarketCard'
 import WeekCard from './WeekCard'
 import {useFavorites} from './use-favorites'
@@ -28,6 +27,7 @@ import './analyst-mobile-minimal.css'
 import './analyst-v2.css'
 import './analyst-command-modern.css'
 import './analyst-views.css'
+import './analyst-plain.css'
 import ScrollHintStrip from './ScrollHintStrip'
 
 type Direction = 'LONG'|'SHORT'|'BEKLE'
@@ -551,7 +551,6 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
           </section>
         </div>
       </div>
-      <MarketCalendar/>
     <section className="marketSignalsRow"><article className="anomalyPanel"><header><div><span>PİYASA OLAYLARI</span><h3>Dikkat çeken hareketler</h3></div><small>{anomalies.length ? `${anomalies.length} önemli olay` : 'Olağan dışı hareket yok.'}</small></header>{anomalies.map(row => <button type="button" key={row.symbol} onClick={() => { setSelected(row.symbol); setDetailsOpen(true) }}><b>{row.display}</b><span>{row.anomaly?.label}</span><em>{row.anomaly?.strength}</em></button>)}</article><article className="heatmapPanel"><header><div><span>MARKET OVERVIEW</span><h3>Piyasa ısı haritası</h3></div><small>Volume-weighted scanner view</small></header><div className="heatmapGrid">{[...rows].sort((left,right) => right.change - left.change).map(row => <button type="button" key={row.symbol} className={heatClass(row.change)} style={{'--heat':heatLevel(row.change).toFixed(2)} as CSSProperties} title={`${row.display} · ${row.direction}`} onClick={() => { setSelected(row.symbol); setDetailsOpen(true) }}><b>{row.display.replace('/USDT','')}</b><small>{pctTr(row.change,true)}</small></button>)}</div></article></section>
       </>}
     </section>
