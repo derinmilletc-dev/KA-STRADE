@@ -10,7 +10,6 @@ type Signal = [string, number | null]
 type Fallback = {symbol: string; display: string; price: number; change: number; volume: number; direction: string; confidence: number}
 type Filter = 'all' | 'fav' | 'long' | 'short'
 type Sort = 'volume' | 'up' | 'down' | 'score'
-const FILTERS = [['all', 'Tümü'], ['fav', 'Takip'], ['long', 'Long'], ['short', 'Short']] as const
 const SORTS = [['volume', 'Hacim'], ['up', 'Yükselenler'], ['down', 'Düşenler'], ['score', 'Sinyal puanı']] as const
 type Props = {
   fallback: Fallback[]; favorites: string[]; canFavorite: boolean; onToggleFavorite: (symbol: string) => void
@@ -85,10 +84,6 @@ export default function AnalystPhone({fallback, favorites, canFavorite, onToggle
   }, [all])
   // Elde hiç sinyal yokken (ilk tur bitmedi ya da sunucu henüz üretemiyor) yükleniyor gösterilir.
   const preparing = updated === null || (all.length > 0 && mood.total === 0)
-  // Varsayılandan farklı seçim varsa Filtre düğmesinin altında yazar.
-  const chosen = [filter !== 'all' && FILTERS.find(item => item[0] === filter)?.[1], sort !== 'volume' && SORTS.find(item => item[0] === sort)?.[1]].filter(Boolean) as string[]
-  const reset = () => { setFilter('all'); setSort('volume') }
-
   const show = (symbol: string) => { scrollBack.current = window.scrollY; setOpen(symbol); onOpen(symbol) }
   const back = () => { setOpen(null); window.requestAnimationFrame(() => window.scrollTo(0, scrollBack.current)) }
   useEffect(() => { if (initialSymbol) onOpen(initialSymbol) }, [])
@@ -101,7 +96,7 @@ export default function AnalystPhone({fallback, favorites, canFavorite, onToggle
     return <section className="apPage">
       <header className="apDetailHead">
         <button type="button" className="apIcon" onClick={back} aria-label="Listeye dön"><ChevronLeft aria-hidden="true"/></button>
-        <div><b>{row?.display ?? open}</b>{row && <p><span>{price(row.price)}</span><em data-tone={row.change >= 0 ? 'up' : 'down'}>{percent(row.change)}</em></p>}</div>
+        <div><b data-i18n-skip="">{row?.display ?? open}</b>{row && <p><span>{price(row.price)}</span><em data-tone={row.change >= 0 ? 'up' : 'down'}>{percent(row.change)}</em></p>}</div>
         <button type="button" className="apStudioMini" onClick={() => onStudio(open)}><CandlestickChart aria-hidden="true"/>Stüdyo</button>
         {canFavorite && <button type="button" className="apIcon" aria-pressed={favorite} onClick={() => onToggleFavorite(open)} aria-label={favorite ? 'Takip listesinden çıkar' : 'Takip listesine ekle'}><Star aria-hidden="true" fill={favorite ? 'currentColor' : 'none'}/></button>}
       </header>
@@ -111,17 +106,11 @@ export default function AnalystPhone({fallback, favorites, canFavorite, onToggle
 
   return <section className="apPage">
     <div className="apTools">
-      <button type="button" className="apFilter" aria-expanded={panel} data-on={chosen.length > 0} onClick={() => setPanel(value => !value)}><SlidersHorizontal aria-hidden="true"/><span>Filtre</span>{chosen.length > 0 && <i aria-hidden="true">{chosen.length}</i>}</button>
+      <button type="button" className="apFilter" aria-expanded={panel} onClick={() => setPanel(value => !value)}><SlidersHorizontal aria-hidden="true"/><span>Filtre</span>{sort !== 'volume' && <i aria-hidden="true"/>}</button>
       <label className="apSearch"><Search aria-hidden="true"/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Coin ara" aria-label="Coin ara" autoCapitalize="characters" autoCorrect="off"/></label>
     </div>
-    {panel && <div className="apPanel">
-      <div role="group" aria-label="Göster"><small>Göster</small><div>{FILTERS.map(([key, label]) =>
-        <button type="button" key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</button>)}</div></div>
-      <div role="group" aria-label="Sırala"><small>Sırala</small><div>{SORTS.map(([key, label]) =>
-        <button type="button" key={key} aria-pressed={sort === key} onClick={() => setSort(key)}>{label}</button>)}</div></div>
-      <footer><button type="button" disabled={!chosen.length} onClick={reset}>Sıfırla</button><button type="button" className="apDone" onClick={() => setPanel(false)}>Tamam</button></footer>
-    </div>}
-    {!panel && chosen.length > 0 && <p className="apChosen">{chosen.map(label => <span key={label}>{label}</span>)}<button type="button" onClick={reset}>Sıfırla</button></p>}
+    {panel && <div className="apPanel" role="group" aria-label="Sırala"><small>Sırala</small><div>{SORTS.map(([key, label]) =>
+      <button type="button" key={key} aria-pressed={sort === key} onClick={() => { setSort(key); setPanel(false) }}>{label}</button>)}</div></div>}
     {preparing && <div className="apMood" role="status">
       <p><span><i className="apSpin" aria-hidden="true"/>Sinyaller hazırlanıyor…</span>{updated === null && scan && scan.total > 0 && <span data-i18n-skip="">{scan.done} / {scan.total}</span>}</p>
     </div>}
@@ -130,15 +119,18 @@ export default function AnalystPhone({fallback, favorites, canFavorite, onToggle
       <div aria-hidden="true"><i data-side="long" style={{flexGrow: mood.long}}/><i style={{flexGrow: mood.wait}}/><i data-side="short" style={{flexGrow: mood.short}}/></div>
       {updated && <small>Sinyaller 15 dk’lık grafikten · {new Date(updated * 1000).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'})}</small>}
     </div>}
+    <div className="apTabs" role="tablist" aria-label="Liste filtresi">
+      {([['all', 'Tümü'], ['fav', 'Takip'], ['long', 'Long'], ['short', 'Short']] as const).map(([key, label]) =>
+        <button type="button" role="tab" key={key} aria-selected={filter === key} onClick={() => setFilter(key)}>{label}</button>)}
+    </div>
     {filter === 'fav' && watchExtra}
-    <div className="apCols" aria-hidden="true"><span>Coin · Hacim</span><span>Fiyat · 24s</span><span>Sinyal</span></div>
     <ul className="apList">
       {rows.slice(0, shown).map(row => {
         const tone = row.direction === 'LONG' ? 'up' : row.direction === 'SHORT' ? 'down' : undefined
         const name = row.display.replace('/USDT', '')
         return <li key={row.symbol}>
           <button type="button" className="apRow" onClick={() => show(row.symbol)}>
-            <span className="apName"><b>{name}{favorites.includes(row.symbol) && <Star aria-hidden="true" fill="currentColor"/>}</b><small>{compact(row.volume)}</small></span>
+            <span className="apName"><b data-i18n-skip="">{name}{favorites.includes(row.symbol) && <Star aria-hidden="true" fill="currentColor"/>}</b><small>{compact(row.volume)}</small></span>
             <span className="apNums"><b>{price(row.price)}</b><em data-tone={row.change >= 0 ? 'up' : 'down'}>{percent(row.change)}</em></span>
             <span className="apSignal" data-side={tone ?? 'flat'}>{!row.direction ? (preparing ? <i className="apSpin" role="img" aria-label="Yükleniyor…"/> : <b>—</b>) : <><b>{row.direction === 'LONG' ? 'Long' : row.direction === 'SHORT' ? 'Short' : 'Bekle'}</b>{row.score !== null && tone && <em>{Math.round(row.score)}</em>}</>}</span>
           </button>
