@@ -1,4 +1,5 @@
-import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
+import {useCallback, useEffect, useMemo, useState} from 'react'
+import {SlidersHorizontal} from 'lucide-react'
 import {API_BASE} from './api'
 import {currentLang} from './i18n'
 import {fetchWithTimeout} from './master-trade-request'
@@ -10,16 +11,15 @@ type Range = {kind: 'all' | 'today' | '7d' | '30d' | 'month' | 'custom'; month?:
 type Dir = 'all' | 'LONG' | 'SHORT'
 type Result = 'all' | 'win' | 'loss'
 const PRESETS: {kind: Range['kind']; label: string}[] = [
-  {kind: 'all', label: 'Tümü'}, {kind: 'today', label: 'Bugün'}, {kind: '7d', label: 'Son 7 gün'}, {kind: '30d', label: 'Son 30 gün'},
+  {kind: 'all', label: 'Tümü'}, {kind: 'today', label: 'Bugün'}, {kind: '7d', label: '7 gün'}, {kind: '30d', label: '30 gün'},
 ]
 const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 const dayKey = (d: Date) => `${monthKey(d)}-${String(d.getDate()).padStart(2, '0')}`
-const VISIBLE_TRADES = 5
-const PEEK_PX = 18 // 6. satırın ucu: aşağıda devamı olduğunu gösterir
+const PAGE = 15
 const monthLabel = (key: string) => { const [y, m] = key.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(currentLang() === 'en' ? 'en-US' : 'tr-TR', {month: 'long', year: 'numeric'}) }
 const fmt = (n: number | null | undefined, d = 2) => typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d}) : '—'
 const sign = (n: number) => `${n >= 0 ? '+' : ''}${fmt(n)}`
-const when = (v?: string) => { const t = v ? new Date(v) : null; return t && !Number.isNaN(t.getTime()) ? t.toLocaleString('tr-TR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) : '—' }
+const when = (v?: string) => { const t = v ? new Date(v) : null; return t && !Number.isNaN(t.getTime()) ? t.toLocaleString(currentLang() === 'en' ? 'en-US' : 'tr-TR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) : '—' }
 
 export default function LivePerformance({active, mode = 'live'}: {active: boolean; mode?: 'live' | 'demo'}) {
   const demo = mode === 'demo'
@@ -32,9 +32,9 @@ export default function LivePerformance({active, mode = 'live'}: {active: boolea
   const [pop, setPop] = useState<'' | 'month' | 'custom'>('')
   const en = currentLang() === 'en'
   const [updated, setUpdated] = useState<Date | null>(null)
-  const listRef = useRef<HTMLDivElement | null>(null)
-  const [listCap, setListCap] = useState<number | null>(null)
-  const [listEdge, setListEdge] = useState<'start' | 'mid' | 'end'>('start')
+  const [panel, setPanel] = useState(false)
+  const [shown, setShown] = useState(PAGE)
+  useEffect(() => { setShown(PAGE) }, [range, dir, result, symbol])
 
   const load = useCallback(async () => {
     try {
@@ -93,101 +93,87 @@ export default function LivePerformance({active, mode = 'live'}: {active: boolea
     const wins = pnl.filter(v => v > 0), losses = pnl.filter(v => v < 0)
     const profit = wins.reduce((a, b) => a + b, 0), loss = losses.reduce((a, b) => a + b, 0)
     let eq = 0, peak = 0, dd = 0
-    const curve = [...list].reverse().map(r => { eq += r.realized_pnl; peak = Math.max(peak, eq); dd = Math.max(dd, peak - eq); return r.realized_pnl })
-    return {list, total: list.length, wins: wins.length, losses: losses.length, profit, loss, net: profit + loss, winRate: list.length ? wins.length / list.length * 100 : 0,
+    const curve = [0, ...[...list].reverse().map(r => { eq += r.realized_pnl; peak = Math.max(peak, eq); dd = Math.max(dd, peak - eq); return eq })]
+    return {list, total: list.length, wins: wins.length, losses: losses.length, profit, loss, net: profit + loss, avgWin: wins.length ? profit / wins.length : 0, avgLoss: losses.length ? loss / losses.length : 0, winRate: list.length ? wins.length / list.length * 100 : 0,
       pf: loss < 0 ? profit / Math.abs(loss) : null, avg: list.length ? (profit + loss) / list.length : 0, best: pnl.length ? Math.max(...pnl) : 0, worst: pnl.length ? Math.min(...pnl) : 0, dd, curve}
   }, [rows, range, dir, result, symbol])
-  // İlk 5 işlem kadar yükseklik: satır yükseklikleri (satır sarması dahil) ölçülür; 5'ten fazlası içeride kayar.
-  const tradeCount = view.list.length
-  const updateEdge = useCallback(() => {
-    const el = listRef.current
-    if (!el) return
-    const max = el.scrollHeight - el.clientHeight
-    const next = max <= 1 ? 'start' : el.scrollTop <= 1 ? 'start' : el.scrollTop >= max - 1 ? 'end' : 'mid'
-    setListEdge(prev => prev === next ? prev : next)
-  }, [])
-  useLayoutEffect(() => {
-    const el = listRef.current
-    if (!el || tradeCount <= VISIBLE_TRADES) { setListCap(null); return }
-    const measure = () => {
-      const rowsEl = el.children
-      const first = rowsEl[0] as HTMLElement | undefined
-      const fifth = rowsEl[VISIBLE_TRADES - 1] as HTMLElement | undefined
-      if (!first || !fifth) return
-      const height = Math.ceil(fifth.offsetTop + fifth.offsetHeight - first.offsetTop) + PEEK_PX
-      if (height > 0) setListCap(prev => prev === height ? prev : height)
-      updateEdge()
-    }
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [tradeCount, updateEdge])
-
   const filtered = range.kind !== 'all' || dir !== 'all' || result !== 'all' || symbol !== 'all'
   const reset = () => { setRange({kind: 'all'}); setDir('all'); setResult('all'); setSymbol('all'); setPop('') }
   const rangeText = range.kind === 'month' && range.month ? monthLabel(range.month)
     : range.kind === 'custom' ? `${range.from || '…'} → ${range.to || '…'}` : ''
 
-  const maxAbs = Math.max(...view.curve.map(Math.abs), 1)
-  return <section className="lpWrap">
-    <header className="lpHead">
-      <div><span>{demo ? 'BINANCE DEMO İŞLEMLERİ' : 'GERÇEK BINANCE İŞLEMLERİ'}</span><h2>{demo ? 'Demo işlem performansı' : 'Canlı işlem performansı'}</h2><p>{demo ? 'Kapanan her demo işlem doğrulandıktan sonra buraya otomatik düşer. Gerçek para kullanılmaz.' : 'Kapanan her canlı işlem Binance’te doğrulandıktan sonra buraya otomatik düşer.'}</p></div>
-    </header>
-    <div className="lpFilters">
-      <div className="lpRow">
-        {PRESETS.map(p => <button key={p.kind} type="button" className={range.kind === p.kind ? 'on' : ''} onClick={() => { setRange({kind: p.kind}); setPop('') }}>{p.label}</button>)}
-        <button type="button" className={range.kind === 'month' ? 'on' : ''} aria-expanded={pop === 'month'} onClick={() => setPop(pop === 'month' ? '' : 'month')}>{range.kind === 'month' && range.month ? monthLabel(range.month) : 'Ay seç'} ▾</button>
-        <button type="button" className={range.kind === 'custom' ? 'on' : ''} aria-expanded={pop === 'custom'} onClick={() => setPop(pop === 'custom' ? '' : 'custom')}>{range.kind === 'custom' ? rangeText : 'Tarih aralığı'} ▾</button>
-      </div>
-      {pop === 'month' && <div className="lpPop">
+  // Toplam kâr/zararın zaman içindeki çizgisi (sıfır çizgisiyle).
+  const low = Math.min(...view.curve), high = Math.max(...view.curve), span = high - low || 1
+  const y = (value: number) => 2 + (high - value) / span * 56
+  const line = view.curve.map((value, i) => `${(i / Math.max(1, view.curve.length - 1) * 300).toFixed(1)},${y(value).toFixed(1)}`).join(' ')
+  const extra = (range.kind === 'month' || range.kind === 'custom' ? 1 : 0) + (dir !== 'all' ? 1 : 0) + (result !== 'all' ? 1 : 0) + (symbol !== 'all' ? 1 : 0)
+  const seg = <T extends string>(label: string, value: T, options: [T, string][], pick: (id: T) => void) =>
+    <div className="pfField"><span>{label}</span><div className="pfSeg" role="group" aria-label={label}>{options.map(([id, text]) => <button key={id} type="button" aria-pressed={value === id} onClick={() => pick(id)}>{text}</button>)}</div></div>
+  const stat = (label: string, value: string, tone = '') => <div><dt>{label}</dt><dd className={tone}>{value}</dd></div>
+
+  return <section className="pf">
+    <div className="pfPeriod" role="group" aria-label="Dönem">
+      {PRESETS.map(p => <button key={p.kind} type="button" aria-pressed={range.kind === p.kind} onClick={() => { setRange({kind: p.kind}); setPop('') }}>{p.label}</button>)}
+      <button type="button" className="pfFilterBtn" aria-expanded={panel} aria-pressed={extra > 0} onClick={() => setPanel(!panel)}><SlidersHorizontal aria-hidden="true"/><span>Filtre</span>{extra > 0 && <em>{extra}</em>}</button>
+    </div>
+    {panel && <div className="pfCard pfPanel">
+      <div className="pfField"><span>Dönem</span><div className="pfSeg">
+        <button type="button" aria-pressed={range.kind === 'month'} aria-expanded={pop === 'month'} onClick={() => setPop(pop === 'month' ? '' : 'month')}>{range.kind === 'month' && range.month ? monthLabel(range.month) : 'Ay seç'}</button>
+        <button type="button" aria-pressed={range.kind === 'custom'} aria-expanded={pop === 'custom'} onClick={() => setPop(pop === 'custom' ? '' : 'custom')}>{range.kind === 'custom' ? rangeText : 'Tarih aralığı'}</button>
+      </div></div>
+      {pop === 'month' && <div className="pfMonths">
         {months.length === 0 && <p>Henüz kapanmış işlem olan bir ay yok.</p>}
-        <div className="lpMonths">{months.map(m => <button key={m.key} type="button" className={range.kind === 'month' && range.month === m.key ? 'on' : ''} onClick={() => { setRange({kind: 'month', month: m.key}); setPop('') }}><b>{monthLabel(m.key)}</b><small>{en ? `${m.n} trades` : `${m.n} işlem`}</small><em className={m.net >= 0 ? 'win' : 'loss'}>{sign(m.net)}</em></button>)}</div>
+        {months.map(m => <button key={m.key} type="button" aria-pressed={range.kind === 'month' && range.month === m.key} onClick={() => { setRange({kind: 'month', month: m.key}); setPop('') }}><b>{monthLabel(m.key)}</b><small>{en ? `${m.n} trades` : `${m.n} işlem`}</small><em className={m.net >= 0 ? 'win' : 'loss'}>{sign(m.net)}</em></button>)}
       </div>}
-      {pop === 'custom' && <div className="lpPop lpDates">
+      {pop === 'custom' && <div className="pfDates">
         <label><span>Başlangıç</span><input type="date" value={range.from ?? ''} max={range.to || undefined} onChange={e => setRange({kind: 'custom', from: e.target.value, to: range.to})}/></label>
         <label><span>Bitiş</span><input type="date" value={range.to ?? ''} min={range.from || undefined} onChange={e => setRange({kind: 'custom', from: range.from, to: e.target.value})}/></label>
-        <button type="button" onClick={() => setPop('')}>Uygula</button>
       </div>}
-      <div className="lpRow lpSub">
-        <div className="lpSeg" role="group">{([['all', 'Hepsi'], ['LONG', 'Long'], ['SHORT', 'Short']] as [Dir, string][]).map(([id, label]) => <button key={id} type="button" className={dir === id ? 'on' : ''} onClick={() => setDir(id)}>{label}</button>)}</div>
-        <div className="lpSeg" role="group">{([['all', 'Tüm sonuçlar'], ['win', 'Kazananlar'], ['loss', 'Kaybedenler']] as [Result, string][]).map(([id, label]) => <button key={id} type="button" className={result === id ? 'on' : ''} onClick={() => setResult(id)}>{label}</button>)}</div>
-        <select value={symbol} onChange={e => setSymbol(e.target.value)} aria-label="Parite"><option value="all">Tüm pariteler</option>{symbols.map(sym => <option key={sym} value={sym}>{sym.replace('USDT', '/USDT')}</option>)}</select>
-        {filtered && <button type="button" className="lpReset" onClick={reset}>Filtreleri temizle</button>}
-      </div>
-    </div>
-    {error && <div className="lpNote">{error}</div>}
-    {rows === null && !error && <div className="lpNote">Sonuçlar yükleniyor…</div>}
+      {seg('Yön', dir, [['all', 'Hepsi'], ['LONG', 'Long'], ['SHORT', 'Short']], setDir)}
+      {seg('Sonuç', result, [['all', 'Hepsi'], ['win', 'Kazanan'], ['loss', 'Kaybeden']], setResult)}
+      <div className="pfField"><span>Coin</span><select value={symbol} onChange={e => setSymbol(e.target.value)} aria-label="Parite"><option value="all">Tüm pariteler</option>{symbols.map(sym => <option key={sym} value={sym}>{sym.replace('USDT', '/USDT')}</option>)}</select></div>
+      {filtered && <button type="button" className="pfText" onClick={reset}>Filtreleri temizle</button>}
+    </div>}
+    {error && <p className="pfCard pfMuted">{error}</p>}
+    {rows === null && !error && <p className="pfCard pfMuted">Sonuçlar yükleniyor…</p>}
     {rows !== null && <>
-      <div className="lpHero">
-        <span><small>Net kâr / zarar</small><b className={view.net >= 0 ? 'win' : 'loss'}>{sign(view.net)} USDT</b><em>{en ? `${view.total} closed trades` : `${view.total} kapanmış işlem`}</em></span>
-        <span><small>Kazanma oranı</small><b>{fmt(view.winRate, 1)}%</b><em>{en ? `${view.wins} wins · ${view.losses} losses` : `${view.wins} kazanç · ${view.losses} kayıp`}</em></span>
-        <span><small>Kâr faktörü</small><b>{view.pf === null ? '—' : fmt(view.pf)}</b><em>Toplam kâr / toplam zarar</em></span>
-        <span><small>En büyük düşüş</small><b className="loss">{fmt(view.dd)} USDT</b><em>Seçili filtre</em></span>
-      </div>
-      <div className="lpGrid">
-        <span><small>Toplam kâr</small><b className="win">{sign(view.profit)}</b></span>
-        <span><small>Toplam zarar</small><b className="loss">{fmt(view.loss)}</b></span>
-        <span><small>Ortalama işlem</small><b className={view.avg >= 0 ? 'win' : 'loss'}>{sign(view.avg)}</b></span>
-        <span><small>En iyi işlem</small><b className="win">{sign(view.best)}</b></span>
-        <span><small>En kötü işlem</small><b className="loss">{fmt(view.worst)}</b></span>
-      </div>
-      {view.curve.length >= 2 && <div className="lpCurve" aria-label="İşlem sonuçları">{view.curve.map((v, i) => <i key={i} className={v >= 0 ? 'win' : 'loss'} style={{height: `${Math.max(8, Math.abs(v) / maxAbs * 100)}%`}} title={`${sign(v)} USDT`}/>)}</div>}
-      <div className="lpList">
-        <h3>Kapanan işlemler{tradeCount > 0 && <span className="lpCount">{tradeCount}</span>}</h3>
-        {view.list.length === 0 && filtered && rows.length > 0 && <div className="lpEmpty"><b>Bu filtrede işlem yok</b><p>Filtreleri değiştir veya temizle.</p></div>}
-        {view.list.length === 0 && !(filtered && rows.length > 0) && <div className="lpEmpty"><b>{demo ? 'Henüz kapanmış demo işlem yok' : 'Henüz kapanmış canlı işlem yok'}</b><p>{demo ? 'Bir demo işlem kapandığında sonucu burada görünür.' : 'Bir canlı işlem kapandığında sonucu burada görünür.'}</p></div>}
-        <div ref={listRef} className={`lpScroll${tradeCount > VISIBLE_TRADES ? ' scrolls' : ''}`} data-edge={tradeCount > VISIBLE_TRADES ? listEdge : undefined} style={tradeCount > VISIBLE_TRADES && listCap ? {maxHeight: listCap} : undefined} onScroll={updateEdge} tabIndex={tradeCount > VISIBLE_TRADES ? 0 : undefined} role={tradeCount > VISIBLE_TRADES ? 'region' : undefined} aria-label={tradeCount > VISIBLE_TRADES ? 'Kapanan işlemler listesi' : undefined}>
-        {view.list.map(r => <article key={r.id}>
-          <div><b>{r.symbol.replace('USDT', '/USDT')}</b><em className={String(r.direction).toUpperCase() === 'LONG' ? 'long' : 'short'}>{String(r.direction || '—').toUpperCase()}</em></div>
-          <small>{when(r.created_at)}{r.reason ? ` · ${r.reason}` : ''}{typeof r.r_multiple === 'number' ? ` · ${fmt(r.r_multiple)}R` : ''}</small>
-          <strong className={r.realized_pnl >= 0 ? 'win' : 'loss'}>{sign(r.realized_pnl)} USDT</strong>
-        </article>)}
+      {view.total > 0 && <>
+        <div className="pfCard">
+          <span className="pfLabel">Net kâr / zarar</span>
+          <b className={`pfNet ${view.net >= 0 ? 'win' : 'loss'}`}>{sign(view.net)} <small>USDT</small></b>
+          {view.curve.length > 2 && <svg className={`pfLine ${view.net >= 0 ? 'win' : 'loss'}`} viewBox="0 0 300 60" preserveAspectRatio="none" role="img" aria-label="Toplam kâr zarar grafiği">
+            <line x1="0" x2="300" y1={y(0)} y2={y(0)}/><polyline points={line}/>
+          </svg>}
+          <div className="pfRatio" aria-hidden="true"><i className="win" style={{flexGrow: view.wins}}/><i className="loss" style={{flexGrow: view.losses}}/></div>
+          <p className="pfRatioText"><span>{en ? `${view.wins} won` : `${view.wins} kazanç`}</span><span>{en ? `${fmt(view.winRate, 1)}% win rate` : `Kazanma oranı %${fmt(view.winRate, 1)}`}</span><span>{en ? `${view.losses} lost` : `${view.losses} kayıp`}</span></p>
+          {view.net < 0 && view.winRate > 50 && <p className="pfHint">İşlemlerin çoğu kazançlı, ama kayıpların kazançlarından büyük.</p>}
         </div>
-      </div>
+        <dl className="pfCard pfStats">
+          {stat('Toplam kazanç', sign(view.profit), 'win')}
+          {stat('Toplam kayıp', fmt(view.loss), 'loss')}
+          {stat('Ortalama kazanç', sign(view.avgWin), 'win')}
+          {stat('Ortalama kayıp', fmt(view.avgLoss), 'loss')}
+          {stat('En iyi işlem', sign(view.best), view.best >= 0 ? 'win' : 'loss')}
+          {stat('En kötü işlem', sign(view.worst), view.worst >= 0 ? 'win' : 'loss')}
+          {stat('En büyük düşüş', fmt(view.dd), view.dd > 0 ? 'loss' : '')}
+          {stat('Kâr faktörü', view.pf === null ? '—' : fmt(view.pf))}
+        </dl>
+      </>}
+      <h3 className="pfTitle">Kapanan işlemler{view.total > 0 && <span>{view.total}</span>}</h3>
+      {view.total === 0 && <div className="pfCard pfEmpty">
+        {filtered && rows.length > 0 ? <><b>Bu filtrede işlem yok</b><p>Filtreleri değiştir veya temizle.</p><button type="button" className="pfText" onClick={reset}>Filtreleri temizle</button></>
+          : <><b>{demo ? 'Henüz kapanmış demo işlem yok' : 'Henüz kapanmış canlı işlem yok'}</b><p>{demo ? 'Bir demo işlem kapandığında sonucu burada görünür.' : 'Bir canlı işlem kapandığında sonucu burada görünür.'}</p></>}
+      </div>}
+      {view.total > 0 && <ul className="pfCard pfList">
+        {view.list.slice(0, shown).map(r => <li key={r.id}>
+          <div><b>{r.symbol.replace('USDT', '')}</b><em className={String(r.direction).toUpperCase() === 'LONG' ? 'win' : 'loss'}>{String(r.direction || '—').toUpperCase() === 'LONG' ? 'Long' : String(r.direction || '').toUpperCase() === 'SHORT' ? 'Short' : '—'}</em></div>
+          <strong className={r.realized_pnl >= 0 ? 'win' : 'loss'}>{sign(r.realized_pnl)}</strong>
+          <small>{when(r.created_at)}{r.reason ? <> · {r.reason === 'MANUAL' ? (en ? 'Manual' : 'Elle') : r.reason}</> : ''}{typeof r.r_multiple === 'number' ? ` · ${fmt(r.r_multiple)}R` : ''}</small>
+        </li>)}
+      </ul>}
+      {view.total > shown && <button type="button" className="pfMore" onClick={() => setShown(shown + PAGE)}>Daha fazla göster</button>}
       {!demo && <JournalCard history={rows.map(r => ({id: r.id, symbol: r.symbol, side: String(r.direction || ''), openTime: r.opened_at || r.created_at || '', closeTime: '', realizedPnl: r.realized_pnl, closeReason: r.reason || null}))}/>}
-      {updated && <p className="lpFoot">Son güncelleme {updated.toLocaleTimeString('tr-TR')} · 15 saniyede bir yenilenir</p>}
+      {updated && <p className="pfFoot">{en ? `Updated ${updated.toLocaleTimeString('en-US')}` : `Son güncelleme ${updated.toLocaleTimeString('tr-TR')}`}</p>}
     </>}
   </section>
 }
