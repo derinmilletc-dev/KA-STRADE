@@ -80,8 +80,8 @@ export default function AnalystPhone({fallback, favorites, canFavorite, onToggle
     const wait = all.filter(row => row.direction === 'BEKLE').length
     return {long, short, wait, total: long + short + wait}
   }, [all])
-  // Sunucunun ilk tam turu bitene kadar sayılar gösterilmez.
-  const preparing = updated === null
+  // Elde hiç sinyal yokken (ilk tur bitmedi ya da sunucu henüz üretemiyor) yükleniyor gösterilir.
+  const preparing = updated === null || (all.length > 0 && mood.total === 0)
   const head = (label: string, active: boolean, next: Sort, arrow: string) =>
     <button type="button" aria-pressed={active} onClick={() => setSort(next)}>{label}{active && <i aria-hidden="true">{arrow}</i>}</button>
 
@@ -108,8 +108,7 @@ export default function AnalystPhone({fallback, favorites, canFavorite, onToggle
   return <section className="apPage">
     <label className="apSearch"><Search aria-hidden="true"/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Coin ara" aria-label="Coin ara" autoCapitalize="characters" autoCorrect="off"/></label>
     {preparing && <div className="apMood" role="status">
-      <p><span>Sinyaller hazırlanıyor…</span>{scan && scan.total > 0 && <span data-i18n-skip="">{scan.done} / {scan.total}</span>}</p>
-      <div aria-hidden="true"><i data-side="long" style={{flexGrow: scan?.done ?? 0}}/><i style={{flexGrow: Math.max(1, (scan?.total ?? 1) - (scan?.done ?? 0))}}/></div>
+      <p><span><i className="apSpin" aria-hidden="true"/>Sinyaller hazırlanıyor…</span>{updated === null && scan && scan.total > 0 && <span data-i18n-skip="">{scan.done} / {scan.total}</span>}</p>
     </div>}
     {!preparing && mood.total > 0 && <div className="apMood">
       <p><span data-tone="up">{mood.long} Long</span><span>{mood.wait} Bekle</span><span data-tone="down">{mood.short} Short</span></p>
@@ -134,7 +133,7 @@ export default function AnalystPhone({fallback, favorites, canFavorite, onToggle
           <button type="button" className="apRow" onClick={() => show(row.symbol)}>
             <span className="apName"><b>{name}{favorites.includes(row.symbol) && <Star aria-hidden="true" fill="currentColor"/>}</b><small>{compact(row.volume)}</small></span>
             <span className="apNums"><b>{price(row.price)}</b><em data-tone={row.change >= 0 ? 'up' : 'down'}>{percent(row.change)}</em></span>
-            <span className="apSignal" data-side={tone ?? 'flat'}>{!row.direction ? <b>{preparing ? '…' : '—'}</b> : <><b>{row.direction === 'LONG' ? 'Long' : row.direction === 'SHORT' ? 'Short' : 'Bekle'}</b>{row.score !== null && tone && <em>{Math.round(row.score)}</em>}</>}</span>
+            <span className="apSignal" data-side={tone ?? 'flat'}>{!row.direction ? (preparing ? <i className="apSpin" role="img" aria-label="Yükleniyor…"/> : <b>—</b>) : <><b>{row.direction === 'LONG' ? 'Long' : row.direction === 'SHORT' ? 'Short' : 'Bekle'}</b>{row.score !== null && tone && <em>{Math.round(row.score)}</em>}</>}</span>
           </button>
           <button type="button" className="apIcon" onClick={() => onStudio(row.symbol)} aria-label={`${row.display} · Analiz Stüdyosu`}><CandlestickChart aria-hidden="true"/></button>
         </li>
