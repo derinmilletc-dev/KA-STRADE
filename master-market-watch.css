@@ -67,3 +67,7 @@
     }
   }
 }
+
+/* Satırda ad bir kez yazılır (BTC/USDT); skoru olmayan satır tek satır ve ortalı durur. */
+html body #root .masterReferenceAnalysis .refMarketRow .refMarketIdentity { align-content: center; }
+html body #root .masterReferenceAnalysis .refMarketRow .refMarketIdentity span.refMarketScore { display: flex; }

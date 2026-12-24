@@ -48,6 +48,7 @@ import {StudioQuickBar, ChartTypePicker, ClosePath, CompareLine, IndicatorLegend
 import {ChannelIcon, FibIcon, isProDrawing, MeasureIcon, ProShapes, RectIcon, TextIcon, TextPrompt, type ProDrawing} from './StudioDrawingShapes'
 import {advanceDraft, draftPreview} from './studio-draw-geometry'
 import './master-trade-reference.css'
+import './master-tabs-match.css'
 // Sonra yüklenmeli: yatay tam ekran kuralları mobil kuralların üstüne yazar.
 import './master-trade-fullscreen.css'
 import './studio-pro.css'
@@ -75,7 +76,9 @@ type Props = {
 type LivePosition = {symbol: string; position_side?: string; direction?: string; quantity?: number; entry_price?: number; mark_price?: number; unrealized_pnl?: number; leverage?: number | null; stop_loss?: number; tp1?: number; tp2?: number; tp3?: number}
 const finite = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
 const positionSide = (position: LivePosition): 'LONG' | 'SHORT' => position.direction === 'SHORT' || position.position_side === 'SHORT' || Number(position.quantity) < 0 ? 'SHORT' : 'LONG'
-const fmtSigned = (value: number, digits = 2) => `${value >= 0 ? '+' : '-'}${Math.abs(value).toLocaleString('tr-TR', {minimumFractionDigits: digits, maximumFractionDigits: digits})}`
+// Sayılar ekranın diliyle yazılır (i18n dili bildirir); bildirilmemişse eski varsayılan korunur.
+const numberLocale = (fallback: string) => { const lang = (globalThis as {ktLang?: string}).ktLang; return lang === 'en' ? 'en-US' : lang === 'tr' ? 'tr-TR' : fallback }
+const fmtSigned = (value: number, digits = 2) => `${value >= 0 ? '+' : '-'}${Math.abs(value).toLocaleString(numberLocale('tr-TR'), {minimumFractionDigits: digits, maximumFractionDigits: digits})}`
 // Açık pozisyon kartı: yalnız gösterir. Kâr/zarar canlı mum fiyatıyla hesaplanır; hesap verisi ~15 sn'de bir doğrulanır.
 function PositionLiveCard({position, price}: {position: LivePosition; price: number | null}) {
   const side = positionSide(position)
@@ -106,7 +109,7 @@ function PositionLiveCard({position, price}: {position: LivePosition; price: num
 }
 
 const numeric = (value: number | null | undefined, suffix = '', decimals = 0) => typeof value === 'number' && Number.isFinite(value)
-  ? `${value.toLocaleString('en-US', {minimumFractionDigits: decimals, maximumFractionDigits: 2})}${suffix}` : '—'
+  ? `${value.toLocaleString(numberLocale('en-US'), {minimumFractionDigits: decimals, maximumFractionDigits: 2})}${suffix}` : '—'
 const directionTone = (direction: string) => direction === 'LONG' ? 'positive' : direction === 'SHORT' ? 'negative' : 'neutral'
 const candleTime = (time: number) => new Date(time < 1e12 ? time * 1000 : time).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})
 
@@ -192,7 +195,7 @@ function RefErrorNotice({message}: {message: string}) {
 
 const SHORT_LEVELS: Record<string, string> = {'DİRENÇ': 'DİR', 'DESTEK': 'DST', 'RESISTANCE': 'DİR', 'SUPPORT': 'DST', 'GİRİŞ': 'GİR', 'ENTRY': 'GİR', 'TRIGGER': 'TETİK'}
 // Küçük etiketlerde 1000 üstü fiyatlar kuruşsuz gösterilir (59.470); okunurluk için.
-const compactPrice = (value: number, full: (value: number) => string) => Math.abs(value) >= 1000 ? Math.round(value).toLocaleString('tr-TR') : full(value)
+const compactPrice = (value: number, full: (value: number) => string) => Math.abs(value) >= 1000 ? Math.round(value).toLocaleString(numberLocale('tr-TR')) : full(value)
 function ReferenceChart({candles: sourceCandles, symbol, interval, analysis, trigger, price, levelsVisible, volumeVisible, dataIssue, refreshing, premium, prefs, live, drawings, drawMode, onDraw, onErase, onDrawDone, recoverSymbol, onRecover, position, ohlcExtra, gridLines = [], tools, compare}: Pick<Props, 'candles' | 'symbol' | 'interval' | 'analysis' | 'trigger' | 'price' | 'levelsVisible' | 'volumeVisible' | 'dataIssue' | 'refreshing'> & {premium: boolean; prefs: ChartPrefs; live: boolean; drawings: Drawing[]; drawMode: DrawMode; onDraw: (drawing: Drawing) => void; onErase: (id: string) => void; onDrawDone: () => void; recoverSymbol?: string | null; onRecover?: () => void; position?: LivePosition | null; ohlcExtra?: ReactNode; gridLines?: GridChartLine[]; tools?: ChartTools; compare?: {symbol: string; candles: readonly CompareCandle[]} | null}) {
   const candles = useMemo(() => convertCandles(sourceCandles, prefs.chartType), [sourceCandles, prefs.chartType])
   const [hover, setHover] = useState<number | null>(null)

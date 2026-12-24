@@ -1,0 +1,22 @@
+/* Analiz sekmesinin üst menüsü diğer üç sekmeyle aynı görünür: simgesiz, aynı boyut ve aynı yükseklik. */
+html body #root > main.v26App.v26App.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis header.refHeader.refHeader nav[role="tablist"] button[role="tab"] { min-height: 40px !important; height: 40px !important; padding: 0 6px !important; font-size: 12.5px !important; font-weight: 500 !important; }
+html body #root > main.v26App.v26App.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis header.refHeader.refHeader nav[role="tablist"] { min-height: 0 !important; height: 41px !important; }
+@media (max-width: 700px) {
+  html body #root > main.v26App.v26App.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis header.refHeader.refHeader nav[role="tablist"] button[role="tab"] svg { display: none !important; }
+  html body #root > main.v26App.v26App.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis header.refHeader.refHeader { row-gap: 0 !important; }
+  html body #root > main.v26App.v26App.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis header.refHeader.refHeader nav[role="tablist"] { padding: 0 !important; margin-inline: -2px !important; width: calc(100% + 4px) !important; }
+}
+@media (min-width: 1024px) {
+  html body #root > main.v26App.v26App.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis header.refHeader.refHeader nav[role="tablist"] button[role="tab"] svg { width: 15px !important; height: 15px !important; }
+  html body #root > main.v26App.v26App.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis header.refHeader.refHeader nav[role="tablist"] button[role="tab"] { gap: 6px !important; }
+  html body #root > main.v26App.v26App.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis header.refHeader.refHeader { padding-top: 14px !important; }
+  html body #root > main.v26App.v26App.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis header.refHeader.refHeader nav[role="tablist"] { gap: 2px !important; margin-left: 0 !important; }
+  html body #root > main.v26App.v26App.v26App.masterTradeRoute.masterTradeRoute .masterReferenceAnalysis.masterReferenceAnalysis header.refHeader.refHeader nav[role="tablist"] button[role="tab"] { padding: 0 12px !important; }
+}
+
+/* Çok dar telefon (320px): sekme adları kesilmesin. */
+@media (max-width: 360px) {
+  html body #root > main.v26App.v26App.v26App.v26App.v26App.v26App.v26App.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade.masterTrade nav.masterTradeTabs.masterTradeTabs.masterTradeTabs { display: flex !important; justify-content: space-between !important; }
+  html body #root > main.v26App.v26App.v26App.v26App.v26App.v26App.v26App.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade.masterTrade nav.masterTradeTabs.masterTradeTabs.masterTradeTabs > button[role="tab"] { flex: 1 0 auto !important; width: auto !important; padding: 0 2px !important; font-size: 12px !important; }
+  html body #root > main.v26App.v26App.v26App.v26App.v26App.v26App.v26App.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade.masterTrade nav.masterTradeTabs.masterTradeTabs.masterTradeTabs > button[role="tab"] span { overflow: visible !important; max-width: none !important; }
+}

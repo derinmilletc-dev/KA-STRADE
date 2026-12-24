@@ -399,3 +399,6 @@ export async function initI18n(): Promise<void> {
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start)
 }
+
+// Sayı biçimlendiriciler (i18n'i içe aktarmadan) dili buradan okur.
+;(globalThis as {ktLang?: string}).ktLang = currentLang()
