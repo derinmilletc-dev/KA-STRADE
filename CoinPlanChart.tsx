@@ -18,7 +18,7 @@ export default function CoinPlanChart({symbol, interval, lines}: {symbol: string
       layout: {background: {type: ColorType.Solid, color: 'transparent'}, textColor: '#8e8e93', fontSize: 11, attributionLogo: false},
       grid: {vertLines: {visible: false}, horzLines: {visible: false}},
       crosshair: {vertLine: {visible: false, labelVisible: false}, horzLine: {visible: false, labelVisible: false}},
-      rightPriceScale: {borderVisible: false}, timeScale: {borderVisible: false, timeVisible: true, secondsVisible: false},
+      rightPriceScale: {borderVisible: false, scaleMargins: {top: 0.08, bottom: 0.06}, entireTextOnly: true}, timeScale: {borderVisible: false, timeVisible: true, secondsVisible: false},
     })
     const series = chart.addSeries(CandlestickSeries, {
       lastValueVisible: false, priceLineVisible: false, upColor: '#2ebd85', downColor: '#f6465d', wickUpColor: '#2ebd85', wickDownColor: '#f6465d', borderVisible: false,
