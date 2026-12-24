@@ -24,6 +24,7 @@ class MarketBreadth:
         self.progress = (0, 0)
         self.task: asyncio.Task | None = None
         self.last_used = 0.0
+        self.signals: dict[str, list] = {}  # sembol → [yön, güven]; liste ekranı için
 
     def due(self) -> bool:
         if self.task and not self.task.done():
@@ -38,16 +39,22 @@ class MarketBreadth:
         return {**base, "scanning": bool(self.task and not self.task.done()), "progress": done,
                 "progress_total": total, "interval_minutes": INTERVAL_SECONDS // 60}
 
+    def listing(self) -> dict[str, Any]:
+        view = self.snapshot()
+        return {"signals": self.signals, "updated_at": view["updated_at"], "scanning": view["scanning"],
+                "interval_minutes": view["interval_minutes"]}
+
     async def scan(
         self,
         symbols: list[str],
-        direction_of: Callable[[str], Awaitable[str]],
+        direction_of: Callable[[str], Awaitable[Any]],
         busy: Callable[[], bool] = lambda: False,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
         started = self.clock()
         longs = shorts = scanned = failed_in_row = 0
         self.progress = (0, len(symbols))
+        signals: dict[str, list] = {}
         for index, symbol in enumerate(symbols):
             waited = 0
             while busy() and waited < 10:
@@ -56,7 +63,7 @@ class MarketBreadth:
             if busy():
                 break
             try:
-                direction = await direction_of(symbol)
+                found = await direction_of(symbol)
             except Exception:  # noqa: BLE001 - tek coin alınamazsa tarama sürer
                 failed_in_row += 1
                 if failed_in_row >= 15:
@@ -64,6 +71,8 @@ class MarketBreadth:
             else:
                 failed_in_row = 0
                 scanned += 1
+                direction, signal = found if isinstance(found, tuple) else (found, [found, None])
+                signals[symbol] = list(signal)  # listede gösterilen görüş
                 longs += direction == "LONG"
                 shorts += direction == "SHORT"
             self.progress = (index + 1, len(symbols))
@@ -71,5 +80,6 @@ class MarketBreadth:
         # Yarım kalan tur, elde tam bir sonuç varsa onun üzerine yazılmaz.
         if scanned >= len(symbols) * 0.8:
             self.result = {"total": len(symbols), "scanned": scanned, "long": longs, "short": shorts, "updated_at": started}
+            self.signals = signals
         elif symbols:
             logger.warning("MARKET_BREADTH_INCOMPLETE scanned=%s total=%s", scanned, len(symbols))

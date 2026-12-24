@@ -1,0 +1,133 @@
+import {useEffect, useMemo, useRef, useState, type ReactNode} from 'react'
+import {CandlestickChart, ChevronLeft, Search, Star} from 'lucide-react'
+import {API_BASE} from './api'
+import {currentLang} from './i18n'
+import './analyst-phone.css'
+
+// Telefonda analist: tek coin listesi; coine basınca o coinle ilgili her şey tam ekran açılır.
+type Market = {symbol: string; display: string; price: number; change: number; volume: number}
+type Signal = [string, number | null]
+type Fallback = {symbol: string; display: string; price: number; change: number; volume: number; direction: string; confidence: number}
+type Filter = 'all' | 'fav' | 'long' | 'short'
+type Sort = 'volume' | 'up' | 'down' | 'score'
+type Props = {
+  fallback: Fallback[]; favorites: string[]; canFavorite: boolean; onToggleFavorite: (symbol: string) => void
+  onOpen: (symbol: string) => void; current: string; onStudio: (symbol: string) => void
+  detail: (symbol: string) => ReactNode; watchExtra: ReactNode; initialSymbol: string | null
+}
+
+const PAGE = 60
+const price = (value: number) => value.toLocaleString('tr-TR', {maximumFractionDigits: value >= 100 ? 2 : value >= 1 ? 4 : 8})
+const compact = (value: number) => value.toLocaleString(currentLang() === 'en' ? 'en-US' : 'tr-TR', {notation: 'compact', maximumFractionDigits: 1})
+const percent = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}%${Math.abs(value).toLocaleString('tr-TR', {maximumFractionDigits: 2})}`
+
+export default function AnalystPhone({fallback, favorites, canFavorite, onToggleFavorite, onOpen, current, onStudio, detail, watchExtra, initialSymbol}: Props) {
+  const [markets, setMarkets] = useState<Market[]>([])
+  const [signals, setSignals] = useState<Record<string, Signal>>({})
+  const [query, setQuery] = useState('')
+  const [updated, setUpdated] = useState<number | null>(null)
+  const [filter, setFilter] = useState<Filter>('all')
+  const [sort, setSort] = useState<Sort>('volume')
+  const [shown, setShown] = useState(PAGE)
+  const [open, setOpen] = useState<string | null>(initialSymbol)
+  const scrollBack = useRef(0)
+
+  useEffect(() => {
+    let alive = true
+    const get = async (path: string) => { const response = await fetch(`${API_BASE}${path}`, {credentials: 'include'}); return response.ok ? response.json() : null }
+    const load = async () => {
+      if (document.visibilityState !== 'visible') return
+      const [list, found] = await Promise.all([get('/markets?limit=500').catch(() => null), get('/market-signals').catch(() => null)])
+      if (!alive) return
+      if (Array.isArray(list) && list.length) setMarkets(list)
+      if (found?.signals) { setSignals(found.signals); setUpdated(found.updated_at ?? null) }
+    }
+    void load()
+    const timer = window.setInterval(() => void load(), 20000)
+    return () => { alive = false; window.clearInterval(timer) }
+  }, [])
+
+  // Sunucunun tam taraması henüz yoksa eldeki güçlü coinlerin sonucu kullanılır.
+  const all = useMemo(() => {
+    const known = new Map(fallback.map(row => [row.symbol, row]))
+    const base: Market[] = markets.length ? markets : fallback
+    return base.map(market => {
+      const row = known.get(market.symbol)
+      const signal = signals[market.symbol] ?? (row ? [row.direction, row.confidence] as Signal : null)
+      return {...market, direction: signal?.[0] ?? '', score: signal?.[1] ?? null}
+    })
+  }, [markets, signals, fallback])
+
+  const rows = useMemo(() => {
+    const term = query.trim().toUpperCase()
+    const list = all.filter(row => (!term || row.display.toUpperCase().includes(term) || row.symbol.includes(term))
+      && (filter === 'all' || (filter === 'fav' ? favorites.includes(row.symbol) : row.direction === filter.toUpperCase())))
+    return list.sort((a, b) => sort === 'up' ? b.change - a.change : sort === 'down' ? a.change - b.change
+      : sort === 'score' ? (b.score ?? -1) - (a.score ?? -1) || b.volume - a.volume : b.volume - a.volume)
+  }, [all, query, filter, sort, favorites])
+
+  useEffect(() => { setShown(PAGE) }, [query, filter, sort])
+
+  const mood = useMemo(() => {
+    const long = all.filter(row => row.direction === 'LONG').length, short = all.filter(row => row.direction === 'SHORT').length
+    const wait = all.filter(row => row.direction === 'BEKLE').length
+    return {long, short, wait, total: long + short + wait}
+  }, [all])
+  const head = (label: string, active: boolean, next: Sort, arrow: string) =>
+    <button type="button" aria-pressed={active} onClick={() => setSort(next)}>{label}{active && <i aria-hidden="true">{arrow}</i>}</button>
+
+  const show = (symbol: string) => { scrollBack.current = window.scrollY; setOpen(symbol); onOpen(symbol) }
+  const back = () => { setOpen(null); window.requestAnimationFrame(() => window.scrollTo(0, scrollBack.current)) }
+  useEffect(() => { if (initialSymbol) onOpen(initialSymbol) }, [])
+  useEffect(() => { if (open && current !== open) setOpen(current) }, [current])
+  useEffect(() => { if (open) window.scrollTo(0, 0) }, [open])
+
+  if (open) {
+    const row = all.find(item => item.symbol === open)
+    const favorite = favorites.includes(open)
+    return <section className="apPage">
+      <header className="apDetailHead">
+        <button type="button" className="apIcon" onClick={back} aria-label="Listeye dön"><ChevronLeft aria-hidden="true"/></button>
+        <div><b>{row?.display ?? open}</b>{row && <p><span>{price(row.price)}</span><em data-tone={row.change >= 0 ? 'up' : 'down'}>{percent(row.change)}</em></p>}</div>
+        {canFavorite && <button type="button" className="apIcon" aria-pressed={favorite} onClick={() => onToggleFavorite(open)} aria-label={favorite ? 'Takip listesinden çıkar' : 'Takip listesine ekle'}><Star aria-hidden="true" fill={favorite ? 'currentColor' : 'none'}/></button>}
+      </header>
+      <button type="button" className="apStudio" onClick={() => onStudio(open)}><CandlestickChart aria-hidden="true"/>Analiz Stüdyosu</button>
+      {detail(open)}
+    </section>
+  }
+
+  return <section className="apPage">
+    <label className="apSearch"><Search aria-hidden="true"/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Coin ara" aria-label="Coin ara" autoCapitalize="characters" autoCorrect="off"/></label>
+    {mood.total > 0 && <div className="apMood">
+      <p><span data-tone="up">{mood.long} Long</span><span>{mood.wait} Bekle</span><span data-tone="down">{mood.short} Short</span></p>
+      <div aria-hidden="true"><i data-side="long" style={{flexGrow: mood.long}}/><i style={{flexGrow: mood.wait}}/><i data-side="short" style={{flexGrow: mood.short}}/></div>
+      {updated && <small>Sinyaller 15 dk’lık grafikten · {new Date(updated * 1000).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'})}</small>}
+    </div>}
+    <div className="apTabs" role="tablist" aria-label="Liste filtresi">
+      {([['all', 'Tümü'], ['fav', 'Takip'], ['long', 'Long'], ['short', 'Short']] as const).map(([key, label]) =>
+        <button type="button" role="tab" key={key} aria-selected={filter === key} onClick={() => setFilter(key)}>{label}</button>)}
+    </div>
+    {filter === 'fav' && watchExtra}
+    <div className="apCols" role="group" aria-label="Sıralama">
+      {head('Coin · Hacim', sort === 'volume', 'volume', '↓')}
+      {head('Fiyat · 24s', sort === 'up' || sort === 'down', sort === 'up' ? 'down' : 'up', sort === 'down' ? '↑' : '↓')}
+      {head('Sinyal', sort === 'score', 'score', '↓')}
+    </div>
+    <ul className="apList">
+      {rows.slice(0, shown).map(row => {
+        const tone = row.direction === 'LONG' ? 'up' : row.direction === 'SHORT' ? 'down' : undefined
+        const name = row.display.replace('/USDT', '')
+        return <li key={row.symbol}>
+          <button type="button" className="apRow" onClick={() => show(row.symbol)}>
+            <span className="apName"><b>{name}{favorites.includes(row.symbol) && <Star aria-hidden="true" fill="currentColor"/>}</b><small>{compact(row.volume)}</small></span>
+            <span className="apNums"><b>{price(row.price)}</b><em data-tone={row.change >= 0 ? 'up' : 'down'}>{percent(row.change)}</em></span>
+            <span className="apSignal" data-side={tone ?? 'flat'}>{!row.direction ? <b>—</b> : <><b>{row.direction === 'LONG' ? 'Long' : row.direction === 'SHORT' ? 'Short' : 'Bekle'}</b>{row.score !== null && tone && <em>{Math.round(row.score)}</em>}</>}</span>
+          </button>
+          <button type="button" className="apIcon" onClick={() => onStudio(row.symbol)} aria-label={`${row.display} · Analiz Stüdyosu`}><CandlestickChart aria-hidden="true"/></button>
+        </li>
+      })}
+    </ul>
+    {!rows.length && <p className="apEmpty">{filter === 'fav' ? 'Takip listen boş. Bir coini açıp yıldıza bas.' : all.length ? 'Sonuç yok.' : 'Yükleniyor…'}</p>}
+    {rows.length > shown && <button type="button" className="apMore" onClick={() => setShown(shown + PAGE)}>Daha fazla göster ({rows.length - shown})</button>}
+  </section>
+}
