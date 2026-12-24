@@ -1,0 +1,75 @@
+"""Genel piyasa durumu: bütün USDT paritelerinde 15 dk'lık Kais yön sinyalini sayar (salt okunur).
+
+Canlı emir trafiği aynı sunucu IP'sini kullandığı için tarama yavaştır (saniyede 3 coin) ve Binance
+ağırlığı yükselince ya da bekleme cezası varsa durur. Ana sayfa son bir saatte istenmediyse çalışmaz.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+from typing import Any, Awaitable, Callable
+
+INTERVAL_SECONDS = 900
+PACE_SECONDS = 1 / 3
+USED_WEIGHT_CEILING = 1200
+IDLE_SECONDS = 3600
+logger = logging.getLogger(__name__)
+
+
+class MarketBreadth:
+    def __init__(self, clock: Callable[[], float] = time.time):
+        self.clock = clock
+        self.result: dict[str, Any] | None = None
+        self.progress = (0, 0)
+        self.task: asyncio.Task | None = None
+        self.last_used = 0.0
+
+    def due(self) -> bool:
+        if self.task and not self.task.done():
+            return False
+        if self.result is None:
+            return True
+        return int(self.clock() // INTERVAL_SECONDS) > int(self.result["updated_at"] // INTERVAL_SECONDS)
+
+    def snapshot(self) -> dict[str, Any]:
+        done, total = self.progress
+        base = self.result or {"total": total, "scanned": 0, "long": 0, "short": 0, "updated_at": None}
+        return {**base, "scanning": bool(self.task and not self.task.done()), "progress": done,
+                "progress_total": total, "interval_minutes": INTERVAL_SECONDS // 60}
+
+    async def scan(
+        self,
+        symbols: list[str],
+        direction_of: Callable[[str], Awaitable[str]],
+        busy: Callable[[], bool] = lambda: False,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ) -> None:
+        started = self.clock()
+        longs = shorts = scanned = failed_in_row = 0
+        self.progress = (0, len(symbols))
+        for index, symbol in enumerate(symbols):
+            waited = 0
+            while busy() and waited < 10:
+                waited += 1
+                await sleep(30)
+            if busy():
+                break
+            try:
+                direction = await direction_of(symbol)
+            except Exception:  # noqa: BLE001 - tek coin alınamazsa tarama sürer
+                failed_in_row += 1
+                if failed_in_row >= 15:
+                    break
+            else:
+                failed_in_row = 0
+                scanned += 1
+                longs += direction == "LONG"
+                shorts += direction == "SHORT"
+            self.progress = (index + 1, len(symbols))
+            await sleep(PACE_SECONDS)
+        # Yarım kalan tur, elde tam bir sonuç varsa onun üzerine yazılmaz.
+        if scanned >= len(symbols) * 0.8:
+            self.result = {"total": len(symbols), "scanned": scanned, "long": longs, "short": shorts, "updated_at": started}
+        elif symbols:
+            logger.warning("MARKET_BREADTH_INCOMPLETE scanned=%s total=%s", scanned, len(symbols))

@@ -1,0 +1,46 @@
+"""Genel piyasa taraması: tüm coinler sayılır, yoğunlukta durur, yarım tur eski sonucu ezmez."""
+import asyncio
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from app.market_breadth import MarketBreadth  # noqa: E402
+
+
+async def no_sleep(_seconds):
+    return None
+
+
+class BreadthTests(unittest.TestCase):
+    def run_scan(self, breadth, symbols, direction, busy=lambda: False):
+        asyncio.run(breadth.scan(symbols, direction, busy, no_sleep))
+
+    def test_counts_every_symbol(self):
+        async def direction(symbol):
+            return ["LONG", "SHORT", "BEKLE"][int(symbol) % 3]
+        breadth = MarketBreadth(clock=lambda: 1000.0)
+        self.run_scan(breadth, [str(i) for i in range(600)], direction)
+        view = breadth.snapshot()
+        self.assertEqual((view["total"], view["scanned"], view["long"], view["short"]), (600, 600, 200, 200))
+        self.assertFalse(breadth.due())
+
+    def test_busy_or_failing_scan_keeps_previous_result(self):
+        async def ok(_symbol):
+            return "LONG"
+
+        async def broken(_symbol):
+            raise RuntimeError("429")
+        now = [1000.0]
+        breadth = MarketBreadth(clock=lambda: now[0])
+        self.run_scan(breadth, ["A", "B"], ok)
+        now[0] = 2000.0
+        self.assertTrue(breadth.due())
+        self.run_scan(breadth, ["A", "B"], ok, busy=lambda: True)
+        self.run_scan(breadth, ["A"] * 40, broken)
+        self.assertEqual(breadth.snapshot()["updated_at"], 1000.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

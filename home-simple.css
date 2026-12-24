@@ -62,3 +62,13 @@ html body #root main.v26App .mobileHome.mobileHome .hmMood>b,html body #root mai
 html body #root main.v26App .mobileHome.mobileHome .hmBar{height:4px!important;border-radius:2px}
 html body #root main.v26App .mobileHome.mobileHome .hmLegend{color:#8e8e93}
 html body #root main.v26App .mobileHome.mobileHome{padding:0 4px 12px}
+html body #root main.v26App .mobileHome.mobileHome .hmTip{border-top:1px solid #1f1f23;padding:20px 0 4px}
+html body #root main.v26App .mobileHome.mobileHome .hmTip small{display:block;margin-bottom:6px;font-size:13px;color:#8e8e93}
+html body #root main.v26App .mobileHome.mobileHome .hmTip p{margin:0;min-height:3em;font-size:15px;line-height:1.5;color:#fff}
+
+/* Bölümler ayrı yüzeylerde: eşit boşluk, ortak iç kenar; kenarlık ve gölge yok. */
+html body #root main.v26App .mobileHome.mobileHome{gap:14px;padding:0 0 16px}
+html body #root main.v26App .mobileHome.mobileHome .mhHello{padding:4px 16px 2px}
+html body #root main.v26App .mobileHome.mobileHome :is(.hmCard,.hmPlan,.hmMood,.hmTip,.mhSkel){margin:0;padding:18px 16px!important;border:0!important;border-radius:14px!important;background:#111318!important}
+html body #root main.v26App .mobileHome.mobileHome .hmActions{margin-top:14px}
+html body #root main.v26App .mobileHome.mobileHome .hmPlan{min-height:74px}

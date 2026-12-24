@@ -23,6 +23,7 @@ from google.auth.transport.requests import Request as GoogleAuthRequest
 from google.oauth2.credentials import Credentials
 from pydantic import BaseModel, Field
 from .analysis import analyze
+from .market_breadth import USED_WEIGHT_CEILING, IDLE_SECONDS as BREADTH_IDLE_SECONDS, MarketBreadth
 from .analyst_v2 import evaluate as evaluate_analyst_v2
 from .analyst_credits import router as analyst_credits_router
 from .assistant_api import router as assistant_router, shutdown_assistant
@@ -4955,6 +4956,51 @@ async def smart_scan(limit: int = Query(18, ge=6, le=30), interval: str = "15m")
     return {"cached": False, "results": results}
 
 
+MARKET_BREADTH = MarketBreadth()
+
+
+async def _breadth_direction(symbol: str) -> str:
+    response = await market_data_request(
+        app, "/fapi/v1/klines", params={"symbol": symbol, "interval": "15m", "limit": 260}, source="analysis",
+    )
+    response.raise_for_status()
+    candles = [
+        {"time": int(row[0] / 1000), "open": float(row[1]), "high": float(row[2]),
+         "low": float(row[3]), "close": float(row[4]), "volume": float(row[5])}
+        for row in response.json()[:-1]
+    ]
+    return (await asyncio.to_thread(analyze, candles))["direction"]
+
+
+def _breadth_busy() -> bool:
+    service = getattr(app.state, "public_market_data", None)
+    return bool(service and (service.cooling_down() or (service.used_weight_1m or 0) > USED_WEIGHT_CEILING))
+
+
+async def _breadth_scan() -> None:
+    try:
+        symbols = [market["symbol"] for market in await _markets(limit=1000)]
+        await MARKET_BREADTH.scan(symbols, _breadth_direction, _breadth_busy)
+    except Exception:  # noqa: BLE001 - arka plan taraması kullanıcıyı etkilemez
+        logger.warning("MARKET_BREADTH_FAILED", exc_info=True)
+
+
+def _start_breadth_if_due() -> None:
+    if MARKET_BREADTH.due():
+        # used_weight_1m yalnız yeni yanıtla güncellenir; yeni tur eski değere takılmasın.
+        service = getattr(app.state, "public_market_data", None)
+        if service:
+            service.used_weight_1m = None
+        MARKET_BREADTH.task = asyncio.create_task(_breadth_scan())
+
+
+@app.get("/api/market-breadth")
+async def market_breadth():
+    MARKET_BREADTH.last_used = time.time()
+    _start_breadth_if_due()
+    return MARKET_BREADTH.snapshot()
+
+
 @app.get("/api/analysis-universe")
 async def analysis_universe(interval: str = "15m", limit: int = Query(100, ge=1, le=100)):
     if interval not in ALLOWED_INTERVALS:
@@ -5011,6 +5057,8 @@ async def analysis_universe_warm_loop(application: Any) -> None:
     await asyncio.sleep(20)
     while True:
         try:
+            if time.time() - MARKET_BREADTH.last_used < BREADTH_IDLE_SECONDS:
+                _start_breadth_if_due()
             if time.monotonic() - ANALYSIS_UNIVERSE_LAST_USED[0] < ANALYSIS_UNIVERSE_WARM_WINDOW and ANALYSIS_UNIVERSE_LAST_USED[0] > 0:
                 cached = ANALYSIS_UNIVERSE_CACHE.get("15m")
                 if cached is None or time.monotonic() - cached[0] >= ANALYSIS_UNIVERSE_FRESH_SECONDS - 30:
