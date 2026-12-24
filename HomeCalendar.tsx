@@ -39,10 +39,9 @@ export default function HomeCalendar() {
     jobs: {tr: 'ABD tarım dışı istihdam', en: 'US jobs report (payrolls)'},
   }[next.kind][lang]
   return <>
-    <button type="button" className="hmCal khCard" data-urgency={urgency(next.minutes)} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+    <button type="button" className="hmCal khCard" data-urgency={urgency(next.minutes)} aria-haspopup="dialog" aria-label={`${title}: ${name}`} onClick={() => setOpen(true)}>
       <span className="khEvent">
-        <span className="khPlanHead"><small>{title}</small><em className="khImpact">{lang === 'en' ? 'High impact' : 'Yüksek önem'}</em></span>
-        <b>{name}</b>
+        <span className="khPlanHead"><b>{name}</b><em className="khImpact">{lang === 'en' ? 'High' : 'Önemli'}</em></span>
         <small>{dayLabel(next.at, lang)} · {timeLabel(next.at, lang)} · <span className="khWhen">{countdown(next.minutes, lang)}</span></small>
       </span>
       <ChevronRight aria-hidden="true"/>

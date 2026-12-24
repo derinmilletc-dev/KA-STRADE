@@ -8101,10 +8101,10 @@ html[lang="en"] body main.adminShell.adminShell .adminTable td:nth-child(5)::bef
   }
   html body #root > main.v26App > .v26MobileBottomNav .v26NavAssistantHost .assistantLauncher::before { display: none !important; }
   html body #root > main.v26App > .v26MobileBottomNav .v26NavAssistantHost .assistantLauncher > .kaisEye {
-    width: 50px !important;
-    height: 50px !important;
+    width: 46px !important;
+    height: 46px !important;
     margin: -2px 0 !important;
-    filter: drop-shadow(0 0 6px rgba(39, 214, 160, .25));
+    filter: drop-shadow(0 0 4px rgba(39, 214, 160, .15));
   }
   html body #root > main.v26App > .v26MobileBottomNav .v26NavAssistantHost .assistantIntro { display: none !important; }
   html body #root > main.v26App > .v26MobileBottomNav .v26NavAssistantHost .assistantBadge {
@@ -8237,3 +8237,9 @@ html[lang="en"] body main.adminShell.adminShell .adminTable td:nth-child(5)::bef
 
 /* Menü açıkken Master Trade karar kartı (z-index 200) menünün üstüne binmesin */
 .v26MobileMenuBackdrop { z-index: 2000 !important; }
+
+/* Alt menüdeki göz: parıltı yaklaşık %35 daha az, diğer ikonlara yakın ağırlıkta. */
+@media (max-width: 700px) {
+  html body #root > main.v26App > .v26MobileBottomNav .v26NavAssistantHost .assistantLauncher > .kaisEye { --header-eye-accent: #1fae7e; }
+  html body #root > main.v26App > .v26MobileBottomNav .v26NavAssistantHost .assistantLauncher > .kaisEye :is(.cyberEyeGlow, .cyberEyeIrisGlow) { opacity: .55; }
+}

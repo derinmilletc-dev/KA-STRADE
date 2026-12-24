@@ -45,7 +45,7 @@ const COPY = {
     updated: (at: string, every: number) => `Son güncelleme ${at} · ${every} dakikada bir yenilenir`, progress: (d: number, n: number) => `${n} coinden ${d} tanesi tarandı`, tip: 'Sana öneri',
     activity: 'Son 24 saat', closed: 'Kapanan', won: 'Kazanan', result: 'Net sonuç', winRate: 'Başarı', none: 'Yok', rising: 'Yükselen', falling: 'Düşen', moveTitle: (n: number) => `Fiyat hareketi · son 24 saat · ${n} coin`,
     signals: 'Sinyal dağılımı', signalsSub: '15 dk’lık grafik', wait: 'Bekle', realTitle: 'Gerçek hareket · 24 saat', real: (u: number, d: number) => `${u} coin yükseldi, ${d} coin düştü`,
-    stamp: (n: number, at: string) => `Sinyaller: ${n} coin${at ? ` · güncelleme ${at}` : ''}`, masterDetail: 'Tam erişim',
+    stamp: (n: number, at: string) => `15 dk · ${n} coin${at ? ` · ${at}` : ''}`, masterDetail: 'Tam erişim',
     goLive: 'Canlı işlem', goLiveSub: (n: number | null) => n === null ? 'Gerçek hesap' : `Gerçek hesap · ${n} açık işlem`, goDemo: 'Demo işlem', goDemoSub: 'Gerçek para kullanmadan dene',
     emptyWallet: 'Bakiyen boş. Binance Futures hesabına para aktar.', emptyCoinbase: 'Bakiyen boş. Coinbase hesabına para aktar.', score: 'puan / 100'},
   en: {greet: (h: number) => h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening', home: 'Home',
@@ -63,7 +63,7 @@ const COPY = {
     updated: (at: string, every: number) => `Updated ${at} · refreshes every ${every} minutes`, progress: (d: number, n: number) => `${d} of ${n} coins scanned`, tip: 'Tip for you',
     activity: 'Last 24 hours', closed: 'Closed', won: 'Won', result: 'Net result', winRate: 'Win rate', none: 'N/A', rising: 'Rising', falling: 'Falling', moveTitle: (n: number) => `Price move · last 24h · ${n} coins`,
     signals: 'Signal spread', signalsSub: '15m chart', wait: 'Wait', realTitle: 'Actual move · 24 hours', real: (u: number, d: number) => `${u} coins up, ${d} down`,
-    stamp: (n: number, at: string) => `Signals: ${n} coins${at ? ` · updated ${at}` : ''}`, masterDetail: 'Full access',
+    stamp: (n: number, at: string) => `15m · ${n} coins${at ? ` · ${at}` : ''}`, masterDetail: 'Full access',
     goLive: 'Live trade', goLiveSub: (n: number | null) => n === null ? 'Real account' : `Real account · ${n} open ${n === 1 ? 'trade' : 'trades'}`, goDemo: 'Demo trade', goDemoSub: 'Practice without real money',
     emptyWallet: 'Your balance is empty. Transfer funds to Binance Futures.', emptyCoinbase: 'Your balance is empty. Add funds to Coinbase.', score: 'score / 100'},
 }
@@ -255,7 +255,7 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
             <span><small>{t.openLabel}</small><b>{Array.isArray(shown.positions) ? shown.positions.length : 0}</b></span>
           </div>
           {active === 'live' && onCoinbase && (shown as Account).today && !hidden ? <p className="khMuted">{(shown as Account).today}</p> : null}
-          {active === 'live' && (shown.wallet_balance as number) <= 0 && <p className="khMuted">{onCoinbase ? t.emptyCoinbase : t.emptyWallet}</p>}
+          {active === 'live' && (shown.wallet_balance as number) <= 0 && <p className="khMuted khEmpty">{onCoinbase ? t.emptyCoinbase : t.emptyWallet}</p>}
         </> : <div className="khRow">
           <span className="khMuted">{t.selectedOff}</span>
           <button type="button" className="khLink" onClick={() => onNavigate('setup')}>{t.connect}</button>
@@ -284,9 +284,9 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
     </button>}
 
     <button type="button" className="mhOpp khCard khMarket" onClick={() => onNavigate('analyst')}>
-      <span className="khRow"><span><b className="khTitle">{t.signals}</b><small>{t.signalsSub}</small></span><ChevronRight aria-hidden="true"/></span>
+      <span className="khRow"><span><b className="khTitle">{t.signals}</b><small>{spread ? t.stamp(scanned, updatedAt) : t.signalsSub}</small></span><ChevronRight aria-hidden="true"/></span>
       {spread ? <>
-        <span className="khCols">
+        <span className="khCols khShare">
           <span><small>Long</small><b className="up">{t.pctText(spread.long)}</b></span>
           <span><small>{t.wait}</small><b>{t.pctText(spread.wait)}</b></span>
           <span><small>Short</small><b className="down">{t.pctText(spread.short)}</b></span>
@@ -295,7 +295,6 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
       </> : <><small>{breadth?.scanned && !breadth.scanning ? t.noDirection : t.scanning}</small>
         {breadth?.scanning && breadth.progress_total > 0 && <small>{t.progress(breadth.progress, breadth.progress_total)}</small>}
       </>}
-      {spread && <small className="khFoot">{t.stamp(scanned, updatedAt)}</small>}
       {real && <span className="khReal">
         <small>{t.moveTitle(real.total)}</small>
         <span className="khCols">
