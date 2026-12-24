@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent} from 'react'
+import {useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode} from 'react'
 import {CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi} from 'lightweight-charts'
 import {AlertTriangle, ChevronDown, ChevronRight, ChevronUp, ChevronsRight, Clock, GripHorizontal, Info, Maximize2, Minimize2, Minus, Pencil, Plus, ShieldCheck, SlidersHorizontal, TrendingDown, TrendingUp, X, Zap} from 'lucide-react'
 import {API_BASE} from './api'
@@ -889,9 +889,19 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   // Borsa miktarı adım adım satar (BTC 0,001): seçilen marjin aşağı yuvarlanır. Gerçekte kullanılacak teminat gösterilir.
   // Sunucudaki sınırla aynı (execution_core.manual_stop_cap_pct): stop tasfiyeden önce çalışmalı.
   const stopLimit = Math.floor(Math.min(50, 90 / Math.max(leverageValue || 1, 1)) * 10) / 10
-  const setRow = (key: 'margin' | 'leverage' | 'stop' | 'target', label: string, value: string, extra?: string) => <button type="button" className="mmtSetRow" aria-expanded={openSet === key} onClick={() => setOpenSet(current => current === key ? null : key)} data-i18n-skip>
-    <span>{label}</span><span className="mmtSetValue"><b>{value}</b>{extra && <small>{extra}</small>}</span><ChevronDown aria-hidden="true"/>
-  </button>
+  // Açık satırda ayar düğmeleri başlığın ortasına gelir (ayrı bir satır kaplamaz); değer zaten düğmelerde göründüğü için tekrar yazılmaz.
+  const setRow = (key: 'margin' | 'leverage' | 'stop' | 'target', label: string, value: string, extra?: string, tools?: ReactNode) => {
+    const open = openSet === key
+    const toggle = () => setOpenSet(current => current === key ? null : key)
+    return <div className="mmtSetTop" data-open={open || undefined}>
+      <button type="button" className="mmtSetRow" aria-expanded={open} onClick={toggle} data-i18n-skip>
+        {open ? <span>{label}{extra && <small>{extra}</small>}</span>
+          : <><span>{label}</span><span className="mmtSetValue"><b>{value}</b>{extra && <small>{extra}</small>}</span><ChevronDown aria-hidden="true"/></>}
+      </button>
+      {open && <><div className="mmtSetHead">{tools}</div>
+        <button type="button" className="mmtSetClose" onClick={toggle} aria-label={english ? 'Close' : 'Kapat'} data-i18n-skip><ChevronDown aria-hidden="true"/></button></>}
+    </div>
+  }
   const usedMargin = summaryPreview && summaryPreview.long.quantity > 0 ? summaryPreview.long.margin_usdt : null
   const rounded = usedMargin !== null && Number.isFinite(marginValue) && marginValue > 0 && Math.abs(usedMargin - marginValue) / marginValue > 0.01
   const sizeLabel = !Number.isFinite(marginValue) ? '—' : rounded && usedMargin !== null ? `${usedMargin.toLocaleString(english ? 'en-US' : 'tr-TR', {maximumFractionDigits: usedMargin < 100 ? 2 : 0})}` : String(marginValue)
@@ -1056,36 +1066,32 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       {/* Emir ayarları: dört ayar tek kartta, her biri bir kez. Kapalı stop/hedefte seçenekler gizli. */}
       <div className="mmtCard mmtSettings" role="group" aria-label="Emir ayarları">
         <div className="mmtSet">
-          {setRow('margin', english ? 'Margin' : 'Marjin', margin ? `${margin} USDT` : (english ? 'Select' : 'Seç'), !adding && rounded && usedMargin !== null ? `${english ? 'used' : 'kullanılan'} ${money(usedMargin)}` : undefined)}
-          {openSet === 'margin' && <div className="mmtSetBody">
-          <div className="mmtSetHead">
+          {setRow('margin', english ? 'Margin' : 'Marjin', margin ? `${margin} USDT` : (english ? 'Select' : 'Seç'), !adding && rounded && usedMargin !== null ? `${english ? 'used' : 'kullanılan'} ${money(usedMargin)}` : undefined, <>
             <div className="mmtStepper">
               <input inputMode="decimal" value={margin} onChange={event => setMargin(event.target.value.replace(',', '.'))} aria-label={english ? 'Margin (USDT)' : 'Marjin (USDT)'} data-i18n-skip/>
               <span className="mmtUnit" data-i18n-skip>USDT</span>
               <button type="button" onClick={() => setMargin(String(stepMargin(marginValue, -1)))} aria-label="Marjini azalt" disabled={!(marginValue > MARGIN_MIN)}><Minus aria-hidden="true"/></button>
               <button type="button" onClick={() => setMargin(String(stepMargin(marginValue, 1)))} aria-label="Marjini artır"><Plus aria-hidden="true"/></button>
             </div>
-          </div>
+          </>)}
+          {openSet === 'margin' && <div className="mmtSetBody">
           <div className="mmtCardChips mmtScrollChips" ref={showChosen}>{MARGINS.map(value => <button type="button" key={value} aria-pressed={margin === String(value)} onClick={() => setMargin(String(value))}>{value}</button>)}</div>
         </div>}
         </div>
         {!adding && <div className="mmtSet">
-          {setRow('leverage', english ? 'Leverage' : 'Kaldıraç', `${leverage || '—'}x`)}
-          {openSet === 'leverage' && <div className="mmtSetBody">
-          <div className="mmtSetHead">
+          {setRow('leverage', english ? 'Leverage' : 'Kaldıraç', `${leverage || '—'}x`, undefined, <>
             <div className="mmtStepper">
               <input inputMode="numeric" value={`${leverage}x`} onChange={event => setLeverage(event.target.value.replace(/\D/g, '').slice(0, 2))} aria-label={english ? 'Leverage' : 'Kaldıraç'} data-i18n-skip/>
               <button type="button" disabled={!(leverageValue > 1)} onClick={() => setLeverage(String(Math.max(1, Math.round(leverageValue) - 1)))} aria-label="Kaldıracı azalt"><Minus aria-hidden="true"/></button>
               <button type="button" disabled={!(leverageValue < LEVERAGE_MAX)} onClick={() => setLeverage(String(Math.min(LEVERAGE_MAX, Math.round(leverageValue || 0) + 1)))} aria-label="Kaldıracı artır"><Plus aria-hidden="true"/></button>
             </div>
-          </div>
+          </>)}
+          {openSet === 'leverage' && <div className="mmtSetBody">
           <div className="mmtCardChips mmtScrollChips" ref={showChosen}>{LEVERAGES.map(value => <button type="button" key={value} aria-pressed={leverage === String(value)} onClick={() => setLeverage(String(value))}>{value}x</button>)}</div>
         </div>}
         </div>}
         {!adding && <div className="mmtSet" data-off={(!typedStop && stopPct === 0) || undefined}>
-          {setRow('stop', english ? 'Stop loss' : 'Stop', stopByPrice ? (stopPriceText || (english ? 'Enter price' : 'Fiyat gir')) : stopPct > 0 ? (english ? `${stopPct}%` : `%${String(stopPct).replace('.', ',')}`) : (english ? 'Off' : 'Kapalı'), !stopByPrice && stopPct > stopLimit ? (english ? `too far, max ${stopLimit}%` : `uzak, en fazla %${String(stopLimit).replace('.', ',')}`) : undefined)}
-          {openSet === 'stop' && <div className="mmtSetBody">
-          <div className="mmtSetHead">
+          {setRow('stop', english ? 'Stop loss' : 'Stop', stopByPrice ? (stopPriceText || (english ? 'Enter price' : 'Fiyat gir')) : stopPct > 0 ? (english ? `${stopPct}%` : `%${String(stopPct).replace('.', ',')}`) : (english ? 'Off' : 'Kapalı'), !stopByPrice && stopPct > stopLimit ? (english ? `too far, max ${stopLimit}%` : `uzak, en fazla %${String(stopLimit).replace('.', ',')}`) : undefined, <>
             {levelMode(stopByPrice, setStopByPrice, 'Stop')}
             {!stopByPrice && stopPct > 0 && <div className="mmtStepper mmtStepperSm">
               <input inputMode="decimal" value={stopText} onChange={event => typeStop(event.target.value)} onFocus={() => { stopEditing.current = true }} onBlur={() => { stopEditing.current = false; setStopText(stopPct > 0 ? String(stopPct) : '') }} aria-label={english ? 'Stop (%)' : 'Stop (%)'} data-i18n-skip/>
@@ -1095,20 +1101,20 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
             </div>}
             {!stopByPrice && <button type="button" role="switch" aria-checked={stopPct > 0} className="mmtToggle" aria-label="Stop"
               onClick={() => { if (stopPct > 0) { lastStop.current = stopPct; setStopPct(0) } else setStopPct(lastStop.current || 2) }}><i aria-hidden="true"/></button>}
-          </div>
+          </>)}
+          {openSet === 'stop' && <div className="mmtSetBody">
           {stopByPrice && <input className="mmtPriceInput" inputMode="decimal" value={stopPriceText} onChange={event => setStopPriceText(event.target.value)} placeholder={english ? 'Stop price' : 'Stop fiyatı'} aria-label={english ? 'Stop price' : 'Stop fiyatı'} data-i18n-skip/>}
           {!stopByPrice && <div className="mmtCardChips mmtScrollChips" ref={showChosen}>{STOP_CHIPS.filter(value => value <= stopLimit).map(value => <button type="button" key={value} aria-pressed={stopPct === value} onClick={() => setStopPct(value)}>{english ? `${value}%` : `%${String(value).replace('.', ',')}`}</button>)}</div>}
           {!stopByPrice && stopLimit < 50 && <p className="mmtSetHint" data-i18n-skip>{english ? `At ${leverageValue}x the stop can be at most ${stopLimit}%` : `${leverageValue}x kaldıraçta stop en fazla %${String(stopLimit).replace('.', ',')} olabilir`}</p>}
         </div>}
         </div>}
         {!adding && <div className="mmtSet" data-off={(!targetByPrice && noTargets) || undefined}>
-          {setRow('target', english ? 'Take profit' : 'Kâr al', targetByPrice ? (targetTexts.filter(Boolean).join(' / ') || (english ? 'Enter price' : 'Fiyat gir')) : noTargets ? (english ? 'Off' : 'Kapalı') : TARGET_CHOICES[targetSet].map(value => english ? `${value}%` : `%${value}`).join(' / '))}
-          {openSet === 'target' && <div className="mmtSetBody">
-          <div className="mmtSetHead">
+          {setRow('target', english ? 'Take profit' : 'Kâr al', targetByPrice ? (targetTexts.filter(Boolean).join(' / ') || (english ? 'Enter price' : 'Fiyat gir')) : noTargets ? (english ? 'Off' : 'Kapalı') : TARGET_CHOICES[targetSet].map(value => english ? `${value}%` : `%${value}`).join(' / '), undefined, <>
             {levelMode(targetByPrice, setTargetByPrice, 'Hedef')}
             {!targetByPrice && <button type="button" role="switch" aria-checked={!noTargets} className="mmtToggle" aria-label="Hedef"
               onClick={() => { if (noTargets) { setTargetSet(lastTarget.current) } else { lastTarget.current = targetSet; setTargetSet(TARGET_CHOICES.length) } }}><i aria-hidden="true"/></button>}
-          </div>
+          </>)}
+          {openSet === 'target' && <div className="mmtSetBody">
           {targetByPrice && <div className="mmtPriceInputs">{[0, 1, 2].map(index => <input key={index} className="mmtPriceInput" inputMode="decimal" value={targetTexts[index]}
             onChange={event => setTargetTexts(current => { const next: [string, string, string] = [...current]; next[index] = event.target.value; return next })}
             placeholder={index > 0 && typedPrices ? formatPx(typedPrices[index]) : `${english ? 'Target' : 'Hedef'} ${index + 1}`} aria-label={`${english ? 'Target price' : 'Hedef fiyatı'} ${index + 1}`} data-i18n-skip/>)}</div>}

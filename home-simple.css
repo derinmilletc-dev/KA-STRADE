@@ -128,3 +128,13 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal{gap:2px;pa
   html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard.khPlan{min-height:38px}
 }
 @media(max-height:600px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal{display:none} }
+/* Ana sayfa sabit tek ekran: sayfa kaymaz, kartlar üst menü ile alt menü arasını tam doldurur. */
+@media(max-width:700px){
+  html:has(.mobileHome),html:has(.mobileHome) body,html body:has(.mobileHome) #root{height:100%!important;overflow:hidden!important;overscroll-behavior:none!important}
+  html body #root main.v26App.v26App.mobileHomeRoute:has(.mobileHome){position:fixed!important;inset:0!important;display:flex!important;flex-direction:column!important;width:100%!important;height:auto!important;min-height:0!important;overflow:hidden!important;margin:0!important;padding-bottom:0!important}
+  html body #root main.v26App.mobileHomeRoute>.v26Header{flex:none!important}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome{flex:1 1 0!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:none;padding-bottom:calc(max(8px,env(safe-area-inset-bottom,0px)) + 76px)!important}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome>:is(.khCard,.mhSkel){flex:1 0 auto!important;justify-content:center!important}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome>div.khCard{flex-grow:1.6!important;justify-content:space-between!important}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome>:is(.khActivity,.khMarket){justify-content:space-evenly!important}
+}
