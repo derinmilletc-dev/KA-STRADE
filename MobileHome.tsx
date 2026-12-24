@@ -12,7 +12,6 @@ import {readExchange, writeExchange, COINBASE_FROZEN, notifyCoinbaseSoon} from '
 import type {Exchange} from './frontend/src/CoinbaseExchangeSwitch'
 import './mobile-home.css'
 import './home-simple.css'
-import {homeTips} from './home-tips'
 import {homeCache} from './home-cache'
 
 // Telefon ana sayfası (<=700px). Tek ekran, kaydırma yok: selam, canlı/demo bakiye, abonelik durumu,
@@ -91,7 +90,6 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
   const [breadth, setBreadth] = useState((homeCache.breadth ?? null) as Breadth | null)
   const [demoSummary, setDemoSummary] = useState((homeCache.demoSummary ?? null) as DemoSummary | null)
   const [real, setReal] = useState((homeCache.real ?? null) as Real | null)
-  const [tipIndex, setTipIndex] = useState(0)
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem('kt_hide_balance') === '1' } catch { return false } })
   const toggleHidden = () => setHidden(value => { try { localStorage.setItem('kt_hide_balance', value ? '0' : '1') } catch { /* depolama kapalı */ } return !value })
   const [tab, setTab] = useState<'live' | 'demo' | null>(null)
@@ -174,10 +172,9 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
     const moveTimer = window.setInterval(moves, 60_000)
     const balanceTimer = window.setInterval(() => { balances(); if (coinbaseVisible) coinbaseBalance() }, 30_000)
     const scanTimer = window.setInterval(scan, 20_000)
-    const tipTimer = window.setInterval(() => setTipIndex(index => index + 1), 20_000)
     // Yavaş/asılı istekte sayfa sonsuza dek iskelette kalmasın.
     const settleTimer = window.setTimeout(() => setTimedOut(true), 4000)
-    return () => { controller.abort(); window.clearInterval(pnlTimer); window.clearInterval(feeTimer); window.clearInterval(balanceTimer); window.clearInterval(scanTimer); window.clearInterval(moveTimer); window.clearInterval(tipTimer); window.clearTimeout(settleTimer) }
+    return () => { controller.abort(); window.clearInterval(pnlTimer); window.clearInterval(feeTimer); window.clearInterval(balanceTimer); window.clearInterval(scanTimer); window.clearInterval(moveTimer); window.clearTimeout(settleTimer) }
   }, [coinbaseVisible])
 
   const liveReady = Boolean(live && (live.connected || live.credentials?.configured) && finite(live.account?.wallet_balance))
@@ -210,15 +207,9 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
 
   const longs = breadth?.long ?? 0
   const shorts = breadth?.short ?? 0
-  // Genel piyasa: taranan coinlerde yön veren sinyallerin long/short payı (yön yoksa yüzde gösterilmez).
   const directional = longs + shorts
-  const longPct = directional ? Math.round(longs / directional * 100) : null
 
   const liveAccount = onCoinbase ? coinbase : live?.account
-  const openCount = Array.isArray(liveAccount?.positions) ? liveAccount.positions.length : 0
-  const tips = homeTips(currentLang() === 'en' ? 'en' : 'tr', {open: openCount, pnl: finite(liveAccount?.unrealized_pnl) ? liveAccount.unrealized_pnl : 0,
-    balance: liveShownReady ? liveAccount?.wallet_balance ?? 0 : 0,
-    emptyBalance: liveShownReady && (liveAccount?.wallet_balance ?? 0) <= 0, longPct})
   const updatedAt = breadth?.updated_at ? new Date(breadth.updated_at * 1000).toLocaleTimeString(t.locale, {hour: '2-digit', minute: '2-digit'}) : ''
 
   // Dağılım taranan tüm coinler üzerinden: long + bekle + short = 100.
@@ -318,7 +309,5 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
     </button>
 
     <HomeCalendar/>
-
-    <p className="khTip">{tips[tipIndex % tips.length]}</p>
   </section>
 }

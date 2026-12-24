@@ -32,7 +32,6 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar{display:fle
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar i{display:block;flex-basis:0;height:100%;background:#2b3338}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar i[data-side="long"]{background:#10b981}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar i[data-side="short"]{background:#f0525f}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khTip{padding:2px 4px 0;font-size:12.5px}
 
 /* Detaylı takvim: alttan açılan sade liste; satıra basınca ayrıntı açılır. */
 html body #root .hmSheet{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;background:rgba(0,0,0,.6)}
