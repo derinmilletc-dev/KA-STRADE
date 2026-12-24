@@ -5,6 +5,7 @@ import {AnalystIcon, SupportIcon} from './MenuIcons'
 import { CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, type IPriceLine } from 'lightweight-charts'
 import { Activity, BarChart3, Bell, BrainCircuit, ChevronRight, Settings, Star, Trash2, CheckCircle2, CircleDollarSign, Cloud, CloudCog, Home, KeyRound, LifeBuoy, LockKeyhole, Menu, RefreshCw, Save, ShieldCheck, Sparkles, TestTube2, X } from 'lucide-react'
 import { API_BASE, buildDemoSavePayload, userSessionToken } from './api'
+import {connectionFailureMessage, connectionHttpMessage} from './frontend/src/exchange-connection-errors'
 import {loadWorkspaceWithDeadline, withRequestDeadline} from './browser-request'
 import {applyPageMetadataForPath} from './public-page-metadata'
 import BackButton from './BackButton'
@@ -819,6 +820,14 @@ export default function TestnetFirstApp() {
     }
   }
 
+  // Sunucunun gönderdiği gerçek sebep ekranda gösterilir; anahtarlar mesajdan gizlenir.
+  const demoFailure = (status: number, payload: unknown, keys: string[]) => {
+    const detail = (payload as {detail?: unknown} | null)?.detail
+    const object = detail && typeof detail === 'object' ? detail as {message?: unknown; detail?: unknown} : null
+    const reason = typeof detail === 'string' ? detail : String(object?.message ?? object?.detail ?? 'Sunucu sebep bildirmedi.')
+    return new Error(connectionHttpMessage(status, reason, keys))
+  }
+
   const saveDemoCredentials = async () => {
     const apiKey = credentials.demoApiKey.trim()
     const secretKey = credentials.demoSecretKey.trim()
@@ -835,15 +844,15 @@ export default function TestnetFirstApp() {
         method:'POST',headers,
         body:JSON.stringify(buildDemoSavePayload(apiKey, secretKey)),
       })
-      await saveResponse.json().catch(() => null)
-      if (!saveResponse.ok) throw new Error('Demo bağlantı bilgileri kaydedilemedi.')
+      const savePayload = await saveResponse.json().catch(() => null)
+      if (!saveResponse.ok) throw demoFailure(saveResponse.status, savePayload, [apiKey, secretKey])
       setCredentials(current => ({...current,demoApiKey:'',demoSecretKey:''}))
       setDemoSaveState('saved')
       setDemoVerification({kind:'ok',message:'Bağlantı bilgileri kaydedildi · Doğrulamaya hazır.'})
       await refreshConnectionStatus()
-    } catch {
+    } catch (error) {
       setDemoSaveState('error')
-      setDemoVerification({kind:'error',message:'Bağlantı bilgileri kaydedilemedi. Sunucu bağlantısını kontrol edin.'})
+      setDemoVerification({kind:'error',message:connectionFailureMessage(error, [apiKey, secretKey])})
     }
   }
 
@@ -853,18 +862,18 @@ export default function TestnetFirstApp() {
     try {
       const headers = new Headers({'Content-Type':'application/json'}); const token = userSessionToken(); if (token) headers.set('Authorization',`Bearer ${token}`)
       const testResponse = await fetch(`${API_BASE}/exchange-connections/test`,{method:'POST',headers,body:JSON.stringify({mode:'TESTNET'})})
-      await testResponse.json().catch(() => null)
-      if (!testResponse.ok) throw new Error('Demo bağlantısı doğrulanamadı.')
+      const testPayload = await testResponse.json().catch(() => null)
+      if (!testResponse.ok) throw demoFailure(testResponse.status, testPayload, [])
       const activateResponse = await fetch(`${API_BASE}/exchange-connections/activate`,{method:'POST',headers,body:JSON.stringify({mode:'TESTNET',confirmation:'TESTNET BAĞLANTIYI AÇ'})})
-      await activateResponse.json().catch(() => null)
-      if (!activateResponse.ok) throw new Error('Demo bağlantısı etkinleştirilemedi.')
+      const activatePayload = await activateResponse.json().catch(() => null)
+      if (!activateResponse.ok) throw demoFailure(activateResponse.status, activatePayload, [])
       setDemoVerifyState('verified')
       setDemoVerification({kind:'ok',message:'DEMO BAĞLANDI · Bağlantı doğrulandı. İşlem kanalı: DEMO.'})
       await refreshConnectionStatus()
       await refresh()
-    } catch {
+    } catch (error) {
       setDemoVerifyState('error')
-      setDemoVerification({kind:'error',message:'Bağlantı doğrulanamadı. Sunucu bağlantısını kontrol edin.'})
+      setDemoVerification({kind:'error',message:connectionFailureMessage(error, [])})
       await refreshConnectionStatus()
     }
   }
