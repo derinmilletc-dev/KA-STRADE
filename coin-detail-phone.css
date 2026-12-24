@@ -43,3 +43,12 @@ html body .cdSheet>div{overflow-y:auto!important;overscroll-behavior:contain!imp
 html body .cdSheet .srx, html body .cdSheet .mxaBox{margin:0 0 10px!important;background:#111318!important;background-image:none!important;border:0!important;border-radius:12px!important;box-shadow:none!important;}
 html body .cdSheet .srx .srxBlock{border:0!important;background:transparent!important;margin:0!important;}
 html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .apDetailHead{margin:10px 0 10px!important}
+/* Alarm penceresi: tek nötr renk; yeşil/kırmızı yalnız yön için. */
+html body .cdSheet .srxQa button, html body .cdSheet .mxaChips button{background:#1a1d24!important;background-image:none!important;border:0!important;box-shadow:none!important}
+html body .cdSheet .mxaHead>svg{display:none!important}
+html body .cdSheet .mxaPush{background:transparent!important;border:0!important;padding:0!important;color:#8e8e93!important}
+html body .cdSheet .mxaCustom button, html body .cdSheet .srxWatchMain{background:#2a2d35!important;background-image:none!important;border:0!important;box-shadow:none!important;color:#fff!important}
+html body .cdSheet .srxWatchMain[data-on="true"]{background:#0ea673!important}
+html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .apDetailHead p{flex-wrap:wrap!important;row-gap:0!important}
+html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .apDetailHead p span,html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .apDetailHead p em{white-space:nowrap!important}
+@media (max-width:350px){html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .apDetailHead .apStudioMini{width:36px!important;padding:0!important;justify-content:center!important;font-size:0!important;gap:0!important}}

@@ -69,7 +69,7 @@ export function QuickAlerts({data, alert}: {data: CoinRead; alert: AlertTarget})
   }
   return <div className="srxBlock" aria-label="Seviyeye alarm">
     <h4>Bu seviyeye gelince haber ver</h4>
-    <div className="srxQa">{items.map(item => <button type="button" key={item.key} data-tone={item.tone} disabled={!!busy} onClick={() => void set(item)}><small>🔔 {item.label}</small><b>{priceText(item.price)}</b></button>)}</div>
+    <div className="srxQa">{items.map(item => <button type="button" key={item.key} data-tone={item.tone} disabled={!!busy} onClick={() => void set(item)}><small>{item.label}</small><b>{priceText(item.price)}</b></button>)}</div>
     {note && <p className="srxNoteLine" data-tone={note.tone === 'ok' ? 'up' : 'warn'} role="status">{note.text}</p>}
   </div>
 }

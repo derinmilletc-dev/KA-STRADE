@@ -136,11 +136,11 @@ const AnalystV2Panel = ({v2,only}:{v2:AnalystV2;only?:AnalystV2Tab}) => {
       </>}
       {tab === 'history' && <>
         {h && !waiting && <p className="av2History">Geçmişte bu güçteki sinyallerden 1 saat içinde <b>{pct0(h.hit_rate)} {up ? 'yükseldi' : 'düştü'}</b>, {pct0(h.opposite_rate)} ters yöne gitti, kalanı yatay kaldı. Rastgele seçimde bu oran {pct0(h.base_rate)}.</p>}
-        <dl className="av2Facts">
+        {!only && <dl className="av2Facts">
           {v2.movement && <div><dt>Hareket beklentisi</dt><dd>{MOVE_TEXT[v2.movement.level]}</dd></div>}
           {h && <div><dt>Masraf sonrası geçmiş ortalama</dt><dd className={h.avg_net_bp >= 0 ? 'positive' : 'negative'}>{h.avg_net_bp >= 0 ? '+' : '−'}{Math.abs(h.avg_net_bp).toLocaleString('tr-TR')} bp</dd></div>}
-        </dl>
-        <p className="av2Hint">Puan, bu saatteki yön eğiliminin geçmişteki tüm saatlerle karşılaştırmasıdır: {score} puan, geçmişteki her 100 saatin yaklaşık {score} tanesinden daha net bir eğilim demektir. 60'ın altında yön verilmez, 80 ve üstü güçlü sayılır. Masraflar düşüldüğünde geçmişte ortalama kâr çıkmadı; tek başına işlem sinyali olarak kullanılmamalı.</p>
+        </dl>}
+        <p className="av2Hint">{only ? 'Geçmişte masraflar düşünce ortalama kâr çıkmadı; tek başına işlem sinyali değildir.' : <>Puan, bu saatteki yön eğiliminin geçmişteki tüm saatlerle karşılaştırmasıdır: {score} puan, geçmişteki her 100 saatin yaklaşık {score} tanesinden daha net bir eğilim demektir. 60'ın altında yön verilmez, 80 ve üstü güçlü sayılır. Masraflar düşüldüğünde geçmişte ortalama kâr çıkmadı; tek başına işlem sinyali olarak kullanılmamalı.</>}</p>
       </>}
     </div>
   </section>
@@ -474,8 +474,6 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
             onUpgrade={() => openUpgrade('Seviyeler')} onPaper={onOpenTrade ? () => onOpenTrade(symbol) : undefined}
             why={v2 ? <div className="apCard" id="kaisAv2"><AnalystV2Panel v2={v2} only="why"/></div> : <div className="apCard"><p>{signalVerdict(row)}</p></div>}
             market={<>
-              {v2?.market && <div className="apCard" id="kaisAv2"><AnalystV2Panel v2={v2} only="market"/></div>}
-              <details className="apFold"><summary>Kais özeti</summary><CoinSnapshot input={{symbol,display:row.display,price:row.price,change:row.change,rsi:row.rsi,volume_ratio:row.volume_ratio,mtf_timeframes:row.mtf_timeframes ?? [],analystScore:v2?.analyst_score ?? null,analystDirection:v2?.analyst_direction ?? null}} favorite={false} canFavorite={false} onToggleFavorite={() => toggleFavorite(symbol)}/></details>
               <details className="apFold"><summary>Karşılaştır</summary><CoinCompare selected={symbol} onOpen={next => { setSelected(next) }} rows={compareRows.map(item => ({symbol:item.symbol,display:item.display,price:item.price,change:item.change,rsi:item.rsi,volume_ratio:item.volume_ratio,mtf_timeframes:item.mtf_timeframes ?? [],analystScore:analystV2Of(item)?.analyst_score ?? null,analystDirection:analystV2Of(item)?.analyst_direction ?? null,score:item.smart_score,rr:item.risk_reward ?? null}))}/></details>
             </>}
             past={<>

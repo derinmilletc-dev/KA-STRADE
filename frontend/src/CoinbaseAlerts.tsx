@@ -8,7 +8,7 @@ import {alertPresets, alertsFor, distancePct, pctText, previewLevel, type CbAler
 
 type Props = {productId: string; display: string; price: number | null; alerts: CbAlert[]; max?: number; onChanged: () => void; call?: AlertCall}
 
-const fmt = (value: number) => value.toLocaleString('tr-TR', {maximumFractionDigits: value < 1 ? 6 : value < 100 ? 4 : 2})
+const fmt = (value: number) => value.toLocaleString('tr-TR', value > 0 && value < 0.01 ? {maximumSignificantDigits: 4} : {maximumFractionDigits: value < 1 ? 6 : value < 100 ? 4 : 2})
 
 const PUSH_WHY: Partial<Record<PushState, string>> = {
   'ios-install': 'iPhone’da önce siteyi Ana Ekrana ekle, sonra oradan aç.', denied: 'Bildirim izni kapalı. Telefon ayarlarından bu site için izin ver.',

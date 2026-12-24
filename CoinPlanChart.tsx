@@ -42,7 +42,7 @@ export default function CoinPlanChart({symbol, interval, lines}: {symbol: string
         if (!alive || !chart) return
         if (rows.length < 2) throw new Error('empty')
         const last = rows[rows.length - 1].close
-        const precision = last >= 100 ? 2 : last >= 1 ? 4 : 6
+        const precision = last >= 100 ? 2 : last >= 1 ? 4 : last >= 0.01 ? 6 : 8
         series.applyOptions({priceFormat: {type: 'price', precision, minMove: 1 / 10 ** precision}})
         series.setData(rows)
         if (first) { chart.timeScale().fitContent(); first = false }
