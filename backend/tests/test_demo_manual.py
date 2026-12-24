@@ -83,3 +83,56 @@ def test_ticket_open_guards_before_any_order_is_sent(monkeypatch):
     snapshot["positions"] = []
     assert run(seen_price=101, max_slippage_pct=0.1)["status"] == "OK"
     assert len(sent) == 1
+
+
+def _reprice_setup(monkeypatch, *, filled="0"):
+    from types import SimpleNamespace
+
+    from app import binance_demo
+
+    calls: list[str] = []
+    plan = {"id": "abc123def456", "status": "DOLUM BEKLİYOR", "symbol": "BTCUSDT", "direction": "LONG",
+            "entry_order_id": 7, "margin_usdt": 20, "leverage": 5, "stop_loss": "90", "targets": ["110", "120", "130"]}
+    state = {"plans": {plan["id"]: plan}}
+
+    class Client:
+        async def signed(self, method, path, params):
+            return {"executedQty": filled}
+
+    async def cancel(request, body):
+        calls.append("cancel")
+
+    async def spec(client, order):
+        calls.append("check")
+
+    async def execute(app, order, **kwargs):
+        calls.append(f"order {order.limit_price}")
+        return {"status": "OK"}
+
+    monkeypatch.setattr(binance_demo, "state_for", lambda request: state)
+    monkeypatch.setattr(binance_demo, "client_for", lambda request: Client())
+    monkeypatch.setattr(binance_demo, "demo_cancel_order", cancel)
+    monkeypatch.setattr(binance_demo, "build_order_spec", spec)
+    monkeypatch.setattr(binance_demo, "execute_demo_order", execute)
+    monkeypatch.setattr(binance_demo, "persist_runtime", lambda state: None)
+    return SimpleNamespace(app=None), plan, calls
+
+
+def test_reprice_checks_then_cancels_then_places(monkeypatch):
+    import asyncio
+
+    request, plan, calls = _reprice_setup(monkeypatch)
+    asyncio.run(demo_manual.pending_reprice(request, demo_manual.RepriceBody(plan_id=plan["id"], limit_price=95)))
+    assert calls == ["check", "cancel", "order 95.0"] and plan["status"] == "İPTAL"
+
+
+def test_reprice_places_nothing_when_partly_filled(monkeypatch):
+    import asyncio
+
+    import pytest
+    from fastapi import HTTPException
+
+    request, plan, calls = _reprice_setup(monkeypatch, filled="0.001")
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(demo_manual.pending_reprice(request, demo_manual.RepriceBody(plan_id=plan["id"], limit_price=95)))
+    assert error.value.status_code == 409 and calls == ["check", "cancel"] and plan["status"] == "DOLUM BEKLİYOR"

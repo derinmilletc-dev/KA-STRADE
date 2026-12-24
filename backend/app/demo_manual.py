@@ -4,7 +4,7 @@ Ekran canlıdakinin aynısıdır ve aynı adresleri `/api/binance-demo/cockpit/*
 Demo motoruna (binance_demo) gider; canlı motor (v25_execution) içe aktarılmaz, gerçek hesaba emir gitmesi mümkün değildir.
 
 Henüz canlıyla aynı olmayanlar (açıkça reddedilir, sessizce farklı davranılmaz): stopsuz / hedefsiz emir, aynı coinde
-ayrı işlem, bekleyen limit emrin fiyatını değiştirme.
+ayrı işlem.
 """
 from __future__ import annotations
 
@@ -48,6 +48,10 @@ class OrderBody(BaseModel):
 class PlanBody(BaseModel):
     model_config = ConfigDict(extra="allow")
     plan_id: str = Field(min_length=6, max_length=64)
+
+
+class RepriceBody(PlanBody):
+    limit_price: float = Field(gt=0)
 
 
 class TrailBody(PlanBody):
@@ -237,18 +241,65 @@ async def ticket_open(request: Request, body: OrderBody) -> dict[str, Any]:
     return {**result, "added": False}
 
 
-@router.post("/pending/cancel")
-async def pending_cancel(request: Request, body: PlanBody) -> dict[str, Any]:
+async def _cancel_unfilled(request: Request, plan: dict[str, Any]) -> None:
+    """Hiç dolmamış limit girişi iptal eder; kısmen dolduysa plana dokunmaz (koruma akışı yönetmeye devam eder)."""
     from . import binance_demo as demo
 
-    plan = _plan(request, body.plan_id)
     if str(plan.get("status") or "").upper() != "DOLUM BEKLİYOR":
         raise HTTPException(409, "Bu emir artık beklemiyor; listeyi yenile.")
     order_id = plan.get("entry_order_id")
     if not order_id:
         raise HTTPException(409, "Emrin borsa kaydı bulunamadı; Pozisyonlar sekmesinden kontrol et.")
     await demo.demo_cancel_order(request, demo.CancelOrderRequest(symbol=plan["symbol"], order_id=int(order_id)))
+    try:
+        row = await demo.client_for(request).signed(
+            "GET", "/fapi/v1/order", {"symbol": plan["symbol"], "orderId": int(order_id)})
+        filled = float(row.get("executedQty") or 0)
+    except (demo.BinanceDemoError, TypeError, ValueError) as exc:
+        raise HTTPException(502, "Emir iptal edildi ama dolum durumu okunamadı; Pozisyonlar sekmesinden kontrol et.") from exc
+    if filled > 0:
+        raise HTTPException(409, "Emrin bir kısmı dolmuştu; kalan kısım iptal edildi. Pozisyonlar sekmesinden kontrol et.")
+    plan["status"] = "İPTAL"
+    demo.persist_runtime(demo.state_for(request))
+
+
+@router.post("/pending/cancel")
+async def pending_cancel(request: Request, body: PlanBody) -> dict[str, Any]:
+    await _cancel_unfilled(request, _plan(request, body.plan_id))
     return {"ok": True}
+
+
+@router.post("/pending/reprice")
+async def pending_reprice(request: Request, body: RepriceBody) -> dict[str, Any]:
+    """Bekleyen limit emrin fiyatını değiştirir: yeni fiyat önce doğrulanır, sonra eski emir iptal edilip yenisi konur."""
+    from . import binance_demo as demo
+
+    plan = _plan(request, body.plan_id)
+    targets = list(plan.get("targets") or [])
+    if len(targets) != 3:
+        raise HTTPException(409, "Bu emrin hedefleri okunamadı; emri iptal edip yeniden ver.")
+    split = next((name for name, (first, second) in demo.MANUAL_TP_SPLITS.items()
+                  if str(plan.get("tp1_fraction")) == demo.decimal_text(first)
+                  and str(plan.get("tp2_fraction")) == demo.decimal_text(second)), None)
+    try:
+        order = demo.DemoOrderRequest(
+            symbol=plan["symbol"], direction=plan["direction"], order_type="LIMIT", limit_price=body.limit_price,
+            margin_usdt=float(plan["margin_usdt"]), leverage=int(plan["leverage"]), stop_loss=float(plan["stop_loss"]),
+            tp1=float(targets[0]), tp2=float(targets[1]), tp3=float(targets[2]),
+            **({"tp_split": split} if split else {}),
+            **({"limit_expiry_minutes": int(plan["limit_expiry_minutes"])} if plan.get("limit_expiry_minutes") else {}))
+        # Stop/hedef yeni fiyatla uyuşmuyorsa eski emre hiç dokunulmaz.
+        await demo.build_order_spec(demo.client_for(request), order)
+    except demo.BinanceDemoError as exc:
+        raise demo.safe_exchange_error(exc) from exc
+    except (KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(422, "Yeni fiyatla emir kurulamadı; eski emir olduğu gibi duruyor.") from exc
+    await _cancel_unfilled(request, plan)
+    try:
+        result = await demo.execute_demo_order(request.app, order, source="MANUAL", request=request)
+    except HTTPException as exc:
+        raise HTTPException(exc.status_code, f"Eski emir iptal edildi ama yenisi konamadı: {exc.detail}") from exc
+    return {"ok": True, **result}
 
 
 @router.post("/position/trail")
