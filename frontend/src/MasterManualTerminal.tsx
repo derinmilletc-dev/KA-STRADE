@@ -849,7 +849,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const tabValue = (key: FieldKey): string => key === 'margin' ? (Number.isFinite(marginValue) ? formatUsd(marginValue, marginValue % 1 ? 2 : 0) : '—')
     : key === 'leverage' ? `${adding ? (mine[0]?.leverage ?? leverageValue) : leverageValue}x`
     : key === 'stop' ? (typedStop ? formatPx(stopPrice) : adding || stopPct === 0 ? (english ? 'None' : 'Yok') : `%${stopPct}`)
-    : adding || noTargets || !targetPct ? (english ? 'None' : 'Yok') : targetPct.join('·') + '%'
+    : adding || noTargets || !targetPct ? (english ? 'None' : 'Yok') : targetPct.join('/') + '%'
   const noDailyLimit = Boolean(dailyLimit && (!dailyLimit.set_today || dailyLimit.mode === 'none'))
   const dockShown = rootInView && !tradeInView && !ask && !pickerOpen && !full && (open.length > 0 || pending.length > 0)   // boşken sayfa kısa; Sat/Al hemen yukarıda
   const marginPreset = MARGINS.some(value => String(value) === margin)
@@ -859,13 +859,13 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   </button>
   const usedMargin = summaryPreview && summaryPreview.long.quantity > 0 ? summaryPreview.long.margin_usdt : null
   const rounded = usedMargin !== null && Number.isFinite(marginValue) && marginValue > 0 && Math.abs(usedMargin - marginValue) / marginValue > 0.01
-  const sizeLabel = !Number.isFinite(marginValue) ? '—' : rounded && usedMargin !== null ? `≈${usedMargin.toLocaleString(english ? 'en-US' : 'tr-TR', {maximumFractionDigits: usedMargin < 100 ? 2 : 0})}` : String(marginValue)
+  const sizeLabel = !Number.isFinite(marginValue) ? '—' : rounded && usedMargin !== null ? `${usedMargin.toLocaleString(english ? 'en-US' : 'tr-TR', {maximumFractionDigits: usedMargin < 100 ? 2 : 0})}` : String(marginValue)
   const nextStep = summaryPreview?.long.next_step_margin_usdt ?? null
   const stepText = summaryPreview?.qty_step ? summaryPreview.qty_step.toLocaleString(english ? 'en-US' : 'tr-TR', {maximumFractionDigits: 8}) : null
   const leveragePreset = LEVERAGES.some(value => String(value) === leverage)
   const advSummary = [orderType === 'LIMIT' ? 'Limit' : english ? 'Market' : 'Piyasa',
     orderType === 'MARKET' ? `${english ? 'slippage' : 'kayma'} %${String(slippage).replace('.', ',')}` : null,
-  ].filter(Boolean).join(' · ')
+  ].filter(Boolean).join(', ')
   const sellWord = english ? 'SELL' : 'SAT'
   const buyWord = english ? 'BUY' : 'AL'
   const limitWord = english ? 'LIMIT' : 'LİMİT'
@@ -1052,7 +1052,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         </div>}
         </div>}
         {!adding && <div className="mmtSet" data-off={(!targetByPrice && noTargets) || undefined}>
-          {setRow('target', english ? 'Take profit' : 'Kâr al', targetByPrice ? (targetTexts.filter(Boolean).join(' · ') || (english ? 'Enter price' : 'Fiyat gir')) : noTargets ? (english ? 'Off' : 'Kapalı') : TARGET_CHOICES[targetSet].map(value => english ? `${value}%` : `%${value}`).join(' · '))}
+          {setRow('target', english ? 'Take profit' : 'Kâr al', targetByPrice ? (targetTexts.filter(Boolean).join(' / ') || (english ? 'Enter price' : 'Fiyat gir')) : noTargets ? (english ? 'Off' : 'Kapalı') : TARGET_CHOICES[targetSet].map(value => english ? `${value}%` : `%${value}`).join(' / '))}
           {openSet === 'target' && <div className="mmtSetBody">
           <div className="mmtSetHead">
             {levelMode(targetByPrice, setTargetByPrice, 'Hedef')}
@@ -1062,7 +1062,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
           {targetByPrice && <div className="mmtPriceInputs">{[0, 1, 2].map(index => <input key={index} className="mmtPriceInput" inputMode="decimal" value={targetTexts[index]}
             onChange={event => setTargetTexts(current => { const next: [string, string, string] = [...current]; next[index] = event.target.value; return next })}
             placeholder={index > 0 && typedPrices ? formatPx(typedPrices[index]) : `${english ? 'Target' : 'Hedef'} ${index + 1}`} aria-label={`${english ? 'Target price' : 'Hedef fiyatı'} ${index + 1}`} data-i18n-skip/>)}</div>}
-          {!targetByPrice && !noTargets && <div className="mmtCardChips">{TARGET_CHOICES.map((set, index) => <button type="button" key={set.join('-')} aria-pressed={targetSet === index} onClick={() => setTargetSet(index)} data-i18n-skip>{set.map(value => english ? `${value}%` : `%${value}`).join(' · ')}</button>)}</div>}
+          {!targetByPrice && !noTargets && <div className="mmtCardChips">{TARGET_CHOICES.map((set, index) => <button type="button" key={set.join('-')} aria-pressed={targetSet === index} onClick={() => setTargetSet(index)} data-i18n-skip>{set.map(value => english ? `${value}%` : `%${value}`).join(' / ')}</button>)}</div>}
           </div>}
         </div>}
       </div>
@@ -1080,7 +1080,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
 
       {summaryPreview && (() => {
         const L = summaryPreview.long, S = summaryPreview.short
-        const mark = approx ? '≈' : ''
+        const mark = ''
         const noStop = !adding && !typedStop && stopPct === 0
         const lossBoth = [L.loss_at_stop_usdt, S.loss_at_stop_usdt].filter((value): value is number => value !== null)
         const worst = Math.max(L.max_loss_usdt ?? 0, S.max_loss_usdt ?? 0)
@@ -1093,8 +1093,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
           ? `${buyWordShort} ${L.funding_8h_usdt >= 0 ? '+' : '−'}${money(Math.abs(L.funding_8h_usdt))} · ${sellWordShort} ${S.funding_8h_usdt >= 0 ? '+' : '−'}${money(Math.abs(S.funding_8h_usdt))}` : null
         return <div className="mmtSum mmtSum2" data-approx={approx || undefined} aria-label="Emir özeti">
           {!adding && <div className="mmtTiles" data-i18n-skip>
-            <div><span>{english ? 'Max loss' : 'En fazla kayıp'}</span><b data-tone="down">{maxLoss !== null ? `${mark}−${money(maxLoss)}` : '—'}</b></div>
-            <div><span>{english ? 'Target profit' : 'Hedef kârı'}</span><b data-tone={profit !== null ? 'up' : undefined}>{profit !== null ? `${mark}${profit >= 0 ? '+' : '−'}${money(Math.abs(profit))}` : '—'}</b></div>
+            <p>{english ? 'Max loss' : 'En fazla kayıp'} = <b data-tone="down">{maxLoss !== null ? `${money(maxLoss)} USDT` : '—'}</b></p>
+            <p>{english ? 'Target profit' : 'Hedef kârı'} = <b data-tone={profit !== null ? 'up' : undefined}>{profit !== null ? `${profit < 0 ? '−' : ''}${money(Math.abs(profit))} USDT` : '—'}</b></p>
           </div>}
           <button type="button" className="mmtDetailBtn" aria-expanded={infoOpen} onClick={() => setInfoOpen(value => !value)} data-i18n-skip>
             <span>{english ? 'Details' : 'Detaylar'}</span><ChevronDown aria-hidden="true"/>
@@ -1105,7 +1105,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
               ? `${formatPx(L.liquidation_price)} / ${formatPx(S.liquidation_price)}` : approx && !serverFailed ? '…' : '—'}</dd></div>}
             {!adding && <div><dt>{english ? 'Risk / Reward' : 'Risk / Ödül'}</dt><dd>{ratio !== null ? `1 : ${ratio.toLocaleString(english ? 'en-US' : 'tr-TR', {maximumFractionDigits: 2})}` : '—'}</dd></div>}
             <div><dt>{english ? 'Trading fees' : 'İşlem ücreti'}</dt><dd>{L.fees_usdt !== null ? `${mark}${money(L.fees_usdt)} USDT` : '—'}</dd></div>
-            <div><dt>{english ? 'Margin used' : 'Kullanılan teminat'}</dt><dd>{mark}{money(L.margin_usdt)} USDT · Isolated</dd></div>
+            <div><dt>{english ? 'Margin used' : 'Kullanılan teminat'}</dt><dd>{mark}{money(L.margin_usdt)} USDT, Isolated</dd></div>
           </dl>}
           {infoOpen && <div className="mmtInfoBody" data-i18n-skip>
             {!adding && rounded && usedMargin !== null && <p>{english
@@ -1294,7 +1294,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         {ask.kind === 'order' && !ask.add && (() => {
           const side = summaryPreview?.[ask.order.direction === 'LONG' ? 'long' : 'short']
           if (!side) return null
-          const parts = [`${english ? 'Position' : 'Pozisyon'} ${approx ? '≈' : ''}${money(side.notional_usdt)} USDT`]
+          const parts = [`${english ? 'Position' : 'Pozisyon'} ${money(side.notional_usdt)} USDT`]
           if (side.liquidation_price !== null) parts.push(`${english ? 'liquidation' : 'tasfiye'} ${formatPx(side.liquidation_price)}`)
           parts.push(side.loss_at_stop_usdt !== null ? `${english ? 'loss at stop' : 'stopta kayıp'} −${money(side.loss_at_stop_usdt)} USDT`
             : `${english ? 'worst case' : 'en kötü durum'} −${money(side.max_loss_usdt ?? NaN)} USDT`)
