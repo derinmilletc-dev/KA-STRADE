@@ -104,7 +104,13 @@ export function conflictNote(symbol: string, positions: readonly OpenPosition[],
 }
 
 export const formatUsd = (value: number, digits = 2) => Number.isFinite(value) ? value.toLocaleString('tr-TR', {minimumFractionDigits: digits, maximumFractionDigits: digits}) : '—'
-export const formatPx = (value: number) => Number.isFinite(value) ? value.toLocaleString('tr-TR', {maximumFractionDigits: value < 1 ? 6 : value < 100 ? 4 : 2}) : '—'
+/** Grafiğin fiyat basamağı: ucuz coinde (PUMP, PEPE) 2 hane "0.00" gösterir. */
+export function chartPriceFormat(price: number): {type: 'price'; precision: number; minMove: number} {
+  const precision = !(price > 0) || price >= 100 ? 2 : price >= 1 ? 4 : Math.min(10, 3 - Math.floor(Math.log10(price)))
+  return {type: 'price', precision, minMove: Number((10 ** -precision).toFixed(precision))}
+}
+
+export const formatPx = (value: number) => Number.isFinite(value) ? value.toLocaleString('tr-TR', {maximumFractionDigits: value < 0.001 ? 10 : value < 1 ? 6 : value < 100 ? 4 : 2}) : '—'
 
 // ---- Limit emri ----
 export const EXPIRY_CHOICES = [[null, 'Süresiz'], [60, '1 sa'], [240, '4 sa'], [1440, '24 sa']] as const

@@ -956,14 +956,6 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
           <span className="masterTradeTerminalMode">LIVE OPERATIONS · CONTROLLED</span>
           {assistantSlotRef && !referenceAnalysis && <div className="assistantMasterSlot" ref={assistantSlotRef}/>}
         </header>}
-        {!embedDemo && layoutTab !== 'canli' && <div className="terminalStatusStrip" aria-label="Master Trade connection status" hidden={layoutTab !== 'baglanti'}>
-          <span className="terminalStatusItem online"><i /> CONNECTED</span>
-          <span className="terminalStatusItem"><small>WS</small> --</span>
-          <span className="terminalStatusItem"><small>LATENCY</small> --</span>
-          <span className="terminalStatusItem"><small>LAST UPDATE</small> {latestUpdate}</span>
-          <span className={`terminalStatusItem dataHealth-${dataHealth.toLowerCase().replaceAll(' ', '-')}`}><small>DATA HEALTH</small> {dataHealth}{marketAgeSeconds !== null ? ` · ${Math.floor(marketAgeSeconds)}s ago` : ''}</span>
-          <span className="terminalStatusItem online">LIVE ACCOUNT</span>
-        </div>}
 
         <div className="masterTradeSticky">
         <section className={`masterTradeFocusPanel${masterTradeOffline ? ' offline' : ''}`} aria-label="Primary trade decision" hidden={layoutTab !== 'analiz'}>

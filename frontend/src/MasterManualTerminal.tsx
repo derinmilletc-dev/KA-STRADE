@@ -7,7 +7,7 @@ import {useLiveCandles} from '../../useLiveCandles'
 import {useBookTicker} from '../../useBookTicker'
 import {currentLang} from '../../i18n'
 import {
-  EXPIRY_CHOICES, SLIPPAGE_CHOICES, DEFAULT_SLIPPAGE, priceFreshness, seenPrice, fillNote, TARGET_CHOICES, TRAIL_CHOICES, breakevenReady, buildDraft, liquidationGap, movingAverage, repriceProblem, checkTicket, conflictNote, formatPx, formatUsd, handleProblem, limitFromPct, limitProblem,
+  EXPIRY_CHOICES, SLIPPAGE_CHOICES, DEFAULT_SLIPPAGE, priceFreshness, seenPrice, fillNote, TARGET_CHOICES, TRAIL_CHOICES, breakevenReady, buildDraft, liquidationGap, movingAverage, repriceProblem, checkTicket, conflictNote, formatPx, chartPriceFormat, formatUsd, handleProblem, limitFromPct, limitProblem,
   lossAtStop, parsePrice, fillTargets, levelProblem, pressOutcome, readPending, readPlan, readPositions, readTickets, localPreview, DEFAULT_FEE_RATE, stepMargin, MARGIN_MIN, type Preview, type PreviewRequest, type PreviewBlocker, type Expiry, type Ticket, type HandleKind, type OpenPosition, type PlanView, type Side,
 } from './master-manual-math'
 import {ChartMenu, CoinList, PositionStrip, SizeSheet, type MenuAction} from './FullScreenPro'
@@ -384,6 +384,9 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   }, [])
   useEffect(() => {
     if (!series.current || !live.candles.length) return
+    const priceFormat = chartPriceFormat(live.candles[live.candles.length - 1]?.close ?? 0)
+    series.current.applyOptions({priceFormat})
+    maSeries.current.forEach(line => line.applyOptions({priceFormat}))
     series.current.setData(live.candles.map(item => ({time: item.time as never, open: item.open, high: item.high, low: item.low, close: item.close})))
     setLayoutTick(value => value + 1)
   }, [live.candles])
@@ -1005,11 +1008,6 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       {full && menuPrice !== null && <ChartMenu price={formatPx(menuPrice)} actions={menuActions} tx={tx} onClose={() => setMenuPrice(null)}
         empty={mine.some(item => { const record = planRecordFor(item); return record ? readPlan(record)?.manual : false }) ? tx('Bu fiyata stop veya hedef konamaz. Biraz uzağa basılı tut.', 'No stop or target fits this price. Press a bit further away.') : tx('Bu pozisyon burada açılmadığı için stop ve hedef eklenemiyor.', 'This position was not opened here, so stop and target cannot be added.')}/>}
     </div>
-    {open.length > 0 && <button type="button" className="mmtOpenStrip" onClick={() => { if (!listOpen) { setListOpen(true); writeFlag('mmt-list-open', true) } window.requestAnimationFrame(() => positionsRef.current?.scrollIntoView({behavior: 'smooth', block: 'start'})) }}>
-      <span>Açık işlemler</span><em className="mmtCount" data-i18n-skip>{ticketCount}</em>
-      <strong data-i18n-skip data-tone={totalPnl >= 0 ? 'up' : 'down'}>{totalPnl >= 0 ? '+' : ''}{money(totalPnl)} USDT</strong><ChevronDown aria-hidden="true"/>
-    </button>}
-
     <aside className="mmtSide">
     <div className="mmtTicket mmtForm">
       {/* Emir ayarları: dört ayar tek kartta, her biri bir kez. Kapalı stop/hedefte seçenekler gizli. */}
@@ -1172,70 +1170,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       </div>
     </div>
 
-    <div className="mmtPositions" ref={positionsRef}>
-      <div className="mmtPosHead">
-        {open.length === 0 && pending.length === 0 ? <div className="mmtListToggle mmtListEmpty"><h3>Açık işlemler</h3><span className="mmtNone" data-i18n-skip>{english ? 'None' : 'Yok'}</span></div> :
-        <button type="button" className="mmtListToggle" aria-expanded={listOpen} onClick={() => { const next = !listOpen; setListOpen(next); writeFlag('mmt-list-open', next) }}>
-          <ChevronDown aria-hidden="true" data-open={listOpen || undefined}/><h3>Açık işlemler</h3>{ticketCount > 0 && <em className="mmtCount">{ticketCount}</em>}{pending.length > 0 && <em className="mmtCount" data-pending>{pending.length} bekleyen</em>}
-        </button>}
-      </div>
-      {open.length > 0 && <div className="mmtTotal">
-        <span>Toplam kâr/zarar</span>
-        <strong data-tone={totalPnl >= 0 ? 'up' : 'down'}>{totalPnl >= 0 ? '+' : ''}{formatUsd(totalPnl)} USDT</strong>
-        <button type="button" className="mmtCloseAll" onClick={pressCloseAll} disabled={busy}>Hepsini kapat</button>
-      </div>}
-      {open.length === 0 ? null : listOpen && groups.map(group => {
-        const item = group.position
-        const many = group.tickets.length > 1
-        const hasDetail = many || (item.symbol === symbol && group.planId !== null)
-        const expanded = hasDetail && (groupOpen[item.planKey] ?? (item.symbol === symbol || groups.length === 1))
-        return <div className="mmtGroup" key={item.planKey}>
-          <div className="mmtGroupRow">
-            <button type="button" className="mmtPosMain" onClick={() => focusCoin(item.symbol)}>
-              <b>{coin(item.symbol)}</b><i data-side={item.side}>{sideWord(item.side)}{item.leverage ? ` ${item.leverage}x` : ''}</i>
-              {many && <em>{group.tickets.length} işlem</em>}
-              <small>{many ? (EN() ? 'avg. ' : 'ort. ') : ''}{formatPx(item.entry)} → {formatPx(item.mark)}{liquidationGap(item) !== null ? <> · <span className="mmtLiq" data-near={(liquidationGap(item) as number) < 5 || undefined}>{EN() ? 'liq.' : 'lik.'} {formatPx(item.liquidation)} (%{(liquidationGap(item) as number).toFixed(1).replace('.', ',')})</span></> : null}</small>
-            </button>
-            <strong data-tone={item.pnl >= 0 ? 'up' : 'down'}>{item.pnl >= 0 ? '+' : ''}{formatUsd(item.pnl)}</strong>
-            {many
-              ? <button type="button" className="mmtX mmtXText" aria-label={`${coin(item.symbol)} tüm işlemleri kapat`} onClick={() => pressClose(item)} disabled={busy}>Tümü</button>
-              : <button type="button" className="mmtX" aria-label={`${coin(item.symbol)} pozisyonunu kapat`} onClick={() => pressClose(item)} disabled={busy}><X aria-hidden="true"/></button>}
-          </div>
-          {hasDetail && <button type="button" className="mmtMore" aria-expanded={expanded} onClick={() => setGroupOpen(current => ({...current, [item.planKey]: !expanded}))}>
-            <ChevronDown aria-hidden="true" data-open={expanded || undefined}/>{expanded ? 'Detayı gizle' : many ? `${group.tickets.length} işlem ve araçlar` : 'Pozisyon araçları'}
-          </button>}
-          {expanded && item.symbol === symbol && group.planId && (() => {
-            const planId = group.planId
-            const record = plans.find(entry => String(entry.id ?? '') === planId)
-            const view = record ? readPlan(record) : null
-            const label = coin(item.symbol)
-            return <div className="mmtTools" role="group" aria-label={`${label} pozisyon araçları`}>
-              <div className="mmtToolRow"><span>Kısmi kapat</span><div className="mmtChips" style={cols(3)}>
-                {([25, 50, 75] as const).map(percent => <button type="button" key={percent} disabled={busy}
-                  onClick={() => act(`${label} pozisyonunun %${percent}'i kapatılacak.`, 'Onayla ve kapat', `${label} pozisyonunun %${percent}'i kapatıldı.`, confirmed => onReduce(planId, percent, confirmed))}>%{percent}</button>)}
-              </div></div>
-              <div className="mmtToolRow"><span>Stop</span><div className="mmtChips" style={cols(1)}>
-                <button type="button" disabled={busy || !breakevenReady(item, view?.stop ?? null)} title="Pozisyon kârdayken stopu giriş fiyatına taşır"
-                  onClick={() => act(`${label} stopu giriş fiyatına (${formatPx(item.entry)}) taşınacak.`, 'Onayla ve taşı', `${label} stopu girişe taşındı.`, confirmed => onProtection(planId, {stop_loss: sig(item.entry)}, confirmed))}>Başa baş (girişe çek)</button>
-              </div></div>
-              <div className="mmtToolRow"><span>İz süren</span><div className="mmtChips" style={cols(4)}>
-                <button type="button" aria-pressed={view?.trailPct === null} disabled={busy}
-                  onClick={() => view?.trailPct !== null && act(`${label} iz süren stop kapatılacak.`, 'Onayla', `${label} iz süren stop kapandı.`, confirmed => onTrail(planId, null, confirmed))}>Kapalı</button>
-                {TRAIL_CHOICES.map(pct => <button type="button" key={pct} aria-pressed={view?.trailPct === pct} disabled={busy || view?.stop === null}
-                  onClick={() => view?.trailPct !== pct && act(`${label} stopu fiyatı %${String(pct).replace('.', ',')} geriden takip edecek (yalnız kâr yönünde).`, 'Onayla', `${label} iz süren stop %${String(pct).replace('.', ',')} açıldı.`, confirmed => onTrail(planId, pct, confirmed))}>%{String(pct).replace('.', ',')}</button>)}
-              </div></div>
-              {view?.stop === null && <p className="mmtHint">İz süren stop için önce grafikten stop ekle.</p>}
-            </div>
-          })()}
-          {expanded && many && <ul className="mmtTickets">{group.tickets.map(ticket => <li key={ticket.id}>
-            <span className="mmtTicketId">#{ticket.id.slice(1)}</span>
-            <span className="mmtTicketBody"><b>{formatQty(ticket.quantity)}</b><small>{formatPx(ticket.entry)}{ticket.unmatched ? ' · eşleşmeyen' : ''}</small></span>
-            <strong data-tone={ticket.pnl >= 0 ? 'up' : 'down'}>{ticket.pnl >= 0 ? '+' : ''}{formatUsd(ticket.pnl)}</strong>
-            <button type="button" className="mmtX" aria-label={`${coin(item.symbol)} işlem ${ticket.id.slice(1)} kapat`} onClick={() => pressTicket(group, ticket)} disabled={busy}><X aria-hidden="true"/></button>
-          </li>)}</ul>}
-        </div>
-      })}
-      {listOpen && pending.length > 0 && <>
+    {/* Açık pozisyonlar Pozisyonlar sekmesinde. Burada yalnız dolmamış limit emri kalır: iptali başka yerde yok. */}
+    {pending.length > 0 && <div className="mmtPositions">
         <div className="mmtPosHead mmtSub"><h3>Bekleyen emirler</h3></div>
         <ul>{pending.map(item => <li key={item.id}>
           <button type="button" className="mmtPosMain" onClick={() => focusCoin(item.symbol)}>
@@ -1245,8 +1181,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
           <span aria-hidden="true"/>
           <button type="button" className="mmtX" aria-label={`${coin(item.symbol)} bekleyen emri iptal et`} onClick={() => pressCancel(item.id, item.symbol)} disabled={busy}><X aria-hidden="true"/></button>
         </li>)}</ul>
-      </>}
-    </div>
+    </div>}
 
     </aside>
 
