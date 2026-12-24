@@ -94,3 +94,10 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard.khAc
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActivity .khCols{grid-auto-columns:auto;justify-content:space-between}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActivity .khCols b{font-size:14px;line-height:1.3}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActivity .khCols small{font-size:11px}
+/* Bakiye kartı alçaltıldı; fiyat hareketi kendi başlığıyla ayrı bölüm. */
+html body #root main.v26App .mobileHome.mobileHome.mobileHome div.khCard{gap:6px;padding:10px 14px 12px!important}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBalance{gap:0;padding-top:0}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khAmount{line-height:1.15}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khFigures{padding:7px 0 0}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActions{margin-top:0}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal{display:flex;flex-direction:column;gap:4px}
