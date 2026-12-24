@@ -1322,6 +1322,7 @@ def _state_from_demo_payload(
         "_restore_status": status,
         "_restore_diagnostic": _restore_diagnostic(origin, status, len(plans), persistence_action),
         "_persistence_blocked": status == "restore_failed",
+        **{key: payload[key] for key in ("manual_daily_limit", "manual_intro_ack") if key in payload},
     }
     logger.info(
         "Demo restore diagnostic restore_origin=%s restore_status=%s plan_count=%d persistence_action=%s",
@@ -1397,6 +1398,7 @@ def persist_runtime(state: dict[str, Any]) -> None:
                 "last_checked": state.get("last_checked"),
                 "last_error": state.get("last_error"),
                 "reconciliation": state.get("reconciliation", {}),
+                **{key: state[key] for key in ("manual_daily_limit", "manual_intro_ack") if key in state},
                 "saved_at": utc_now(),
             }
             try:
@@ -1520,6 +1522,7 @@ def load_runtime(user_id: str | None = None, *, application: Any | None = None) 
                 "events": user_state.get("events", []) if isinstance(user_state.get("events"), list) else [],
                 "plans": user_state.get("plans", {}) if isinstance(user_state.get("plans"), dict) else {},
                 "reconciliation": user_state.get("reconciliation", {}),
+                **{key: user_state[key] for key in ("manual_daily_limit", "manual_intro_ack") if key in user_state},
                 "_user_id": user_id,
                 "_restore_origin": "file_fallback",
                 "_restore_status": "restored",
@@ -1565,7 +1568,7 @@ def state_for(request: Request) -> dict[str, Any]:
                 "_session_id": request_session_id,
                 "_app": app,
             }
-            for key in ("_restore_origin", "_restore_status", "_restore_diagnostic", "_persistence_blocked"):
+            for key in ("manual_daily_limit", "manual_intro_ack", "_restore_origin", "_restore_status", "_restore_diagnostic", "_persistence_blocked"):
                 if isinstance(persisted, dict) and key in persisted:
                     state[key] = persisted[key]
             store[user_id] = state
@@ -2263,6 +2266,7 @@ def runtime_payload(state: dict[str, Any]) -> dict[str, Any]:
         "last_checked": state.get("last_checked"),
         "last_error": state.get("last_error"),
         "reconciliation": state.get("reconciliation", {}),
+        **{key: state[key] for key in ("manual_daily_limit", "manual_intro_ack") if key in state},
         "saved_at": utc_now(),
         "user_id": str(state.get("_user_id") or ""),
     }
