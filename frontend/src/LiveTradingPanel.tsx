@@ -348,7 +348,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
   // Master > Canlı İşlem üstündeki Manuel | Otomatik anahtarı (tarayıcıda hatırlanır). Manuel: Meta Trade tarzı tek ekran.
   const [liveMode, setLiveModeState] = useState<'manual' | 'auto'>(() => { try { return window.localStorage.getItem('kt-live-mode') === 'manual' ? 'manual' : 'auto' } catch { return 'auto' } })
   const setLiveMode = (mode: 'manual' | 'auto') => { setLiveModeState(mode); try { window.localStorage.setItem('kt-live-mode', mode) } catch { /* depolama kapalı */ } }
-  const manualTerminalOn = Boolean(masterTrade && !demo && (masterTradeTab ?? 'canli') === 'canli' && liveMode === 'manual')
+  const manualTerminalOn = Boolean(masterTrade && (masterTradeTab ?? 'canli') === 'canli' && liveMode === 'manual')
   const [oneClickLocal, setOneClickLocal] = useState<boolean | null>(null)
   // Emir gönderildikten sonra manuel işlem ekranı bir sonraki açılışta en baştan, boş başlar (eski coin/stop/hedef kalmaz).
   const orderSentRef = useRef(false)
@@ -2666,8 +2666,11 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
         {confirmationModal}{riskEditModal}
       </>}
     />
-    const oneClick = oneClickLocal ?? tradingDefaults.preferences?.one_click === true
+    // Demo'nun "tek tıkla" seçimi yalnız bu tarayıcıda tutulur: demo'da açmak gerçek hesapta onay kutusunu kapatmamalı.
+    const demoOneClick = () => { try { return window.localStorage.getItem('kt-demo-one-click') === '1' } catch { return false } }
+    const oneClick = oneClickLocal ?? (demo ? demoOneClick() : tradingDefaults.preferences?.one_click === true)
     const setOneClick = async (value: boolean) => {
+      if (demo) { try { window.localStorage.setItem('kt-demo-one-click', value ? '1' : '0') } catch { /* depolama kapalı */ } setOneClickLocal(value); return }
       await accountRequest('/account/preferences', {method: 'PATCH', body: JSON.stringify({one_click: value})})
       setOneClickLocal(value)
       window.dispatchEvent(new Event('protrebot-preferences-refresh'))
@@ -2696,7 +2699,8 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
       const position = (status?.account?.positions ?? []).find(item => String(item.symbol || '').toUpperCase() === closeSymbol && String(item.direction || '').toUpperCase() === side)
       const planId = String((position ? findActivePlanForPosition(position)?.id : '') ?? '')
       const confirmation = confirmed ? 'CANLI POZİSYONU KAPAT' : ''
-      if (planId.length >= 6) await call(V25, '/position/close', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, confirmation})})
+      if (demo && planId.length < 6) await call(V25, '/position/close', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({symbol: closeSymbol})})
+      else if (planId.length >= 6) await call(V25, '/position/close', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, confirmation})})
       else await call(V25, '/position/close-external', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({symbol: closeSymbol, confirmation})})
       requestPositionsRefresh(true); void refresh()
     }
@@ -2740,21 +2744,21 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
       requestPositionsRefresh(true); void refresh()
     }
     // Borsa seçici (MasterTrade'den gelir) ve Manuel | Otomatik tek ince satırda: grafik ve Sat/Al ilk ekrana sığsın.
-    const modeSwitch = !demo ? <div className="mmtTopRow">
+    const modeSwitch = <div className="mmtTopRow">
       {exchangeSlot}
       <div className="mmtMode" role="group" aria-label="İşlem türü">
         <button type="button" aria-pressed={liveMode === 'manual'} onClick={() => setLiveMode('manual')}>Manuel</button>
         <button type="button" aria-pressed={liveMode !== 'manual'} onClick={() => setLiveMode('auto')}>Otomatik</button>
       </div>
-    </div> : null
+    </div>
     const manualTerminal = <MasterManualTerminal
       rows={universe ?? []} initialSymbol={symbol} livePrice={liveMidFor}
       positions={status?.account?.positions ?? []} plans={(status?.plans ?? []) as Array<Record<string, unknown>>} orders={[...(status?.account?.open_orders ?? []), ...((((status?.account as any)?.open_algo_orders as Array<Record<string, unknown>>) ?? []))] as Array<Record<string, unknown>>}
       available={Number.isFinite(available) ? available : null}
       ready={manualOrderReady} blocker={blocker} autoRunning={runtime?.enabled === true || status?.live_auto_trade === true}
       oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition} onProtection={changeProtection} onCancelPending={cancelPendingOrder} onCloseTicket={closeManualTicket}
-      dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} intro={status?.manual_intro ?? null} onIntroAck={ackManualIntro} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder} onPreview={previewManualOrder}/>
-    return <PremiumWorkspace><TrialLiveGate>{modeSwitch}{liveMode === 'manual' && !demo ? manualTerminal : cockpit}</TrialLiveGate></PremiumWorkspace>
+      dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} intro={status?.manual_intro ?? null} onIntroAck={ackManualIntro} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder} onPreview={previewManualOrder} demo={demo}/>
+    return <PremiumWorkspace><TrialLiveGate>{modeSwitch}{liveMode === 'manual' ? manualTerminal : cockpit}</TrialLiveGate></PremiumWorkspace>
   }
   if (masterTrade) {
     const running = Boolean(status?.live_auto_trade)
