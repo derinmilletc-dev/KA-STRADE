@@ -221,3 +221,9 @@ html body #root main.v26App .mobileHome.mobileHome{min-height:calc(100dvh - 60px
   html body #root main.v26App .mobileHome.mobileHome .hmActions{margin-top:8px}
   html body #root main.v26App .mobileHome.mobileHome .hmList>*{padding-top:10px!important;padding-bottom:10px!important}
 }
+
+/* Toplam bakiye yazısı ve rakam aynı satırda; çok uzun rakam alta geçer. */
+html body #root main.v26App .mobileHome.mobileHome .hmBalance{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:10px 0 2px}
+html body #root main.v26App .mobileHome.mobileHome .hmBalance .hmLabel{font-size:14px;white-space:nowrap}
+html body #root main.v26App .mobileHome.mobileHome .hmBalance .hmAmount{margin:0 0 0 auto;font-size:32px;text-align:right;white-space:nowrap}
+@media (max-width:360px){ html body #root main.v26App .mobileHome.mobileHome .hmBalance .hmLabel{font-size:12px} html body #root main.v26App .mobileHome.mobileHome .hmBalance .hmAmount{font-size:24px} html body #root main.v26App .mobileHome.mobileHome .hmBalance .hmAmount span{margin-left:4px;font-size:11px} }

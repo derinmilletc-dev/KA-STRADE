@@ -225,10 +225,12 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
           <button type="button" role="tab" aria-selected={onCoinbase} onClick={() => pickExchange('coinbase')}>Coinbase</button>
         </div>}
         {shownReady && shown ? <>
-          <div className="hmLabel"><span>{t.total}</span>
-            <button type="button" aria-pressed={hidden} aria-label={hidden ? t.show : t.hide} onClick={toggleHidden}>{hidden ? <EyeOff aria-hidden="true"/> : <Eye aria-hidden="true"/>}</button>
+          <div className="hmBalance">
+            <div className="hmLabel"><span>{t.total}</span>
+              <button type="button" aria-pressed={hidden} aria-label={hidden ? t.show : t.hide} onClick={toggleHidden}>{hidden ? <EyeOff aria-hidden="true"/> : <Eye aria-hidden="true"/>}</button>
+            </div>
+            <div className="hmAmount">{hidden ? '••••••' : money(shown.wallet_balance as number)}<span>{active === 'live' && onCoinbase ? 'USD' : 'USDT'}</span></div>
           </div>
-          <div className="hmAmount">{hidden ? '••••••' : money(shown.wallet_balance as number)}<span>{active === 'live' && onCoinbase ? 'USD' : 'USDT'}</span></div>
           <div className="hmFigures">
             {finite((shown as Account).available_balance) && <span><small>{t.available}</small><b>{hidden ? '••••' : money((shown as Account).available_balance as number)}</b></span>}
             {finite(shown.unrealized_pnl) && (() => { const open = active === 'live' && onCoinbase ? {value: null, net: Boolean(shown.net)} : accountNetPnl(shown.positions, shown.unrealized_pnl); const value = open.value ?? shown.unrealized_pnl; return <span><small>{open.net ? t.netPnl : t.openPnl}</small><b className={hidden ? '' : value >= 0 ? 'up' : 'down'}>{hidden ? '••••' : signed(value)}</b></span> })()}
