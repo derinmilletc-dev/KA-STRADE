@@ -84,3 +84,6 @@ html body #root .binanceDemoDeck .demoMessage-info { color: #b4c4bd !important; 
   html body #root:not(#a) main.v26App.demoMasterRoute .demoMasterPage .masterTradeTerminalHeader { min-height: 0 !important; padding: 0 !important; margin: 0 !important; border: 0 !important; }
   html body #root:not(#a) main.v26App.demoMasterRoute .demoMasterPage .terminalStatusStrip[data-mode="demo"] { display: flex !important; grid-template-columns: none !important; padding: 8px 14px !important; min-height: 0 !important; gap: 10px; }
 }
+
+/* Demo, canlıyla aynı görünür: durum şeridi ve ayrı başlık yok (bağlantı durumu Bağlantı sekmesinde). */
+html body #root:not(#a):not(#b) main.v26App.demoMasterRoute .demoMasterPage.demoMasterPage :is(.terminalStatusStrip.terminalStatusStrip[data-mode="demo"], .masterTradeTerminalIdentity, .masterTradeTerminalMode) { display: none !important; }
