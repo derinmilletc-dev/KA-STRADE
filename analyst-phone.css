@@ -76,3 +76,4 @@ html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#
 html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .apSignal[data-side="down"]{background:rgba(246,70,93,.14)!important;color:#f6465d!important}
 html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .apList .apIcon{width:34px!important;height:40px!important;min-width:34px!important;background:transparent!important;box-shadow:none!important;border:0!important}
 html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .srx .srxGauge{background-image:linear-gradient(90deg,#f6465d,#3a3d45 50%,#2ebd85)!important}
+html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage{padding-top:10px!important}
