@@ -16,6 +16,7 @@ import { type CSSProperties, type ReactNode, useEffect, useId, useMemo, useRef, 
 import { BarChart3, CalendarDays, Check, ChevronDown, ChevronUp, Filter, LockKeyhole, Radar, RefreshCw, Search, Star, Wrench, X, type LucideIcon } from 'lucide-react'
 import { API_BASE } from './api'
 import AnalystInsight from './frontend/src/AnalystInsight'
+import CoinDetailPhone from './CoinDetailPhone'
 import AnalystPhone from './AnalystPhone'
 import CoinDetailPanel from './CoinDetailPanel'
 import { analystCopy, marketCopy } from './ui-copy'
@@ -59,8 +60,9 @@ const priceTr = (value:number) => value.toLocaleString('tr-TR',{maximumFractionD
 const timeTr = (epoch:number) => new Date(epoch * 1000).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})
 type AnalystV2Tab = 'why'|'market'|'levels'|'history'
 const AV2_TABS:{id:AnalystV2Tab;label:string}[] = [{id:'why',label:'Neden'},{id:'market',label:'Piyasa'},{id:'levels',label:'Seviyeler'},{id:'history',label:'Geçmiş'}]
-const AnalystV2Panel = ({v2}:{v2:AnalystV2}) => {
-  const [tab, setTab] = useState<AnalystV2Tab>('why')
+const AnalystV2Panel = ({v2,only}:{v2:AnalystV2;only?:AnalystV2Tab}) => {
+  const [chosen, setTab] = useState<AnalystV2Tab>('why')
+  const tab = only ?? chosen
   const [showAll, setShowAll] = useState(false)
   const uid = useId()
   const score = v2.analyst_score ?? 0
@@ -75,6 +77,7 @@ const AnalystV2Panel = ({v2}:{v2:AnalystV2}) => {
   const components = v2.components || []
   const maxWeight = Math.max(1, ...components.map(item => item.weight_pct))
   return <section className={`av2 av2-${tone(v2.analyst_direction)}`} aria-label="Analist görüşü">
+    {!only && <>
     <div className="av2Head">
       <div className="av2Call">
         <strong>{waiting ? 'Belirgin yön yok' : `${v2.analyst_direction} eğilimi`}</strong>
@@ -100,7 +103,8 @@ const AnalystV2Panel = ({v2}:{v2:AnalystV2}) => {
     <div className="av2Tabs" role="tablist" aria-label="Analiz ayrıntıları">
       {AV2_TABS.map(item => <button key={item.id} type="button" role="tab" id={`${uid}-tab-${item.id}`} aria-selected={tab === item.id} aria-controls={`${uid}-panel`} className={tab === item.id ? 'active' : undefined} onClick={() => setTab(item.id)}>{item.label}</button>)}
     </div>
-    <div className="av2TabPanel" role="tabpanel" id={`${uid}-panel`} aria-labelledby={`${uid}-tab-${tab}`}>
+    </>}
+    <div className="av2TabPanel" role="tabpanel" id={`${uid}-panel`} aria-labelledby={only ? undefined : `${uid}-tab-${tab}`}>
       {tab === 'why' && <>
         <ul className="av2Why">{(showAll ? components : components.slice(0, 3)).map(item => {
           const width = item.weight_pct / maxWeight * 50
@@ -132,11 +136,11 @@ const AnalystV2Panel = ({v2}:{v2:AnalystV2}) => {
       </>}
       {tab === 'history' && <>
         {h && !waiting && <p className="av2History">Geçmişte bu güçteki sinyallerden 1 saat içinde <b>{pct0(h.hit_rate)} {up ? 'yükseldi' : 'düştü'}</b>, {pct0(h.opposite_rate)} ters yöne gitti, kalanı yatay kaldı. Rastgele seçimde bu oran {pct0(h.base_rate)}.</p>}
-        <dl className="av2Facts">
+        {!only && <dl className="av2Facts">
           {v2.movement && <div><dt>Hareket beklentisi</dt><dd>{MOVE_TEXT[v2.movement.level]}</dd></div>}
           {h && <div><dt>Masraf sonrası geçmiş ortalama</dt><dd className={h.avg_net_bp >= 0 ? 'positive' : 'negative'}>{h.avg_net_bp >= 0 ? '+' : '−'}{Math.abs(h.avg_net_bp).toLocaleString('tr-TR')} bp</dd></div>}
-        </dl>
-        <p className="av2Hint">Puan, bu saatteki yön eğiliminin geçmişteki tüm saatlerle karşılaştırmasıdır: {score} puan, geçmişteki her 100 saatin yaklaşık {score} tanesinden daha net bir eğilim demektir. 60'ın altında yön verilmez, 80 ve üstü güçlü sayılır. Masraflar düşüldüğünde geçmişte ortalama kâr çıkmadı; tek başına işlem sinyali olarak kullanılmamalı.</p>
+        </dl>}
+        <p className="av2Hint">{only ? 'Geçmişte masraflar düşünce ortalama kâr çıkmadı; tek başına işlem sinyali değildir.' : <>Puan, bu saatteki yön eğiliminin geçmişteki tüm saatlerle karşılaştırmasıdır: {score} puan, geçmişteki her 100 saatin yaklaşık {score} tanesinden daha net bir eğilim demektir. 60'ın altında yön verilmez, 80 ve üstü güçlü sayılır. Masraflar düşüldüğünde geçmişte ortalama kâr çıkmadı; tek başına işlem sinyali olarak kullanılmamalı.</>}</p>
       </>}
     </div>
   </section>
@@ -466,17 +470,16 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
         : analystError ? <div className="apCard" role="alert"><p>{analystError}</p><button type="button" className="apAction" onClick={() => void requestAnalysis(symbol)}>Tekrar dene</button></div>
         : !row || (!opened && (purchasing || analystLoading)) ? <div className="apCard" role="status"><p>{purchasing || analystLoading ? 'Analiz hazırlanıyor…' : 'Bu coin için analiz açılmadı.'}</p>{!purchasing && !analystLoading && <button type="button" className="apAction" onClick={() => void requestAnalysis(symbol)}>Analizi aç</button>}</div>
         : <>
-          {v2 ? <div className="apCard" id="kaisAv2"><AnalystV2Panel v2={v2}/></div> : <div className="apCard">
-            <strong className="apVerdict" data-tone={row.direction === 'LONG' ? 'up' : row.direction === 'SHORT' ? 'down' : undefined}>{row.direction} · {pctTr(row.confidence)}</strong>
-            <p>{signalVerdict(row)}</p>
-            {levelsLocked ? <button type="button" className="apAction" onClick={() => openUpgrade('Seviyeler')}>Giriş, stop ve hedefler Master üyelikte</button>
-              : <dl className="apPlan"><dt>Giriş</dt><dd>{fmt(row.entry)}</dd><dt>Stop</dt><dd data-tone="down">{fmt(row.stop_loss)}</dd><dt>Hedefler</dt><dd data-tone="up">{fmt(row.tp1)} · {fmt(row.tp2)} · {fmt(row.tp3)}</dd></dl>}
-          </div>}
-          <AnalystInsight key={`${symbol}-${interval}`} symbol={symbol} display={row.display} price={row.price} interval={interval}/>
-          <details className="apFold"><summary>Kais özeti</summary><CoinSnapshot input={{symbol,display:row.display,price:row.price,change:row.change,rsi:row.rsi,volume_ratio:row.volume_ratio,mtf_timeframes:row.mtf_timeframes ?? [],analystScore:v2?.analyst_score ?? null,analystDirection:v2?.analyst_direction ?? null}} favorite={false} canFavorite={false} onToggleFavorite={() => toggleFavorite(symbol)}/></details>
-          <details className="apFold"><summary>Geçmiş sinyaller</summary>{history.length ? <><div className="apHistory">{history.slice(0,10).map(item => <p key={item.id}><b data-tone={item.signal === 'LONG' ? 'up' : 'down'}>{item.signal}</b><span>{fmt(item.entry)}</span><span>Skor {fmt(item.score)}</span><em>{item.status}</em></p>)}</div><SignalScorecard perf={performance}/></> : <p className="apEmpty">Henüz geçmiş sinyal yok.</p>}</details>
-          <details className="apFold"><summary>Karşılaştır</summary><CoinCompare selected={symbol} onOpen={next => { setSelected(next) }} rows={compareRows.map(item => ({symbol:item.symbol,display:item.display,price:item.price,change:item.change,rsi:item.rsi,volume_ratio:item.volume_ratio,mtf_timeframes:item.mtf_timeframes ?? [],analystScore:analystV2Of(item)?.analyst_score ?? null,analystDirection:analystV2Of(item)?.analyst_direction ?? null,score:item.smart_score,rr:item.risk_reward ?? null}))}/></details>
-          {onOpenTrade && <button type="button" className="apAction" onClick={() => onOpenTrade(symbol)}>Paper işlem aç</button>}
+          <CoinDetailPhone key={symbol} symbol={symbol} display={row.display} price={row.price} interval={interval} row={row} v2={v2} locked={levelsLocked}
+            onUpgrade={() => openUpgrade('Seviyeler')} onPaper={onOpenTrade ? () => onOpenTrade(symbol) : undefined}
+            why={v2 ? <div className="apCard" id="kaisAv2"><AnalystV2Panel v2={v2} only="why"/></div> : <div className="apCard"><p>{signalVerdict(row)}</p></div>}
+            market={<>
+              <details className="apFold"><summary>Karşılaştır</summary><CoinCompare selected={symbol} onOpen={next => { setSelected(next) }} rows={compareRows.map(item => ({symbol:item.symbol,display:item.display,price:item.price,change:item.change,rsi:item.rsi,volume_ratio:item.volume_ratio,mtf_timeframes:item.mtf_timeframes ?? [],analystScore:analystV2Of(item)?.analyst_score ?? null,analystDirection:analystV2Of(item)?.analyst_direction ?? null,score:item.smart_score,rr:item.risk_reward ?? null}))}/></details>
+            </>}
+            past={<>
+              {v2 && <div className="apCard" id="kaisAv2"><AnalystV2Panel v2={v2} only="history"/></div>}
+              <div className="apCard"><h4>Geçmiş sinyaller</h4>{history.length ? <><div className="apHistory">{history.slice(0,10).map(item => <p key={item.id}><b data-tone={item.signal === 'LONG' ? 'up' : 'down'}>{item.signal}</b><span>{fmt(item.entry)}</span><span>Skor {fmt(item.score)}</span><em>{item.status}</em></p>)}</div><SignalScorecard perf={performance}/></> : <p className="apEmpty">Henüz geçmiş sinyal yok.</p>}</div>
+            </>}/>
         </>}
     </>
   }

@@ -89,9 +89,9 @@ export default function AnalystPhone({fallback, favorites, canFavorite, onToggle
       <header className="apDetailHead">
         <button type="button" className="apIcon" onClick={back} aria-label="Listeye dön"><ChevronLeft aria-hidden="true"/></button>
         <div><b>{row?.display ?? open}</b>{row && <p><span>{price(row.price)}</span><em data-tone={row.change >= 0 ? 'up' : 'down'}>{percent(row.change)}</em></p>}</div>
+        <button type="button" className="apStudioMini" onClick={() => onStudio(open)}><CandlestickChart aria-hidden="true"/>Stüdyo</button>
         {canFavorite && <button type="button" className="apIcon" aria-pressed={favorite} onClick={() => onToggleFavorite(open)} aria-label={favorite ? 'Takip listesinden çıkar' : 'Takip listesine ekle'}><Star aria-hidden="true" fill={favorite ? 'currentColor' : 'none'}/></button>}
       </header>
-      <button type="button" className="apStudio" onClick={() => onStudio(open)}><CandlestickChart aria-hidden="true"/>Analiz Stüdyosu</button>
       {detail(open)}
     </section>
   }

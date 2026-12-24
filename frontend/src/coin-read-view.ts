@@ -35,6 +35,7 @@ export const arrowOf = (tone: ReadTone, score: number): string => tone === 'warn
 /** Sunucu fiyatı yoksa güvenli metin; küçük fiyatlarda daha çok basamak. */
 export function priceText(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
+  if (value > 0 && value < 0.01) return value.toLocaleString('tr-TR', {maximumSignificantDigits: 4})
   return value.toLocaleString('tr-TR', {maximumFractionDigits: value < 1 ? 6 : value < 100 ? 4 : 2})
 }
 
