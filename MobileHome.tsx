@@ -1,6 +1,6 @@
 import HomeCalendar from './HomeCalendar'
 import { useEffect, useRef, useState } from 'react'
-import { ChevronRight, Eye, EyeOff } from 'lucide-react'
+import { ChevronRight, Eye, EyeOff , Check} from 'lucide-react'
 import { API_BASE } from './api'
 import { useMemberAccess } from './premium-access'
 import { currentLang } from './i18n'
@@ -45,7 +45,7 @@ const COPY = {
     updated: (at: string, every: number) => `Son güncelleme ${at} · ${every} dakikada bir yenilenir`, progress: (d: number, n: number) => `${n} coinden ${d} tanesi tarandı`, tip: 'Sana öneri',
     activity: 'Son 24 saat', closed: 'Kapanan', won: 'Kazanan', result: 'Net sonuç', winRate: 'Başarı', none: 'Yok', rising: 'Yükselen', falling: 'Düşen', moveTitle: (n: number) => `Fiyat hareketi · son 24 saat · ${n} coin`,
     signals: 'Sinyal dağılımı', signalsSub: '15 dk’lık grafik', wait: 'Bekle', realTitle: 'Gerçek hareket · 24 saat', real: (u: number, d: number) => `${u} coin yükseldi, ${d} coin düştü`,
-    stamp: (n: number, at: string) => `Sinyaller: ${n} coin${at ? ` · güncelleme ${at}` : ''}`, masterDetail: 'Master özelliklerine tam erişim',
+    stamp: (n: number, at: string) => `Sinyaller: ${n} coin${at ? ` · güncelleme ${at}` : ''}`, masterDetail: 'Tam erişim',
     goLive: 'Canlı işlem', goLiveSub: (n: number | null) => n === null ? 'Gerçek hesap' : `Gerçek hesap · ${n} açık işlem`, goDemo: 'Demo işlem', goDemoSub: 'Gerçek para kullanmadan dene',
     emptyWallet: 'Bakiyen boş. Binance Futures hesabına para aktar.', emptyCoinbase: 'Bakiyen boş. Coinbase hesabına para aktar.', score: 'puan / 100'},
   en: {greet: (h: number) => h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening', home: 'Home',
@@ -63,7 +63,7 @@ const COPY = {
     updated: (at: string, every: number) => `Updated ${at} · refreshes every ${every} minutes`, progress: (d: number, n: number) => `${d} of ${n} coins scanned`, tip: 'Tip for you',
     activity: 'Last 24 hours', closed: 'Closed', won: 'Won', result: 'Net result', winRate: 'Win rate', none: 'N/A', rising: 'Rising', falling: 'Falling', moveTitle: (n: number) => `Price move · last 24h · ${n} coins`,
     signals: 'Signal spread', signalsSub: '15m chart', wait: 'Wait', realTitle: 'Actual move · 24 hours', real: (u: number, d: number) => `${u} coins up, ${d} down`,
-    stamp: (n: number, at: string) => `Signals: ${n} coins${at ? ` · updated ${at}` : ''}`, masterDetail: 'Full access to Master features',
+    stamp: (n: number, at: string) => `Signals: ${n} coins${at ? ` · updated ${at}` : ''}`, masterDetail: 'Full access',
     goLive: 'Live trade', goLiveSub: (n: number | null) => n === null ? 'Real account' : `Real account · ${n} open ${n === 1 ? 'trade' : 'trades'}`, goDemo: 'Demo trade', goDemoSub: 'Practice without real money',
     emptyWallet: 'Your balance is empty. Transfer funds to Binance Futures.', emptyCoinbase: 'Your balance is empty. Add funds to Coinbase.', score: 'score / 100'},
 }
@@ -278,10 +278,8 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
     </button>}
 
     {!settled ? <div className="mhPlan mhSkel mhSkelPlan" aria-hidden="true"><i className="big"/><i className="w60"/></div> : <button type="button" className="mhPlan khCard khPlan" onClick={() => onNavigate('billing')}>
-      <span className="khPlanText">
-        <span className="khPlanHead"><b>{plan.title}</b><em className="khBadge" data-on={plan.kind !== 'free'}>{plan.kind === 'master' ? t.active : plan.kind === 'trial' && plan.days !== null ? t.daysLeft(plan.days) : t.upgrade}</em></span>
-        <small>{plan.kind === 'master' && plan.detail === t.active ? t.masterDetail : plan.detail}</small>
-      </span>
+      <span className="khPlanName"><b>{plan.title}</b>{plan.kind === 'master' && <><Check aria-hidden="true"/><span className="khSr">{t.active}</span></>}</span>
+      <span className="khPlanInfo">{plan.kind === 'master' ? (plan.detail === t.active ? t.masterDetail : plan.detail) : plan.kind === 'trial' && plan.days !== null ? t.daysLeft(plan.days) : t.upgrade}</span>
       <ChevronRight aria-hidden="true"/>
     </button>}
 
