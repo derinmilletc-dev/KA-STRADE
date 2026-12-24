@@ -255,3 +255,4 @@ tests/test_coinbase_watch_alerts.py
 tests/test_coinbase_stats.py
 tests/test_nowpayments.py
 tests/test_market_breadth.py
+tests/test_analyst_single_coin.py
