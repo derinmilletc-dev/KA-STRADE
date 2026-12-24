@@ -32,7 +32,6 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar{display:fle
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar i{display:block;flex-basis:0;height:100%;background:#2b3338}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar i[data-side="long"]{background:#10b981}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar i[data-side="short"]{background:#f0525f}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khTip{padding:2px 4px 0;font-size:12.5px}
 
 /* Detaylı takvim: alttan açılan sade liste; satıra basınca ayrıntı açılır. */
 html body #root .hmSheet{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;background:rgba(0,0,0,.6)}
@@ -94,3 +93,10 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard.khAc
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActivity .khCols{grid-auto-columns:auto;justify-content:space-between}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActivity .khCols b{font-size:14px;line-height:1.3}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActivity .khCols small{font-size:11px}
+/* Bakiye kartı alçaltıldı; fiyat hareketi kendi başlığıyla ayrı bölüm. */
+html body #root main.v26App .mobileHome.mobileHome.mobileHome div.khCard{gap:6px;padding:10px 14px 12px!important}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBalance{gap:0;padding-top:0}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khAmount{line-height:1.15}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khFigures{padding:7px 0 0}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActions{margin-top:0}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal{display:flex;flex-direction:column;gap:4px}

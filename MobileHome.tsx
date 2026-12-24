@@ -12,7 +12,6 @@ import {readExchange, writeExchange, COINBASE_FROZEN, notifyCoinbaseSoon} from '
 import type {Exchange} from './frontend/src/CoinbaseExchangeSwitch'
 import './mobile-home.css'
 import './home-simple.css'
-import {homeTips} from './home-tips'
 import {homeCache} from './home-cache'
 
 // Telefon ana sayfası (<=700px). Tek ekran, kaydırma yok: selam, canlı/demo bakiye, abonelik durumu,
@@ -24,7 +23,7 @@ type CbPnlRow = {product_id?: unknown; unrealized_pnl?: unknown}
 type Trade = {created_at?: string; realized_pnl?: number; verified_realized?: boolean}
 type LiveStatus = {connected?: boolean; credentials?: {configured?: boolean}; account?: Account; journal?: Trade[]}
 type DemoSummary = {journal?: Trade[]}
-type Real = {up: number; down: number; btc: number | null}
+type Real = {up: number; down: number; total: number; btc: number | null}
 type DemoAccount = Account & {configured?: boolean}
 type Subscription = {status?: string; plan?: string; current_period_end?: string | null; trial_end?: string | null; cancel_at_period_end?: boolean; master_trade_access?: boolean}
 type Breadth = {scanned: number; long: number; short: number; updated_at: number | null; scanning: boolean; progress: number; progress_total: number; interval_minutes: number}
@@ -44,9 +43,9 @@ const COPY = {
     subscriptionLabel: 'Abonelik', daysLeft: (n: number) => `${n} gün kaldı`, mood: 'Piyasa durumu', noDirection: 'Belirgin yön yok', share: (p: number, side: string) => `%${p} ${side}`, pctText: (p: number) => `%${p}`,
     moodNote: (all: number, l: number, sh: number) => `Taranan ${all} coin: ${l} long, ${sh} short sinyali`,
     updated: (at: string, every: number) => `Son güncelleme ${at} · ${every} dakikada bir yenilenir`, progress: (d: number, n: number) => `${n} coinden ${d} tanesi tarandı`, tip: 'Sana öneri',
-    activity: 'Son 24 saat', closed: 'Kapanan', won: 'Kazanan', result: 'Net sonuç', winRate: 'Başarı', none: 'Yok', rising: 'Yükselen', falling: 'Düşen', btc24: 'BTC · 24 sa',
+    activity: 'Son 24 saat', closed: 'Kapanan', won: 'Kazanan', result: 'Net sonuç', winRate: 'Başarı', none: 'Yok', rising: 'Yükselen', falling: 'Düşen', moveTitle: (n: number) => `Fiyat hareketi · son 24 saat · ${n} coin`,
     signals: 'Sinyal dağılımı', signalsSub: '15 dk’lık grafik', wait: 'Bekle', realTitle: 'Gerçek hareket · 24 saat', real: (u: number, d: number) => `${u} coin yükseldi, ${d} coin düştü`,
-    stamp: (n: number, at: string) => `${n} coin${at ? ` · güncelleme ${at}` : ''}`, masterDetail: 'Master üyeliğin açık',
+    stamp: (n: number, at: string) => `Sinyaller: ${n} coin${at ? ` · güncelleme ${at}` : ''}`, masterDetail: 'Master özelliklerine tam erişim',
     goLive: 'Canlı işlem', goLiveSub: (n: number | null) => n === null ? 'Gerçek hesap' : `Gerçek hesap · ${n} açık işlem`, goDemo: 'Demo işlem', goDemoSub: 'Gerçek para kullanmadan dene',
     emptyWallet: 'Bakiyen boş. Binance Futures hesabına para aktar.', emptyCoinbase: 'Bakiyen boş. Coinbase hesabına para aktar.', score: 'puan / 100'},
   en: {greet: (h: number) => h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening', home: 'Home',
@@ -62,9 +61,9 @@ const COPY = {
     subscriptionLabel: 'Subscription', daysLeft: (n: number) => `${n} days left`, mood: 'Market outlook', noDirection: 'No clear direction', share: (p: number, side: string) => `${p}% ${side}`, pctText: (p: number) => `${p}%`,
     moodNote: (all: number, l: number, sh: number) => `${all} coins scanned: ${l} long, ${sh} short signals`,
     updated: (at: string, every: number) => `Updated ${at} · refreshes every ${every} minutes`, progress: (d: number, n: number) => `${d} of ${n} coins scanned`, tip: 'Tip for you',
-    activity: 'Last 24 hours', closed: 'Closed', won: 'Won', result: 'Net result', winRate: 'Win rate', none: 'N/A', rising: 'Rising', falling: 'Falling', btc24: 'BTC · 24h',
+    activity: 'Last 24 hours', closed: 'Closed', won: 'Won', result: 'Net result', winRate: 'Win rate', none: 'N/A', rising: 'Rising', falling: 'Falling', moveTitle: (n: number) => `Price move · last 24h · ${n} coins`,
     signals: 'Signal spread', signalsSub: '15m chart', wait: 'Wait', realTitle: 'Actual move · 24 hours', real: (u: number, d: number) => `${u} coins up, ${d} down`,
-    stamp: (n: number, at: string) => `${n} coins${at ? ` · updated ${at}` : ''}`, masterDetail: 'Your Master membership is on',
+    stamp: (n: number, at: string) => `Signals: ${n} coins${at ? ` · updated ${at}` : ''}`, masterDetail: 'Full access to Master features',
     goLive: 'Live trade', goLiveSub: (n: number | null) => n === null ? 'Real account' : `Real account · ${n} open ${n === 1 ? 'trade' : 'trades'}`, goDemo: 'Demo trade', goDemoSub: 'Practice without real money',
     emptyWallet: 'Your balance is empty. Transfer funds to Binance Futures.', emptyCoinbase: 'Your balance is empty. Add funds to Coinbase.', score: 'score / 100'},
 }
@@ -91,7 +90,6 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
   const [breadth, setBreadth] = useState((homeCache.breadth ?? null) as Breadth | null)
   const [demoSummary, setDemoSummary] = useState((homeCache.demoSummary ?? null) as DemoSummary | null)
   const [real, setReal] = useState((homeCache.real ?? null) as Real | null)
-  const [tipIndex, setTipIndex] = useState(0)
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem('kt_hide_balance') === '1' } catch { return false } })
   const toggleHidden = () => setHidden(value => { try { localStorage.setItem('kt_hide_balance', value ? '0' : '1') } catch { /* depolama kapalı */ } return !value })
   const [tab, setTab] = useState<'live' | 'demo' | null>(null)
@@ -125,10 +123,10 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
       void getJson<DemoSummary>('/v21/summary', controller.signal).then(value => { if (value) setDemoSummary(value) })
     }
     // Sinyallerden ayrı, gerçek fiyat hareketi: son 24 saatte kaç coin yükseldi/düştü.
-    const moves = () => void getJson<{symbol: string; change: number}[]>('/markets?limit=500', controller.signal).then(rows => {
+    const moves = () => void getJson<{symbol: string; change: number}[]>('/markets?all=true', controller.signal).then(rows => {
       if (!Array.isArray(rows) || !rows.length) return
       const btc = rows.find(row => row.symbol === 'BTCUSDT')?.change
-      setReal({up: rows.filter(row => row.change > 0).length, down: rows.filter(row => row.change < 0).length, btc: finite(btc) ? btc : null})
+      setReal({total: rows.filter(row => finite(row.change)).length, up: rows.filter(row => row.change > 0).length, down: rows.filter(row => row.change < 0).length, btc: finite(btc) ? btc : null})
     })
     // Sunucu henüz güncellenmediyse (market-breadth yok) eski analiz listesine düşülür; kaç coin olduğu ekranda yazar.
     const scan = () => void getJson<Breadth>('/market-breadth', controller.signal).then(async value => {
@@ -174,10 +172,9 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
     const moveTimer = window.setInterval(moves, 60_000)
     const balanceTimer = window.setInterval(() => { balances(); if (coinbaseVisible) coinbaseBalance() }, 30_000)
     const scanTimer = window.setInterval(scan, 20_000)
-    const tipTimer = window.setInterval(() => setTipIndex(index => index + 1), 20_000)
     // Yavaş/asılı istekte sayfa sonsuza dek iskelette kalmasın.
     const settleTimer = window.setTimeout(() => setTimedOut(true), 4000)
-    return () => { controller.abort(); window.clearInterval(pnlTimer); window.clearInterval(feeTimer); window.clearInterval(balanceTimer); window.clearInterval(scanTimer); window.clearInterval(moveTimer); window.clearInterval(tipTimer); window.clearTimeout(settleTimer) }
+    return () => { controller.abort(); window.clearInterval(pnlTimer); window.clearInterval(feeTimer); window.clearInterval(balanceTimer); window.clearInterval(scanTimer); window.clearInterval(moveTimer); window.clearTimeout(settleTimer) }
   }, [coinbaseVisible])
 
   const liveReady = Boolean(live && (live.connected || live.credentials?.configured) && finite(live.account?.wallet_balance))
@@ -210,15 +207,9 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
 
   const longs = breadth?.long ?? 0
   const shorts = breadth?.short ?? 0
-  // Genel piyasa: taranan coinlerde yön veren sinyallerin long/short payı (yön yoksa yüzde gösterilmez).
   const directional = longs + shorts
-  const longPct = directional ? Math.round(longs / directional * 100) : null
 
   const liveAccount = onCoinbase ? coinbase : live?.account
-  const openCount = Array.isArray(liveAccount?.positions) ? liveAccount.positions.length : 0
-  const tips = homeTips(currentLang() === 'en' ? 'en' : 'tr', {open: openCount, pnl: finite(liveAccount?.unrealized_pnl) ? liveAccount.unrealized_pnl : 0,
-    balance: liveShownReady ? liveAccount?.wallet_balance ?? 0 : 0,
-    emptyBalance: liveShownReady && (liveAccount?.wallet_balance ?? 0) <= 0, longPct})
   const updatedAt = breadth?.updated_at ? new Date(breadth.updated_at * 1000).toLocaleTimeString(t.locale, {hour: '2-digit', minute: '2-digit'}) : ''
 
   // Dağılım taranan tüm coinler üzerinden: long + bekle + short = 100.
@@ -306,16 +297,17 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
       </> : <><small>{breadth?.scanned && !breadth.scanning ? t.noDirection : t.scanning}</small>
         {breadth?.scanning && breadth.progress_total > 0 && <small>{t.progress(breadth.progress, breadth.progress_total)}</small>}
       </>}
-      {real && <span className="khReal khCols">
-        {real.btc !== null && <span><small>{t.btc24}</small><b className={real.btc >= 0 ? 'up' : 'down'}>{real.btc >= 0 ? '+' : '−'}{t.pctText(Math.abs(real.btc).toLocaleString(currentLang() === 'en' ? 'en-US' : 'tr-TR', {maximumFractionDigits: 1}) as unknown as number)}</b></span>}
+      {spread && <small className="khFoot">{t.stamp(scanned, updatedAt)}</small>}
+      {real && <span className="khReal">
+        <small>{t.moveTitle(real.total)}</small>
+        <span className="khCols">
+        {real.btc !== null && <span><small>BTC</small><b className={real.btc >= 0 ? 'up' : 'down'}>{real.btc >= 0 ? '+' : '−'}{t.pctText(Math.abs(real.btc).toLocaleString(currentLang() === 'en' ? 'en-US' : 'tr-TR', {maximumFractionDigits: 1}) as unknown as number)}</b></span>}
         <span><small>{t.rising}</small><b>{real.up}</b></span>
         <span><small>{t.falling}</small><b>{real.down}</b></span>
+        </span>
       </span>}
-      {spread && <small className="khFoot">{t.stamp(scanned, updatedAt)}</small>}
     </button>
 
     <HomeCalendar/>
-
-    <p className="khTip">{tips[tipIndex % tips.length]}</p>
   </section>
 }
