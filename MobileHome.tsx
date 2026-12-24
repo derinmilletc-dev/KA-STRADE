@@ -1,7 +1,6 @@
 import MarketCalendarStrip from './MarketCalendarStrip'
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
-import { BarChart3, CandlestickChart, ChevronRight, Sparkles, Wallet } from 'lucide-react'
-import { openStudioFromElsewhere } from './trade-intent'
+import { BarChart3, ChevronRight, Sparkles, Wallet } from 'lucide-react'
 import { API_BASE } from './api'
 import { useMemberAccess } from './premium-access'
 import { currentLang } from './i18n'
@@ -12,12 +11,12 @@ import {readNetBalance, todayText} from './frontend/src/coinbase-net-balance'
 import {readExchange, writeExchange, COINBASE_FROZEN, notifyCoinbaseSoon} from './frontend/src/exchange-pref'
 import type {Exchange} from './frontend/src/CoinbaseExchangeSwitch'
 import './mobile-home.css'
+import './home-simple.css'
 
 // Telefon ana sayfası (<=700px). Tek ekran, kaydırma yok: selam, canlı/demo bakiye, abonelik durumu,
 // piyasa ve öne çıkan fırsat. Sayfalar arası geçiş alttaki menüden yapılır.
 
-type Market = {symbol: string; display: string; price: number; change: number}
-type Target = 'setup' | 'billing' | 'analyst' | 'trading'
+type Target = 'setup' | 'billing' | 'analyst' | 'trading' | 'master-trade'
 type Account = {wallet_balance?: number | null; unrealized_pnl?: number | null; positions?: unknown[]; net?: boolean; today?: string | null}
 type CbPnlRow = {product_id?: unknown; unrealized_pnl?: unknown}
 type LiveStatus = {connected?: boolean; credentials?: {configured?: boolean}; account?: Account}
@@ -35,7 +34,9 @@ const COPY = {
     master: 'Master Mode', renews: (d: string) => `${d} tarihinde yenilenir`, ends: (d: string) => `${d} tarihinde sona erer`, active: 'Aktif',
     free: 'Ücretsiz plan', freeDetail: 'AI sinyalleri ve piyasa analizi', upgrade: 'Yükselt', days: (n: number) => `${n}g`,
     market: 'Piyasa', direction: 'Genel yön', up: 'Yükseliş', down: 'Düşüş', flat: 'Dengeli', waiting: 'Piyasa verisi bekleniyor…',
-    featured: 'Öne çıkan fırsat', scanning: 'Tarama yapılıyor…', change24: '24s', locale: 'tr-TR'},
+    featured: 'Öne çıkan fırsat', scanning: 'Tarama yapılıyor…', change24: '24s', locale: 'tr-TR',
+    goLive: 'Canlı işlem aç', goLiveSub: (n: number | null) => n === null ? 'Gerçek hesap' : `Gerçek hesap · ${n} açık işlem`, goDemo: 'Demo işlem aç', goDemoSub: 'Gerçek para kullanmadan dene',
+    emptyWallet: 'Bakiyen boş. Binance Futures hesabına para aktar.', emptyCoinbase: 'Bakiyen boş. Coinbase hesabına para aktar.', score: 'puan / 100'},
   en: {greet: (h: number) => h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening', home: 'Home',
     liveTitle: 'Total balance · Binance Futures', coinbaseTitle: 'Balance · Coinbase (futures + spot)', exchange: 'Exchange', demoTitle: 'Demo account balance', account: 'Account', live: 'Live', demo: 'Demo',
     unrealized: 'Unrealized', open: (n: number) => `${n} open ${n === 1 ? 'trade' : 'trades'}`, liveOff: 'Live account not connected', demoOff: 'Demo account not connected',
@@ -44,10 +45,10 @@ const COPY = {
     master: 'Master Mode', renews: (d: string) => `Renews on ${d}`, ends: (d: string) => `Ends on ${d}`, active: 'Active',
     free: 'Free plan', freeDetail: 'AI signals and market analysis', upgrade: 'Upgrade', days: (n: number) => `${n}d`,
     market: 'Market', direction: 'Trend', up: 'Bullish', down: 'Bearish', flat: 'Neutral', waiting: 'Waiting for market data…',
-    featured: 'Top opportunity', scanning: 'Scanning…', change24: '24h', locale: 'en-US'},
+    featured: 'Top opportunity', scanning: 'Scanning…', change24: '24h', locale: 'en-US',
+    goLive: 'Open live trade', goLiveSub: (n: number | null) => n === null ? 'Real account' : `Real account · ${n} open ${n === 1 ? 'trade' : 'trades'}`, goDemo: 'Open demo trade', goDemoSub: 'Practice without real money',
+    emptyWallet: 'Your balance is empty. Transfer funds to Binance Futures.', emptyCoinbase: 'Your balance is empty. Add funds to Coinbase.', score: 'score / 100'},
 }
-const NAMES: Record<string, string> = {BTCUSDT: 'Bitcoin', ETHUSDT: 'Ethereum', BNBUSDT: 'BNB', SOLUSDT: 'Solana', XRPUSDT: 'XRP'}
-const WATCH = ['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'SOLUSDT']
 const money = (value: number) => value.toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2})
 const price = (value: number) => value.toLocaleString('tr-TR', {maximumFractionDigits: value < 10 ? 4 : 2})
 const pct = (value: number) => `${value >= 0 ? '+' : '−'}${Math.abs(value).toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}%`
@@ -75,8 +76,8 @@ async function getJson<T>(path: string, signal: AbortSignal): Promise<T | null> 
   } catch { return null }
 }
 
-export default function MobileHome({markets, onNavigate}: {markets: Market[]; onNavigate: (target: Target) => void}) {
-  const {premium, freeTrial, ready, openUpgrade} = useMemberAccess()
+export default function MobileHome({onNavigate}: {onNavigate: (target: Target) => void}) {
+  const {premium, freeTrial, ready} = useMemberAccess()
   const t = COPY[currentLang() === 'en' ? 'en' : 'tr']
   const [name, setName] = useState('')
   const [subscription, setSubscription] = useState<Subscription | null>(null)
@@ -163,12 +164,6 @@ export default function MobileHome({markets, onNavigate}: {markets: Market[]; on
   const other = active === 'live' ? demo : (onCoinbase ? coinbase : live?.account)
   const otherReady = active === 'live' ? demoReady : liveShownReady
 
-  const watch = useMemo(() => {
-    const picked = WATCH.map(symbol => markets.find(item => item.symbol === symbol)).filter((item): item is Market => Boolean(item))
-    return (picked.length ? picked : markets).slice(0, 4)
-  }, [markets])
-  const longs = universe.filter(row => row.direction === 'LONG').length
-  const shorts = universe.filter(row => row.direction === 'SHORT').length
   const featured = useMemo(() => [...universe].filter(row => row.direction === 'LONG' || row.direction === 'SHORT')
     .sort((left, right) => (right.final_decision_score ?? right.smart_score ?? 0) - (left.final_decision_score ?? left.smart_score ?? 0))[0], [universe])
 
@@ -186,10 +181,8 @@ export default function MobileHome({markets, onNavigate}: {markets: Market[]; on
     return {kind: 'free', title: t.free, detail: t.freeDetail, days: null, progress: 0}
   })()
 
-  const direction = longs > shorts ? t.up : shorts > longs ? t.down : universe.length ? t.flat : ''
-
   return <section className="mobileHome" aria-label={t.home} data-i18n-skip="">
-    <p className="mhHello">{t.greet(new Date().getHours())}{name ? <>, <b>{name}</b></> : null}</p>
+    <p className="mhHello">{t.greet(new Date().getHours())}{name ? <>, <b>{name}</b></> : null}{settled && plan.kind === 'master' && <button type="button" className="mhBadge" onClick={() => onNavigate('billing')}>Master</button>}</p>
     <MarketCalendarStrip onOpen={() => onNavigate('analyst')}/>
 
     {!settled ? <div className="mhCard mhSkel" aria-busy="true" aria-hidden="true"><i className="w40"/><i className="big"/><i className="w60"/></div>
@@ -223,38 +216,31 @@ export default function MobileHome({markets, onNavigate}: {markets: Market[]; on
           {active === 'live' && onCoinbase && (shown as Account).today ? <span>{(shown as Account).today}</span> : null}
           <span>{t.open(Array.isArray(shown.positions) ? shown.positions.length : 0)}</span>
         </div>
+        {active === 'live' && (shown.wallet_balance as number) <= 0 && <p className="mhHint">{onCoinbase ? t.emptyCoinbase : t.emptyWallet}</p>}
       </> : <div className="mhEmpty">
         <span>{t.selectedOff}</span>
         <button type="button" onClick={() => onNavigate('setup')}>{t.connect}</button>
       </div>}
-      <div className="mhOther">
-        <span>{active === 'live' ? t.demoAcc : t.liveAcc}</span>
-        {otherReady && other ? <span><b>{money(other.wallet_balance as number)}</b> {active === 'demo' && onCoinbase ? 'USD' : 'USDT'}</span>
-          : <button type="button" className="mhLink" onClick={() => onNavigate('setup')}>{t.notConnectedLink}<ChevronRight aria-hidden="true"/></button>}
-      </div>
     </div>}
 
-    {!settled ? <div className="mhPlan mhSkel mhSkelPlan" aria-hidden="true"><i className="big"/><i className="w60"/></div> : <button type="button" className={`mhPlan mhPlan-${plan.kind}`} onClick={() => onNavigate('billing')}>
+    {!settled || plan.kind === 'master' ? null : <button type="button" className={`mhPlan mhPlan-${plan.kind}`} onClick={() => onNavigate('billing')}>
       {plan.kind === 'free' ? <span className="mhIconTile mhPlanIcon"><Sparkles aria-hidden="true"/></span>
         : <span className="mhRing" style={{'--p': `${Math.round(plan.progress * 100)}%`} as CSSProperties}><span>{plan.days === null ? '✓' : t.days(plan.days)}</span></span>}
       <span className="mhPlanText"><b>{plan.title}</b><small>{plan.detail}</small></span>
-      {plan.kind === 'master' ? <span className="mhPlanState">{t.active}</span> : <span className="mhPlanCta">{t.upgrade}<ChevronRight aria-hidden="true"/></span>}
+      <span className="mhPlanCta">{t.upgrade}<ChevronRight aria-hidden="true"/></span>
     </button>}
 
-    <div className="mhMarket">
-      <div className="mhMarketHead"><h2>{t.market}</h2>
-        <button type="button" className="mhStudioBtn" aria-label={currentLang() === 'en' ? 'Open Analysis Studio' : "Analiz Stüdyosu'nu aç"} onClick={() => { if (!premium) { openUpgrade('Analiz Stüdyosu'); return } openStudioFromElsewhere(watch[0]?.symbol || 'BTCUSDT') }}><CandlestickChart aria-hidden="true"/><span>{currentLang() === 'en' ? 'Studio' : 'Stüdyo'}</span></button>
-        {direction && <span>{t.direction}: <b className={direction === t.down ? 'down' : direction === t.up ? 'up' : ''}>{direction}</b></span>}</div>
-      {watch.length ? watch.map(item => <div className="mhRow" key={item.symbol}>
-        <Coin symbol={item.symbol}/>
-        <b>{item.symbol.replace(/USDT$/, '')}<small>{NAMES[item.symbol] || item.display}</small></b>
-        <span>{price(item.price)}</span>
-        <em className={item.change >= 0 ? 'up' : 'down'}>{pct(item.change)}</em>
-      </div>) : <p className="mhMuted">{t.waiting}</p>}
-    </div>
+    <button type="button" className="mhTrade mhTradeLive" onClick={() => onNavigate('master-trade')}>
+      <span><b>{t.goLive}</b><small>{t.goLiveSub(liveShownReady ? (Array.isArray((onCoinbase ? coinbase : live?.account)?.positions) ? (onCoinbase ? coinbase : live?.account)!.positions!.length : 0) : null)}</small></span>
+      <ChevronRight aria-hidden="true"/>
+    </button>
+    <button type="button" className="mhTrade" onClick={() => onNavigate('trading')}>
+      <span><b>{t.goDemo}</b><small>{t.goDemoSub}</small></span>
+      <ChevronRight aria-hidden="true"/>
+    </button>
 
     {featured ? <button type="button" className="mhOpp" onClick={() => onNavigate('analyst')}>
-      <span className="mhScoreBox"><small>{t.aiTag}</small><span className="mhScore">{Math.round(featured.final_decision_score ?? featured.smart_score ?? 0)}</span>
+      <span className="mhScoreBox"><small>{t.aiTag}</small><span className="mhScore">{Math.round(featured.final_decision_score ?? featured.smart_score ?? 0)}</span><small className="mhScoreUnit">{t.score}</small>
         <i className="mhMeter"><i style={{width: `${Math.max(4, Math.min(100, Math.round(featured.final_decision_score ?? featured.smart_score ?? 0)))}%`}}/></i></span>
       <span className="mhOppText"><b><span className="mhPair">{featured.display}</span><span className={featured.direction === 'SHORT' ? 'mhDir down' : 'mhDir up'}>{featured.direction === 'SHORT' ? 'SHORT' : 'LONG'}</span></b><small>{price(featured.price)} · {t.change24} <em className={featured.change >= 0 ? 'up' : 'down'}>{pct(featured.change)}</em></small></span>
       <ChevronRight aria-hidden="true"/>
