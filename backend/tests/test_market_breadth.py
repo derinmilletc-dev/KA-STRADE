@@ -56,9 +56,9 @@ class BreadthTests(unittest.TestCase):
         async def direction(symbol):
             seen.append(len(breadth.listing()["signals"]))
             return "LONG"
-        self.run_scan(breadth, ["A", "B", "C"], direction)
-        self.assertEqual(seen, [0, 1, 2])
-        self.assertEqual(breadth.listing()["progress_total"], 3)
+        self.run_scan(breadth, ["A", "B", "C", "D", "E", "F", "G"], direction)
+        self.assertEqual(seen, [0, 0, 0, 3, 3, 3, 6])  # üçerli tarar, her üçlü hemen listeye girer
+        self.assertEqual(breadth.listing()["progress_total"], 7)
 
     def test_scan_fetches_enough_candles_for_the_analyst(self):
         from app import main

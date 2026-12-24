@@ -1,6 +1,6 @@
 """Genel piyasa durumu: bütün USDT paritelerinde 15 dk'lık Kais yön sinyalini sayar (salt okunur).
 
-Canlı emir trafiği aynı sunucu IP'sini kullandığı için tarama yavaştır (saniyede 3 coin) ve Binance
+Canlı emir trafiği aynı sunucu IP'sini kullandığı için tarama yavaştır (aynı anda 3 coin, saniyede en çok 6) ve Binance
 ağırlığı yükselince ya da bekleme cezası varsa durur. Ana sayfa son bir saatte istenmediyse çalışmaz.
 """
 from __future__ import annotations
@@ -11,7 +11,8 @@ import time
 from typing import Any, Awaitable, Callable
 
 INTERVAL_SECONDS = 900
-PACE_SECONDS = 1 / 3
+PARALLEL = 3
+PACE_SECONDS = 0.5  # her üçlüden sonra bekleme; 500 coin yaklaşık 2 dakika
 USED_WEIGHT_CEILING = 1200
 IDLE_SECONDS = 3600
 logger = logging.getLogger(__name__)
@@ -58,27 +59,28 @@ class MarketBreadth:
         signals: dict[str, list] = {}
         if self.result is None:
             self.signals = signals  # ilk turda liste, coinler geldikçe dolar
-        for index, symbol in enumerate(symbols):
+        for start in range(0, len(symbols), PARALLEL):
             waited = 0
             while busy() and waited < 10:
                 waited += 1
                 await sleep(30)
             if busy():
                 break
-            try:
-                found = await direction_of(symbol)
-            except Exception:  # noqa: BLE001 - tek coin alınamazsa tarama sürer
-                failed_in_row += 1
-                if failed_in_row >= 15:
-                    break
-            else:
+            group = symbols[start:start + PARALLEL]
+            answers = await asyncio.gather(*(direction_of(symbol) for symbol in group), return_exceptions=True)
+            for symbol, found in zip(group, answers):
+                if isinstance(found, BaseException):  # tek coin alınamazsa tarama sürer
+                    failed_in_row += 1
+                    continue
                 failed_in_row = 0
                 scanned += 1
                 direction, signal = found if isinstance(found, tuple) else (found, [found, None])
                 signals[symbol] = list(signal)  # listede gösterilen görüş
                 longs += direction == "LONG"
                 shorts += direction == "SHORT"
-            self.progress = (index + 1, len(symbols))
+            self.progress = (start + len(group), len(symbols))
+            if failed_in_row >= 15:
+                break
             await sleep(PACE_SECONDS)
         # Yarım kalan tur, elde tam bir sonuç varsa onun üzerine yazılmaz.
         if scanned >= len(symbols) * 0.8:
