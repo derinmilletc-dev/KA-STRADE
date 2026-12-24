@@ -1,6 +1,6 @@
 import HomeCalendar from './HomeCalendar'
 import { useEffect, useRef, useState } from 'react'
-import { ChevronRight, Eye, EyeOff , Crown} from 'lucide-react'
+import { ChevronRight, Eye, EyeOff , Check} from 'lucide-react'
 import { API_BASE } from './api'
 import { useMemberAccess } from './premium-access'
 import { currentLang } from './i18n'
@@ -278,8 +278,7 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
     </button>}
 
     {!settled ? <div className="mhPlan mhSkel mhSkelPlan" aria-hidden="true"><i className="big"/><i className="w60"/></div> : <button type="button" className="mhPlan khCard khPlan" onClick={() => onNavigate('billing')}>
-      <span className="khCrown" data-on={plan.kind !== 'free'} aria-hidden="true"><Crown/></span>
-      <span className="khPlanName"><b>{plan.title}</b>{plan.kind === 'master' && <span className="khSr">{t.active}</span>}</span>
+      <span className="khPlanName"><b>{plan.title}</b>{plan.kind === 'master' && <><Check aria-hidden="true"/><span className="khSr">{t.active}</span></>}</span>
       <span className="khPlanInfo">{plan.kind === 'master' ? (plan.detail === t.active ? t.masterDetail : plan.detail) : plan.kind === 'trial' && plan.days !== null ? t.daysLeft(plan.days) : t.upgrade}</span>
       <ChevronRight aria-hidden="true"/>
     </button>}
