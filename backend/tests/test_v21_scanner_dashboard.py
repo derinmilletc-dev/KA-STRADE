@@ -356,6 +356,27 @@ class V21ScannerDashboardTests(unittest.TestCase):
         self.assertEqual(order.await_args_list[1].args[1].symbol, "USUALUSDT")
         self.assertEqual(state["scanner"]["selected_symbols"], ["USUALUSDT"])
 
+    def test_daily_trade_limit_stops_new_automatic_entries(self):
+        first = {"symbol": "STGUSDT", "direction": "LONG", "status": "SELECTED", "entry": 100.0,
+                 "stop_loss": 99.0, "tp1": 101.0, "tp2": 102.0, "tp3": 103.0, "score": 99,
+                 "opportunity_score": 99, "confidence": "HIGH", "reasons": []}
+        second = {**first, "symbol": "USUALUSDT", "score": 98, "opportunity_score": 98}
+        state, app, _ = self._automation_app(first)
+        state["settings"].update({"allowed_symbols": ["STGUSDT", "USUALUSDT"], "daily_trade_limit": 2})
+        state["journal"] = [{"kind": "AUTO_ORDER", "created_at": v21_demo.now_iso()}]
+        result = {"plan": {"entry_price": 100.0, "targets": [101.0, 102.0, 103.0], "stop_loss": 99.0,
+                            "margin_usdt": 5.0, "leverage": 2, "status": "AÇIK"}}
+        order = AsyncMock(return_value=result)
+        # One entry left today: two valid candidates, only one order.
+        self._run_demo_cycle(app, [first, second], order)
+        self.assertEqual(order.await_count, 1)
+        # Limit reached: no scan, no order, automation stays on for tomorrow.
+        scan = self._run_demo_cycle(app, [second], order)
+        scan.assert_not_awaited()
+        self.assertEqual(order.await_count, 1)
+        self.assertEqual(state["auto"]["rejection_gate"], "DAILY_TRADE_LIMIT")
+        self.assertTrue(state["auto"]["enabled"])
+
     MAINTENANCE_CANDIDATE = {"symbol": "STGUSDT", "direction": "LONG", "status": "SELECTED", "entry": 100.0,
                              "stop_loss": 99.0, "tp1": 101.0, "tp2": 102.0, "tp3": 103.0, "score": 99,
                              "opportunity_score": 99, "confidence": "HIGH", "reasons": []}
