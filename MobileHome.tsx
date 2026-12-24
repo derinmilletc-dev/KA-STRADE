@@ -1,6 +1,6 @@
 import HomeCalendar from './HomeCalendar'
 import { useEffect, useRef, useState } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Eye, EyeOff } from 'lucide-react'
 import { API_BASE } from './api'
 import { useMemberAccess } from './premium-access'
 import { currentLang } from './i18n'
@@ -31,6 +31,7 @@ const COPY = {
   tr: {greet: (h: number) => h < 5 ? 'İyi geceler' : h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar', home: 'Ana sayfa',
     liveTitle: 'Toplam bakiye · Binance Futures', coinbaseTitle: 'Bakiye · Coinbase (vadeli + spot)', exchange: 'Borsa', demoTitle: 'Demo hesap bakiyesi', account: 'Hesap', live: 'Canlı', demo: 'Demo',
     unrealized: 'Gerçekleşmemiş', open: (n: number) => `${n} açık işlem`, liveOff: 'Canlı hesap bağlı değil', demoOff: 'Demo hesap bağlı değil',
+    total: 'Toplam bakiye', show: 'Bakiyeyi göster', hide: 'Bakiyeyi gizle', openLabel: 'Açık işlem',
     connect: 'Bağla', portfolio: 'Portföyüm', setupSub: 'Bakiyeni ve işlemlerini takip et.', aiTag: 'AI FIRSATI', setupTitle: 'Hesabını bağla', setupText: 'Binance hesabını ya da demo hesabını bağla; bakiyen ve işlemlerin burada görünsün.', setupLive: 'Binance bağla', setupDemo: 'Demo hesap', notConnectedLink: 'Bağla', selectedOff: 'Bu hesap henüz bağlı değil.', demoAcc: 'Demo hesap', liveAcc: 'Canlı hesap', notConnected: 'Bağlı değil',
     trial: 'Deneme', trialEnds: (d: string) => `${d} tarihinde sona erer`, trialOn: 'Deneme süresi devam ediyor',
     master: 'Master Mode', renews: (d: string) => `${d} tarihinde yenilenir`, ends: (d: string) => `${d} tarihinde sona erer`, active: 'Aktif',
@@ -45,6 +46,7 @@ const COPY = {
   en: {greet: (h: number) => h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening', home: 'Home',
     liveTitle: 'Total balance · Binance Futures', coinbaseTitle: 'Balance · Coinbase (futures + spot)', exchange: 'Exchange', demoTitle: 'Demo account balance', account: 'Account', live: 'Live', demo: 'Demo',
     unrealized: 'Unrealized', open: (n: number) => `${n} open ${n === 1 ? 'trade' : 'trades'}`, liveOff: 'Live account not connected', demoOff: 'Demo account not connected',
+    total: 'Total balance', show: 'Show balance', hide: 'Hide balance', openLabel: 'Open trades',
     connect: 'Connect', portfolio: 'Portfolio', setupSub: 'Track your balance and trades.', aiTag: 'AI SETUP', setupTitle: 'Connect your account', setupText: 'Connect your Binance or demo account to see your balance and trades here.', setupLive: 'Connect Binance', setupDemo: 'Demo account', notConnectedLink: 'Connect', selectedOff: 'This account is not connected yet.', demoAcc: 'Demo account', liveAcc: 'Live account', notConnected: 'Not connected',
     trial: 'Trial', trialEnds: (d: string) => `Ends on ${d}`, trialOn: 'Trial in progress',
     master: 'Master Mode', renews: (d: string) => `Renews on ${d}`, ends: (d: string) => `Ends on ${d}`, active: 'Active',
@@ -79,6 +81,8 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
   const [demo, setDemo] = useState((homeCache.demo ?? null) as DemoAccount | null)
   const [breadth, setBreadth] = useState((homeCache.breadth ?? null) as Breadth | null)
   const [tipIndex, setTipIndex] = useState(0)
+  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem('kt_hide_balance') === '1' } catch { return false } })
+  const toggleHidden = () => setHidden(value => { try { localStorage.setItem('kt_hide_balance', value ? '0' : '1') } catch { /* depolama kapalı */ } return !value })
   const [tab, setTab] = useState<'live' | 'demo' | null>(null)
   const coinbaseVisible = useCoinbaseVisible()
   const [coinbase, setCoinbase] = useState((homeCache.coinbase ?? null) as Account | null)
@@ -209,24 +213,27 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
         <p className="hmMuted">{t.setupText}</p>
         <button type="button" className="hmConnect" onClick={() => onNavigate('setup')}>{t.setupLive}</button>
       </> : <>
-        <div className="hmRow">
-          <span className="hmMuted">{active === 'live' ? (onCoinbase ? t.coinbaseTitle : t.liveTitle) : t.demoTitle}</span>
+        <div className="hmRow hmTop">
           <div className="hmTabs" role="tablist" aria-label={t.account}>
             <button type="button" role="tab" aria-selected={active === 'live'} onClick={() => setTab('live')}>{t.live}</button>
             <button type="button" role="tab" aria-selected={active === 'demo'} onClick={() => setTab('demo')}>{t.demo}</button>
           </div>
+          <span className="hmSource">{active === 'demo' ? 'Demo' : onCoinbase ? 'Coinbase' : 'Binance Futures'}</span>
         </div>
         {coinbaseVisible && !COINBASE_FROZEN && active === 'live' && <div className="hmTabs hmExchange" role="tablist" aria-label={t.exchange}>
           <button type="button" role="tab" aria-selected={!onCoinbase} onClick={() => pickExchange('binance')}>Binance</button>
           <button type="button" role="tab" aria-selected={onCoinbase} onClick={() => pickExchange('coinbase')}>Coinbase</button>
         </div>}
         {shownReady && shown ? <>
-          <div className="hmAmount">{money(shown.wallet_balance as number)}<span>{active === 'live' && onCoinbase ? 'USD' : 'USDT'}</span></div>
-          <div className="hmStats">
-            {finite(shown.unrealized_pnl) && (() => { const open = active === 'live' && onCoinbase ? {value: null, net: Boolean(shown.net)} : accountNetPnl(shown.positions, shown.unrealized_pnl); const value = open.value ?? shown.unrealized_pnl; return <span>{t.unrealized}{open.net ? ' (net)' : ''} <b className={value >= 0 ? 'up' : 'down'}>{signed(value)}</b></span> })()}
-            {active === 'live' && onCoinbase && (shown as Account).today ? <span>{(shown as Account).today}</span> : null}
-            <span>{t.open(Array.isArray(shown.positions) ? shown.positions.length : 0)}</span>
+          <div className="hmLabel"><span>{t.total}</span>
+            <button type="button" aria-pressed={hidden} aria-label={hidden ? t.show : t.hide} onClick={toggleHidden}>{hidden ? <EyeOff aria-hidden="true"/> : <Eye aria-hidden="true"/>}</button>
           </div>
+          <div className="hmAmount">{hidden ? '••••••' : money(shown.wallet_balance as number)}<span>{active === 'live' && onCoinbase ? 'USD' : 'USDT'}</span></div>
+          <div className="hmFigures">
+            {finite(shown.unrealized_pnl) && (() => { const open = active === 'live' && onCoinbase ? {value: null, net: Boolean(shown.net)} : accountNetPnl(shown.positions, shown.unrealized_pnl); const value = open.value ?? shown.unrealized_pnl; return <span><small>{t.unrealized}{open.net ? ' (net)' : ''}</small><b className={hidden ? '' : value >= 0 ? 'up' : 'down'}>{hidden ? '••••' : signed(value)}</b></span> })()}
+            <span><small>{t.openLabel}</small><b>{Array.isArray(shown.positions) ? shown.positions.length : 0}</b></span>
+          </div>
+          {active === 'live' && onCoinbase && (shown as Account).today && !hidden ? <p className="hmMuted">{(shown as Account).today}</p> : null}
           {active === 'live' && (shown.wallet_balance as number) <= 0 && <p className="hmMuted">{onCoinbase ? t.emptyCoinbase : t.emptyWallet}</p>}
         </> : <div className="hmRow">
           <span className="hmMuted">{t.selectedOff}</span>
