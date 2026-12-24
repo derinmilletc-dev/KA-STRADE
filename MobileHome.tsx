@@ -1,4 +1,4 @@
-import MarketCalendarStrip from './MarketCalendarStrip'
+import HomeCalendar from './HomeCalendar'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { API_BASE } from './api'
@@ -13,6 +13,7 @@ import type {Exchange} from './frontend/src/CoinbaseExchangeSwitch'
 import './mobile-home.css'
 import './home-simple.css'
 import {homeTips} from './home-tips'
+import {homeCache} from './home-cache'
 
 // Telefon ana sayfası (<=700px). Tek ekran, kaydırma yok: selam, canlı/demo bakiye, abonelik durumu,
 // piyasa ve öne çıkan fırsat. Sayfalar arası geçiş alttaki menüden yapılır.
@@ -72,15 +73,15 @@ async function getJson<T>(path: string, signal: AbortSignal): Promise<T | null> 
 export default function MobileHome({onNavigate}: {onNavigate: (target: Target) => void}) {
   const {premium, freeTrial, ready} = useMemberAccess()
   const t = COPY[currentLang() === 'en' ? 'en' : 'tr']
-  const [name, setName] = useState('')
-  const [subscription, setSubscription] = useState<Subscription | null>(null)
-  const [live, setLive] = useState<LiveStatus | null>(null)
-  const [demo, setDemo] = useState<DemoAccount | null>(null)
-  const [breadth, setBreadth] = useState<Breadth | null>(null)
+  const [name, setName] = useState((homeCache.name ?? '') as string)
+  const [subscription, setSubscription] = useState((homeCache.subscription ?? null) as Subscription | null)
+  const [live, setLive] = useState((homeCache.live ?? null) as LiveStatus | null)
+  const [demo, setDemo] = useState((homeCache.demo ?? null) as DemoAccount | null)
+  const [breadth, setBreadth] = useState((homeCache.breadth ?? null) as Breadth | null)
   const [tipIndex, setTipIndex] = useState(0)
   const [tab, setTab] = useState<'live' | 'demo' | null>(null)
   const coinbaseVisible = useCoinbaseVisible()
-  const [coinbase, setCoinbase] = useState<Account | null>(null)
+  const [coinbase, setCoinbase] = useState((homeCache.coinbase ?? null) as Account | null)
   const cbFees = useRef<Record<string, string | null>>({})
   const cbOpen = useRef(false)
   useEffect(() => { cbOpen.current = (coinbase?.positions?.length ?? 0) > 0 }, [coinbase])
@@ -88,8 +89,12 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
   // İlk yanıtlar gelene kadar yanlış durum (ör. bağlı hesap için "Hesabını bağla", premium için "Ücretsiz plan") göstermeyiz.
   const [loaded, setLoaded] = useState({session: false, subscription: false, live: false, demo: false})
   const [timedOut, setTimedOut] = useState(false)
-  const settled = timedOut || (ready && loaded.session && loaded.subscription && loaded.live && loaded.demo)
+  const settled = homeCache.ready === true || timedOut || (ready && loaded.session && loaded.subscription && loaded.live && loaded.demo)
   const markLoaded = (key: keyof typeof loaded) => setLoaded(current => current[key] ? current : {...current, [key]: true})
+
+  useEffect(() => {
+    if (settled) Object.assign(homeCache, {ready: true, name, subscription, live, demo, breadth, coinbase})
+  }, [settled, name, subscription, live, demo, breadth, coinbase])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -190,12 +195,12 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
   const liveAccount = onCoinbase ? coinbase : live?.account
   const openCount = Array.isArray(liveAccount?.positions) ? liveAccount.positions.length : 0
   const tips = homeTips(currentLang() === 'en' ? 'en' : 'tr', {open: openCount, pnl: finite(liveAccount?.unrealized_pnl) ? liveAccount.unrealized_pnl : 0,
+    balance: liveShownReady ? liveAccount?.wallet_balance ?? 0 : 0,
     emptyBalance: liveShownReady && (liveAccount?.wallet_balance ?? 0) <= 0, longPct})
   const updatedAt = breadth?.updated_at ? new Date(breadth.updated_at * 1000).toLocaleTimeString(t.locale, {hour: '2-digit', minute: '2-digit'}) : ''
 
   return <section className="mobileHome" aria-label={t.home} data-i18n-skip="">
     <p className="mhHello">{t.greet(new Date().getHours())}{name ? <>, <b>{name}</b></> : null}</p>
-    <MarketCalendarStrip onOpen={() => onNavigate('analyst')}/>
 
     {!settled ? <div className="mhCard mhSkel" aria-busy="true" aria-hidden="true"><i className="w40"/><i className="big"/><i className="w60"/></div>
     : <div className="mhCard hmCard">
@@ -251,6 +256,8 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
         {breadth?.scanning && breadth.progress_total > 0 && <small>{t.progress(breadth.progress, breadth.progress_total)}</small>}
       </>}
     </button>
+
+    <HomeCalendar onOpen={() => onNavigate('analyst')}/>
 
     <div className="hmTip"><small>{t.tip}</small><p>{tips[tipIndex % tips.length]}</p></div>
   </section>

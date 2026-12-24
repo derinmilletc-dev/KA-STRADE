@@ -1,4 +1,5 @@
 import SnowFall from './SnowFall'
+import {clearHomeCache} from './home-cache'
 import {useGreeting} from './Greeting'
 import './greeting.css'
 import { createPortal } from 'react-dom'
@@ -649,6 +650,7 @@ export default function AuthGate({children,surface='customer'}:{children:ReactNo
     sessionRequest.current?.abort()
     setSessionUnavailable(false)
     clearDemoCredentials(token)
+    clearHomeCache()
     setLogin({email:'',password:''}); setRegister({...EMPTY_REGISTRATION})
     setEmail(''); setResetToken(''); setResetPassword({password:'',confirm_password:'',totp_code:''}); setMfaChallenge(''); setMfaCode('')
     setVerificationLinkToken(''); setVerificationStatusToken(''); setVerificationInput('')
