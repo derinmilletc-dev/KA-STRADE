@@ -1,6 +1,6 @@
 import MarketCalendarStrip from './MarketCalendarStrip'
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
-import { BarChart3, ChevronRight, Sparkles, Wallet } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronRight } from 'lucide-react'
 import { API_BASE } from './api'
 import { useMemberAccess } from './premium-access'
 import { currentLang } from './i18n'
@@ -35,7 +35,9 @@ const COPY = {
     free: 'Ücretsiz plan', freeDetail: 'AI sinyalleri ve piyasa analizi', upgrade: 'Yükselt', days: (n: number) => `${n}g`,
     market: 'Piyasa', direction: 'Genel yön', up: 'Yükseliş', down: 'Düşüş', flat: 'Dengeli', waiting: 'Piyasa verisi bekleniyor…',
     featured: 'Öne çıkan fırsat', scanning: 'Tarama yapılıyor…', change24: '24s', locale: 'tr-TR',
-    goLive: 'Canlı işlem aç', goLiveSub: (n: number | null) => n === null ? 'Gerçek hesap' : `Gerçek hesap · ${n} açık işlem`, goDemo: 'Demo işlem aç', goDemoSub: 'Gerçek para kullanmadan dene',
+    subscriptionLabel: 'Abonelik', daysLeft: (n: number) => `${n} gün kaldı`, mood: 'Piyasa durumu', noDirection: 'Belirgin yön yok', share: (p: number, side: string) => `%${p} ${side}`, pctText: (p: number) => `%${p}`,
+    moodNote: (all: number, l: number, sh: number) => `Taranan ${all} coin: ${l} long, ${sh} short sinyali`,
+    goLive: 'Canlı işlem', goLiveSub: (n: number | null) => n === null ? 'Gerçek hesap' : `Gerçek hesap · ${n} açık işlem`, goDemo: 'Demo işlem', goDemoSub: 'Gerçek para kullanmadan dene',
     emptyWallet: 'Bakiyen boş. Binance Futures hesabına para aktar.', emptyCoinbase: 'Bakiyen boş. Coinbase hesabına para aktar.', score: 'puan / 100'},
   en: {greet: (h: number) => h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening', home: 'Home',
     liveTitle: 'Total balance · Binance Futures', coinbaseTitle: 'Balance · Coinbase (futures + spot)', exchange: 'Exchange', demoTitle: 'Demo account balance', account: 'Account', live: 'Live', demo: 'Demo',
@@ -46,28 +48,16 @@ const COPY = {
     free: 'Free plan', freeDetail: 'AI signals and market analysis', upgrade: 'Upgrade', days: (n: number) => `${n}d`,
     market: 'Market', direction: 'Trend', up: 'Bullish', down: 'Bearish', flat: 'Neutral', waiting: 'Waiting for market data…',
     featured: 'Top opportunity', scanning: 'Scanning…', change24: '24h', locale: 'en-US',
-    goLive: 'Open live trade', goLiveSub: (n: number | null) => n === null ? 'Real account' : `Real account · ${n} open ${n === 1 ? 'trade' : 'trades'}`, goDemo: 'Open demo trade', goDemoSub: 'Practice without real money',
+    subscriptionLabel: 'Subscription', daysLeft: (n: number) => `${n} days left`, mood: 'Market outlook', noDirection: 'No clear direction', share: (p: number, side: string) => `${p}% ${side}`, pctText: (p: number) => `${p}%`,
+    moodNote: (all: number, l: number, sh: number) => `${all} coins scanned: ${l} long, ${sh} short signals`,
+    goLive: 'Live trade', goLiveSub: (n: number | null) => n === null ? 'Real account' : `Real account · ${n} open ${n === 1 ? 'trade' : 'trades'}`, goDemo: 'Demo trade', goDemoSub: 'Practice without real money',
     emptyWallet: 'Your balance is empty. Transfer funds to Binance Futures.', emptyCoinbase: 'Your balance is empty. Add funds to Coinbase.', score: 'score / 100'},
 }
 const money = (value: number) => value.toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2})
-const price = (value: number) => value.toLocaleString('tr-TR', {maximumFractionDigits: value < 10 ? 4 : 2})
-const pct = (value: number) => `${value >= 0 ? '+' : '−'}${Math.abs(value).toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}%`
 const signed = (value: number) => `${value >= 0 ? '+' : '−'}${money(Math.abs(value))}`
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 const daysUntil = (iso?: string | null) => { const at = iso ? Date.parse(iso) : NaN; return Number.isFinite(at) ? Math.max(0, Math.ceil((at - Date.now()) / 86_400_000)) : null }
 const longDate = (iso: string | null | undefined, locale: string) => { const at = iso ? new Date(iso) : null; return at && Number.isFinite(at.getTime()) ? at.toLocaleDateString(locale, {day: 'numeric', month: 'long', year: 'numeric'}) : '' }
-
-const BinanceMark = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 3.5 2.2 2.2L9.4 10.5 7.2 8.3 12 3.5Zm4.8 4.8 2.2 2.2-2.2 2.2-2.2-2.2 2.2-2.2ZM7.2 13.7l2.2 2.2-2.2 2.2L5 15.9l2.2-2.2Zm9.6 0 2.2 2.2-2.2 2.2-2.2-2.2 2.2-2.2ZM12 8.9l3.1 3.1-3.1 3.1L8.9 12 12 8.9Zm0 7.6 2.2 2.2L12 21l-2.2-2.3 2.2-2.2Z"/></svg>
-
-function Coin({symbol}: {symbol: string}) {
-  const base = symbol.replace(/USDT$/, '')
-  const glyph = base === 'BTC' ? <text x="12" y="16.6" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff">₿</text>
-    : base === 'ETH' ? <path fill="#fff" d="M12 4.5 7.3 12.2 12 15l4.7-2.8L12 4.5Zm0 11.6-4.7-2.8L12 19.5l4.7-6.2L12 16.1Z"/>
-    : base === 'BNB' ? <path fill="#fff" d="m12 5 2 2-4.4 4.4-2-2L12 5Zm4.4 4.4 2 2-2 2-2-2 2-2Zm-8.8 4.2 2 2-2 2-2-2 2-2Zm8.8 0 2 2-2 2-2-2 2-2ZM12 10l2 2-2 2-2-2 2-2Zm0 7 2 2-2 2-2-2 2-2Z" transform="translate(0 -1.5)"/>
-    : base === 'SOL' ? <g fill="#9be8c8"><path d="M7 8h10.5l-1.3 1.7H5.7zM7 11.2h10.5l-1.3 1.7H5.7zM5.7 14.4h10.5L17.5 16H7z"/></g>
-    : <text x="12" y="15.4" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#cbd5e1">{base.slice(0, 3)}</text>
-  return <svg className={`mhCoin mhCoin-${base}`} viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/>{glyph}</svg>
-}
 
 async function getJson<T>(path: string, signal: AbortSignal): Promise<T | null> {
   try {
@@ -164,9 +154,6 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
   const other = active === 'live' ? demo : (onCoinbase ? coinbase : live?.account)
   const otherReady = active === 'live' ? demoReady : liveShownReady
 
-  const featured = useMemo(() => [...universe].filter(row => row.direction === 'LONG' || row.direction === 'SHORT')
-    .sort((left, right) => (right.final_decision_score ?? right.smart_score ?? 0) - (left.final_decision_score ?? left.smart_score ?? 0))[0], [universe])
-
   const plan = (() => {
     const status = subscription?.status
     if (status === 'TRIALING' || (!subscription && freeTrial)) {
@@ -181,69 +168,67 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
     return {kind: 'free', title: t.free, detail: t.freeDetail, days: null, progress: 0}
   })()
 
+  const longs = universe.filter(row => row.direction === 'LONG').length
+  const shorts = universe.filter(row => row.direction === 'SHORT').length
+  // Genel piyasa: taranan coinlerde yön veren sinyallerin long/short payı (yön yoksa yüzde gösterilmez).
+  const directional = longs + shorts
+  const longPct = directional ? Math.round(longs / directional * 100) : null
+  const lead = longPct === null ? null : longPct === 50 ? {text: t.flat, tone: ''} : longPct > 50 ? {text: t.share(longPct, 'Long'), tone: 'up'} : {text: t.share(100 - longPct, 'Short'), tone: 'down'}
+
   return <section className="mobileHome" aria-label={t.home} data-i18n-skip="">
-    <p className="mhHello">{t.greet(new Date().getHours())}{name ? <>, <b>{name}</b></> : null}{settled && plan.kind === 'master' && <button type="button" className="mhBadge" onClick={() => onNavigate('billing')}>Master</button>}</p>
+    <p className="mhHello">{t.greet(new Date().getHours())}{name ? <>, <b>{name}</b></> : null}</p>
     <MarketCalendarStrip onOpen={() => onNavigate('analyst')}/>
 
     {!settled ? <div className="mhCard mhSkel" aria-busy="true" aria-hidden="true"><i className="w40"/><i className="big"/><i className="w60"/></div>
-    : !liveReady && !demoReady && !coinbaseReady ? <div className="mhCard mhSetup">
-      <div className="mhCoinArt" aria-hidden="true"><Coin symbol="ETHUSDT"/><Coin symbol="BNBUSDT"/><Coin symbol="BTCUSDT"/></div>
-      <div className="mhCardHead"><span className="mhIconTile"><Wallet aria-hidden="true"/></span><b>{t.portfolio}</b></div>
-      <h2>{t.setupTitle}</h2>
-      <strong>{t.setupSub}</strong>
-      <p>{t.setupText}</p>
-      <div className="mhSetupActions">
-        <button type="button" className="primary" onClick={() => onNavigate('setup')}><BinanceMark/>{t.setupLive}</button>
-        <button type="button" onClick={() => onNavigate('setup')}><BarChart3 aria-hidden="true"/>{t.setupDemo}</button>
-      </div>
-    </div> : <div className="mhCard mhBalance">
-      <div className="mhCardHead">
-        <span className="mhIconTile"><Wallet aria-hidden="true"/></span><b>{t.portfolio}</b>
-        <div className="mhTabs" role="tablist" aria-label={t.account}>
-          <button type="button" role="tab" aria-selected={active === 'live'} className={active === 'live' ? 'on' : ''} onClick={() => setTab('live')}>{t.live}</button>
-          <button type="button" role="tab" aria-selected={active === 'demo'} className={active === 'demo' ? 'on' : ''} onClick={() => setTab('demo')}>{t.demo}</button>
+    : <div className="mhCard hmCard">
+      {!liveReady && !demoReady && !coinbaseReady ? <>
+        <b className="hmTitle">{t.setupTitle}</b>
+        <p className="hmMuted">{t.setupText}</p>
+        <button type="button" className="hmConnect" onClick={() => onNavigate('setup')}>{t.setupLive}</button>
+      </> : <>
+        <div className="hmRow">
+          <span className="hmMuted">{active === 'live' ? (onCoinbase ? t.coinbaseTitle : t.liveTitle) : t.demoTitle}</span>
+          <div className="hmTabs" role="tablist" aria-label={t.account}>
+            <button type="button" role="tab" aria-selected={active === 'live'} onClick={() => setTab('live')}>{t.live}</button>
+            <button type="button" role="tab" aria-selected={active === 'demo'} onClick={() => setTab('demo')}>{t.demo}</button>
+          </div>
         </div>
+        {coinbaseVisible && !COINBASE_FROZEN && active === 'live' && <div className="hmTabs hmExchange" role="tablist" aria-label={t.exchange}>
+          <button type="button" role="tab" aria-selected={!onCoinbase} onClick={() => pickExchange('binance')}>Binance</button>
+          <button type="button" role="tab" aria-selected={onCoinbase} onClick={() => pickExchange('coinbase')}>Coinbase</button>
+        </div>}
+        {shownReady && shown ? <>
+          <div className="hmAmount">{money(shown.wallet_balance as number)}<span>{active === 'live' && onCoinbase ? 'USD' : 'USDT'}</span></div>
+          <div className="hmStats">
+            {finite(shown.unrealized_pnl) && (() => { const open = active === 'live' && onCoinbase ? {value: null, net: Boolean(shown.net)} : accountNetPnl(shown.positions, shown.unrealized_pnl); const value = open.value ?? shown.unrealized_pnl; return <span>{t.unrealized}{open.net ? ' (net)' : ''} <b className={value >= 0 ? 'up' : 'down'}>{signed(value)}</b></span> })()}
+            {active === 'live' && onCoinbase && (shown as Account).today ? <span>{(shown as Account).today}</span> : null}
+            <span>{t.open(Array.isArray(shown.positions) ? shown.positions.length : 0)}</span>
+          </div>
+          {active === 'live' && (shown.wallet_balance as number) <= 0 && <p className="hmMuted">{onCoinbase ? t.emptyCoinbase : t.emptyWallet}</p>}
+        </> : <div className="hmRow">
+          <span className="hmMuted">{t.selectedOff}</span>
+          <button type="button" className="hmLink" onClick={() => onNavigate('setup')}>{t.connect}</button>
+        </div>}
+      </>}
+      <div className="hmActions">
+        <button type="button" className="hmLive" onClick={() => onNavigate('master-trade')}>{t.goLive}</button>
+        <button type="button" onClick={() => onNavigate('trading')}>{t.goDemo}</button>
       </div>
-      {coinbaseVisible && !COINBASE_FROZEN && active === 'live' && <div className="mhTabs mhExchange" role="tablist" aria-label={t.exchange}>
-        <button type="button" role="tab" aria-selected={!onCoinbase} className={!onCoinbase ? 'on' : ''} onClick={() => pickExchange('binance')}>Binance</button>
-        <button type="button" role="tab" aria-selected={onCoinbase} className={onCoinbase ? 'on' : ''} onClick={() => pickExchange('coinbase')}>Coinbase</button>
-      </div>}
-      <small className="mhBalanceLabel">{active === 'live' ? (onCoinbase ? t.coinbaseTitle : t.liveTitle) : t.demoTitle}</small>
-      {shownReady && shown ? <>
-        <div className="mhAmount">{money(shown.wallet_balance as number)}<span>{active === 'live' && onCoinbase ? 'USD' : 'USDT'}</span></div>
-        <div className="mhChange">
-          {finite(shown.unrealized_pnl) && (() => { const open = active === 'live' && onCoinbase ? {value: null, net: Boolean(shown.net)} : accountNetPnl(shown.positions, shown.unrealized_pnl); const value = open.value ?? shown.unrealized_pnl; return <span>{t.unrealized}{open.net ? ' (net)' : ''} <b className={value >= 0 ? 'up' : 'down'}>{signed(value)}</b></span> })()}
-          {active === 'live' && onCoinbase && (shown as Account).today ? <span>{(shown as Account).today}</span> : null}
-          <span>{t.open(Array.isArray(shown.positions) ? shown.positions.length : 0)}</span>
-        </div>
-        {active === 'live' && (shown.wallet_balance as number) <= 0 && <p className="mhHint">{onCoinbase ? t.emptyCoinbase : t.emptyWallet}</p>}
-      </> : <div className="mhEmpty">
-        <span>{t.selectedOff}</span>
-        <button type="button" onClick={() => onNavigate('setup')}>{t.connect}</button>
-      </div>}
     </div>}
 
-    {!settled || plan.kind === 'master' ? null : <button type="button" className={`mhPlan mhPlan-${plan.kind}`} onClick={() => onNavigate('billing')}>
-      {plan.kind === 'free' ? <span className="mhIconTile mhPlanIcon"><Sparkles aria-hidden="true"/></span>
-        : <span className="mhRing" style={{'--p': `${Math.round(plan.progress * 100)}%`} as CSSProperties}><span>{plan.days === null ? '✓' : t.days(plan.days)}</span></span>}
-      <span className="mhPlanText"><b>{plan.title}</b><small>{plan.detail}</small></span>
-      <span className="mhPlanCta">{t.upgrade}<ChevronRight aria-hidden="true"/></span>
+    {!settled ? <div className="mhPlan mhSkel mhSkelPlan" aria-hidden="true"><i className="big"/><i className="w60"/></div> : <button type="button" className="mhPlan hmPlan" onClick={() => onNavigate('billing')}>
+      <span><small>{t.subscriptionLabel}</small><b>{plan.title}</b>{plan.detail !== t.active && <small>{plan.detail}</small>}</span>
+      <em className={plan.kind === 'free' ? '' : 'up'}>{plan.kind === 'master' ? t.active : plan.kind === 'trial' && plan.days !== null ? t.daysLeft(plan.days) : t.upgrade}<ChevronRight aria-hidden="true"/></em>
     </button>}
 
-    <button type="button" className="mhTrade mhTradeLive" onClick={() => onNavigate('master-trade')}>
-      <span><b>{t.goLive}</b><small>{t.goLiveSub(liveShownReady ? (Array.isArray((onCoinbase ? coinbase : live?.account)?.positions) ? (onCoinbase ? coinbase : live?.account)!.positions!.length : 0) : null)}</small></span>
-      <ChevronRight aria-hidden="true"/>
+    <button type="button" className="mhOpp hmMood" onClick={() => onNavigate('analyst')}>
+      <span className="hmRow"><small>{t.mood}</small>{lead && <ChevronRight aria-hidden="true"/>}</span>
+      {lead && longPct !== null ? <>
+        <b className={lead.tone}>{lead.text}</b>
+        <span className="hmBar" aria-hidden="true"><i style={{width: `${longPct}%`}}/></span>
+        <span className="hmRow hmLegend"><span>Long {t.pctText(longPct)}</span><span>Short {t.pctText(100 - longPct)}</span></span>
+        <small>{t.moodNote(universe.length, longs, shorts)}</small>
+      </> : <b>{universe.length ? t.noDirection : t.scanning}</b>}
     </button>
-    <button type="button" className="mhTrade" onClick={() => onNavigate('trading')}>
-      <span><b>{t.goDemo}</b><small>{t.goDemoSub}</small></span>
-      <ChevronRight aria-hidden="true"/>
-    </button>
-
-    {featured ? <button type="button" className="mhOpp" onClick={() => onNavigate('analyst')}>
-      <span className="mhScoreBox"><small>{t.aiTag}</small><span className="mhScore">{Math.round(featured.final_decision_score ?? featured.smart_score ?? 0)}</span><small className="mhScoreUnit">{t.score}</small>
-        <i className="mhMeter"><i style={{width: `${Math.max(4, Math.min(100, Math.round(featured.final_decision_score ?? featured.smart_score ?? 0)))}%`}}/></i></span>
-      <span className="mhOppText"><b><span className="mhPair">{featured.display}</span><span className={featured.direction === 'SHORT' ? 'mhDir down' : 'mhDir up'}>{featured.direction === 'SHORT' ? 'SHORT' : 'LONG'}</span></b><small>{price(featured.price)} · {t.change24} <em className={featured.change >= 0 ? 'up' : 'down'}>{pct(featured.change)}</em></small></span>
-      <ChevronRight aria-hidden="true"/>
-    </button> : <div className="mhOpp mhOppEmpty"><span className="mhOppText"><small>{t.featured}</small><b>{t.scanning}</b></span></div>}
   </section>
 }
