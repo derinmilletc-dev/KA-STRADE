@@ -197,3 +197,27 @@ html body #root main.v26App .mobileHome.mobileHome .hmTip{margin-top:auto}
   html body #root main.v26App .mobileHome.mobileHome .hmActions{margin-top:8px}
   html body #root main.v26App .mobileHome.mobileHome .hmList>*{padding-top:12px!important;padding-bottom:12px!important}
 }
+
+/* Cüzdan paneli: bakiye, rakam şeridi ve butonlar tek yüzeyde; alttaki listeyle aynı dil. */
+html body #root main.v26App .mobileHome.mobileHome .hmCard{padding:6px 14px 14px!important;border-radius:12px!important;background:#111318!important}
+html body #root main.v26App .mobileHome.mobileHome .hmFigures{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;margin-top:12px;padding:12px 0;border-top:1px solid #1f222a;border-bottom:1px solid #1f222a}
+html body #root main.v26App .mobileHome.mobileHome .hmFigures>span,html body #root main.v26App .mobileHome.mobileHome .hmFigures>span+span{align-items:flex-start;gap:4px;padding:0 10px}
+html body #root main.v26App .mobileHome.mobileHome .hmFigures>span+span{border-left:1px solid #1f222a}
+html body #root main.v26App .mobileHome.mobileHome .hmFigures>span:first-child{padding-left:0}
+html body #root main.v26App .mobileHome.mobileHome .hmFigures>span:last-child{padding-right:0}
+html body #root main.v26App .mobileHome.mobileHome .hmFigures b{font-size:15px;white-space:nowrap}
+html body #root main.v26App .mobileHome.mobileHome .hmActions{margin-top:12px}
+html body #root main.v26App .mobileHome.mobileHome .hmActions .hmLive{background:#0ea877}
+@media (min-height:740px){ html body #root main.v26App .mobileHome.mobileHome .hmAmount{font-size:40px} html body #root main.v26App .mobileHome.mobileHome .hmFigures{margin-top:16px;padding:16px 0} html body #root main.v26App .mobileHome.mobileHome .hmActions{margin-top:16px} }
+
+/* Alt menü payı sayfanın içinde: içerik sığmazsa kaydırılır, hiçbir satır menünün arkasında kalmaz. */
+html body #root main.v26App .mobileHome.mobileHome{min-height:calc(100dvh - 60px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding-bottom:82px!important}
+@media (min-height:740px){ html body #root main.v26App .mobileHome.mobileHome{gap:16px} html body #root main.v26App .mobileHome.mobileHome .hmFigures{margin-top:12px;padding:12px 0} html body #root main.v26App .mobileHome.mobileHome .hmActions{margin-top:12px} html body #root main.v26App .mobileHome.mobileHome .hmTop{margin-bottom:10px} }
+@media (max-height:739px){
+  html body #root main.v26App .mobileHome.mobileHome{gap:10px}
+  html body #root main.v26App .mobileHome.mobileHome .hmCard{gap:4px;padding:4px 14px 12px!important}
+  html body #root main.v26App .mobileHome.mobileHome .hmAmount{font-size:28px}
+  html body #root main.v26App .mobileHome.mobileHome .hmFigures{margin-top:6px;padding:8px 0}
+  html body #root main.v26App .mobileHome.mobileHome .hmActions{margin-top:8px}
+  html body #root main.v26App .mobileHome.mobileHome .hmList>*{padding-top:10px!important;padding-bottom:10px!important}
+}
