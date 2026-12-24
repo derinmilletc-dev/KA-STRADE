@@ -26,6 +26,7 @@ export default function AnalystPhone({fallback, favorites, canFavorite, onToggle
   const [signals, setSignals] = useState<Record<string, Signal>>({})
   const [query, setQuery] = useState('')
   const [updated, setUpdated] = useState<number | null>(null)
+  const [scan, setScan] = useState<{done: number; total: number} | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('volume')
   const [shown, setShown] = useState(PAGE)
@@ -40,7 +41,10 @@ export default function AnalystPhone({fallback, favorites, canFavorite, onToggle
       const [list, found] = await Promise.all([get('/markets?limit=500').catch(() => null), get('/market-signals').catch(() => null)])
       if (!alive) return
       if (Array.isArray(list) && list.length) setMarkets(list)
-      if (found?.signals) { setSignals(found.signals); setUpdated(found.updated_at ?? null) }
+      if (found?.signals) {
+        setSignals(found.signals); setUpdated(found.updated_at ?? null)
+        setScan({done: found.progress ?? 0, total: found.progress_total ?? 0})
+      }
     }
     void load()
     const timer = window.setInterval(() => void load(), 20000)
@@ -53,10 +57,13 @@ export default function AnalystPhone({fallback, favorites, canFavorite, onToggle
     const base: Market[] = markets.length ? markets : fallback
     return base.map(market => {
       const row = known.get(market.symbol)
-      const signal = signals[market.symbol] ?? (row ? [row.direction, row.confidence] as Signal : null)
-      return {...market, direction: signal?.[0] ?? '', score: signal?.[1] ?? null}
+      // İlk tarama bitmeden yedek liste kullanılmaz: yarım veri sonuç gibi görünmesin.
+      const signal = signals[market.symbol] ?? (row && updated ? [row.direction, row.confidence] as Signal : null)
+      // Puansız "Bekle", analizin hesaplanamadığı anlamına gelir; sonuç gibi gösterilmez.
+      const missing = !signal || (signal[0] === 'BEKLE' && signal[1] === null)
+      return {...market, direction: missing ? '' : signal[0], score: missing ? null : signal[1]}
     })
-  }, [markets, signals, fallback])
+  }, [markets, signals, fallback, updated])
 
   const rows = useMemo(() => {
     const term = query.trim().toUpperCase()
@@ -73,6 +80,8 @@ export default function AnalystPhone({fallback, favorites, canFavorite, onToggle
     const wait = all.filter(row => row.direction === 'BEKLE').length
     return {long, short, wait, total: long + short + wait}
   }, [all])
+  // Sunucunun ilk tam turu bitene kadar sayılar gösterilmez.
+  const preparing = updated === null
   const head = (label: string, active: boolean, next: Sort, arrow: string) =>
     <button type="button" aria-pressed={active} onClick={() => setSort(next)}>{label}{active && <i aria-hidden="true">{arrow}</i>}</button>
 
@@ -98,7 +107,11 @@ export default function AnalystPhone({fallback, favorites, canFavorite, onToggle
 
   return <section className="apPage">
     <label className="apSearch"><Search aria-hidden="true"/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Coin ara" aria-label="Coin ara" autoCapitalize="characters" autoCorrect="off"/></label>
-    {mood.total > 0 && <div className="apMood">
+    {preparing && <div className="apMood" role="status">
+      <p><span>Sinyaller hazırlanıyor…</span>{scan && scan.total > 0 && <span data-i18n-skip="">{scan.done} / {scan.total}</span>}</p>
+      <div aria-hidden="true"><i data-side="long" style={{flexGrow: scan?.done ?? 0}}/><i style={{flexGrow: Math.max(1, (scan?.total ?? 1) - (scan?.done ?? 0))}}/></div>
+    </div>}
+    {!preparing && mood.total > 0 && <div className="apMood">
       <p><span data-tone="up">{mood.long} Long</span><span>{mood.wait} Bekle</span><span data-tone="down">{mood.short} Short</span></p>
       <div aria-hidden="true"><i data-side="long" style={{flexGrow: mood.long}}/><i style={{flexGrow: mood.wait}}/><i data-side="short" style={{flexGrow: mood.short}}/></div>
       {updated && <small>Sinyaller 15 dk’lık grafikten · {new Date(updated * 1000).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'})}</small>}
@@ -121,13 +134,13 @@ export default function AnalystPhone({fallback, favorites, canFavorite, onToggle
           <button type="button" className="apRow" onClick={() => show(row.symbol)}>
             <span className="apName"><b>{name}{favorites.includes(row.symbol) && <Star aria-hidden="true" fill="currentColor"/>}</b><small>{compact(row.volume)}</small></span>
             <span className="apNums"><b>{price(row.price)}</b><em data-tone={row.change >= 0 ? 'up' : 'down'}>{percent(row.change)}</em></span>
-            <span className="apSignal" data-side={tone ?? 'flat'}>{!row.direction ? <b>—</b> : <><b>{row.direction === 'LONG' ? 'Long' : row.direction === 'SHORT' ? 'Short' : 'Bekle'}</b>{row.score !== null && tone && <em>{Math.round(row.score)}</em>}</>}</span>
+            <span className="apSignal" data-side={tone ?? 'flat'}>{!row.direction ? <b>{preparing ? '…' : '—'}</b> : <><b>{row.direction === 'LONG' ? 'Long' : row.direction === 'SHORT' ? 'Short' : 'Bekle'}</b>{row.score !== null && tone && <em>{Math.round(row.score)}</em>}</>}</span>
           </button>
           <button type="button" className="apIcon" onClick={() => onStudio(row.symbol)} aria-label={`${row.display} · Analiz Stüdyosu`}><CandlestickChart aria-hidden="true"/></button>
         </li>
       })}
     </ul>
-    {!rows.length && <p className="apEmpty">{filter === 'fav' ? 'Takip listen boş. Bir coini açıp yıldıza bas.' : all.length ? 'Sonuç yok.' : 'Yükleniyor…'}</p>}
+    {!rows.length && <p className="apEmpty">{preparing && (filter === 'long' || filter === 'short') ? 'Sinyaller hazırlanıyor…' : filter === 'fav' ? 'Takip listen boş. Bir coini açıp yıldıza bas.' : all.length ? 'Sonuç yok.' : 'Yükleniyor…'}</p>}
     {rows.length > shown && <button type="button" className="apMore" onClick={() => setShown(shown + PAGE)}>Daha fazla göster ({rows.length - shown})</button>}
   </section>
 }

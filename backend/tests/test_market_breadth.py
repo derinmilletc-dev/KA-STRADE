@@ -49,6 +49,23 @@ class BreadthTests(unittest.TestCase):
         self.run_scan(breadth, ["A"] * 40, broken)
         self.assertEqual(breadth.snapshot()["updated_at"], 1000.0)
 
+    def test_first_scan_publishes_signals_as_they_arrive(self):
+        seen = []
+        breadth = MarketBreadth(clock=lambda: 1000.0)
+
+        async def direction(symbol):
+            seen.append(len(breadth.listing()["signals"]))
+            return "LONG"
+        self.run_scan(breadth, ["A", "B", "C"], direction)
+        self.assertEqual(seen, [0, 1, 2])
+        self.assertEqual(breadth.listing()["progress_total"], 3)
+
+    def test_scan_fetches_enough_candles_for_the_analyst(self):
+        from app import main
+        from app.analyst_v2 import PREF_BARS
+        # Son (açık) mum atılır; kalan sayı analistin istediğinden az olursa her coin "Bekle" çıkar.
+        self.assertGreater(main.BREADTH_CANDLES - 1, PREF_BARS)
+
 
 if __name__ == "__main__":
     unittest.main()

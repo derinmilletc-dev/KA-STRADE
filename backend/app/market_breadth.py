@@ -41,7 +41,8 @@ class MarketBreadth:
 
     def listing(self) -> dict[str, Any]:
         view = self.snapshot()
-        return {"signals": self.signals, "updated_at": view["updated_at"], "scanning": view["scanning"],
+        return {"signals": dict(self.signals), "updated_at": view["updated_at"], "scanning": view["scanning"],
+                "progress": view["progress"], "progress_total": view["progress_total"],
                 "interval_minutes": view["interval_minutes"]}
 
     async def scan(
@@ -55,6 +56,8 @@ class MarketBreadth:
         longs = shorts = scanned = failed_in_row = 0
         self.progress = (0, len(symbols))
         signals: dict[str, list] = {}
+        if self.result is None:
+            self.signals = signals  # ilk turda liste, coinler geldikçe dolar
         for index, symbol in enumerate(symbols):
             waited = 0
             while busy() and waited < 10:
