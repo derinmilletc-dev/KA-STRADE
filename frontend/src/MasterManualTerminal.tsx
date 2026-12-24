@@ -199,6 +199,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [menuPrice, setMenuPrice] = useState<number | null>(null)   // basılı tutulan fiyat
   const hold = useRef<{timer: number; x: number; y: number} | null>(null)
   const [flash, setFlash] = useState(false)   // listeden seçilen pozisyonun seviyeleri kısa süre vurgulanır
+  const [lineCard, setLineCard] = useState<{side: Side; y: number} | null>(null)   // giriş çizgisine dokununca açılan kart
+  const tap = useRef<{x: number; y: number; at: number} | null>(null)
   const [awayFromLatest, setAwayFromLatest] = useState(false)   // grafik son muma bakmıyorsa "güncele dön" çıkar
   const [hoverBar, setHoverBar] = useState<{open: number; high: number; low: number; close: number} | null>(null)
   const [groupOpen, setGroupOpen] = useState<Record<string, boolean>>({})
@@ -697,6 +699,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
 
   useEffect(() => { if (!full) { setSheet(null); setMenuPrice(null) } }, [full])
   useEffect(() => { setMenuPrice(null) }, [symbol])
+  useEffect(() => { setLineCard(null) }, [symbol, interval, full])
 
   useEffect(() => {
     if (!full) return
@@ -777,8 +780,25 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const value = series.current.coordinateToPrice(clientY - box.current.getBoundingClientRect().top)
     if (value !== null && Number.isFinite(value) && value > 0) { setSheet(null); setMenuPrice(sig(value)) }
   }
+  // MT5 gibi: giriş çizgisine (±16 px) kısa dokunuş pozisyon kartını açar; sürükleme ve basılı tutma sayılmaz.
+  const tapStart = (event: ReactPointerEvent<HTMLDivElement>) => { tap.current = event.button === 0 && event.isPrimary ? {x: event.clientX, y: event.clientY, at: Date.now()} : null }
+  const tapEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const start = tap.current
+    tap.current = null
+    if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8 || Date.now() - start.at > 450) return
+    const y = event.clientY - event.currentTarget.getBoundingClientRect().top
+    let best: {side: Side; y: number; gap: number} | null = null
+    for (const item of mine) {
+      const at = series.current?.priceToCoordinate(item.entry)
+      if (at === null || at === undefined) continue
+      const gap = Math.abs(Number(at) - y)
+      if (gap <= 16 && (!best || gap < best.gap)) best = {side: item.side, y: Number(at), gap}
+    }
+    setLineCard(best ? {side: best.side, y: best.y} : null)
+  }
   const holdStart = (event: ReactPointerEvent<HTMLDivElement>) => {
     holdEnd()
+    tapStart(event)
     if (!full || event.button !== 0 || !event.isPrimary) return
     const {clientX: x, clientY: y} = event
     hold.current = {x, y, timer: window.setTimeout(() => { hold.current = null; openMenuAt(y) }, 500)}
@@ -962,8 +982,27 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         </div>
         <button type="button" className="mmtFullExit" onClick={() => setFull(false)} aria-label="Tam ekrandan çık" title="Tam ekrandan çık"><X aria-hidden="true"/></button>
       </div>}
-      <div ref={box} className="mmtChart" aria-label={`${symbol} mum grafiği`} onPointerDown={holdStart} onPointerMove={holdMove} onPointerUp={holdEnd} onPointerCancel={holdEnd} onPointerLeave={holdEnd}
+      <div ref={box} className="mmtChart" aria-label={`${symbol} mum grafiği`} onPointerDown={holdStart} onPointerMove={holdMove} onPointerUp={event => { holdEnd(); tapEnd(event) }} onPointerCancel={() => { holdEnd(); tap.current = null }} onPointerLeave={holdEnd}
         onContextMenu={event => { if (!full) return; event.preventDefault(); holdEnd(); openMenuAt(event.clientY) }}/>
+      {(() => {
+        const group = lineCard && groups.find(entry => entry.position.symbol === symbol && entry.position.side === lineCard.side)
+        if (!lineCard || !group) return null
+        const item = group.position, planId = group.planId, label = coin(item.symbol)
+        const record = planRecordFor(item), view = record ? readPlan(record) : null
+        const top = (box.current?.offsetTop ?? 0) + Math.min(Math.max(lineCard.y + 12, 8), Math.max(8, plotHeight() - 116))
+        return <div className="mmtLineCard" role="dialog" aria-label={`${label} ${tx('pozisyonu', 'position')}`} style={{top}} data-i18n-skip>
+          <div className="mmtLineHead">
+            <b>{label}</b><i data-side={item.side}>{sideWord(item.side)}{item.leverage ? ` ${item.leverage}x` : ''}</i>
+            <strong data-tone={item.pnl >= 0 ? 'up' : 'down'}>{item.pnl >= 0 ? '+' : ''}{formatUsd(item.pnl)} USDT</strong>
+            <button type="button" className="mmtLineX" aria-label={tx('Kartı kapat', 'Dismiss')} onClick={() => setLineCard(null)}><X aria-hidden="true"/></button>
+          </div>
+          <div className="mmtLineActions" data-three={planId ? true : undefined}>
+            <button type="button" className="go" disabled={busy} onClick={() => { setLineCard(null); pressClose(item) }}>{tx('Kapat', 'Close')}</button>
+            {planId && <button type="button" disabled={busy} onClick={() => { setLineCard(null); act(tx(`${label} pozisyonunun yarısı kapatılacak.`, `Half of the ${label} position will be closed.`), tx('Onayla ve kapat', 'Confirm and close'), tx(`${label} pozisyonunun yarısı kapatıldı.`, `Half of the ${label} position was closed.`), confirmed => onReduce(planId, 50, confirmed)) }}>{tx('Yarısını kapat', 'Close half')}</button>}
+            {planId && <button type="button" disabled={busy || !breakevenReady(item, view?.stop ?? null)} onClick={() => { setLineCard(null); act(tx(`${label} stopu giriş fiyatına (${formatPx(item.entry)}) taşınacak.`, `The ${label} stop will move to the entry price (${formatPx(item.entry)}).`), tx('Onayla ve taşı', 'Confirm and move'), tx(`${label} stopu girişe taşındı.`, `${label} stop moved to entry.`), confirmed => onProtection(planId, {stop_loss: sig(item.entry)}, confirmed)) }}>{tx('Stop = giriş', 'Stop to entry')}</button>}
+          </div>
+        </div>
+      })()}
       {base?.error && <p className="mmtChartNote">Grafik verisi alınamadı.</p>}
       <div className="mmtLegend" aria-hidden={legend ? undefined : true}>
         <div className="mmtPills" role="group" aria-label="Göstergeler ve ses">
@@ -1231,7 +1270,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
               ask.order.no_targets ? (english ? 'no targets' : 'hedef yok') : (english ? 'with targets' : 'hedefli')].join(' · ')}</p>)}
         {ask.kind === 'ticket' && <p>{coin(ask.group.position.symbol)} #{ask.ticket.id.slice(1)} ({formatQty(ask.ticket.quantity)}) kapatılacak; diğer işlemler açık kalır.</p>}
         {ask.kind === 'closeAll' && <p>Tüm coinlerdeki açık işlemler ({ticketCount}) piyasa fiyatından kapatılacak.</p>}
-        {ask.kind === 'close' && <p>{coin(ask.position.symbol)} {sideWord(ask.position.side)} pozisyonu kapatılacak.</p>}
+        {ask.kind === 'close' && <p data-i18n-skip>{tx(`${coin(ask.position.symbol)} ${sideWord(ask.position.side)} pozisyonu kapatılacak.`, `The ${coin(ask.position.symbol)} ${sideWord(ask.position.side)} position will be closed.`)}</p>}
         {ask.kind === 'level' && <p>{coin(ask.handle.symbol)} {sideWord(ask.handle.side)}: {KIND_NAME[ask.handle.kind].toLowerCase()} {ask.handle.ghost ? 'eklenecek:' : `${formatPx(ask.handle.price)} yerine`} {formatPx(ask.price)} olacak.</p>}
         {ask.kind === 'cancel' && <p>{coin(ask.symbol)} bekleyen emri iptal edilecek.</p>}
         {ask.kind === 'action' && <p>{ask.text}</p>}

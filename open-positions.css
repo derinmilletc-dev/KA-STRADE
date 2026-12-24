@@ -43,6 +43,12 @@ html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxAs
 html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxAsk li,html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxAsk .opxSum{display:flex;justify-content:space-between;gap:10px;padding:8px 0;font-size:13px}
 html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxAsk section>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxAsk .go{background:#e5484d!important;border-color:#e5484d!important;color:#fff!important;font-weight:700}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxManage{display:grid;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxTrail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxTrail span{grid-column:1/-1;font-size:11px;color:var(--mute)}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxTrail button{min-height:36px;padding:4px;font-size:12.5px}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxTrail button[aria-pressed=true]{background:#0a84ff!important;border-color:#0a84ff!important;color:#fff!important;font-weight:700}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxTrail button[aria-pressed=true]:disabled{opacity:.6}
 @media (max-width:420px){
   html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxSummary{grid-template-columns:repeat(3,minmax(0,1fr))}
   html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxSummary>div:first-child{grid-column:1/-1}
