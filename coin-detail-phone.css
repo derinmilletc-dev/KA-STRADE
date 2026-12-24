@@ -42,7 +42,7 @@ html body .cdSheet>header svg{width:20px!important;height:20px!important;}
 html body .cdSheet>div{overflow-y:auto!important;overscroll-behavior:contain!important;padding:12px 12px calc(20px + env(safe-area-inset-bottom))!important;}
 html body .cdSheet .srx, html body .cdSheet .mxaBox{margin:0 0 10px!important;background:#111318!important;background-image:none!important;border:0!important;border-radius:12px!important;box-shadow:none!important;}
 html body .cdSheet .srx .srxBlock{border:0!important;background:transparent!important;margin:0!important;}
-html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .apDetailHead{margin:10px 0 10px!important}
+html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .apDetailHead.apDetailHead{margin:-4px 0 14px!important}
 /* Alarm penceresi: tek nötr renk; yeşil/kırmızı yalnız yön için. */
 html body .cdSheet .srxQa button, html body .cdSheet .mxaChips button{background:#1a1d24!important;background-image:none!important;border:0!important;box-shadow:none!important}
 html body .cdSheet .mxaHead>svg{display:none!important}
