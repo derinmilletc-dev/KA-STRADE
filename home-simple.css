@@ -39,3 +39,26 @@ html body #root main.v26App .mobileHome.mobileHome .hmMood{flex-direction:column
 html body #root main.v26App .mobileHome.mobileHome .hmMood>.hmBar{display:block!important;flex:none;width:100%;height:6px!important}
 html body #root main.v26App .mobileHome.mobileHome .hmMood>b{align-self:flex-start}
 html body #root main.v26App .mobileHome.mobileHome .hmPlan{flex-direction:row!important}
+
+/* Kutusuz düzen: bölümler ince çizgiyle ayrılır, aynı sol kenar ve aynı boşluk; renk yalnız ana düğme ve artı/eksi için. */
+html body #root main.v26App .mobileHome.mobileHome{gap:0;padding:0 16px 12px}
+html body #root main.v26App .mobileHome.mobileHome .mhHello{margin:0;padding:4px 0 0;font-size:13px;color:#8e8e93}
+html body #root main.v26App .mobileHome.mobileHome .mhHello b{font-weight:600;color:#fff}
+html body #root main.v26App .mobileHome.mobileHome :is(.hmCard,.hmPlan,.hmMood){background:transparent!important;border-radius:0!important;padding:20px 0!important;border-bottom:1px solid #1f1f23!important}
+html body #root main.v26App .mobileHome.mobileHome .hmMood{border-bottom:0!important}
+html body #root main.v26App .mobileHome.mobileHome .hmCard{gap:8px}
+html body #root main.v26App .mobileHome.mobileHome .hmTabs{gap:16px;padding:0;border-radius:0;background:transparent}
+html body #root main.v26App .mobileHome.mobileHome .hmTabs button{min-height:26px;padding:0;border-radius:0;border-bottom:2px solid transparent;background:transparent;font-size:13px}
+html body #root main.v26App .mobileHome.mobileHome .hmTabs button[aria-selected="true"]{background:transparent;border-bottom-color:#fff}
+html body #root main.v26App .mobileHome.mobileHome .hmAmount{font-size:34px;font-weight:600;letter-spacing:-.01em}
+html body #root main.v26App .mobileHome.mobileHome .hmStats b{font-weight:600}
+html body #root main.v26App .mobileHome.mobileHome .hmActions{gap:10px;margin-top:10px}
+html body #root main.v26App .mobileHome.mobileHome .hmActions button{min-height:46px;border:1px solid #2c2c31;border-radius:8px;background:transparent;font-size:14px}
+html body #root main.v26App .mobileHome.mobileHome .hmActions .hmLive{border-color:#10c98f;background:#10c98f}
+html body #root main.v26App .mobileHome.mobileHome .hmPlan b{font-size:15px}
+html body #root main.v26App .mobileHome.mobileHome .hmPlan em,html body #root main.v26App .mobileHome.mobileHome .hmPlan em.up{font-weight:500;color:#8e8e93}
+html body #root main.v26App .mobileHome.mobileHome .hmPlan>span>small:first-child{margin-bottom:2px}
+html body #root main.v26App .mobileHome.mobileHome .hmMood>b,html body #root main.v26App .mobileHome.mobileHome .hmMood>b:is(.up,.down){font-size:20px;font-weight:600;color:#fff}
+html body #root main.v26App .mobileHome.mobileHome .hmBar{height:4px!important;border-radius:2px}
+html body #root main.v26App .mobileHome.mobileHome .hmLegend{color:#8e8e93}
+html body #root main.v26App .mobileHome.mobileHome{padding:0 4px 12px}
