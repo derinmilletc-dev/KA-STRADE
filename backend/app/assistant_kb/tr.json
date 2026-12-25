@@ -12,7 +12,7 @@
       "testnet",
       "demo"
     ],
-    "content": "Ana sayfa → AYARLAR; mobil Menü → Bağlantılar, API & Connection Center ekranını açar. “Demo API anahtarı” ve “Demo gizli anahtar” alanlarına yalnız Demo/Testnet anahtarlarını gir, “Güvenle kaydet” ile kaydet, ardından “Demo bağlantısını doğrula” ile kayıtlı bağlantıyı test edip etkinleştir. Kaydetmek tek başına bağlantıyı doğrulamaz veya ARM açmaz. Demo işlemleri için ana sayfa → DEMO İŞLEM ekranını aç; RUN DEMO TEST burada ayrı bir düğme değil, akış etiketidir. Emir için mevcut kapılar gerekir. Bu işlemler premium yetkiye tabidir. Demo anahtarını kaydetmek veya doğrulamak LIVE bağlantısını test etmez, etkinleştirmez veya ARM vermez; LIVE yönetimi Master Trade → Canlı İşlem altındadır.",
+    "content": "Demo anahtarı Demo işlem → Bağlantı sekmesinde girilir (ana sayfadaki Demo işlem düğmesi ya da platform listesinden Binance; Profil → Borsa bağlantıları (AYARLAR ekranı) → Demo hesap da aynı yere götürür). “Demo API anahtarı” ve “Demo gizli anahtar” alanlarına yalnız Demo/Testnet anahtarlarını gir, “Güvenle kaydet” ile kaydet, ardından “Demo bağlantısını doğrula” ile kayıtlı bağlantıyı test edip etkinleştir. Kaydetmek tek başına bağlantıyı doğrulamaz veya ARM açmaz. Demo işlem için aynı ekrandaki Demo İşlem sekmesini kullan; RUN DEMO TEST ayrı bir düğme değil, akış etiketidir. Emir için mevcut kapılar gerekir. Bu işlemler premium yetkiye tabidir. Demo anahtarını kaydetmek veya doğrulamak LIVE bağlantısını test etmez, etkinleştirmez veya ARM vermez; LIVE yönetimi Master Trade → Canlı İşlem altındadır.",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "api.ts",
@@ -104,7 +104,7 @@
       "paket",
       "üyelik"
     ],
-    "content": "Üç seçenek var. {TRIAL_DAYS} günlük Ücretsiz Deneme: ödeme bilgisi istenmez, hesap başına bir kez kullanılır ve Demo hesapta serbest işlem yapılır; canlı hesapta elle işlem günde en fazla 5 yeni pozisyonla açıktır. SMART TRADE: {PAID_PERIOD_DAYS} gün için {SMART_PRICE} {CURRENCY}. Demo ve canlı manuel işlem, Grid işlemleri, Master Trade ekranının tamamı, stop/hedef/pozisyon koruması, AI Analist, Scanner, Analiz Stüdyosu, KAIS Rehber ve KAIS AI dahildir; canlı hesapta KAIS stratejileri ve Auto Trade yoktur, Demo hesapta hepsi açıktır. MASTER MODE: {PAID_PERIOD_DAYS} gün için {MASTER_PRICE} {CURRENCY}. Smart Trade'deki her şeye ek olarak canlı hesapta KAIS stratejileri, canlı Auto Trade ve öncelikli destek vardır. Günlük haklar: SMART TRADE'de KAIS AI {KAIS_SMART_DAILY} mesaj, Grafik AI {CHART_SMART_DAILY} analiz, AI Analist {ANALYST_SMART_DAILY} analiz; MASTER MODE'da KAIS AI {KAIS_PAID_DAILY} mesaj, Grafik AI {CHART_PAID_DAILY} analiz, AI Analist {ANALYST_PAID_DAILY} analiz. Ödeme kripto ile yapılır, otomatik onaylanır ve otomatik yenileme yoktur. Planları Ana sayfa → ABONELİK (telefonda Menü → Abonelik) ekranında görürsün.",
+    "content": "Üç seçenek var. {TRIAL_DAYS} günlük Ücretsiz Deneme: ödeme bilgisi istenmez, hesap başına bir kez kullanılır ve Demo hesapta serbest işlem yapılır; canlı hesapta elle işlem günde en fazla beş yeni pozisyonla açıktır. SMART TRADE: {PAID_PERIOD_DAYS} gün için {SMART_PRICE} {CURRENCY}. Demo ve canlı manuel işlem, Grid işlemleri, Master Trade ekranının tamamı, stop/hedef/pozisyon koruması, AI Analist, Analiz Stüdyosu, KAIS Rehber ve KAIS AI dahildir; canlı hesapta KAIS stratejileri ve Auto Trade yoktur, Demo hesapta hepsi açıktır. MASTER MODE: {PAID_PERIOD_DAYS} gün için {MASTER_PRICE} {CURRENCY}. Smart Trade'deki her şeye ek olarak canlı hesapta KAIS stratejileri, canlı Auto Trade ve öncelikli destek vardır. Günlük haklar: SMART TRADE'de KAIS AI {KAIS_SMART_DAILY} mesaj, Grafik AI {CHART_SMART_DAILY} analiz, AI Analist {ANALYST_SMART_DAILY} analiz; MASTER MODE'da KAIS AI {KAIS_PAID_DAILY} mesaj, Grafik AI {CHART_PAID_DAILY} analiz, AI Analist {ANALYST_PAID_DAILY} analiz. Ödeme kripto ile yapılır, otomatik onaylanır ve otomatik yenileme yoktur. Planları Ana sayfa → ABONELİK (telefonda Menü → Abonelik) ekranında görürsün.",
     "code_sources": [
       "BillingCenter.tsx",
       "BinanceManualPayment.tsx",
@@ -178,7 +178,7 @@
       "canlı",
       "kapalı"
     ],
-    "content": "Ücretsiz deneme {TRIAL_DAYS} gün sürer ve ödeme bilgisi istenmez. Hesap başına bir kez kullanılır ve e-posta doğrulaması gerekir; Ana sayfa → ABONELİK ekranında “Ücretsiz denemeyi başlat” ile açılır. Denemede Master Trade analiz ekranı, Demo hesapta manuel ve Grid işlemler, Demo hesapta KAIS stratejileri ve Auto Trade, pozisyon koruması ve Scanner açıktır. Günlük haklar: KAIS AI {KAIS_TRIAL_DAILY} mesaj, Grafik AI {CHART_TRIAL_DAILY} analiz, AI Analist {ANALYST_TRIAL_DAILY} analiz. Denemede gerçek parayla (canlı) işlemi elle açabilirsin, günde en fazla 5 yeni pozisyon (00:00 UTC'de sıfırlanır); kapatma ve stop sayılmaz. Canlı KAIS stratejileri ve canlı Auto Trade denemede yoktur, bunlar için Master Mode gerekir. Sınırsız canlı manuel işlem için Smart Trade veya Master Mode gerekir. Deneme bitince ücret alınmaz ve ücretli plana kendiliğinden geçilmez; devam etmek için plan seçip ödeme yaparsın. Deneme sürerken ödeme yaparsan ücretli {PAID_PERIOD_DAYS} gün denemenin bitişinden sonra başlar, kalan deneme günlerin kaybolmaz.",
+    "content": "Ücretsiz deneme {TRIAL_DAYS} gün sürer ve ödeme bilgisi istenmez. Hesap başına bir kez kullanılır ve e-posta doğrulaması gerekir; Ana sayfa → ABONELİK ekranında “Ücretsiz denemeyi başlat” ile açılır. Denemede Master Trade analiz ekranı, Demo hesapta manuel ve Grid işlemler, Demo hesapta KAIS stratejileri ve Auto Trade, pozisyon koruması açıktır. Günlük haklar: KAIS AI {KAIS_TRIAL_DAILY} mesaj, Grafik AI {CHART_TRIAL_DAILY} analiz, AI Analist {ANALYST_TRIAL_DAILY} analiz. Denemede gerçek parayla (canlı) işlemi elle açabilirsin, günde en fazla beş yeni pozisyon (UTC gece yarısında sıfırlanır); kapatma ve stop sayılmaz. Canlı KAIS stratejileri ve canlı Auto Trade denemede yoktur, bunlar için Master Mode gerekir. Sınırsız canlı manuel işlem için Smart Trade veya Master Mode gerekir. Deneme bitince ücret alınmaz ve ücretli plana kendiliğinden geçilmez; devam etmek için plan seçip ödeme yaparsın. Deneme sürerken ödeme yaparsan ücretli {PAID_PERIOD_DAYS} gün denemenin bitişinden sonra başlar, kalan deneme günlerin kaybolmaz.",
     "code_sources": [
       "BillingCenter.tsx",
       "backend/app/product_catalog.py"
@@ -286,7 +286,7 @@
       "kilit",
       "açılmıyor"
     ],
-    "content": "Plansız üye Master Trade'i görüntüleyebilir, AI Analist'i günlük sınırla kullanır ve Grafik AI'yi toplam {CHART_FREE_TOTAL} kez deneyebilir. Entry/SL/TP seviyeleri, karar gerekçeleri, Long/Short senaryo detayları, Trigger Monitor ve Scanner'daki üst fırsat detayları denemede ve ücretli planlarda açılır. Emir verme, hesap bağlama ve sınırsız gerçek parayla (canlı) işlem Smart Trade veya Master Mode gerektirir (denemede elle canlı işlem günde 5 yeni pozisyonla açıktır). Ücretli plan da güvenlik adımlarını (bağlantı, risk onayı, Consent, ARM, koruma) atlatmaz. KAIS AI sohbette hiçbir planda analiz için giriş/stop/hedef seviyesi vermez; bunlar Master Trade ekranında görünür.",
+    "content": "Plansız üye Master Trade'i görüntüleyebilir, AI Analist'i günlük sınırla kullanır ve Grafik AI'yi toplam {CHART_FREE_TOTAL} kez deneyebilir. Entry/SL/TP seviyeleri, karar gerekçeleri, Long/Short senaryo detayları, Trigger Monitor ve üst fırsat detayları denemede ve ücretli planlarda açılır. Emir verme, hesap bağlama ve sınırsız gerçek parayla (canlı) işlem Smart Trade veya Master Mode gerektirir (denemede elle canlı işlem günde beş yeni pozisyonla açıktır). Ücretli plan da güvenlik adımlarını (bağlantı, risk onayı, Consent, ARM, koruma) atlatmaz. KAIS AI sohbette hiçbir planda analiz için giriş/stop/hedef seviyesi vermez; bunlar Master Trade ekranında görünür.",
     "code_sources": [
       "backend/app/premium_access.py",
       "backend/app/v22_commercial.py",
@@ -307,7 +307,7 @@
       "bağlantı",
       "sekme"
     ],
-    "content": "Ana sayfa → MASTER TRADE, /master-trade sayfasını açar. Analiz sekmesi karar/puan/MTF ve tetik koşullarını; Canlı İşlem hazırlık, hesap ve güvenlik kapılarını; Pozisyonlar açık pozisyon, emir, geçmiş ve performans görünümünü; Bağlantı bağlantı/durum ve risk görünümünü sunar. Pozisyon veya hesap verisi disconnected/stale ise güncel kabul etme. Final Decision bir emir izni değildir; canlı işlem ayrı yetki ve güvenlik akışıdır.",
+    "content": "Ana sayfadaki Canlı işlem düğmesi (bilgisayarda Master Trade kartı) canlı ekranı açar. Sekmeler: Canlı İşlem (Manuel veya Otomatik), Pozisyonlar (açık pozisyonlar ve emirler) ve Bağlantı (Binance API bağlantısı). Coin analizi Analist'tedir. Pozisyon ya da hesap verisi bağlantı kopukken güncel kabul edilmemelidir; canlı işlem ayrı yetki ve güvenlik adımları ister.",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "MasterTrade.tsx",
@@ -317,7 +317,7 @@
   },
   {
     "id": "analyst-scanner",
-    "title": "Analyst ve Scanner nerede?",
+    "title": "Analist ve coin tarama nerede?",
     "keywords": [
       "analyst",
       "analist",
@@ -328,17 +328,16 @@
       "fırsat",
       "filtre"
     ],
-    "content": "Ana sayfa → ANALİST, coin seçici, filtreler, tarama snapshot'ı ve seçilen sembolün analizini açar; mobil alt çubukta Analist bulunur. Ana sayfa → TARAMA veya mobil Menü → Tarama, piyasa adaylarını ve sinyalleri gösteren Scanner ekranını açar. Piyasa adayı emir değildir; skorlar kâr garantisi değildir. Analyst'in taze analiz akışı krediye tabidir; Scanner'ı Analyst kredi harcamasıyla veya LIVE Auto Trade tarayıcısıyla aynı akış sayma.",
+    "content": "Telefonda alt çubuktaki Analist, bilgisayarda Analist kartı. Tüm coinler tek listededir; bir coine dokununca o coinin analizi açılır, mum grafiği simgesi Analiz Stüdyosu'nu açar. Ana sayfadaki coin kartına dokunmak da o coini Analist'te açar. Ayrı bir Tarama sayfası kaldırıldı; tarama ve sinyaller Analist'tedir. Listede görünmek emir değildir; skorlar kâr garantisi değildir. Taze analiz krediye tabidir.",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "CoinAnalysisCenter.tsx",
-      "ScannerCenter.tsx",
       "backend/app/analyst_credits.py"
     ]
   },
   {
     "id": "workspaces",
-    "title": "Risk, Performans, Operasyon ve Ayarlar nerede?",
+    "title": "Demo işlem, Performans ve Ayarlar nerede?",
     "keywords": [
       "risk",
       "performans",
@@ -350,7 +349,7 @@
       "menü",
       "işlem"
     ],
-    "content": "Ana sayfa → DEMO İŞLEM, Demo işlem masasını açar. RİSK, Demo Risk Kasası'nda limit/boyut/koruma ayarlarını gösterir. PERFORMANS, Demo işlem sonuçları ve PnL/risk ölçümleridir; tüm LIVE hesaplarının birleşik performansı değildir. OPERASYON, Demo otomasyon kararını, bağlantı durumunu ve işlem kayıtlarını gösterir; destek hizmeti değildir. AYARLAR, API & Connection Center'dır; mobil Menü → Bağlantılar yolundadır. Mobil alt çubukta Ana sayfa, Demo, Analist, Master ve Menü vardır; diğer alanlar Menü içindedir. Gerçek Futures hazırlığı Master Trade → Canlı İşlem altındadır.",
+    "content": "Demo işlem: ana sayfadaki Demo işlem düğmesi (bilgisayarda Demo İşlem kartı). Ekranda Demo İşlem, Pozisyonlar ve Bağlantı sekmeleri vardır; canlı ekranla aynı mantıkta çalışır, yalnız demo parayla. Performans: alt çubuktaki Performans; üstten Canlı işlemler veya Demo işlemler seçilir. Ayarlar: sağ üstteki profil simgesi → Profile & Settings (profil, güvenlik, oturumlar, dil). Bildirimler de o sayfadadır; borsa bağlantıları oradaki Borsa bağlantıları satırından açılır. Ayrı bir Risk veya Operasyon sayfası yoktur.",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "BinanceDemo.tsx",
@@ -425,11 +424,11 @@
       "skor",
       "aday"
     ],
-    "content": "Opportunity Score fırsat sıralama puanıdır. Scanner bağlamında Confidence, MTF uyumu, hacim, breakout ve trap kalitesi birleşir; Master Trade görünümü kendi karar bileşenlerini kullanır. Farklı ekranların puanları aynı formül veya işlem izni olarak yorumlanmamalıdır.",
+    "content": "Opportunity Score fırsat sıralama puanıdır. Analist taramasında Confidence, MTF uyumu, hacim, breakout ve trap kalitesi birleşir; Master Trade görünümü kendi karar bileşenlerini kullanır. Farklı ekranların puanları aynı formül veya işlem izni olarak yorumlanmamalıdır.",
     "code_sources": [
       "backend/app/main.py",
       "masterTradeDecision.ts",
-      "ScannerCenter.tsx"
+      "CoinAnalysisCenter.tsx"
     ]
   },
   {
@@ -634,9 +633,9 @@
       "tarama",
       "otomasyon"
     ],
-    "content": "Scanner piyasayı tarar; Candidate değerlendirmeye alınan sembol/kurulum adayıdır. Aday bulunması emir açıldığı veya tüm risk kapılarının geçtiği anlamına gelmez. Genel Scanner ekranı, Demo otomasyon taraması ve LIVE Auto Trade taraması farklı bağlamlardır.",
+    "content": "Analist taraması piyasayı tarar; Candidate değerlendirmeye alınan sembol/kurulum adayıdır. Aday bulunması emir açıldığı veya tüm risk kapılarının geçtiği anlamına gelmez. Analist taraması, Demo otomasyon taraması ve LIVE Auto Trade taraması farklı bağlamlardır.",
     "code_sources": [
-      "ScannerCenter.tsx",
+      "CoinAnalysisCenter.tsx",
       "backend/app/main.py",
       "backend/app/v21_demo.py",
       "backend/app/v25_execution.py"
@@ -766,7 +765,7 @@
       "ne zaman",
       "mesaj"
     ],
-    "content": "Kais AI'nin yapamadığı işler (abonelik yenilenmedi, ödeme veya iade sorunu, hesap erişimi, hata bildirimi gibi) için destek ekibine talep gönderilir. Bilgisayarda Ana sayfa → DESTEK kartını aç; telefonda Menü → Destek'e dokun. Destek ekranında sık sorulan sorular ve talep formu bulunur; formu doldurup gönder, ekran görüntüsü de ekleyebilirsin. Yanıt süresi talep yoğunluğuna bağlıdır; genellikle birkaç saat içinde cevabın Destek ekranında görünür. Bildirimleri açarsan yanıt geldiğinde haberdar olursun (Ayarlar → Bildirimler).",
+    "content": "Kais AI'nin yapamadığı işler (abonelik yenilenmedi, ödeme veya iade sorunu, hesap erişimi, hata bildirimi gibi) için destek ekibine talep gönderilir. Bilgisayarda ana sayfadaki Destek kartını aç; telefonda Menü → Destek'e dokun. Destek ekranında sık sorulan sorular ve talep formu bulunur; formu doldurup gönder, ekran görüntüsü de ekleyebilirsin. Yanıt süresi talep yoğunluğuna bağlıdır; genellikle birkaç saat içinde cevabın Destek ekranında görünür. Bildirimleri açarsan yanıt geldiğinde haberdar olursun (Ayarlar → Bildirimler).",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "SupportCenter.tsx"
@@ -790,7 +789,7 @@
       "tarama",
       "analist"
     ],
-    "content": "Ana sayfada çalışma alanı kartları var: DEMO İŞLEM (Demo işlem açma ve yönetme), MASTER TRADE (profesyonel işlem alanı; üstte Analiz, Canlı İşlem ve Pozisyonlar sekmeleri), ANALİST (piyasa analizi ve sinyaller), TARAMA (fırsat tarama), PERFORMANS (kâr, kazanma oranı, düşüş), RİSK (pozisyon ve risk kontrolü), DESTEK (sorular ve talep formu), AYARLAR (hesap, güvenlik, bildirimler, API bağlantıları) ABONELİK (planlar ve faturalama), DCA botu ve Grid botu (bot sayfaları), KAIS FARMER (otomatik pozisyon yönetimi), STÜDYO (hızlı AL/SAT) ve Master Trade içinde Coinbase (yalnız manuel). Telefonda aynı bölümlere Menü üzerinden ulaşılır; API anahtarları Menü → Bağlantılar'dadır. Sağ üstteki kişi simgesi profil menüsünü açar (profil, güvenlik, çıkış). Göz simgesi Kais AI'yi açar.",
+    "content": "Telefonda altta beş düğme vardır: Ana sayfa, Analist, ortadaki göz (Kais AI), Performans ve Menü. Menü'de Destek ve Abonelik bulunur. Ayarlar için sağ üstteki profil simgesine dokunup Profile & Settings'i aç; borsa hesabı bağlantıları oradaki Borsa bağlantıları satırındadır. Ayrı bir Tarama ya da Risk sayfası yoktur. Ana sayfada sırayla: üstte plan rozeti (dokununca Abonelik açılır); bakiye kartı (Canlı ve Demo sekmeleri, bugünkü kâr ve kapanan işlem varsa son yedi günün çizgisi; bağlı hesap yoksa bağlanabilecek platform listesi: Binance, canlıda ayrıca 'Çok yakında' yazan Coinbase; bakiye boşsa Para ekle düğmesi); Canlı işlem ve Demo işlem düğmeleri; Sana öneri satırı; açık işlemler; coin kartları (dokununca o coin Analist'te açılır); yer varsa günün en çok yükselenleri; ekonomi takvimi (dokununca ayrıntılar açılır). Sağ üstte bildirim zili ve profil simgesi vardır. Bilgisayarda ana sayfada Demo İşlem, Master Trade, Analist, Performans, Destek, Ayarlar ve Abonelik kartları görünür.",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "MasterTradeReference.tsx",
