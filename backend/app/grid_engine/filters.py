@@ -4,6 +4,8 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from .. import instruments
+
 
 class GridFilterError(ValueError):
     pass
@@ -29,7 +31,7 @@ def extract_symbol_filters(exchange_info: Any, symbol: str) -> dict[str, Any]:
         raise GridFilterError(f"{symbol} bulunamadı")
     if row.get("status") != "TRADING":
         raise GridFilterError(f"{symbol} şu an işlem görmüyor")
-    if row.get("contractType") != "PERPETUAL" or row.get("quoteAsset") != "USDT":
+    if not instruments.crypto_perpetual(row):
         raise GridFilterError(f"{symbol} USDT perpetual değil")
     filters = {f.get("filterType"): f for f in row.get("filters", []) if isinstance(f, dict)}
     for needed in ("PRICE_FILTER", "LOT_SIZE"):
