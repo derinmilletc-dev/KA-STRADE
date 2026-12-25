@@ -59,6 +59,10 @@ class TicketCloseBody(PlanBody):
     ticket_id: str = Field(pattern=r"^t[0-9]{1,4}$")
 
 
+class ReduceBody(PlanBody):
+    percent: Literal[25, 50, 75]
+
+
 class DailyLimitBody(BaseModel):
     mode: Literal["fixed", "auto", "none"]
     usdt: float | None = Field(default=None, ge=5, le=1_000_000, allow_inf_nan=False)
@@ -365,6 +369,46 @@ async def ticket_close(request: Request, body: TicketCloseBody) -> dict[str, Any
     return {"ok": True, "closed_ticket": ticket, "plan": plan}
 
 
+@router.post("/position/reduce")
+async def position_reduce(request: Request, body: ReduceBody) -> dict[str, Any]:
+    """Canlıdaki kısmi kapatmanın karşılığı: elle açılan pozisyonun bir bölümü reduce-only kapatılır."""
+    from . import binance_demo as demo
+    from . import manual_tickets
+
+    state = demo.state_for(request)
+    symbol = str(_plan(request, body.plan_id).get("symbol") or "").upper()
+    async with demo.position_guard(state, symbol):
+        plan = _open_manual_plan(request, symbol)
+        try:
+            client = demo.client_for(request)
+            rules = await demo.symbol_rules(client, symbol)
+            row = await _position(client, symbol, plan["direction"])
+            before = abs(demo.position_amount(row.get("positionAmt")))
+            mark = Decimal(str(row.get("markPrice")))
+            size = demo.floor_step(before * body.percent / Decimal(100), rules["step"])
+            left = before - size
+            if size < rules["min_qty"] or left < rules["min_qty"] or left * mark < rules["min_notional"]:
+                raise HTTPException(422, "Pozisyon kısmi kapatma için çok küçük (kalan kısım Binance alt sınırının altında "
+                                         "kalır); tamamını kapat.")
+            if await demo.reduce_symbol_position(client, symbol, size) is None:
+                raise HTTPException(409, "Açık pozisyon bulunamadı.")
+            row = await _position(client, symbol, plan["direction"])
+        except demo.BinanceDemoError as exc:
+            raise demo.safe_exchange_error(exc) from exc
+        after = abs(demo.position_amount(row.get("positionAmt")))
+        entry = Decimal(str(row.get("entryPrice")))
+        _set_quantity(plan, after, entry)
+        plan["margin_usdt"] = round(float(plan.get("margin_usdt") or 0) * float(after / before), 4)
+        manual_tickets.reconcile(plan, after, entry, now=demo.utc_now(), step=rules["step"])
+        demo.persist_runtime(state)
+        try:
+            await _resize_targets(client, state, plan, after, rules["step"], rules["min_qty"])
+        finally:
+            demo.add_event(state, "POZİSYON AZALTILDI", f"{symbol} Demo pozisyonunun %{body.percent}'i kapatıldı.")
+            demo.persist_runtime(state)
+    return {"ok": True, "symbol": symbol, "remaining_quantity": demo.decimal_text(after)}
+
+
 @router.post("/ticket/open")
 async def ticket_open(request: Request, body: OrderBody) -> dict[str, Any]:
     from . import binance_demo as demo
@@ -400,7 +444,16 @@ async def ticket_open(request: Request, body: OrderBody) -> dict[str, Any]:
     try:
         order = demo.DemoOrderRequest(**{key: value for key, value in data.items() if key in fields and value is not None})
     except ValueError as exc:
-        raise HTTPException(422, "Demo'da marjin 5–300 USDT olmalı; stop ve hedefler eksikse stopsuz/hedefsiz seçilmeli.") from exc
+        raise HTTPException(422, "Emir bilgisi eksik ya da geçersiz: tutar en az 5 USDT olmalı; stop/hedef boşsa stopsuz/hedefsiz seçilmeli.") from exc
+    # Canlıdaki gibi: stop riski işlem başı zarar limitini aşıyorsa miktar sessizce küçültülmez, emir reddedilir.
+    limit = _num((v21.get("settings") or {}).get("max_loss_per_trade"))
+    if limit and not order.no_stop:
+        try:
+            spec = await demo.build_order_spec(client, order)
+        except demo.BinanceDemoError as exc:
+            raise demo.safe_exchange_error(exc) from exc
+        if demo.entry_risk(spec) > limit + 1e-6:
+            raise HTTPException(422, "Tahmini Stop kaybı işlem başına risk limitini aşıyor.")
     result = await demo.execute_demo_order(request.app, order, source="MANUAL", request=request)
     return {**result, "added": False}
 

@@ -37,6 +37,7 @@ from pydantic import BaseModel, Field, model_validator
 from .local_storage import DATA_DIR, migrate_legacy_files
 from .binance_rate_limit import BINANCE_GLOBAL_BAN, BINANCE_RATE_LIMITER, account_egress_route
 from .maintenance import guard_new_entry
+from .execution_core import MANUAL_MARGIN_REQUEST_MAX
 from .stop_evidence import observe_position_snapshot
 from .trade_r_metrics import initial_entry_risk_usdt
 
@@ -50,8 +51,8 @@ MAX_MARGIN_USDT = Decimal("100")
 MAX_LEVERAGE = 2
 MANUAL_MAX_LEVERAGE = 50
 MAX_NOTIONAL_USDT = Decimal("200")
-# Manuel demo emirleri canlıyla aynı tavanı kullanır (otomatik stratejiler yukarıdaki sınırda kalır).
-MANUAL_MAX_MARGIN_USDT = Decimal("300")
+# Manuel demo emirleri canlıyla aynı tavanı kullanır: asıl sınır kullanılabilir bakiye (otomatik stratejiler yukarıdaki sınırda kalır).
+MANUAL_MAX_MARGIN_USDT = Decimal(str(MANUAL_MARGIN_REQUEST_MAX))
 # Manuel emirde hedeflerin miktar dağılımı (canlıdaki seçeneklerle aynı): TP1 payı, TP2 payı; TP3 kalanın tamamı.
 MANUAL_TP_SPLITS: dict[str, tuple[Decimal, Decimal]] = {
     "60-20-20": (Decimal("0.60"), Decimal("0.20")),
@@ -677,7 +678,7 @@ class DemoOrderRequest(BaseModel):
     symbol: str = Field(min_length=5, max_length=20)
     direction: Literal["LONG", "SHORT"]
     order_type: Literal["MARKET", "LIMIT"] = "MARKET"
-    margin_usdt: float = Field(ge=5, le=300)
+    margin_usdt: float = Field(ge=5, le=MANUAL_MARGIN_REQUEST_MAX)
     leverage: int = Field(ge=1, le=MANUAL_MAX_LEVERAGE)
     limit_price: float | None = Field(default=None, gt=0)
     stop_loss: float | None = Field(default=None, gt=0)

@@ -70,7 +70,7 @@ def test_ticket_open_guards_before_any_order_is_sent(monkeypatch):
     def run(**extra):
         return asyncio.run(demo_manual.ticket_open(request, demo_manual.OrderBody(**{**base, **extra})))
 
-    for extra, code in (({"stop_loss": None}, 422), ({"margin_usdt": 900}, 422),
+    for extra, code in (({"stop_loss": None}, 422), ({"margin_usdt": 1}, 422),
                         ({"seen_price": 100, "max_slippage_pct": 0.1}, 409)):
         with pytest.raises(HTTPException) as error:
             run(**extra)
@@ -286,3 +286,6 @@ def test_second_trade_on_same_coin_adds_and_closes_like_live(monkeypatch):
 
     asyncio.run(demo_manual.ticket_close(request, demo_manual.TicketCloseBody(plan_id=plan["id"], ticket_id="t2")))
     assert plan["quantity"] == "1" and [item["id"] for item in plan["tickets"]] == ["t1"] and plan["margin_usdt"] == 20
+
+    asyncio.run(demo_manual.position_reduce(request, demo_manual.ReduceBody(plan_id=plan["id"], percent=50)))
+    assert plan["quantity"] == "0.5" and plan["provenance_expected_quantity"] == "0.5" and plan["margin_usdt"] == 10

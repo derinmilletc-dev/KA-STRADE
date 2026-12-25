@@ -17,6 +17,7 @@ const NAMES: Record<string, [string, string]> = {
   Protection: ['Stop koruması', 'Stop protection'],
   'LIVE lock': ['Canlı işlem kilidi', 'Live lock'],
   Execution: ['Emir gönderimi', 'Order sending'],
+  'Demo lock': ['Demo işlem kilidi', 'Demo lock'],
 }
 
 /** Bağlantı sekmesi: sorunlu olanlar açıklamasıyla üstte, hazır olanlar tek satır etiket. */

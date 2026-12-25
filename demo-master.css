@@ -87,3 +87,9 @@ html body #root .binanceDemoDeck .demoMessage-info { color: #b4c4bd !important; 
 
 /* Demo, canlıyla aynı görünür: durum şeridi ve ayrı başlık yok (bağlantı durumu Bağlantı sekmesinde). */
 html body #root:not(#a):not(#b) main.v26App.demoMasterRoute .demoMasterPage.demoMasterPage :is(.terminalStatusStrip.terminalStatusStrip[data-mode="demo"], .masterTradeTerminalIdentity, .masterTradeTerminalMode) { display: none !important; }
+
+/* Canlıdaki kabuk, sekme çubuğu ile içerik arasında 12px boşluk bırakır; demo da aynısını yapar. */
+.demoMasterPositions, .demoMasterConnection { margin-top: 12px; }
+.demoGuideSteps { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 10px; font-size: 14px; line-height: 1.5; }
+.demoConfirmField { display: grid; gap: 8px; margin: 12px 0; font-size: 13px; }
+.demoConfirmField input { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(145, 180, 169, .28); background: transparent; color: inherit; font-size: 16px; }
