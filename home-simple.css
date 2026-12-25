@@ -168,10 +168,12 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khGo b{flex:1;tex
   html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal header{padding:0 0 2px!important}
   html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal header b{font-size:13px;color:#a1aaa9;font-weight:500}
   html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal button.hmRow{min-height:44px!important;padding-top:4px!important;padding-bottom:4px!important}
-  html body #root main.v26App .mobileHome.mobileHome.mobileHome>div.khCard{flex-grow:1!important;justify-content:space-evenly!important}
 }
 @media(max-height:620px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khNav button.khGo.khGo{min-height:40px} html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal button.hmRow{min-height:36px!important} }
-@media(max-width:700px) and (min-height:781px){
-  html body #root main.v26App .mobileHome.mobileHome.mobileHome>div.khCard{justify-content:center!important;gap:20px}
-  html body #root main.v26App .mobileHome.mobileHome.mobileHome .khAmount{font-size:36px}
+/* Bakiye kartı içeriği kadar; kalan boşlukta duruma göre değişen öneri. */
+@media(max-width:700px){
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome>div.khCard{flex:0 0 auto!important;justify-content:flex-start!important;gap:8px}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome>p.khTip{display:flex;flex:1 0 auto;align-items:center;justify-content:center;min-height:44px;margin:0;padding:4px 20px;font-size:13.5px;line-height:1.55;text-align:center;color:#a1aaa9}
 }
+@media(max-width:700px) and (max-height:640px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome>p.khTip{display:none} html body #root main.v26App .mobileHome.mobileHome.mobileHome>nav.khNav{margin-bottom:auto} }
+@media(max-width:700px) and (max-height:700px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome section.hmCal li:nth-child(n+2){display:none} }
