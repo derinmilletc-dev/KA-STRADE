@@ -2,19 +2,16 @@ import {useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSPrope
 import {createPortal} from 'react-dom'
 import {HelpCircle, X} from 'lucide-react'
 import {useMemberAccess} from './premium-access'
-import {TOUR_OPEN_ATTRIBUTE, tourMemoryKey} from './site-tour'
 import {PAGE_TIPS, PAGE_TIPS_OPEN_EVENT, nextTipIndex, pageTipsKey, previousTipIndex, tipPlacement} from './page-tips'
 import './site-tour.css'
 
 // Sayfa ipuçları: bir bölüme ilk girişte kısa baloncuklar, sonra bölümdeki "?" tuşuyla her zaman tekrar.
-// Hiçbir işlem yapmaz, hiçbir ayar kaydetmez; yalnız vurgular. Site turu açıkken ya da hiç sorulmamışken görünmez.
+// Hiçbir işlem yapmaz, hiçbir ayar kaydetmez; yalnız vurgular.
 type Box = {top: number; left: number; width: number; height: number}
 type TipsId = keyof typeof PAGE_TIPS
 
 const seen = (userId: string, id: string) => { try { return localStorage.getItem(pageTipsKey(userId, id)) === 'seen' } catch { return true } }
 const remember = (userId: string, id: string) => { try { localStorage.setItem(pageTipsKey(userId, id), 'seen') } catch { /* saklama kapalıysa bu oturumda kapanır */ } }
-/** Site turu hiç sorulmadıysa (yeni üye) ipuçları beklemeye alınır; tur önce gelir. */
-const tourHandled = (userId: string) => { try { return localStorage.getItem(tourMemoryKey(userId)) !== null } catch { return false } }
 const findTarget = (selectors: string[]): HTMLElement | null => {
   for (const selector of selectors) {
     let list: HTMLElement[] = []
@@ -61,11 +58,11 @@ export default function PageTips({id, active}: {id: TipsId; active: boolean}) {
     setIndex(0)
   }, [id])
 
-  // İlk girişte kendiliğinden: bölüm görünür, tur bitmiş/kapatılmış, daha önce görülmemiş ve tur şu an açık değil.
+  // İlk girişte kendiliğinden: bölüm görünür, daha önce görülmemiş.
   useEffect(() => {
-    if (!active || !ready || !userId || open || seen(userId, id) || !tourHandled(userId)) return
+    if (!active || !ready || !userId || open || seen(userId, id)) return
     const timer = window.setTimeout(() => {
-      if (document.body.hasAttribute(TOUR_OPEN_ATTRIBUTE) || !findTarget(definition.tips[0]?.targets ?? [])) return
+      if (!findTarget(definition.tips[0]?.targets ?? [])) return
       begin(false)
     }, 1200)
     return () => window.clearTimeout(timer)
@@ -73,7 +70,7 @@ export default function PageTips({id, active}: {id: TipsId; active: boolean}) {
   // "?" tuşu: görülmüş olsa da baştan açar.
   useEffect(() => {
     const onOpen = (event: Event) => {
-      if ((event as CustomEvent).detail === id && active && !document.body.hasAttribute(TOUR_OPEN_ATTRIBUTE)) begin(true)
+      if ((event as CustomEvent).detail === id && active) begin(true)
     }
     window.addEventListener(PAGE_TIPS_OPEN_EVENT, onOpen)
     return () => window.removeEventListener(PAGE_TIPS_OPEN_EVENT, onOpen)
@@ -83,14 +80,12 @@ export default function PageTips({id, active}: {id: TipsId; active: boolean}) {
     if (!active && open) close(false)
   }, [active, open, close])
   useEffect(() => () => { if (owner === id) owner = null }, [id])
-  // Site turu açılırsa ipuçları çekilir.
+  // Esc ipuçlarını kapatır.
   useEffect(() => {
     if (!open) return
-    const observer = new MutationObserver(() => { if (document.body.hasAttribute(TOUR_OPEN_ATTRIBUTE)) close(false) })
-    observer.observe(document.body, {attributes: true, attributeFilter: [TOUR_OPEN_ATTRIBUTE]})
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close(true) }
     window.addEventListener('keydown', onKey)
-    return () => { observer.disconnect(); window.removeEventListener('keydown', onKey) }
+    return () => window.removeEventListener('keydown', onKey)
   }, [open, close])
 
   // Vurgulanan yerin konumu (kaydırma/yeniden boyutlandırmada da); hedef ilk göründüğünde bir kez görünür alana getirilir.

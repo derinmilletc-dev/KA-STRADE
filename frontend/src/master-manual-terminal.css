@@ -921,6 +921,7 @@ html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute
 
 /* ===== Açılan kartlar: alttan çıkan koyu panel ===== */
 body.mmt-sheet-open nav.v26Nav{display:none!important}
+html body.mmt-sheet-open #root nav.v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav{display:none!important}
 body.mmt-sheet-open #root .masterTradePage .mmtAsk{position:fixed!important;inset:0!important;z-index:2147483000!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;padding:0!important;background:rgba(0,0,0,.55)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtAskCard{width:100%!important;max-width:520px!important;max-height:86dvh!important;overflow:auto!important;display:grid!important;gap:12px!important;padding:10px 20px calc(18px + env(safe-area-inset-bottom))!important;border:0!important;border-radius:20px 20px 0 0!important;background:#1c1c1e!important;box-shadow:0 -12px 40px rgba(0,0,0,.5)!important;color:#fff!important;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif!important}
 body.mmt-sheet-open #root .masterTradePage .mmtAsk .mmtAskCard::before{content:"";justify-self:center;width:36px;height:4px;margin:0 0 4px;border-radius:2px;background:#48484a}

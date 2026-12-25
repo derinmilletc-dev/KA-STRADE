@@ -14,7 +14,6 @@ import CoinAnalysisCenter from './CoinAnalysisCenter'
 import MobileHome from './MobileHome'
 import AssistantChat from './AssistantChat'
 import AppReadyPrompt from './AppReadyPrompt'
-import SiteTour from './SiteTour'
 import ComplianceContent from './ComplianceContent'
 import {useKaisErrorReaction, useKaisWorkspaceReaction} from './useKaisPageReactions'
 import {useTradingPreferences} from './useTradingPreferences'
@@ -1041,7 +1040,6 @@ export default function TestnetFirstApp() {
 
   return <main ref={reactionArea} className={`v26App ${view === 'dashboard' ? 'homeRoute' : 'workspaceRoute'} ${view === 'master-trade' ? 'masterTradeRoute' : view === 'trading' ? 'masterTradeRoute demoMasterRoute' : ''}${connectionState === 'offline' ? ' backendOffline' : ''}${view === 'dashboard' && phoneLayout ? ' mobileHomeRoute' : ''}`} data-demo-tab={view === 'trading' ? demoTab : undefined}>
     <AppReadyPrompt/>
-    <SiteTour/>
     {tradingDefaults.error && <p className="v26MarketError" role="alert">İşlem tercihleri uygulanamadı: {tradingDefaults.error}</p>}
     {showConnectionNotice && <section className={`v26OfflineNotice ${connectionState}`} role="status" aria-live="polite" data-i18n-skip><i/><b>{connectionState === 'offline' ? (currentLang() === 'tr' ? 'Bağlantı yok' : 'No connection') : connectionState === 'checking' ? (currentLang() === 'tr' ? 'Bağlanıyor…' : 'Connecting…') : (currentLang() === 'tr' ? 'Bağlandı' : 'Connected')}</b>{connectionState === 'offline' && <button type="button" onClick={() => void refresh()} disabled={loading}>{currentLang() === 'tr' ? 'Yeniden dene' : 'Retry'}</button>}</section>}
     <header className={`v26Header v26HomeHeader${headerHidden ? ' v26HeaderHidden' : ''}`} data-build-commit={BUILD_COMMIT}>

@@ -4,7 +4,7 @@ import {useMemberAccess} from './premium-access'
 import './site-tour.css'
 
 // Akıllı ipucu: yalnız bir kez, hedef düğmeyi parlatıp "buradan başla" der. "Anladım"a ya da hedefe basılınca bir daha çıkmaz.
-// Site turu açıkken görünmez. Hiçbir işlem yapmaz; yalnız vurgular.
+// Hiçbir işlem yapmaz; yalnız vurgular.
 type Box = {top: number; left: number; width: number; height: number}
 const key = (userId: string, id: string) => `kais-hint:v1:${userId}:${id}`
 const seen = (userId: string, id: string) => { try { return localStorage.getItem(key(userId, id)) === 'seen' } catch { return true } }
