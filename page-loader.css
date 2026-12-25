@@ -1,0 +1,6 @@
+/* Sayfa bekleme halkası: her temada ortada, kartsız. Hızlı açılan sayfada görünmesin diye gecikmeli belirir. */
+html body #root .ktPageLoader{display:flex;align-items:center;justify-content:center;width:100%;min-height:60vh;min-height:60dvh;margin:0;padding:0;border:0;background:none;box-shadow:none;grid-column:1/-1;opacity:0;animation:ktLoaderIn .2s ease .3s forwards}
+html body #root .ktPageLoader i{display:block;box-sizing:border-box;width:30px;height:30px;border:3px solid rgba(161,170,169,.22);border-top-color:#10b981;border-radius:50%;animation:ktLoaderSpin .8s linear infinite}
+@keyframes ktLoaderIn{to{opacity:1}}
+@keyframes ktLoaderSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){html body #root .ktPageLoader i{animation:none}}
