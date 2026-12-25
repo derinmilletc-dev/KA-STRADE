@@ -1744,6 +1744,8 @@ app.include_router(binance_demo_router)
 app.include_router(v21_demo_router)
 from .cockpit_demo_twin import router as cockpit_demo_twin_router
 app.include_router(cockpit_demo_twin_router)
+from .demo_manual import router as demo_manual_router
+app.include_router(demo_manual_router)
 from .farmer_demo import router as farmer_demo_router
 app.include_router(farmer_demo_router)
 app.include_router(v22_commercial_router)

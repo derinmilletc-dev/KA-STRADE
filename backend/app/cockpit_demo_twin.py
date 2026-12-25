@@ -148,8 +148,12 @@ async def build_status(request: Request) -> dict[str, Any]:
     until = _session_until(auto)
     farfuture = _iso(max(until, time.time() + 3600)) if connected else None
     settings = v21.get("settings", {})
-    plans = account.get("plans") or []
+    from .demo_manual import manual_status
+
+    manual = manual_status(request, account)
+    plans = manual.pop("plans")
     return {
+        **manual,
         "version": demo_public.get("version"),
         "mode": "DEMO_COCKPIT",
         "demo": True,

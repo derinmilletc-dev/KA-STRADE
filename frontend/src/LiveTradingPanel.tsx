@@ -348,7 +348,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
   // Master > Canlı İşlem üstündeki Manuel | Otomatik anahtarı (tarayıcıda hatırlanır). Manuel: Meta Trade tarzı tek ekran.
   const [liveMode, setLiveModeState] = useState<'manual' | 'auto'>(() => { try { return window.localStorage.getItem('kt-live-mode') === 'manual' ? 'manual' : 'auto' } catch { return 'auto' } })
   const setLiveMode = (mode: 'manual' | 'auto') => { setLiveModeState(mode); try { window.localStorage.setItem('kt-live-mode', mode) } catch { /* depolama kapalı */ } }
-  const manualTerminalOn = Boolean(masterTrade && !demo && (masterTradeTab ?? 'canli') === 'canli' && liveMode === 'manual')
+  const manualTerminalOn = Boolean(masterTrade && (masterTradeTab ?? 'canli') === 'canli' && liveMode === 'manual')
   const [oneClickLocal, setOneClickLocal] = useState<boolean | null>(null)
   // Emir gönderildikten sonra manuel işlem ekranı bir sonraki açılışta en baştan, boş başlar (eski coin/stop/hedef kalmaz).
   const orderSentRef = useRef(false)
@@ -1325,7 +1325,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
   }
   const reviewOrder = (nextOrder = order) => {
     if (freeTrial) {setNotice({kind:'error',text:'LIVE işlem MASTER MODE ile açılır'});return}
-    const noStopOrder = stopPick === 'none' && !demo
+    const noStopOrder = stopPick === 'none'
     const values = [nextOrder.margin_usdt, nextOrder.leverage, ...(noStopOrder ? [] : [nextOrder.stop_loss]), nextOrder.tp1, nextOrder.tp2, nextOrder.tp3]
     if (!nextOrder.symbol.endsWith('USDT') || values.some(value => !Number.isFinite(Number(value)) || Number(value) <= 0)) {
       setNotice({kind: 'error', text: 'Sembol, miktar, kaldıraç, Stop Loss ve tüm TP seviyeleri pozitif olmalıdır.'}); return
@@ -1557,7 +1557,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
     const entryRef = order.order_type === 'LIMIT' ? Number(order.limit_price) : livePrice ?? (order.symbol === symbol && Number.isFinite(Number(analysis?.entry)) ? Number(analysis?.entry) : Number(selectedRow?.price))
     const notional = marginValue * leverageValue
     const stopValue = Number(order.stop_loss)
-    const noStop = stopPick === 'none' && !demo
+    const noStop = stopPick === 'none'
     const tp1Value = Number(order.tp1)
     const lossAtStop = Number.isFinite(entryRef) && entryRef > 0 && stopValue > 0 && notional > 0 ? notional * Math.abs(entryRef - stopValue) / entryRef : null
     const gainAtTp1 = Number.isFinite(entryRef) && entryRef > 0 && tp1Value > 0 && notional > 0 ? notional * Math.abs(tp1Value - entryRef) / entryRef : null
@@ -2080,7 +2080,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
         {hasAnalysis && <button type="button" className="mxtMPk" data-rec="1" data-on={analysisOn || undefined} aria-pressed={analysisOn} onClick={event => { if (fillAnalysis()) { setStopPick('analysis'); showPick(event) } }}><b>Kais analizi</b><small>Önerilen</small></button>}
         <button type="button" className="mxtMPk" data-rec={!hasAnalysis ? '1' : undefined} data-on={volOn || undefined} aria-pressed={volOn} disabled={!(entryRef > 0) || volStopBusy} onClick={event => { showPick(event); void applyVolatilityStop() }}><b>{volStopBusy ? 'Hesaplanıyor…' : 'Dalgaya göre'}</b><small>{hasAnalysis ? 'Coinin hareketine göre' : 'Önerilen'}</small></button>
         {suggest.map(item => <button type="button" key={item.pct} className="mxtMPk" data-on={stopPick === item.pct || undefined} data-far={(levMax !== null && item.pct > levMax) || undefined} aria-pressed={stopPick === item.pct} disabled={!(entryRef > 0)} onClick={event => { applyPreset(item.pct); showPick(event) }}><b>Stop %{item.pct}</b><small>{levMax !== null && item.pct > levMax ? `${order.leverage}x'te geçmez` : item.tp1 ? `TP1 ${item.tp1}` : 'Giriş bekleniyor'}</small></button>)}
-        {!demo && <button type="button" className="mxtMPk" data-on={noStop || undefined} aria-pressed={noStop} disabled={!(entryRef > 0)} data-testid="mwz-no-stop" onClick={event => { applyNoStop(); showPick(event) }}><b>Stopsuz</b><small>Stop yok · sonra eklersin</small></button>}
+        <button type="button" className="mxtMPk" data-on={noStop || undefined} aria-pressed={noStop} disabled={!(entryRef > 0)} data-testid="mwz-no-stop" onClick={event => { applyNoStop(); showPick(event) }}><b>Stopsuz</b><small>Stop yok · sonra eklersin</small></button>
       </div>
       {volNote && <p className="mxtHint" role="status" data-tone={volNote.tone}>{volNote.text}</p>}
       {noStop && <p className="mxtWarn" role="alert" data-testid="mwz-nostop-warn">Stopsuz açılıyor: zarar sınırı yok, fiyat ters giderse tasfiye olabilirsin. Stopu açık işlemlerden istediğin an ekleyebilirsin.</p>}
@@ -2124,7 +2124,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
           <b>{volStopBusy ? 'Hesaplanıyor…' : 'Dalgaya göre'}{!hasAnalysis && <em>Önerilen</em>}</b><small>Son dip ve coinin normal hareketine göre stop</small></button>
         {suggest.map(item => <button type="button" key={item.pct} className="mxtPick" data-on={stopPick === item.pct || undefined} data-far={(levMax !== null && item.pct > levMax) || undefined} aria-pressed={stopPick === item.pct} disabled={!(entryRef > 0)} onClick={() => applyPreset(item.pct)}>
           <b>Stop %{item.pct}</b><small>{levMax !== null && item.pct > levMax ? `${order.leverage}x kaldıraçta tasfiyeden sonra kalır, geçmez` : item.stop ? `Stop ${item.stop} · TP1 ${item.tp1}` : 'Giriş fiyatı bekleniyor'}</small></button>)}
-        {!demo && <button type="button" className="mxtPick" data-on={noStop || undefined} aria-pressed={noStop} disabled={!(entryRef > 0)} onClick={applyNoStop}><b>Stopsuz</b><small>Stop yok; sonradan açık işlemlerden eklersin</small></button>}      </div>
+        <button type="button" className="mxtPick" data-on={noStop || undefined} aria-pressed={noStop} disabled={!(entryRef > 0)} onClick={applyNoStop}><b>Stopsuz</b><small>Stop yok; sonradan açık işlemlerden eklersin</small></button>      </div>
       {volNote && <p className="mxtHint mxtDesk" role="status" data-tone={volNote.tone}>{volNote.text}</p>}
       {noStop && <p className="mxtWarn mxtDesk" role="alert">Stopsuz açılıyor: zarar sınırı yok, fiyat ters giderse tasfiye olabilirsin. Stopu açık işlemlerden istediğin an ekleyebilirsin.</p>}
       {levNoteText && <p className="mxtHint mxtDesk" role="note">{levNoteText}</p>}
@@ -2666,8 +2666,11 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
         {confirmationModal}{riskEditModal}
       </>}
     />
-    const oneClick = oneClickLocal ?? tradingDefaults.preferences?.one_click === true
+    // Demo'nun "tek tıkla" seçimi yalnız bu tarayıcıda tutulur: demo'da açmak gerçek hesapta onay kutusunu kapatmamalı.
+    const demoOneClick = () => { try { return window.localStorage.getItem('kt-demo-one-click') === '1' } catch { return false } }
+    const oneClick = oneClickLocal ?? (demo ? demoOneClick() : tradingDefaults.preferences?.one_click === true)
     const setOneClick = async (value: boolean) => {
+      if (demo) { try { window.localStorage.setItem('kt-demo-one-click', value ? '1' : '0') } catch { /* depolama kapalı */ } setOneClickLocal(value); return }
       await accountRequest('/account/preferences', {method: 'PATCH', body: JSON.stringify({one_click: value})})
       setOneClickLocal(value)
       window.dispatchEvent(new Event('protrebot-preferences-refresh'))
@@ -2696,7 +2699,8 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
       const position = (status?.account?.positions ?? []).find(item => String(item.symbol || '').toUpperCase() === closeSymbol && String(item.direction || '').toUpperCase() === side)
       const planId = String((position ? findActivePlanForPosition(position)?.id : '') ?? '')
       const confirmation = confirmed ? 'CANLI POZİSYONU KAPAT' : ''
-      if (planId.length >= 6) await call(V25, '/position/close', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, confirmation})})
+      if (demo && planId.length < 6) await call(V25, '/position/close', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({symbol: closeSymbol})})
+      else if (planId.length >= 6) await call(V25, '/position/close', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, confirmation})})
       else await call(V25, '/position/close-external', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({symbol: closeSymbol, confirmation})})
       requestPositionsRefresh(true); void refresh()
     }
@@ -2740,21 +2744,21 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
       requestPositionsRefresh(true); void refresh()
     }
     // Borsa seçici (MasterTrade'den gelir) ve Manuel | Otomatik tek ince satırda: grafik ve Sat/Al ilk ekrana sığsın.
-    const modeSwitch = !demo ? <div className="mmtTopRow">
+    const modeSwitch = <div className="mmtTopRow">
       {exchangeSlot}
       <div className="mmtMode" role="group" aria-label="İşlem türü">
         <button type="button" aria-pressed={liveMode === 'manual'} onClick={() => setLiveMode('manual')}>Manuel</button>
         <button type="button" aria-pressed={liveMode !== 'manual'} onClick={() => setLiveMode('auto')}>Otomatik</button>
       </div>
-    </div> : null
+    </div>
     const manualTerminal = <MasterManualTerminal
       rows={universe ?? []} initialSymbol={symbol} livePrice={liveMidFor}
       positions={status?.account?.positions ?? []} plans={(status?.plans ?? []) as Array<Record<string, unknown>>} orders={[...(status?.account?.open_orders ?? []), ...((((status?.account as any)?.open_algo_orders as Array<Record<string, unknown>>) ?? []))] as Array<Record<string, unknown>>}
       available={Number.isFinite(available) ? available : null}
       ready={manualOrderReady} blocker={blocker} autoRunning={runtime?.enabled === true || status?.live_auto_trade === true}
       oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition} onProtection={changeProtection} onCancelPending={cancelPendingOrder} onCloseTicket={closeManualTicket}
-      dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} intro={status?.manual_intro ?? null} onIntroAck={ackManualIntro} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder} onPreview={previewManualOrder}/>
-    return <PremiumWorkspace><TrialLiveGate>{modeSwitch}{liveMode === 'manual' && !demo ? manualTerminal : cockpit}</TrialLiveGate></PremiumWorkspace>
+      dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} intro={status?.manual_intro ?? null} onIntroAck={ackManualIntro} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder} onPreview={previewManualOrder} demo={demo}/>
+    return <PremiumWorkspace><TrialLiveGate>{modeSwitch}{liveMode === 'manual' ? manualTerminal : cockpit}</TrialLiveGate></PremiumWorkspace>
   }
   if (masterTrade) {
     const running = Boolean(status?.live_auto_trade)
@@ -2767,19 +2771,19 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
     const stepLocked = (index: number) => index === 1 ? !step1Done : false
     const focusApiKey = () => { setOpenStep(0); window.setTimeout(() => document.getElementById('live-api-key')?.focus({preventScroll: true}), 60) }
     const next = status === null
-      ? {tone: 'wait', title: 'Durum yükleniyor', text: 'Canlı hesap bilgileri alınıyor.', label: 'Yenile', run: () => void refresh(false), off: Boolean(busy) || refreshPending}
+      ? {tone: 'wait', title: 'Durum yükleniyor', text: demo ? 'Demo hesap bilgileri alınıyor.' : 'Canlı hesap bilgileri alınıyor.', label: 'Yenile', run: () => void refresh(false), off: Boolean(busy) || refreshPending}
       : emergency || recoveryRequired
-        ? {tone: 'stop', title: 'Canlı işlem şu an durduruldu', text: status?.reconciliation_diagnostic?.exception_message || status?.recovery_error || 'Önce kurtarma kontrolü tamamlanmalı. Bu sırada yeni emir açılmaz.', label: 'Kurtarma kontrolünü yap', run: checkRecovery, off: Boolean(busy)}
+        ? {tone: 'stop', title: demo ? 'Demo işlem şu an durduruldu' : 'Canlı işlem şu an durduruldu', text: status?.reconciliation_diagnostic?.exception_message || status?.recovery_error || 'Önce kurtarma kontrolü tamamlanmalı. Bu sırada yeni emir açılmaz.', label: 'Kurtarma kontrolünü yap', run: checkRecovery, off: Boolean(busy)}
         : !step1Done
           ? {tone: 'go', title: 'Binance API anahtarını bağla', text: 'İlk adım: hesabını güvenli şekilde bağla. Emir açmaz, sadece okur.', label: 'Bağlantıyı başlat', run: focusApiKey, off: false}
           : !authorizationValid
-            ? {tone: 'go', title: '24 saatlik izni ver', text: 'Canlı işlem gerçek parayla çalışır. Devam etmek için riski 24 saatliğine kabul etmelisin.', label: '24 saatlik izni ver', run: () => void slidePermission(), off: Boolean(busy)}
+            ? {tone: 'go', title: '24 saatlik izni ver', text: demo ? 'Demo işlemde gerçek para kullanılmaz. Devam etmek için 24 saatlik izni vermelisin.' : 'Canlı işlem gerçek parayla çalışır. Devam etmek için riski 24 saatliğine kabul etmelisin.', label: '24 saatlik izni ver', run: () => void slidePermission(), off: Boolean(busy)}
             : status?.policy_acknowledged !== true
               ? {tone: 'go', title: 'Risk limitlerini onayla', text: 'Günlük zarar, pozisyon ve maruziyet limitlerini görüp onaylaman gerekiyor.', label: 'Limitleri onayla', run: () => void slidePermission(), off: Boolean(busy)}
               : !readinessReady
                 ? {tone: 'wait', title: 'Güvenlik kontrolleri tamamlanıyor', text: blocker || 'Sistem hazır olunca bir sonraki adım açılır.', label: 'Durumu yenile', run: () => void refresh(false), off: Boolean(busy) || refreshPending}
                 : !liveArmed
-                  ? {tone: 'go', title: 'Canlı emir iznini aç (ARM)', text: 'Son güvenlik onayı. Bu, otomatik işlemin emir açabilmesi için gerekli.', label: 'Canlı emir iznini aç', run: () => void slidePermission(), off: Boolean(busy)}
+                  ? {tone: 'go', title: demo ? 'Demo emir iznini aç (ARM)' : 'Canlı emir iznini aç (ARM)', text: 'Son güvenlik onayı. Bu, otomatik işlemin emir açabilmesi için gerekli.', label: demo ? 'Demo emir iznini aç' : 'Canlı emir iznini aç', run: () => void slidePermission(), off: Boolean(busy)}
                   : !running
                     ? {tone: 'go', title: 'Otomatik işlemi başlat', text: autoReady ? 'Her şey hazır. Başlattığında strateji seçili coinleri tarar ve kurallara uyan fırsatta emir açar.' : (blocker || 'Başlatma şartları henüz tamamlanmadı.'), label: 'Otomatik işlemi başlat', run: autoToggle, off: Boolean(busy) || (!autoReady && automationAllowed !== false)}
                     : {tone: 'ok', title: 'Otomatik işlem çalışıyor', text: 'Seçili coinler izleniyor. İstediğin an durdurabilirsin.', label: 'Durdur', run: stopAutoTrade, off: Boolean(busy)}

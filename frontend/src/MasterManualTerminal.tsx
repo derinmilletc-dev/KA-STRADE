@@ -52,6 +52,7 @@ type Props = {
   onReprice: (planId: string, price: number, confirmed: boolean) => Promise<void>
   // Emir ön hesabı (sunucu /ticket/preview). Emir göndermez. Yoksa ya da cevap vermezse ekran aynı formüllerle yerel tahmin gösterir (≈).
   onPreview?: (request: PreviewRequest, signal: AbortSignal) => Promise<Preview>
+  demo?: boolean
 }
 export type DailyLimit = {set_today: boolean; mode: 'fixed' | 'auto' | 'none' | null; usdt: number | null; auto_pct: number; fallback_usdt: number | null
   // Sunucunun emir yolundaki günlük kontrolle aynı sonuç: bugün geçerli tutar, bugünkü net kâr/zarar, açık kâr/zarar, kalan, dolu mu, sıfırlanma anı (UTC gece yarısı).
@@ -107,10 +108,10 @@ const writeFlag = (name: string, value: boolean) => { try { window.localStorage.
 // Son seçimler (marjin, kaldıraç, stop, hedef) bu cihazda hatırlanır; bozuk/eski kayıt varsayılana düşer.
 const PREFS_KEY = 'mmt-order-prefs'
 type OrderPrefs = {margin: string; leverage: string; stopPct: number; targetSet: number; slippage: number}
-const readPrefs = (): OrderPrefs => {
+const readPrefs = (storageKey: string): OrderPrefs => {
   const fallback: OrderPrefs = {margin: '25', leverage: '5', stopPct: 0, targetSet: 0, slippage: DEFAULT_SLIPPAGE}
   try {
-    const raw = JSON.parse(window.localStorage.getItem(PREFS_KEY) || 'null') as Partial<OrderPrefs> | null
+    const raw = JSON.parse(window.localStorage.getItem(storageKey) || 'null') as Partial<OrderPrefs> | null
     if (!raw || typeof raw !== 'object') return fallback
     const margin = typeof raw.margin === 'string' && /^\d+(\.\d+)?$/.test(raw.margin) && Number(raw.margin) >= 5 && Number(raw.margin) <= 100000 ? raw.margin : fallback.margin
     const leverage = typeof raw.leverage === 'string' && /^\d+$/.test(raw.leverage) && Number(raw.leverage) >= 1 && Number(raw.leverage) <= 50 ? raw.leverage : fallback.leverage
@@ -127,10 +128,14 @@ type AskWhy = 'nostop' | 'large'
 type Ask = {kind: 'order'; order: ManualOrder; add: boolean; why?: AskWhy | null} | {kind: 'close'; position: OpenPosition} | {kind: 'ticket'; group: Group; ticket: Ticket} | {kind: 'closeAll'} | {kind: 'level'; handle: Handle; price: number} | {kind: 'cancel'; id: string; symbol: string}
   | {kind: 'action'; text: string; button: string; okText: string; run: (confirmed: boolean) => Promise<void>} | {kind: 'daily'}
 
-export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice, onPreview, intro, onIntroAck}: Props) {
+export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice, onPreview, intro, onIntroAck, demo}: Props) {
+  // Demo'da tutar/kaldıraç hatırlaması ve günlük sınır sorusu canlıdan ayrı tutulur: demo ayarı gerçek hesaba taşınmaz.
+  const prefsKey = demo ? 'mmt-demo-order-prefs' : PREFS_KEY
+  const dailyAskedKey = demo ? 'mmt-demo-daily-asked' : 'mmt-daily-asked'
+  const notReadyText = demo ? 'Demo işlem şu an hazır değil.' : 'Canlı işlem şu an hazır değil.'
   const [symbol, setSymbol] = useState(initialSymbol || 'BTCUSDT')
   const [interval, setIntervalValue] = useState<(typeof INTERVALS)[number]>('15m')
-  const [prefs] = useState(readPrefs)
+  const [prefs] = useState(() => readPrefs(prefsKey))
   const [margin, setMargin] = useState(prefs.margin)
   const [leverage, setLeverage] = useState(prefs.leverage)
   const [stopPct, setStopPct] = useState<number>(prefs.stopPct)
@@ -186,7 +191,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [showVol, setShowVol] = useState(() => readFlag('mmt-vol', true))
   const [sound, setSound] = useState(() => readFlag('mmt-sound', true))
   useEffect(() => {
-    try { window.localStorage.setItem(PREFS_KEY, JSON.stringify({margin, leverage, stopPct, targetSet, slippage})) } catch { /* depolama kapalı */ }
+    try { window.localStorage.setItem(prefsKey, JSON.stringify({margin, leverage, stopPct, targetSet, slippage})) } catch { /* depolama kapalı */ }
   }, [margin, leverage, stopPct, targetSet, slippage])
   // Sabit Al/Sat çubuğu: yüzen Al/Sat paneli ekrandan çıkınca (aşağı kaydırınca) görünür; istenirse küçültülür.
   const rootRef = useRef<HTMLElement | null>(null)
@@ -604,8 +609,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     catch (failure) { setNote({tone: 'bad', text: errorText(failure)}) }
     finally { setIntroBusy(false) }
   }
-  const markDailyAsked = () => { try { window.localStorage.setItem('mmt-daily-asked', today) } catch { /* depolama kapalı */ } }
-  const dailyAskedToday = () => { try { return window.localStorage.getItem('mmt-daily-asked') === today } catch { return false } }
+  const markDailyAsked = () => { try { window.localStorage.setItem(dailyAskedKey, today) } catch { /* depolama kapalı */ } }
+  const dailyAskedToday = () => { try { return window.localStorage.getItem(dailyAskedKey) === today } catch { return false } }
   useEffect(() => {
     if (!dailyLimit || dailyLimit.set_today || ask || introPending || introOpen || dailyAskedToday()) return
     markDailyAsked()
@@ -636,7 +641,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     })
   }
   const press = (side: Side) => {
-    if (!ready) { setNote({tone: 'bad', text: blocker || 'Canlı işlem şu an hazır değil.'}); return }   // sebep hem üstteki uyarıda hem burada görünür
+    if (!ready) { setNote({tone: 'bad', text: blocker || notReadyText}); return }   // sebep hem üstteki uyarıda hem burada görünür
     unlockAudio()
     const outcome = pressOutcome(side, orderType, mine, pendingOnCoin, foreignOrders)
     if (outcome.kind === 'blocked') { setNote({tone: 'bad', text: outcome.text}); return }
@@ -967,7 +972,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       {pickerOpen && !full && <div className="mmtPicker" role="listbox" aria-label="Coin seç">{coinList(() => { setPickerOpen(false); setQuery('') })}</div>}
     </header>
 
-    {!ready && <p className="mmtWarn" role="status">{blocker || 'Canlı işlem şu an hazır değil.'}</p>}
+    {!ready && <p className="mmtWarn" role="status">{blocker || notReadyText}</p>}
 
     <div className="mmtTradeWrap">
     <div className="mmtTrade" role="group" aria-label={`${buyWord} / ${sellWord}`} data-blocked={!ready || undefined} data-fresh={freshness} ref={tradeRef} data-i18n-skip>
@@ -1299,7 +1304,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
           : `Bu emir kullanılabilir bakiyenin %${Math.round(ask.order.margin_usdt / Math.max(available ?? 1, 1e-9) * 100)}'ini kullanıyor.`}</p>}
         {conflict && ask.kind === 'order' && <p className="mmtWarn">{conflict}</p>}
         {ask.kind === 'order' && ask.order.order_type === 'LIMIT' && limitProblem(ask.order.direction, ask.order.limit_price ?? NaN, price)?.text && <p className="mmtWarn">{limitProblem(ask.order.direction, ask.order.limit_price ?? NaN, price)?.text}</p>}
-        {ask.kind === 'order' && <p className="mmtReal">Gerçek para kullanılır.</p>}
+        {ask.kind === 'order' && <p className="mmtReal">{demo ? 'Demo hesap: gerçek para kullanılmaz.' : 'Gerçek para kullanılır.'}</p>}
         {!oneClick && <label className="mmtRemember"><input type="checkbox" checked={remember} onChange={event => setRemember(event.target.checked)}/> Bundan sonra sorma, tek tıkla yap</label>}
         {oneClick && ask.kind === 'order' && ask.why && <label className="mmtRemember"><input type="checkbox" checked={remember} onChange={event => setRemember(event.target.checked)}/> Bu oturumda tekrar sorma</label>}
         <div className="mmtAskBtns"><button type="button" onClick={cancelAsk}>Vazgeç</button><button type="button" className="go" onClick={() => void confirmAsk()}>{ask.kind === 'order' ? 'Onayla ve aç' : ask.kind === 'close' || ask.kind === 'ticket' || ask.kind === 'closeAll' ? 'Onayla ve kapat' : ask.kind === 'cancel' ? 'Onayla ve iptal et' : ask.kind === 'action' ? ask.button : 'Onayla ve değiştir'}</button></div>
