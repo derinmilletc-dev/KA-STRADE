@@ -41,6 +41,7 @@ from .binance_demo import (
     _algo_id,
     _owned_protection_orders,
     _plan_protection_ids,
+    plan_is_user_no_stop,
     _protection_classification,
     _single_plan_algo_id,
     _validate_new_protection_identity,
@@ -1790,8 +1791,8 @@ async def ensure_stop_protection(application: Any, snapshot: dict[str, Any], *, 
     for position in snapshot.get("positions", []):
         symbol = str(position.get("symbol"))
         plan = active_plan(application, symbol, demo_state)
-        if not plan or not can_mutate_lifecycle(plan):
-            continue
+        if not plan or not can_mutate_lifecycle(plan) or plan_is_user_no_stop(plan):
+            continue  # kullanıcının bilerek stopsuz açtığı işleme onarım/kapatma uygulanmaz
         stop_algo_id = _single_plan_algo_id(plan, "stop_algo_id")
         protection_state, _matched_ids, _missing_ids = _protection_classification(
             plan,

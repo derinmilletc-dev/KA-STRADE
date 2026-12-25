@@ -32,7 +32,7 @@ from .web_security import env_flag
 
 import httpx
 from fastapi import APIRouter, HTTPException, Query, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from .local_storage import DATA_DIR, migrate_legacy_files
 from .binance_rate_limit import BINANCE_GLOBAL_BAN, BINANCE_RATE_LIMITER, account_egress_route
@@ -52,6 +52,13 @@ MANUAL_MAX_LEVERAGE = 50
 MAX_NOTIONAL_USDT = Decimal("200")
 # Manuel demo emirleri canlıyla aynı tavanı kullanır (otomatik stratejiler yukarıdaki sınırda kalır).
 MANUAL_MAX_MARGIN_USDT = Decimal("300")
+# Manuel emirde hedeflerin miktar dağılımı (canlıdaki seçeneklerle aynı): TP1 payı, TP2 payı; TP3 kalanın tamamı.
+MANUAL_TP_SPLITS: dict[str, tuple[Decimal, Decimal]] = {
+    "60-20-20": (Decimal("0.60"), Decimal("0.20")),
+    "50-30-20": (Decimal("0.50"), Decimal("0.30")),
+    "40-30-30": (Decimal("0.40"), Decimal("0.30")),
+    "34-33-33": (Decimal("0.34"), Decimal("0.33")),
+}
 MAX_OPEN_POSITIONS = 3
 ARM_SECONDS = 10 * 60
 CLIENT_PREFIX = "PTB_"
@@ -673,13 +680,28 @@ class DemoOrderRequest(BaseModel):
     margin_usdt: float = Field(ge=5, le=300)
     leverage: int = Field(ge=1, le=MANUAL_MAX_LEVERAGE)
     limit_price: float | None = Field(default=None, gt=0)
-    stop_loss: float = Field(gt=0)
-    tp1: float = Field(gt=0)
-    tp2: float = Field(gt=0)
-    tp3: float = Field(gt=0)
+    stop_loss: float | None = Field(default=None, gt=0)
+    tp1: float | None = Field(default=None, gt=0)
+    tp2: float | None = Field(default=None, gt=0)
+    tp3: float | None = Field(default=None, gt=0)
+    # Yalnız MANUEL (canlıyla aynı): kullanıcı bilerek stopsuz ve/veya hedefsiz açabilir.
+    no_stop: bool = False
+    no_targets: bool = False
     # Yalnız MANUEL emir (canlıyla aynı): hedef payları ve LIMIT emrin otomatik iptal süresi. Boşsa eski demo davranışı (otomatik stratejiler).
     tp_split: Literal["60-20-20", "50-30-20", "40-30-30", "34-33-33"] | None = None
     limit_expiry_minutes: Literal[60, 240, 1440] | None = None
+
+    @model_validator(mode="after")
+    def _levels_or_explicit_opt_out(self) -> "DemoOrderRequest":
+        if self.no_stop:
+            self.stop_loss = None
+        elif self.stop_loss is None:
+            raise ValueError("stop_loss zorunludur (stopsuz açmak için no_stop=true gönderin).")
+        if self.no_targets:
+            self.tp1 = self.tp2 = self.tp3 = None
+        elif None in (self.tp1, self.tp2, self.tp3):
+            raise ValueError("tp1, tp2 ve tp3 zorunludur (hedefsiz açmak için no_targets=true gönderin).")
+        return self
 
 
 class CancelOrderRequest(BaseModel):
@@ -2178,6 +2200,20 @@ async def ticker_price(client: BinanceDemoClient, symbol: str) -> Decimal:
     return price
 
 
+def validate_order_levels(direction: str, entry: Decimal, stop: Decimal | None, targets: list[Decimal]) -> None:
+    """Stop ve/veya hedef bilerek boş bırakılmış emirlerde yalnız var olan seviyeler sıralanır."""
+    if stop is not None and targets:
+        validate_levels(direction, entry, stop, targets)
+        return
+    long_side = direction == "LONG"
+    if stop is not None and not (stop < entry if long_side else stop > entry):
+        raise BinanceDemoError("Stop, giriş fiyatının zarar tarafında olmalı.", http_status=422)
+    if targets:
+        ordered = targets[0] < targets[1] < targets[2] if long_side else targets[0] > targets[1] > targets[2]
+        if not ordered or not (targets[0] > entry if long_side else targets[0] < entry):
+            raise BinanceDemoError("Hedefler giriş fiyatının kâr tarafında ve sıralı olmalı.", http_status=422)
+
+
 def validate_levels(direction: str, entry: Decimal, stop: Decimal, targets: list[Decimal]) -> None:
     if direction == "LONG":
         valid = stop < entry < targets[0] < targets[1] < targets[2]
@@ -2192,6 +2228,9 @@ def validate_levels(direction: str, entry: Decimal, stop: Decimal, targets: list
 async def demo_liquidation_guard(client: BinanceDemoClient, spec: dict[str, Any]) -> None:
     """Manuel demo emri için canlıdaki gibi tasfiye (likidasyon) güvenlik kontrolü."""
     from .liquidation_risk import friendly_reason, isolated_liquidation_risk
+
+    if spec.get("stop_loss") in (None, ""):
+        return  # stop yoksa "stop tasfiyeden önce mi" kontrolünün konusu da yok
 
     payload = await client.signed("GET", "/fapi/v1/leverageBracket", {"symbol": spec["symbol"]})
     policy = {"liquidation_buffer_pct": 0.5, "fee_bps_per_side": 5.0}
@@ -2224,11 +2263,15 @@ async def build_order_spec(client: BinanceDemoClient, order: DemoOrderRequest) -
         )
     if quantity > rules["max_qty"]:
         raise BinanceDemoError("Hesaplanan miktar borsa üst sınırını aşıyor.", http_status=422)
-    stop = round_tick(Decimal(str(order.stop_loss)), rules["tick"])
-    targets = [round_tick(Decimal(str(value)), rules["tick"]) for value in (order.tp1, order.tp2, order.tp3)]
+    stop = None if order.no_stop else round_tick(Decimal(str(order.stop_loss)), rules["tick"])
+    targets = [] if order.no_targets else [round_tick(Decimal(str(value)), rules["tick"]) for value in (order.tp1, order.tp2, order.tp3)]
     limit_price = round_tick(entry, rules["tick"])
-    validate_levels(order.direction, limit_price if order.order_type == "LIMIT" else current_price, stop, targets)
+    validate_order_levels(order.direction, limit_price if order.order_type == "LIMIT" else current_price, stop, targets)
     manual_extra: dict[str, Any] = {}
+    if order.no_stop:
+        manual_extra["no_stop"] = True
+    if order.no_targets:
+        manual_extra["no_targets"] = True
     if order.tp_split:
         first, second = MANUAL_TP_SPLITS[order.tp_split]
         manual_extra = {"tp1_fraction": decimal_text(first), "tp2_fraction": decimal_text(second)}
@@ -2278,6 +2321,14 @@ def new_client_id(kind: str) -> str:
 
 def _protection_lock_key(plan: dict[str, Any]) -> str:
     return f"{plan.get('user_id') or ''}:{plan.get('id') or id(plan)}"
+
+
+class _SkipStop(Exception):
+    """Kullanıcının bilerek boş bıraktığı koruma emri kurulmaz."""
+
+
+def plan_is_user_no_stop(plan: dict[str, Any]) -> bool:
+    return bool(plan.get("no_stop")) and plan.get("source") == "MANUAL" and not plan.get("stop_loss") and not plan.get("stop_algo_id")
 
 
 def _has_protection_identity(plan: dict[str, Any]) -> bool:
@@ -2550,6 +2601,15 @@ async def _move_demo_stop_locked(
     new_stop = round_tick(Decimal(str(new_stop_value)), rules["tick"])
     if (long_side and new_stop >= mark) or (not long_side and new_stop <= mark):
         raise BinanceDemoError("Yeni stop, güncel fiyatın zarar tarafında olmalı (yoksa hemen tetiklenir).", http_status=422)
+    if plan_is_user_no_stop(plan):
+        # Stopsuz açılan işleme sonradan stop ekleme: kaldırılacak eski emir yok; risk yalnız azalır.
+        if await _install_moved_stop(client, state, plan, new_stop, "SLADD", close_side):
+            plan["no_stop"] = False
+            plan["protection_status"] = "KORUMA AKTİF"
+            add_event(state, "STOP EKLENDİ", f"{symbol} stop {decimal_text(new_stop)} eklendi.")
+            persist_runtime(state)
+            return {"ok": True, "symbol": symbol, "stop": "MOVED", "stop_loss": decimal_text(new_stop)}
+        raise BinanceDemoError("Stop borsada kurulamadı; işlem stopsuz duruyor.", http_status=409)
     old_stop = Decimal(str(plan["stop_loss"]))
     if new_stop == old_stop:
         raise BinanceDemoError("Stop zaten bu fiyatta.", http_status=422)
@@ -2703,6 +2763,8 @@ async def _move_demo_targets_locked(
         raise BinanceDemoError("Pozisyon fiyatı geçersiz; değişiklik yapılmadı.", http_status=503)
     rules = await symbol_rules(client, symbol)
     old = [Decimal(str(value)) for value in plan.get("targets") or []]
+    if plan.get("no_targets"):
+        raise BinanceDemoError("Bu işlem hedefsiz açıldı; taşınacak hedef yok.", http_status=409)
     if len(old) != 3:
         raise BinanceDemoError("Plan hedefleri okunamadı; değişiklik yapılmadı.", http_status=409)
     merged = list(old)
@@ -2711,13 +2773,13 @@ async def _move_demo_targets_locked(
     ordered = all((a < b) if long_side else (a > b) for a, b in zip(merged, merged[1:]))
     if not ordered:
         raise BinanceDemoError("Hedefler sırayla uzaklaşmalı (TP1 < TP2 < TP3; SHORT'ta tersi).", http_status=422)
-    stop = Decimal(str(plan["stop_loss"]))
+    stop = None if plan.get("stop_loss") in (None, "") else Decimal(str(plan["stop_loss"]))
     changed = [i for i in (1, 2, 3) if merged[i - 1] != old[i - 1]]
     if not changed:
         raise BinanceDemoError("Hedefler zaten bu fiyatlarda.", http_status=422)
     for i in changed:
         target = merged[i - 1]
-        if (long_side and (target <= mark or target <= stop)) or (not long_side and (target >= mark or target >= stop)):
+        if (long_side and (target <= mark or (stop is not None and target <= stop))) or (not long_side and (target >= mark or (stop is not None and target >= stop))):
             raise BinanceDemoError(f"TP{i}, güncel fiyatın kâr tarafında olmalı (yoksa hemen tetiklenir).", http_status=422)
 
     snapshot = await _fresh_protection_snapshot(client, symbol)
@@ -3668,6 +3730,8 @@ def validate_entry_risk(
 
 
 def entry_risk(spec: dict[str, Any]) -> float:
+    if spec.get("stop_loss") in (None, ""):
+        return 0.0  # kullanıcı bilerek stopsuz açtı: canlıdaki gibi stop kaybı sınırı uygulanmaz
     distance = abs(float(spec["current_price"]) - float(spec["stop_loss"]))
     return float(spec["notional_usdt"]) * distance / max(float(spec["current_price"]), 1e-12)
 
@@ -3889,10 +3953,15 @@ async def _install_protection(
         "clientAlgoId": stop_client_id,
     }
     protection_ids: list[int] = list(_plan_protection_ids(plan) or [])
+    no_stop = plan_is_user_no_stop(plan)
+    no_targets = bool(plan.get("no_targets")) and plan.get("source") == "MANUAL"
     stop_started = time.monotonic()
     trace_log("protection.SL.start", correlation_id)
     stop_response_received = False
     try:
+        if no_stop:
+            plan["protection_ids"] = list(protection_ids)
+            raise _SkipStop
         stop_result = await post_algo(client, stop_params)
         stop_response_received = True
         stop_algo_id = _validate_new_protection_identity(
@@ -3909,6 +3978,8 @@ async def _install_protection(
         plan["stop_client_id"] = stop_client_id
         plan["stop_algo_id"] = stop_algo_id
         trace_log("protection.SL.end", correlation_id, duration_ms=round((time.monotonic() - stop_started) * 1000, 2), success=True, http_status=getattr(client, "last_status_code", None))
+    except _SkipStop:
+        pass
     except BinanceDemoError as exc:
         if not stop_response_received and "protection_ids" not in plan:
             plan["protection_ids"] = list(protection_ids)
@@ -3942,7 +4013,9 @@ async def _install_protection(
     update_position_lifecycle(plan, amount)
     targets = plan["targets"]
     monitoring_targets: list[str] = []
-    if partial_qty >= min_qty and (not original_exit or partial_qty > 0):
+    if no_targets:
+        pass
+    elif partial_qty >= min_qty and (not original_exit or partial_qty > 0):
         for index, trigger in enumerate(targets[:1] if original_exit else targets[:2], start=1):
             client_key = f"tp{index}_client_id"
             algo_client_id = plan.get(client_key) or new_client_id(f"TP{index}")
@@ -3997,10 +4070,12 @@ async def _install_protection(
     tp3_started = time.monotonic()
     trace_log("protection.TP3.start", correlation_id)
     try:
+        if no_targets:
+            raise _SkipStop
         tp3_result = await post_algo(client, {
             **common,
             "type": "TAKE_PROFIT_MARKET",
-            "triggerPrice": targets[2],
+            "triggerPrice": targets[2] if targets else None,
             "closePosition": "true",
             "clientAlgoId": tp3_client_id,
         })
@@ -4019,6 +4094,8 @@ async def _install_protection(
         protection_ids.append(algo_id)
         plan["protection_ids"] = list(protection_ids)
         trace_log("protection.TP3.end", correlation_id, duration_ms=round((time.monotonic() - tp3_started) * 1000, 2), success=True, http_status=getattr(client, "last_status_code", None))
+    except _SkipStop:
+        pass
     except BinanceDemoError as exc:
         trace_log("protection.TP3.end", correlation_id, duration_ms=round((time.monotonic() - tp3_started) * 1000, 2), success=False, http_status=getattr(client, "last_status_code", None), error_type=type(exc).__name__, error_message=safe_trace_error(exc, client))
         await _abort_protection_installation(
@@ -4033,6 +4110,12 @@ async def _install_protection(
         field: plan.get(field)
         for field in ("protection_ids", "stop_algo_id", "tp1_algo_id", "tp2_algo_id", "tp3_algo_id")
     })
+    if no_stop and no_targets:
+        # Borsada hiç koruma emri yok (kullanıcı isteği): doğrulanacak kimlik de yok.
+        plan.update({"protection_ids": [], "monitoring_targets": [], "status": "OPEN", "position_status": "OPEN",
+                     "protection_status": "STOPSUZ · HEDEFSİZ", "protected_at": utc_now()})
+        add_event(state, "KORUMA YOK", f"{symbol} STOPSUZ ve HEDEFSİZ Demo pozisyon; borsada koruma emri yok (kullanıcı isteği).")
+        return
     if state_lock is not None:
         state_lock.release()
     try:
@@ -4086,8 +4169,11 @@ async def _install_protection(
     plan["status"] = "OPEN"
     plan["position_status"] = "OPEN"
     plan["protection_status"] = "KORUMA AKTİF" if not monitoring_targets else "STOP AKTİF · HEDEF İZLEME"
+    if no_stop:
+        plan["protection_status"] = "STOPSUZ · TP AKTİF" if not monitoring_targets else "STOPSUZ · TP KORUMASIZ (İZLEME)"
     plan["protected_at"] = utc_now()
-    add_event(state, "KORUMA KURULDU", f"{symbol} Stop aktif; hedef planı Demo hesabına işlendi.")
+    add_event(state, "KORUMA KURULDU", f"{symbol} " + ("STOPSUZ pozisyon; hedef emirleri Demo hesabına işlendi (stop yok)." if no_stop
+              else "Stop aktif; hedefsiz pozisyon." if no_targets else "Stop aktif; hedef planı Demo hesabına işlendi."))
 
 
 async def cleanup_closed_plan(
@@ -4688,7 +4774,7 @@ async def execute_demo_order(
                 "demo_only": True,
                 "source": source,
                 "initial_stop_loss": spec["stop_loss"],
-                **{key: spec[key] for key in ("tp1_fraction", "tp2_fraction", "good_till_ms", "limit_expiry_minutes") if key in spec},
+                **{key: spec[key] for key in ("tp1_fraction", "tp2_fraction", "good_till_ms", "limit_expiry_minutes", "no_stop", "no_targets") if key in spec},
                 "notional_usdt": spec["notional_usdt"],
                 "risk_per_trade": spec["risk_per_trade"],
                 "risk_adjusted": bool(spec.get("risk_adjusted")),

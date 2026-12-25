@@ -3,8 +3,7 @@
 Ekran canlıdakinin aynısıdır ve aynı adresleri `/api/binance-demo/cockpit/*` altında çağırır. Her şey Binance Futures
 Demo motoruna (binance_demo) gider; canlı motor (v25_execution) içe aktarılmaz, gerçek hesaba emir gitmesi mümkün değildir.
 
-Henüz canlıyla aynı olmayanlar (açıkça reddedilir, sessizce farklı davranılmaz): stopsuz / hedefsiz emir, aynı coinde
-ayrı işlem.
+Henüz canlıyla aynı olmayanlar (açıkça reddedilir, sessizce farklı davranılmaz): aynı coinde ayrı işlem.
 """
 from __future__ import annotations
 
@@ -205,8 +204,6 @@ async def ticket_open(request: Request, body: OrderBody) -> dict[str, Any]:
     from . import v21_demo
 
     data = body.model_dump()
-    if data.get("no_stop") or data.get("no_targets"):
-        raise HTTPException(422, "Demo'da stopsuz ve hedefsiz emir henüz yok. Stop ve hedefi açıp tekrar dene.")
     try:
         client = demo.client_for(request)
         symbol = demo.normalize_symbol(body.symbol)
@@ -236,7 +233,7 @@ async def ticket_open(request: Request, body: OrderBody) -> dict[str, Any]:
     try:
         order = demo.DemoOrderRequest(**{key: value for key, value in data.items() if key in fields and value is not None})
     except ValueError as exc:
-        raise HTTPException(422, "Demo'da marjin 5–300 USDT olmalı; stop ve üç hedef gerekli.") from exc
+        raise HTTPException(422, "Demo'da marjin 5–300 USDT olmalı; stop ve hedefler eksikse stopsuz/hedefsiz seçilmeli.") from exc
     result = await demo.execute_demo_order(request.app, order, source="MANUAL", request=request)
     return {**result, "added": False}
 
@@ -276,7 +273,8 @@ async def pending_reprice(request: Request, body: RepriceBody) -> dict[str, Any]
 
     plan = _plan(request, body.plan_id)
     targets = list(plan.get("targets") or [])
-    if len(targets) != 3:
+    no_stop, no_targets = bool(plan.get("no_stop")), bool(plan.get("no_targets"))
+    if not no_targets and len(targets) != 3:
         raise HTTPException(409, "Bu emrin hedefleri okunamadı; emri iptal edip yeniden ver.")
     split = next((name for name, (first, second) in demo.MANUAL_TP_SPLITS.items()
                   if str(plan.get("tp1_fraction")) == demo.decimal_text(first)
@@ -284,8 +282,9 @@ async def pending_reprice(request: Request, body: RepriceBody) -> dict[str, Any]
     try:
         order = demo.DemoOrderRequest(
             symbol=plan["symbol"], direction=plan["direction"], order_type="LIMIT", limit_price=body.limit_price,
-            margin_usdt=float(plan["margin_usdt"]), leverage=int(plan["leverage"]), stop_loss=float(plan["stop_loss"]),
-            tp1=float(targets[0]), tp2=float(targets[1]), tp3=float(targets[2]),
+            margin_usdt=float(plan["margin_usdt"]), leverage=int(plan["leverage"]), no_stop=no_stop, no_targets=no_targets,
+            stop_loss=None if no_stop else float(plan["stop_loss"]),
+            **({} if no_targets else {"tp1": float(targets[0]), "tp2": float(targets[1]), "tp3": float(targets[2])}),
             **({"tp_split": split} if split else {}),
             **({"limit_expiry_minutes": int(plan["limit_expiry_minutes"])} if plan.get("limit_expiry_minutes") else {}))
         # Stop/hedef yeni fiyatla uyuşmuyorsa eski emre hiç dokunulmaz.

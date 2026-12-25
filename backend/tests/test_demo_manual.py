@@ -70,7 +70,7 @@ def test_ticket_open_guards_before_any_order_is_sent(monkeypatch):
     def run(**extra):
         return asyncio.run(demo_manual.ticket_open(request, demo_manual.OrderBody(**{**base, **extra})))
 
-    for extra, code in (({"no_stop": True}, 422), ({"no_targets": True}, 422), ({"margin_usdt": 900}, 422),
+    for extra, code in (({"stop_loss": None}, 422), ({"margin_usdt": 900}, 422),
                         ({"seen_price": 100, "max_slippage_pct": 0.1}, 409)):
         with pytest.raises(HTTPException) as error:
             run(**extra)
@@ -136,3 +136,94 @@ def test_reprice_places_nothing_when_partly_filled(monkeypatch):
     with pytest.raises(HTTPException) as error:
         asyncio.run(demo_manual.pending_reprice(request, demo_manual.RepriceBody(plan_id=plan["id"], limit_price=95)))
     assert error.value.status_code == 409 and calls == ["check", "cancel"] and plan["status"] == "DOLUM BEKLİYOR"
+
+
+def test_demo_order_spec_accepts_every_target_split(monkeypatch):
+    import asyncio
+    from decimal import Decimal
+
+    from app import binance_demo, v25_execution
+
+    async def symbol(client, value):
+        return value
+
+    async def price(client, value):
+        return Decimal("100")
+
+    async def rules(client, value):
+        return {"step": Decimal("0.001"), "min_qty": Decimal("0.001"), "min_notional": Decimal("5"),
+                "max_qty": Decimal("1000"), "tick": Decimal("0.01")}
+
+    monkeypatch.setattr(binance_demo, "resolve_demo_symbol", symbol)
+    monkeypatch.setattr(binance_demo, "ticker_price", price)
+    monkeypatch.setattr(binance_demo, "symbol_rules", rules)
+    assert binance_demo.MANUAL_TP_SPLITS == v25_execution.MANUAL_TP_SPLITS
+    for split in binance_demo.MANUAL_TP_SPLITS:
+        order = binance_demo.DemoOrderRequest(symbol="BTCUSDT", direction="LONG", margin_usdt=20, leverage=5,
+                                              stop_loss=90, tp1=110, tp2=120, tp3=130, tp_split=split)
+        spec = asyncio.run(binance_demo.build_order_spec(object(), order))
+        assert spec["tp1_fraction"] and spec["tp2_fraction"]
+
+
+def _install(monkeypatch, **flags):
+    """Koruma kurulumunu sahte borsada çalıştırır; gönderilen koruma emirlerini döndürür."""
+    import asyncio
+
+    from app import binance_demo
+
+    sent: list[dict] = []
+    plan = {"id": "feedfacecafe", "symbol": "BTCUSDT", "direction": "LONG", "source": "MANUAL", "status": "DOLUM BEKLİYOR",
+            "position_status": "PENDING", "entry_price": "100", "step": "0.001", "min_qty": "0.001", "quantity": "1",
+            "stop_loss": None if flags.get("no_stop") else "90",
+            "targets": [] if flags.get("no_targets") else ["110", "120", "130"], **flags}
+    state = {"plans": {plan["id"]: plan}, "events": []}
+
+    class Client:
+        async def signed(self, method, path, params=None):
+            return [{"symbol": "BTCUSDT", "positionAmt": "1", "markPrice": "100"}]
+
+    async def post(client, params):
+        sent.append(params)
+        return {"algoId": len(sent), "symbol": params["symbol"], "side": params["side"], "orderType": params["type"],
+                "type": params["type"], "clientAlgoId": params["clientAlgoId"], "algoStatus": "NEW"}
+
+    async def snapshot(client, symbol):
+        rows = [{"algo_id": i + 1, "algoId": i + 1, "symbol": p["symbol"], "side": p["side"], "type": p["type"],
+                 "status": "NEW", "client_algo_id": p["clientAlgoId"], "quantity": p.get("quantity"),
+                 "trigger_price": p["triggerPrice"], "close_position": p.get("closePosition") == "true",
+                 "reduce_only": p.get("reduceOnly") == "true"} for i, p in enumerate(sent)]
+        return {"open_algo_orders": rows, "open_algo_orders_available": True}
+
+    monkeypatch.setattr(binance_demo, "post_algo", post)
+    monkeypatch.setattr(binance_demo, "_fresh_protection_snapshot", snapshot)
+    monkeypatch.setattr(binance_demo, "persist_runtime", lambda state: None)
+    monkeypatch.setattr(binance_demo, "can_mutate_lifecycle", lambda plan: True)
+    asyncio.run(binance_demo._install_protection(Client(), state, plan))
+    return plan, [p["type"] for p in sent]
+
+
+def test_protection_without_stop_places_only_targets(monkeypatch):
+    plan, types = _install(monkeypatch, no_stop=True)
+    assert types == ["TAKE_PROFIT_MARKET"] * 3 and plan["status"] == "OPEN" and "stop_algo_id" not in plan
+
+
+def test_protection_without_targets_places_only_stop(monkeypatch):
+    plan, types = _install(monkeypatch, no_targets=True)
+    assert types == ["STOP_MARKET"] and plan["status"] == "OPEN"
+
+
+def test_protection_without_both_places_nothing_and_keeps_position_open(monkeypatch):
+    plan, types = _install(monkeypatch, no_stop=True, no_targets=True)
+    assert types == [] and plan["status"] == "OPEN" and plan["protection_ids"] == []
+
+
+def test_opt_out_must_be_explicit():
+    import pytest
+
+    from app import binance_demo
+
+    base = dict(symbol="BTCUSDT", direction="LONG", margin_usdt=20, leverage=5)
+    with pytest.raises(ValueError):
+        binance_demo.DemoOrderRequest(**base)
+    order = binance_demo.DemoOrderRequest(**base, no_stop=True, no_targets=True, stop_loss=90)
+    assert order.stop_loss is None and order.tp1 is None
