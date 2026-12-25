@@ -34,7 +34,6 @@ export default defineConfig({
     },
   ],
   projects: [
-    {name: 'chromium', testIgnore: [/scanner\.spec\.ts/, /farmer-harness\//], use: {...devices['Desktop Chrome']}},
-    {name: 'scanner', testMatch: /scanner\.spec\.ts/, use: {...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:4174'}},
+    {name: 'chromium', use: {...devices['Desktop Chrome']}},
   ],
 })

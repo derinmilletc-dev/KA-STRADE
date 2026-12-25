@@ -20,13 +20,13 @@ async function recordReactions(page: Page) {
   await page.emulateMedia({reducedMotion: 'no-preference'})
 }
 
-test('Committed Analyst/Scanner/Master Trade navigation reacts without assistant requests', async ({page}) => {
+test('Committed Analyst/Master Trade navigation reacts without assistant requests', async ({page}) => {
   await page.setViewportSize({width: 1440, height: 844})
   await recordReactions(page)
   const state = await mockAssistant(page)
   await page.goto('/')
   await expect(page.getByRole('button', {name: 'Kais AI', exact: true})).toBeVisible()
-  for (const view of ['analyst', 'scanner', 'master-trade']) {
+  for (const view of ['analyst', 'master-trade']) {
     const before = await page.evaluate(() => window.kaisReactionLog.length)
     await page.evaluate(view => window.dispatchEvent(new CustomEvent('protrebot-navigate', {detail: view})), view)
     await expect.poll(async () => {
