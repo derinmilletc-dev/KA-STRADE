@@ -3,7 +3,7 @@ import {currentLang} from './i18n'
 import { Fragment, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {AnalystIcon, SupportIcon} from './MenuIcons'
 import { CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, type IPriceLine } from 'lightweight-charts'
-import { Activity, BarChart3, Bell, BrainCircuit, ChevronRight, Settings, Star, Trash2, CheckCircle2, CircleDollarSign, Cloud, CloudCog, Home, KeyRound, LifeBuoy, LockKeyhole, Menu, RefreshCw, ShieldCheck, Sparkles, TestTube2, X } from 'lucide-react'
+import { Activity, BarChart3, Bell, BrainCircuit, ChevronRight, Settings, Trash2, CheckCircle2, CircleDollarSign, Cloud, CloudCog, Home, KeyRound, LifeBuoy, LockKeyhole, Menu, RefreshCw, ShieldCheck, Sparkles, TestTube2, X } from 'lucide-react'
 import { API_BASE, userSessionToken } from './api'
 import {connectionFailureMessage, connectionHttpMessage} from './frontend/src/exchange-connection-errors'
 import {loadWorkspaceWithDeadline, withRequestDeadline} from './browser-request'
@@ -1053,9 +1053,8 @@ export default function TestnetFirstApp() {
             {notifications.length > 0 && (() => {
               const groups = groupNotifications(notifications)
               const importantCount = groups.filter(group => group.important).length
-              const unread = notifications.filter(item => !item.read).length
               const filters:Array<[NotificationFilter,string,number]> = [['all','Hepsi',groups.length],['important','Önemli',importantCount],['unread','Okunmamış',groups.filter(group => group.unread > 0).length]]
-              return <div className="v26NotificationTools"><p className="v26NotificationSummary"><span>{`${notifications.length} bildirim`}</span>{importantCount ? <b>{`${importantCount} önemli`}</b> : <span>önemli olan yok</span>}<span>{`${unread} okunmamış`}</span>{groups.length < notifications.length && <span>{`${groups.length} grupta`}</span>}</p><div className="v26NotificationFilters" role="group" aria-label="Bildirim filtresi">{filters.map(([value,label,count]) => <button type="button" key={value} aria-pressed={notificationFilter === value} onClick={() => setNotificationFilter(value)}>{value === 'important' && <Star/>}{label}<em>{count}</em></button>)}</div></div>
+              return <div className="v26NotificationTools"><div className="v26NotificationFilters" role="group" aria-label="Bildirim filtresi">{filters.map(([value,label,count]) => <button type="button" key={value} aria-pressed={notificationFilter === value} onClick={() => setNotificationFilter(value)}>{label}<em>{count}</em></button>)}</div></div>
             })()}
             {notificationState === 'loading' && <div className="v26NotificationSkeleton" aria-hidden="true"><i/><i/></div>}
             {notificationState === 'loading' && <div className="v26NotificationEmpty" role="status"><RefreshCw className="spin"/><b>{notificationLoaded.current ? 'Bildirimler güncelleniyor…' : 'Bildirimler yükleniyor…'}</b></div>}
@@ -1072,11 +1071,11 @@ export default function TestnetFirstApp() {
                 return <Fragment key={group.key}>
                   {mixed && index === 0 && <div className="v26NotificationGroup">ÖNEMLİ</div>}
                   {mixed && !group.important && ordered[index - 1]?.important === true && <div className="v26NotificationGroup">DİĞER</div>}
-                  <button type="button" disabled={notificationReadBusy} className={`v26NotificationItem ${item.severity}${group.unread === 0 ? ' isRead' : ''}${group.important ? ' important' : ''}`} onClick={() => void openNotificationGroup(group.items)}><i>{item.severity === 'success' ? <BarChart3/> : <Bell/>}</i><span><b>{item.title}{count > 1 && <em className="v26NotificationCount">{`x${count}`}</em>}</b>{item.severity === 'critical' && <strong className="v26NotificationCritical">KRİTİK</strong>}{item.severity !== 'critical' && <strong className="v26NotificationSeverity">{notificationLevelLabels[item.severity]}</strong>}<p>{item.message}</p><small>{item.timestamp ? new Date(item.timestamp).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—'}</small>{group.important && <em className="v26NotificationAct">Aç →</em>}</span><time className="v26NotificationAgo">{notificationAgo(item.timestamp)}</time><ChevronRight className="v26NotificationChev"/></button>
+                  <button type="button" disabled={notificationReadBusy} className={`v26NotificationItem ${item.severity}${group.unread === 0 ? ' isRead' : ''}${group.important ? ' important' : ''}`} onClick={() => void openNotificationGroup(group.items)}><i>{item.severity === 'success' ? <BarChart3/> : <Bell/>}</i><span><b>{item.title}{count > 1 && <em className="v26NotificationCount">{`x${count}`}</em>}</b>{item.severity === 'critical' && <strong className="v26NotificationCritical">KRİTİK</strong>}{item.severity !== 'critical' && <strong className="v26NotificationSeverity">{notificationLevelLabels[item.severity]}</strong>}<p>{item.message}</p><small>{item.timestamp ? new Date(item.timestamp).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—'}</small></span><time className="v26NotificationAgo">{notificationAgo(item.timestamp)}</time><ChevronRight className="v26NotificationChev"/></button>
                 </Fragment>
               })
             })()}</div> : notificationState === 'empty' && <div className="v26NotificationEmpty"><Bell/><b>Hepsi temiz</b><p>Yeni bir şey olunca burada görünecek.</p></div>}
-          <footer className="v26NotificationFoot"><button type="button" onClick={() => {setNotificationsOpen(false);navigate('setup')}}><Settings/>Bildirim ayarları →</button></footer>
+          <footer className="v26NotificationFoot"><button type="button" onClick={() => {setNotificationsOpen(false);navigate('setup')}}><Settings/><span>Bildirim ayarları</span><ChevronRight/></button></footer>
           </section>}
         </div>
         <div className="v26HeaderProfileSlot" />
