@@ -13,6 +13,7 @@ const get = async (path: string) => { try { const response = await fetch(`${API_
 
 export default function HomeCoins({onOpen, onAll}: {onOpen: (symbol: string) => void; onAll: () => void}) {
   const en = currentLang() === 'en'
+  const [gainers, setGainers] = useState((homeCache.gainers ?? []) as Market[])
   const [coins, setCoins] = useState((homeCache.coins ?? []) as Coin[])
   useEffect(() => {
     let alive = true
@@ -20,7 +21,11 @@ export default function HomeCoins({onOpen, onAll}: {onOpen: (symbol: string) => 
       if (document.visibilityState !== 'visible') return
       const [list, found] = await Promise.all([get('/markets?limit=500'), get('/market-signals')])
       if (!alive || !Array.isArray(list) || !list.length) return
-      const top = (list as Market[]).slice().sort((a, b) => b.volume - a.volume).slice(0, 8)
+      const liquid = (list as Market[]).slice().sort((a, b) => b.volume - a.volume)
+      const top = liquid.slice(0, 8)
+      const rising = liquid.slice(0, 100).filter(item => item.change > 0).sort((a, b) => b.change - a.change).slice(0, 3)
+      homeCache.gainers = rising
+      setGainers(rising)
       const next = await Promise.all(top.map(async market => {
         const candles = await get(`/klines/${encodeURIComponent(market.symbol)}?interval=1h&limit=50`)
         const rows: unknown[] = Array.isArray(candles) ? candles : Array.isArray(candles?.candles) ? candles.candles : []
@@ -44,7 +49,7 @@ export default function HomeCoins({onOpen, onAll}: {onOpen: (symbol: string) => 
     const low = Math.min(...line), span = Math.max(...line) - low || 1
     return line.map((value, index) => `${index ? 'L' : 'M'}${(index / (line.length - 1) * 100).toFixed(1)} ${(30 - (value - low) / span * 28).toFixed(1)}`).join('')
   }
-  return <section className="hcoins" aria-label={en ? 'Coin briefs' : 'Coin özetleri'}>
+  return <><section className="hcoins" aria-label={en ? 'Coin briefs' : 'Coin özetleri'}>
     <header><b>{en ? 'Coin briefs' : 'Coin özetleri'}</b>
       <button type="button" onClick={onAll}>{en ? 'All' : 'Tümü'}<ChevronRight aria-hidden="true"/></button>
     </header>
@@ -54,13 +59,14 @@ export default function HomeCoins({onOpen, onAll}: {onOpen: (symbol: string) => 
         <span><b>{coin.display.replace('/USDT', '')}</b><em className={tone}>{coin.change > 0 ? '+' : coin.change < 0 ? '−' : ''}{en ? `${Math.abs(coin.change).toFixed(2)}%` : `%${Math.abs(coin.change).toLocaleString('tr-TR', {maximumFractionDigits: 2})}`}</em></span>
         <strong>{price(coin.price)}</strong>
         {coin.line.length > 1 ? <svg className={tone} viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><path d={path(coin.line)}/></svg> : <i/>}
-        <dl>
-          <div><dt>{en ? '24h high' : '24s en yüksek'}</dt><dd>{coin.high ? price(coin.high) : '—'}</dd></div>
-          <div><dt>{en ? '24h low' : '24s en düşük'}</dt><dd>{coin.low ? price(coin.low) : '—'}</dd></div>
-          <div><dt>{en ? '24h volume' : '24s hacim'}</dt><dd>{Number.isFinite(coin.volume) ? coin.volume.toLocaleString(en ? 'en-US' : 'tr-TR', {notation: 'compact', maximumFractionDigits: 1}) : '—'}</dd></div>
-        </dl>
-        <small>{en ? '15m signal' : '15 dk sinyal'}<b className={coin.direction === 'LONG' ? 'up' : coin.direction === 'SHORT' ? 'down' : ''}>{coin.direction === 'LONG' ? 'Long' : coin.direction === 'SHORT' ? 'Short' : coin.direction ? (en ? 'Wait' : 'Bekle') : '—'}{coin.score !== null ? ` · ${Math.round(coin.score)}` : ''}</b></small>
+        <small>{en ? '15m signal' : '15 dk sinyal'}<b className={coin.direction === 'LONG' ? 'up' : coin.direction === 'SHORT' ? 'down' : ''}>{coin.direction === 'LONG' ? 'Long' : coin.direction === 'SHORT' ? 'Short' : coin.direction ? (en ? 'Wait' : 'Bekle') : '—'}{coin.score !== null && (coin.direction === 'LONG' || coin.direction === 'SHORT') ? <>{` · ${Math.round(coin.score)}`}<i>/100</i></> : ''}</b></small>
       </button></li>
     })}</ol> : <p>{en ? 'Loading coins…' : 'Coinler yükleniyor…'}</p>}
   </section>
+  {gainers.length > 0 && <section className="hgain" aria-label={en ? 'Top gainers' : 'En çok yükselenler'}>
+    <header><b>{en ? 'Top gainers today' : 'Günün en çok yükselenleri'}</b></header>
+    <ol>{gainers.map(coin => <li key={coin.symbol}><button type="button" onClick={() => onOpen(coin.symbol)}>
+      <b>{coin.display.replace('/USDT', '')}</b><span>{price(coin.price)}</span><em>+{en ? `${coin.change.toFixed(2)}%` : `%${coin.change.toLocaleString('tr-TR', {maximumFractionDigits: 2})}`}</em>
+    </button></li>)}</ol>
+  </section>}</>
 }
