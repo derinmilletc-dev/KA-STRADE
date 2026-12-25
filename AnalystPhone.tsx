@@ -110,7 +110,7 @@ export default function AnalystPhone({fallback, favorites, canFavorite, onToggle
   return <section className="apPage">
     <div className="apTools">
       <button type="button" className="apFilter" aria-expanded={panel} onClick={() => setPanel(value => !value)}><SlidersHorizontal aria-hidden="true"/><span>Filtre</span>{sort !== 'volume' && <i aria-hidden="true"/>}</button>
-      <label className="apSearch"><Search aria-hidden="true"/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Piyasa ara" aria-label="Piyasa ara" autoCapitalize="characters" autoCorrect="off"/></label>
+      <label className="apSearch"><Search aria-hidden="true"/><input value={query} onChange={event => setQuery(event.target.value)} placeholder={currentLang() === 'en' ? 'Search' : 'Ara'} aria-label={currentLang() === 'en' ? 'Search' : 'Ara'} autoCapitalize="characters" autoCorrect="off"/></label>
     </div>
     {panel && <div className="apPanel" role="group" aria-label="Sırala"><small>Sırala</small><div>{SORTS.map(([key, label]) =>
       <button type="button" key={key} aria-pressed={sort === key} onClick={() => { setSort(key); setPanel(false) }}>{label}</button>)}</div></div>}
