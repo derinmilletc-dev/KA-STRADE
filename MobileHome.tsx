@@ -229,7 +229,7 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
   const platforms = (target: 'live' | 'demo') => <div className="khPlatforms">
     <b>{t.platforms}</b>
     <button type="button" onClick={() => onNavigate(target === 'demo' ? 'demo-connect' : 'setup')}><span>Binance</span><em><ChevronRight aria-hidden="true"/></em></button>
-    <button type="button" onClick={() => setSoon(true)}><span>Coinbase</span><em aria-live="polite">{soon ? t.soon : <ChevronRight aria-hidden="true"/>}</em></button>
+    {target === 'live' && <button type="button" onClick={() => setSoon(true)}><span>Coinbase</span><em aria-live="polite">{soon ? t.soon : <ChevronRight aria-hidden="true"/>}</em></button>}
   </div>
 
   return <section ref={page} className="mobileHome" aria-label={t.home} data-i18n-skip="">
