@@ -1,5 +1,6 @@
 import HomeCalendar from './HomeCalendar'
 import HomeCoins from './HomeCoins'
+import BalanceTrend, {profitTrend, type ClosedRow} from './BalanceTrend'
 import {homeTips} from './home-tips'
 import { useEffect, useRef, useState } from 'react'
 import {Check, ChevronRight, Eye, EyeOff} from 'lucide-react'
@@ -22,7 +23,7 @@ import {homeCache} from './home-cache'
 type Target = 'demo-connect' | 'setup' | 'billing' | 'trading' | 'master-trade'
 type Account = {wallet_balance?: number | null; available_balance?: number | null; unrealized_pnl?: number | null; positions?: unknown[]; net?: boolean; today?: string | null}
 type CbPnlRow = {product_id?: unknown; unrealized_pnl?: unknown}
-type LiveStatus = {connected?: boolean; credentials?: {configured?: boolean}; account?: Account}
+type LiveStatus = {connected?: boolean; credentials?: {configured?: boolean}; account?: Account; journal?: ClosedRow[]}
 type DemoAccount = Account & {configured?: boolean}
 type Subscription = {status?: string; plan?: string; current_period_end?: string | null; trial_end?: string | null; cancel_at_period_end?: boolean; master_trade_access?: boolean}
 
@@ -45,7 +46,7 @@ const COPY = {
     signals: 'Sinyal dağılımı', signalsSub: '15 dk’lık grafik', wait: 'Bekle', realTitle: 'Gerçek hareket · 24 saat', real: (u: number, d: number) => `${u} coin yükseldi, ${d} coin düştü`,
     stamp: (n: number, at: string) => `15 dk · ${n} coin${at ? ` · ${at}` : ''}`, masterDetail: 'Tam erişim',
     goLive: 'Canlı işlem', goLiveSub: (n: number | null) => n === null ? 'Gerçek hesap' : `Gerçek hesap · ${n} açık işlem`, goDemo: 'Demo işlem', goDemoSub: 'Gerçek para kullanmadan dene',
-    emptyWallet: 'Futures hesabına para aktar.', emptyCoinbase: 'Bakiyen boş. Coinbase hesabına para aktar.', score: 'puan / 100'},
+    emptyWallet: 'Futures hesabına para aktar.', emptyCoinbase: 'Bakiyen boş. Coinbase hesabına para aktar.', score: 'puan / 100', today: 'bugün', week: '7 gün', fund: 'Binance’te para ekle'},
   en: {greet: (h: number) => h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening', home: 'Home',
     liveTitle: 'Total balance · Binance Futures', coinbaseTitle: 'Balance · Coinbase (futures + spot)', exchange: 'Exchange', demoTitle: 'Demo account balance', account: 'Account', live: 'Live', demo: 'Demo',
     unrealized: 'Unrealized', open: (n: number) => `${n} open ${n === 1 ? 'trade' : 'trades'}`, liveOff: 'Live account not connected', demoOff: 'Demo account not connected',
@@ -63,7 +64,7 @@ const COPY = {
     signals: 'Signal spread', signalsSub: '15m chart', wait: 'Wait', realTitle: 'Actual move · 24 hours', real: (u: number, d: number) => `${u} coins up, ${d} down`,
     stamp: (n: number, at: string) => `15m · ${n} coins${at ? ` · ${at}` : ''}`, masterDetail: 'Full access',
     goLive: 'Live trade', goLiveSub: (n: number | null) => n === null ? 'Real account' : `Real account · ${n} open ${n === 1 ? 'trade' : 'trades'}`, goDemo: 'Demo trade', goDemoSub: 'Practice without real money',
-    emptyWallet: 'Add funds to your Futures account.', emptyCoinbase: 'Your balance is empty. Add funds to Coinbase.', score: 'score / 100'},
+    emptyWallet: 'Add funds to your Futures account.', emptyCoinbase: 'Your balance is empty. Add funds to Coinbase.', score: 'score / 100', today: 'today', week: '7 days', fund: 'Add funds on Binance'},
 }
 const EVENT_NAMES = {fomc: {tr: 'Fed faiz kararı', en: 'Fed rate decision'}, cpi: {tr: 'ABD enflasyon verisi', en: 'US inflation data'}, jobs: {tr: 'ABD istihdam verisi', en: 'US jobs report'}}
 const money = (value: number) => value.toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2})
@@ -86,6 +87,7 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
   const [subscription, setSubscription] = useState((homeCache.subscription ?? null) as Subscription | null)
   const [live, setLive] = useState((homeCache.live ?? null) as LiveStatus | null)
   const [demo, setDemo] = useState((homeCache.demo ?? null) as DemoAccount | null)
+  const [demoClosed, setDemoClosed] = useState((homeCache.demoClosed ?? []) as ClosedRow[])
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem('kt_hide_balance') === '1' } catch { return false } })
   const toggleHidden = () => setHidden(value => { try { localStorage.setItem('kt_hide_balance', value ? '0' : '1') } catch { /* depolama kapalı */ } return !value })
   const [tab, setTab] = useState<'live' | 'demo' | null>(null)
@@ -118,6 +120,12 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
     const balances = () => {
       void getJson<LiveStatus>('/v25/status', controller.signal).then(value => { setLive(value); markLoaded('live') })
       void getJson<DemoAccount>('/binance-demo/account', controller.signal).then(value => { setDemo(value); markLoaded('demo') })
+      void getJson<{journal?: ClosedRow[]}>('/v21/summary', controller.signal).then(value => {
+        if (!Array.isArray(value?.journal)) return
+        const rows = value.journal.filter(row => row.verified_realized === true)
+        homeCache.demoClosed = rows
+        setDemoClosed(rows)
+      })
     }
     // Coinbase (yalnız izinli hesaplarda): anahtar kayıtlı değilse ya da okunamazsa istek null döner, kart Binance'te kalır.
     const coinbaseBalance = () => void Promise.all([
@@ -202,6 +210,9 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
 
   const idle = openCount === 0 && shownReady && (shown?.wallet_balance ?? 1) <= 0
 
+  // Coinbase için kapanan işlem kaydı burada yok: çizgi gösterilmez.
+  const trend = active === 'demo' ? profitTrend(demoClosed) : onCoinbase ? null : profitTrend(live?.journal)
+
   return <section className="mobileHome" aria-label={t.home} data-i18n-skip="">
     <div className="khTop">
       <p className="mhHello">{t.greet(new Date().getHours())}{name ? <>, <b>{name}</b></> : null}</p>
@@ -231,10 +242,14 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
         </div>}
         {shownReady && shown ? <>
           <div className="khBalance">
-            <div className="khLabel"><span>{t.total}</span>
-              <button type="button" aria-pressed={hidden} aria-label={hidden ? t.show : t.hide} onClick={toggleHidden}>{hidden ? <EyeOff aria-hidden="true"/> : <Eye aria-hidden="true"/>}</button>
+            <div className="khMain">
+              <div className="khLabel"><span>{t.total}</span>
+                <button type="button" aria-pressed={hidden} aria-label={hidden ? t.show : t.hide} onClick={toggleHidden}>{hidden ? <EyeOff aria-hidden="true"/> : <Eye aria-hidden="true"/>}</button>
+              </div>
+              <div className="khAmount">{hidden ? '••••••' : money(shown.wallet_balance as number)}<span>{active === 'live' && onCoinbase ? 'USD' : 'USDT'}</span></div>
+              {trend && !hidden && <p className={`khToday ${trend.today > 0 ? 'up' : trend.today < 0 ? 'down' : ''}`}>{signed(trend.today)} {t.today}</p>}
             </div>
-            <div className="khAmount">{hidden ? '••••••' : money(shown.wallet_balance as number)}<span>{active === 'live' && onCoinbase ? 'USD' : 'USDT'}</span></div>
+            {trend && !hidden && <BalanceTrend line={trend.line} total={signed(trend.total)} label={t.week}/>}
           </div>
           {!idle && <div className="khFigures">
             {finite((shown as Account).available_balance) && <span><small>{t.available}</small><b>{hidden ? '••••' : money((shown as Account).available_balance as number)}</b></span>}
@@ -243,6 +258,7 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
           </div>}
           {active === 'live' && onCoinbase && (shown as Account).today && !hidden ? <p className="khMuted">{(shown as Account).today}</p> : null}
           {active === 'live' && (shown.wallet_balance as number) <= 0 && <p className="khMuted khEmpty">{onCoinbase ? t.emptyCoinbase : t.emptyWallet}</p>}
+          {active === 'live' && !onCoinbase && (shown.wallet_balance as number) <= 0 && <a className="khFund" href="https://www.binance.com" target="_blank" rel="noopener noreferrer">{t.fund}</a>}
         </> : <div className="khRow">
           <span className="khMuted">{t.selectedOff}</span>
           <button type="button" className="khLink" onClick={() => onNavigate(active === 'demo' ? 'demo-connect' : 'setup')}>{t.connect}</button>
