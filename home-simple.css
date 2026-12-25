@@ -280,3 +280,8 @@ html body #root main.v26App .mobileHome .hmKicker,html body #root main.v26App .m
   html body #root main.v26App .mobileHome.mobileHome.mobileHome>p.khTip>b{display:block;font-size:11px;font-weight:600;line-height:1.4;color:#10b981}
 }
 @media(max-width:700px) and (max-height:700px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome>p.khTip>b{display:none} html body #root main.v26App .mobileHome.mobileHome.mobileHome>p.khTip{font-size:12.5px} }
+/* Öneri en fazla iki satır: alan sabit, taşma yok. */
+@media(max-width:700px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome>p.khTip>span{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2} }
+/* Açık işlem varken kısa ekranlarda tek satır işlem: tek ekrana sığar. */
+@media(max-width:700px) and (max-height:760px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome>ul.khOpen li:nth-child(n+2){display:none} }
+@media(max-width:700px) and (max-height:700px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome>ul.khOpen~section.hcoins li :is(svg,i){display:none} html body #root main.v26App .mobileHome.mobileHome.mobileHome>p.khTip{margin:0} html body #root main.v26App .mobileHome.mobileHome.mobileHome>ul.khOpen button{min-height:38px} }

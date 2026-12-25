@@ -65,6 +65,7 @@ const COPY = {
     goLive: 'Live trade', goLiveSub: (n: number | null) => n === null ? 'Real account' : `Real account · ${n} open ${n === 1 ? 'trade' : 'trades'}`, goDemo: 'Demo trade', goDemoSub: 'Practice without real money',
     emptyWallet: 'Add funds to your Futures account.', emptyCoinbase: 'Your balance is empty. Add funds to Coinbase.', score: 'score / 100'},
 }
+const EVENT_NAMES = {fomc: {tr: 'Fed faiz kararı', en: 'Fed rate decision'}, cpi: {tr: 'ABD enflasyon verisi', en: 'US inflation data'}, jobs: {tr: 'ABD istihdam verisi', en: 'US jobs report'}}
 const money = (value: number) => value.toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2})
 const signed = (value: number) => `${value >= 0 ? '+' : '−'}${money(Math.abs(value))}`
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
@@ -185,10 +186,19 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
     return {kind: 'free', title: t.free, detail: t.freeDetail, days: null, progress: 0}
   })()
 
-  // Duruma göre değişen öneri: ekrandaki hesabın açık işlemi, kâr/zararı ve bakiyesi.
-  const openCount = shownReady && Array.isArray(shown?.positions) ? shown.positions.length : 0
-  const tips = homeTips(currentLang() === 'en' ? 'en' : 'tr', {open: openCount, pnl: shownReady && finite(shown?.unrealized_pnl) ? shown.unrealized_pnl : 0,
-    emptyBalance: active === 'live' && shownReady && (shown?.wallet_balance ?? 1) <= 0, longPct: null})
+  // Duruma göre değişen öneri: ekrandaki hesabın işlemleri, stopları ve bakiyesi; piyasa ve takvim.
+  const account = (shownReady ? shown : null) as (Account & {open_orders?: unknown; open_algo_orders?: unknown}) | null
+  const openCount = Array.isArray(account?.positions) ? account.positions.length : 0
+  const next = (homeCache.calendar as {kind: keyof typeof EVENT_NAMES; minutes: number}[] | undefined)?.find(item => item.minutes > 0)
+  const lang = currentLang() === 'en' ? 'en' : 'tr'
+  const tips = account && finite(account.wallet_balance) ? homeTips(lang, {
+    positions: (account.positions ?? []) as Record<string, unknown>[],
+    orders: Array.isArray(account.open_algo_orders) ? [...(Array.isArray(account.open_orders) ? account.open_orders : []), ...account.open_algo_orders] as Record<string, unknown>[] : null,
+    balance: account.wallet_balance, available: finite(account.available_balance) ? account.available_balance : null, demo: active === 'demo',
+    coins: (homeCache.coins ?? []) as {display: string; change: number; direction: string; score: number | null}[],
+    event: next && EVENT_NAMES[next.kind] ? {name: EVENT_NAMES[next.kind][lang], minutes: next.minutes} : null,
+    trialDays: plan.kind === 'trial' ? plan.days : null,
+  }) : []
 
   const idle = openCount === 0 && shownReady && (shown?.wallet_balance ?? 1) <= 0
 
@@ -245,7 +255,7 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
       <button type="button" onClick={() => onNavigate('trading')}>{t.goDemo}</button>
     </nav>}
 
-    {settled && <p className="khTip"><b>{t.tip}</b>{tips[tipIndex % tips.length]}</p>}
+    {settled && tips.length > 0 && <p className="khTip"><b>{t.tip}</b><span key={tipIndex % tips.length}>{tips[tipIndex % tips.length]}</span></p>}
 
     {settled && openCount > 0 && <ul className="khOpen" aria-label={t.openLabel}>
       {(shown?.positions as Record<string, unknown>[]).slice(0, 3).map((row, index) => {
