@@ -304,3 +304,9 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome a.khFund{display:f
 @media(max-width:700px) and (max-height:600px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khCard:has(a.khFund)~section.hcoins li :is(svg,i){display:none} html body #root main.v26App .mobileHome.mobileHome.mobileHome .khTrend svg{height:26px} html body #root main.v26App .mobileHome.mobileHome.mobileHome .khFigures{margin-top:4px;padding-top:4px} }
 @media(max-width:700px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khTrend.up polyline{stroke:#19c28a} html body #root main.v26App .mobileHome.mobileHome.mobileHome .khTrend.down polyline{stroke:#f0616d} }
 @media(max-width:360px) and (max-height:600px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khTrend svg{height:22px} html body #root main.v26App .mobileHome.mobileHome.mobileHome .khCard{padding-bottom:6px} }
+/* Ekran yüksekliği yerine sayfaya kalan gerçek alana bakılır (çentik ve alt çubuk payı dahil): sığmayan bölüm gizlenir. */
+@media(max-width:700px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome{container:khome / size} }
+@container khome (max-height:735px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome>section.hgain{display:none} }
+@container khome (max-height:540px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khTrend svg{height:24px} html body #root main.v26App .mobileHome.mobileHome.mobileHome .khToday{margin:0;font-size:12px} html body #root main.v26App .mobileHome.mobileHome.mobileHome .khFigures{margin-top:4px;padding-top:4px} }
+@container khome (max-height:540px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome>section.hcoins li :is(svg,i){display:none} html body #root main.v26App .mobileHome.mobileHome.mobileHome>p.khTip{margin:0} }
+@container khome (max-height:450px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome>p.khTip{display:none} }
