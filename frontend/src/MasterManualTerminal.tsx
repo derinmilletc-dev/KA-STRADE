@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode} from 'react'
 import {CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi} from 'lightweight-charts'
+import {ChartToolbar, useChartTools} from './ChartTools'
 import {AlertTriangle, ChevronDown, ChevronRight, ChevronUp, ChevronsRight, Clock, GripHorizontal, Info, Maximize2, Minimize2, Minus, Pencil, Plus, ShieldCheck, SlidersHorizontal, TrendingDown, TrendingUp, X, Zap} from 'lucide-react'
 import {API_BASE} from './api'
 import {fetchWithTimeout} from '../../master-trade-request'
@@ -60,7 +61,7 @@ export type DailyLimit = {set_today: boolean; mode: 'fixed' | 'auto' | 'none' | 
   blocked?: boolean; reason?: string | null; resets_at?: string
 }
 
-const INTERVALS = ['1m', '5m', '15m', '1h', '4h'] as const
+const INTERVALS = ['1m', '5m', '15m', '30m', '1h', '4h', '1d'] as const
 const MARGINS = [10, 25, 50, 75, 100, 150, 200, 250, 300]
 const LEVERAGES = [1, 3, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
 const LEVERAGE_MAX = 50          // sunucudaki manuel emir sınırıyla aynı
@@ -423,6 +424,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     volSeries.current?.setData(showVol ? candles.map(item => ({time: item.time as never, value: Number.isFinite(item.volume) ? item.volume : 0,
       color: item.close >= item.open ? 'rgba(79,165,155,.22)' : 'rgba(224,92,85,.22)'})) : [])
   }, [live.candles, showMa, showVol])
+  const tools = useChartTools({chart, series, candles: live.candles, symbol, interval, onBar: setHoverBar})
   const firstFit = useRef('')
   useEffect(() => { if (base && base.key === key && base.candles.length && firstFit.current !== key) { firstFit.current = key; chart.current?.timeScale().fitContent() } }, [base, key])
 
@@ -752,6 +754,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
 
   // ---- Tutamaç sürükleme ----
   const plotHeight = () => {
+    // Alt göstergeler (RSI, MACD) açıkken fiyat alanı yalnız üst bölmedir.
+    try { const panes = chart.current?.panes(); if (panes && panes.length > 1) return Math.max(40, panes[0].getHeight()) } catch { /* grafik kapanıyor */ }
     const total = box.current?.clientHeight ?? 0
     let axis = 28
     try { axis = chart.current?.timeScale().height() ?? 28 } catch { axis = 28 }
@@ -804,7 +808,10 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const start = tap.current
     tap.current = null
     if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8 || Date.now() - start.at > 450) return
-    const y = event.clientY - event.currentTarget.getBoundingClientRect().top
+    const box = event.currentTarget.getBoundingClientRect()
+    const y = event.clientY - box.top
+    if (tools.draw) { if (y < plotHeight()) tools.place(event.clientX - box.left, y); return }
+    if (tools.cross) return
     let best: {side: Side; y: number; gap: number} | null = null
     for (const item of mine) {
       const at = series.current?.priceToCoordinate(item.entry)
@@ -817,11 +824,13 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const holdStart = (event: ReactPointerEvent<HTMLDivElement>) => {
     holdEnd()
     tapStart(event)
-    if (!full || event.button !== 0 || !event.isPrimary) return
+    if (tools.cross) { event.currentTarget.setPointerCapture(event.pointerId); aimAt(event); return }
+    if (tools.draw || !full || event.button !== 0 || !event.isPrimary) return
     const {clientX: x, clientY: y} = event
     hold.current = {x, y, timer: window.setTimeout(() => { hold.current = null; openMenuAt(y) }, 500)}
   }
-  const holdMove = (event: ReactPointerEvent<HTMLDivElement>) => { if (hold.current && Math.hypot(event.clientX - hold.current.x, event.clientY - hold.current.y) > 8) holdEnd() }
+  const aimAt = (event: ReactPointerEvent<HTMLDivElement>) => { const box = event.currentTarget.getBoundingClientRect(); tools.aim(event.clientX - box.left, event.clientY - box.top) }
+  const holdMove = (event: ReactPointerEvent<HTMLDivElement>) => { if (tools.cross && (event.pointerType === 'mouse' || event.buttons)) aimAt(event); if (hold.current && Math.hypot(event.clientX - hold.current.x, event.clientY - hold.current.y) > 8) holdEnd() }
   const placeLevel = (position: OpenPosition, planId: string, kind: 'stop' | 'tp1', value: number) => {
     const current = handles.find(item => item.planId === planId && item.kind === kind)
     const handle: Handle = current ?? {key: `${planId}:${kind}`, kind, price: value, side: position.side, planId, symbol: position.symbol, ghost: false}
@@ -1010,7 +1019,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         </div>
         <button type="button" className="mmtFullExit" onClick={() => setFull(false)} aria-label="Tam ekrandan çık" title="Tam ekrandan çık"><X aria-hidden="true"/></button>
       </div>}
-      <div ref={box} className="mmtChart" aria-label={`${symbol} mum grafiği`} onPointerDown={holdStart} onPointerMove={holdMove} onPointerUp={event => { holdEnd(); tapEnd(event) }} onPointerCancel={() => { holdEnd(); tap.current = null }} onPointerLeave={holdEnd}
+      <div ref={box} className="mmtChart" data-tool={tools.cross || tools.draw ? true : undefined} aria-label={`${symbol} mum grafiği`} onPointerDown={holdStart} onPointerMove={holdMove} onPointerUp={event => { holdEnd(); tapEnd(event) }} onPointerCancel={() => { holdEnd(); tap.current = null }} onPointerLeave={holdEnd}
         onContextMenu={event => { if (!full) return; event.preventDefault(); holdEnd(); openMenuAt(event.clientY) }}/>
       {(() => {
         const group = lineCard && groups.find(entry => entry.position.symbol === symbol && entry.position.side === lineCard.side)
@@ -1032,12 +1041,9 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         </div>
       })()}
       {base?.error && <p className="mmtChartNote">Grafik verisi alınamadı.</p>}
-      <div className="mmtLegend" aria-hidden={legend ? undefined : true}>
-        <div className="mmtPills" role="group" aria-label="Göstergeler ve ses">
-          <button type="button" aria-pressed={showMa} title="20 ve 50 mumluk ortalama" onClick={() => { setShowMa(!showMa); writeFlag('mmt-ma', !showMa) }}>MA</button>
-          <button type="button" aria-pressed={showVol} title="Hacim" onClick={() => { setShowVol(!showVol); writeFlag('mmt-vol', !showVol) }}>Hacim</button>
-          <button type="button" aria-pressed={sound} title="Dolunca ses ve titreşim" onClick={() => { setSound(!sound); writeFlag('mmt-sound', !sound) }}>Ses</button>
-        </div>
+      <div className="mmtLegend">
+        <ChartToolbar tools={tools} tx={tx} ma={showMa} vol={showVol} sound={sound}
+          onMa={() => { setShowMa(!showMa); writeFlag('mmt-ma', !showMa) }} onVol={() => { setShowVol(!showVol); writeFlag('mmt-vol', !showVol) }} onSound={() => { setSound(!sound); writeFlag('mmt-sound', !sound) }}/>
         {legend && <div className="mmtOhlc" data-dir={legend.close >= legend.open ? 'up' : 'down'}>
           <span><i>O</i>{legendPx(legend.open)}</span><span><i>H</i>{legendPx(legend.high)}</span><span><i>L</i>{legendPx(legend.low)}</span><span><i>C</i>{legendPx(legend.close)}</span>
         </div>}

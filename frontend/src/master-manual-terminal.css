@@ -1080,3 +1080,29 @@ html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute
 html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt.mmt .mmtSetTop>.mmtSetClose{flex:none;display:grid;place-items:center;width:24px;min-height:32px;padding:0!important;border:0!important;background:transparent!important;color:#8b97a7!important;box-shadow:none!important}
 .mmtSetClose svg{width:16px;height:16px;transform:rotate(180deg)}
 @media(max-width:370px){html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt.mmt .mmtSetTop{gap:4px}html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt.mmt .mmtSetTop>.mmtSetHead{gap:3px!important}html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt.mmt .mmtSetTop .mmtStepperSm .mmtUnit{display:none}html body #root > main.v26App.masterTradeRoute.masterTradeRoute.masterTradeRoute.masterTradeRoute .masterTradePage.masterTrade.masterTrade.masterTrade.masterTrade[data-layout-tab="canli"] .mmt.mmt .mmtSetTop .mmtLevelMode button{padding-inline:6px!important}}
+
+/* Grafik araçları (MT5 benzeri): gösterge, artı imleç, çizim, grafik tipi. */
+.mmtLegend:has(.mmtToolPop){z-index:8}
+.mmtTooling{position:relative;display:grid;gap:4px;justify-items:start;pointer-events:none}
+.mmtTooling>*{pointer-events:auto}
+html body #root .mmt .mmtTooling .mmtPills button{display:grid;place-items:center;width:34px!important;height:32px!important;min-height:0;padding:0!important;border-radius:8px!important;background:rgba(20,24,31,.9)!important;color:#8e98a6!important}
+html body #root .mmt .mmtTooling .mmtPills button[aria-pressed=true]{background:#1f2937!important;color:#fff!important}
+.mmtPills svg{width:17px;height:17px}
+html body #root .mmt .mmtToolPop{position:absolute;top:36px;left:0;z-index:9;display:grid;width:196px;max-height:232px;overflow-y:auto;padding:4px;border:1px solid #2a3240;border-radius:10px;background:#11161d!important;box-shadow:0 10px 28px rgba(0,0,0,.55)}
+html body #root .mmt .mmtToolPop button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:36px;padding:0 10px!important;border:0!important;border-radius:6px!important;background:transparent!important;color:#dbe2ea!important;font-size:13px;text-align:left;box-shadow:none!important}
+html body #root .mmt .mmtToolPop button:disabled{opacity:.4}
+.mmtToolPop i{flex:none;width:8px;height:8px;border-radius:50%;border:1px solid #586274}
+.mmtToolPop [aria-checked=true] i{border-color:#2ed3a0;background:#2ed3a0}
+.mmtDrawPopHint{margin:0;padding:4px 8px;border-radius:6px;background:#1f2937;color:#fff;font-size:12px}
+.mmtChart[data-tool]{touch-action:none;cursor:crosshair}
+.mmtFrames button{white-space:nowrap}
+@media (max-width:600px){
+  html body #root .mmt .mmtBar .mmtFrames{grid-column:1 / -1;display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));width:100%;margin:0}
+  html body #root .mmt .mmtBar .mmtFrames button{min-width:0;width:100%;padding:0!important}
+  html body #root .mmtChartWrap[data-full] .mmtFullBar{flex-wrap:wrap}
+  html body #root .mmtChartWrap[data-full] .mmtFullBar .mmtFullExit{order:1;margin-left:auto}
+  html body #root .mmtChartWrap[data-full] .mmtFullBar .mmtFrames{order:2;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:100%;margin:0}
+  html body #root .mmtChartWrap[data-full] .mmtFullBar .mmtFrames button{min-width:0;width:100%;padding:0!important}
+  html body #root .mmtChartWrap[data-full] .mmtLegend{top:96px}
+  html body #root .mmtChartWrap[data-full] .mmtChartBtns,html body #root .mmtChartWrap[data-full] .mmtChartBtns .mmtJump{top:100px}
+}
