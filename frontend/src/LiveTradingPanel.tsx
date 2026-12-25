@@ -38,6 +38,7 @@ import {explainGrid, suggestGridFix, maxAffordableMargin, riskSentence, liveSumm
 import GridSmartPlan from './GridSmartPlan'
 import type {FiltersState} from './gridAlerts'
 import SafetySummary from './SafetySummary'
+import {FIX_BY_CHECK, fixTargetFor, type FixTarget} from '../../fix-target'
 import './gridSetup.css'
 import GridSuitabilityCard from './GridSuitabilityCard'
 import {openPositionsRiskToStop} from './gridPortfolio'
@@ -2796,6 +2797,26 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
       {key: 'auto', title: '3 · Otomatik işlem', sub: running ? 'Çalışıyor' : 'Strateji ve başlatma'},
       {key: 'manuel', title: '4 · Manuel emir', sub: manualOrderReady ? 'Hazır' : 'Önce 1-2. adımlar ve ARM'},
     ]
+    // Uyarıya basınca sorunun çözüldüğü ekrana götürür.
+    const showTab = (tab: 'canli' | 'pozisyonlar' | 'baglanti') => {
+      if (masterTradeTab === tab) return
+      const url = new URL(window.location.href)
+      url.searchParams.set('tab', tab)
+      window.history.pushState(window.history.state, '', url)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      window.scrollTo({top: 0})
+    }
+    const openFix = (target: FixTarget) => {
+      if (target === 'connect') {
+        showTab('baglanti')
+        setOpenStep(0)
+        if (connected) setEditKey(true)
+        window.setTimeout(() => { const field = document.getElementById('live-api-key'); field?.scrollIntoView({block: 'center', behavior: 'smooth'}); field?.focus({preventScroll: true}) }, 80)
+      } else if (target === 'positions') showTab('pozisyonlar')
+      else if (target === 'limits' && statusVerified && status && authorizationValid) openRiskEdit()
+      else { setOpenStep(1); showTab('canli') }
+    }
+    const noticeTarget = notice.kind === 'error' ? fixTargetFor(notice.text) : null
     const connectGuideButton = <button type="button" className="liveWsGhost liveWsGuideBtn" onClick={() => setShowConnectGuide(true)}><PlayCircle aria-hidden="true"/> Nasıl bağlarım?</button>
     const connectGuidePreview = <aside className="liveWsConnectGuide" aria-label="Bağlantı video rehberi">
       <button type="button" className="liveWsConnectGuideCard" onClick={() => setShowConnectGuide(true)}>
@@ -2839,7 +2860,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
     </div>
     const manualOrderCard = renderManualOrderCard()
     return <PremiumWorkspace>
-      {notice.kind !== 'info' && <div className={`liveNotice masterTradeLiveNotice ${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.kind === 'error' ? <TriangleAlert/> : <CheckCircle2/>}<span>{notice.text}</span></div>}
+      {notice.kind !== 'info' && <div className={`liveNotice masterTradeLiveNotice ${notice.kind}`} {...(noticeTarget ? {onClick: () => openFix(noticeTarget), onKeyDown: (event: {key: string}) => { if (event.key === 'Enter') openFix(noticeTarget) }, tabIndex: 0, style: {cursor: 'pointer'}} : {})} role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.kind === 'error' ? <TriangleAlert/> : <CheckCircle2/>}<span>{notice.text}</span></div>}
       <TrialLiveGate><section id="master-trade-live-terminal" className="liveWs" aria-label="Canlı işlem" hidden={masterTradeTab === 'pozisyonlar'}>
         {masterTradeTab === 'canli' && <>
           <section className="liveWsSection liveWsBand masterTradeLiveAccountHud" aria-label="Hesap özeti">
@@ -3009,7 +3030,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
             {activity.length ? <ol>{activity.map((event, index) => <li key={`${event.created_at}-${event.kind}-${index}`} className={/FAIL|BLOCK|LOCK|STALE|RATE|ERROR|UNKNOWN|EMERGENCY/i.test(String(event.kind)) ? 'warn' : ''}><time>{date(event.created_at)}</time><span>{text(event.message || event.kind).replaceAll('_', ' ')}</span></li>)}</ol> : <p className="liveWsHint">Henüz canlı olay yok.</p>}
           </section>
           <section className="liveWsSection masterTradeLiveSafety">
-            <SafetySummary items={safetyRows.map(([key, value, detail]) => ({key, state: safetyStatus(value) === 'ready' || value === 'MANUAL READY' ? 'ready' as const : safetyStatus(value) === 'unknown' ? 'unknown' as const : 'blocked' as const, detail: String(detail)}))}/>
+            <SafetySummary items={safetyRows.map(([key, value, detail]) => ({key, state: safetyStatus(value) === 'ready' || value === 'MANUAL READY' ? 'ready' as const : safetyStatus(value) === 'unknown' ? 'unknown' as const : 'blocked' as const, detail: String(detail)}))} onFix={key => openFix(FIX_BY_CHECK[key] ?? 'permission')}/>
           </section>
         </>}
       </section>

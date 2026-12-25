@@ -2,25 +2,29 @@
 html body #root .masterTradePage.masterTradePage .sfs.sfs{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
 html body #root .masterTradePage.masterTradePage .sfs.sfs .sfsHead{display:flex;align-items:center;gap:10px}
 html body #root .masterTradePage.masterTradePage .sfs.sfs .sfsHead>svg{width:30px;height:30px;flex:none;color:#2ebd85}
-html body #root .masterTradePage.masterTradePage .sfs.sfs[data-tone=warn] .sfsHead>svg{color:#f0b429}
+html body #root .masterTradePage.masterTradePage .sfs.sfs[data-tone=warn] .sfsHead>svg{color:#a1aaa9}
 html body #root .masterTradePage.masterTradePage .sfs.sfs h3{margin:0;font-size:16px}
 html body #root .masterTradePage.masterTradePage .sfs.sfs small{font-size:11px;color:#8b97a7}
 html body #root .masterTradePage.masterTradePage .sfs.sfs .sfsBar{display:grid;grid-auto-flow:column;gap:4px;height:4px}
 html body #root .masterTradePage.masterTradePage .sfs.sfs .sfsBar i{display:block;border-radius:2px;background:#2ebd85!important}
-html body #root .masterTradePage.masterTradePage .sfs.sfs .sfsBar i[data-state=unknown]{background:#f0b429!important}
-html body #root .masterTradePage.masterTradePage .sfs.sfs .sfsBar i[data-state=blocked]{background:#f6465d!important}
+html body #root .masterTradePage.masterTradePage .sfs.sfs .sfsBar i[data-state=unknown]{background:#4a5459!important}
+html body #root .masterTradePage.masterTradePage .sfs.sfs .sfsBar i[data-state=blocked]{background:#4a5459!important}
 html body #root .masterTradePage.masterTradePage .sfs.sfs ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-html body #root .masterTradePage.masterTradePage .sfs.sfs li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:#1c1a14;border:1px solid #4a3d18}
-html body #root .masterTradePage.masterTradePage .sfs.sfs li[data-state=blocked]{background:#1f1417;border-color:#55262d}
-html body #root .masterTradePage.masterTradePage .sfs.sfs li svg{width:16px;height:16px;flex:none;margin-top:2px;color:#f0b429}
+html body #root .masterTradePage.masterTradePage .sfs.sfs li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:#111619;border:1px solid #232b30}
+html body #root .masterTradePage.masterTradePage .sfs.sfs li[data-state=blocked]{background:#111619;border-color:#232b30}
+html body #root .masterTradePage.masterTradePage .sfs.sfs li svg{width:16px;height:16px;flex:none;margin-top:2px;color:#a1aaa9}
 html body #root .masterTradePage.masterTradePage .sfs.sfs li[data-state=blocked] svg{color:#f6465d}
 html body #root .masterTradePage.masterTradePage .sfs.sfs li div{min-width:0}
 html body #root .masterTradePage.masterTradePage .sfs.sfs li b{font-size:13px;color:#e6edf3}
 html body #root .masterTradePage.masterTradePage .sfs.sfs li p{margin:2px 0 0;font-size:12px;color:#aeb9c7;overflow-wrap:anywhere;line-height:1.4}
 html body #root .masterTradePage.masterTradePage .sfs.sfs .sfsReady{display:flex;flex-wrap:wrap;gap:6px}
-html body #root .masterTradePage.masterTradePage .sfs.sfs .sfsReady span{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:#10211b!important;font-size:12px;color:#cfe9de}
+html body #root .masterTradePage.masterTradePage .sfs.sfs .sfsReady span{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:#111619!important;font-size:12px;color:#c3cbc9}
 html body #root .masterTradePage.masterTradePage .sfs.sfs .sfsReady svg{width:13px;height:13px;color:#2ebd85}
 html body #root .masterTradePage.masterTradePage .riskMonitorPanel.riskMonitorPanel .riskMonitorGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 html body #root .masterTradePage.masterTradePage .riskMonitorPanel.riskMonitorPanel .riskMonitorGrid>div{display:grid;gap:3px;min-width:0;padding:10px 12px;border-radius:10px;background:#12161c!important;border:1px solid #232a34}
 html body #root .masterTradePage.masterTradePage .riskMonitorPanel.riskMonitorPanel .riskMonitorGrid small{font-size:11px;color:#8b97a7}
 html body #root .masterTradePage.masterTradePage .riskMonitorPanel.riskMonitorPanel .riskMonitorGrid strong{font-size:16px;overflow-wrap:anywhere}
+/* Sorunlu madde düğmedir: basınca çözüm ekranı açılır. */
+html body #root .masterTradePage.masterTradePage .sfs.sfs li:has(>.sfsFix){display:block;padding:0}
+html body #root .masterTradePage.masterTradePage .sfs.sfs button.sfsFix{box-sizing:border-box;display:flex;align-items:flex-start;gap:10px;width:100%;min-height:52px;margin:0;padding:10px 12px;border:0;border-radius:10px;background:transparent;box-shadow:none;color:inherit;font:inherit;text-align:left;text-transform:none;cursor:pointer}
+html body #root .masterTradePage.masterTradePage .sfs.sfs .sfsFix>div{flex:1}

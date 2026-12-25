@@ -2,6 +2,7 @@ import {useState} from 'react'
 import {createPortal} from 'react-dom'
 import {CheckCircle2, Eye, EyeOff, Gauge, LockKeyhole, PlayCircle, RefreshCw, ShieldCheck, Trash2, TriangleAlert, X} from 'lucide-react'
 import SafetySummary, {type SafetyItem} from './frontend/src/SafetySummary'
+import {FIX_BY_CHECK} from './fix-target'
 import {currentLang} from './i18n'
 import './live-ws.css'
 import './connection-modern.css'
@@ -25,6 +26,8 @@ type Props = {
   wallet?: number
   available?: number
   dailyPnl?: number
+  /** Güvenlik maddesine basınca ilgili sekmeye geçer. */
+  onTab?: (tab: 'canli' | 'pozisyonlar') => void
 }
 
 const INACTIVE = ['CLOSED', 'CANCELLED', 'KAPANDI', 'İPTAL']
@@ -32,7 +35,7 @@ const numberLocale = () => (globalThis as {ktLang?: string}).ktLang === 'en' ? '
 const usdt = (value: number) => `${value.toLocaleString(numberLocale(), {maximumFractionDigits: 2, minimumFractionDigits: 2})} USDT`
 const date = (value?: string | null) => value ? new Date(value).toLocaleString('tr-TR') : '—'
 
-export default function DemoConnection({connected, configured, busy, error, lastChecked, events, credentials, onCredentials, onTest, onSave, onDisconnect, positions, plans, wallet, available, dailyPnl}: Props) {
+export default function DemoConnection({connected, configured, busy, error, lastChecked, events, credentials, onCredentials, onTest, onSave, onDisconnect, positions, plans, wallet, available, dailyPnl, onTab}: Props) {
   const tx = (tr: string, en: string) => currentLang() === 'tr' ? tr : en
   const [editKey, setEditKey] = useState(false)
   const [showSecret, setShowSecret] = useState(false)
@@ -65,6 +68,13 @@ export default function DemoConnection({connected, configured, busy, error, last
     connected && wallet !== undefined && available !== undefined ? {label: tx('Kullanılan teminat', 'Margin used'), value: usdt(wallet - available), tone: 'muted'} : null,
   ].filter((metric): metric is {label: string; value: string; tone: string} => metric !== null)
 
+  const openFix = (key: string) => {
+    const target = key === 'Execution' ? 'connect' : FIX_BY_CHECK[key] ?? 'connect'
+    if (target === 'positions') return onTab?.('pozisyonlar')
+    if (target === 'limits' && connected) return onTab?.('canli')
+    if (configured) setEditKey(true)
+    window.setTimeout(() => { const field = document.querySelector<HTMLInputElement>('.demoMasterConnection input[data-private]'); field?.scrollIntoView({block: 'center', behavior: 'smooth'}); field?.focus({preventScroll: true}) }, 80)
+  }
   const disconnect = async () => { setConfirm(false); setConfirmText(''); await onDisconnect(); setEditKey(false); setAccepted(false) }
 
   return <section className="masterTradePage masterTrade masterLayoutV2 demoMasterConnection" data-layout-tab="baglanti" aria-label="Demo bağlantı">
@@ -95,7 +105,7 @@ export default function DemoConnection({connected, configured, busy, error, last
         <h3>Son olaylar</h3>
         {events.length ? <ol>{events.slice(0, 8).map((event, index) => <li key={`${event.created_at}-${event.kind}-${index}`} className={/FAIL|BLOCK|LOCK|STALE|RATE|ERROR|UNKNOWN|EMERGENCY/i.test(String(event.kind)) ? 'warn' : ''}><time>{date(event.created_at)}</time><span>{String(event.message || event.kind).replaceAll('_', ' ')}</span></li>)}</ol> : <p className="liveWsHint">Henüz demo olayı yok.</p>}
       </section>
-      <section className="liveWsSection masterTradeLiveSafety"><SafetySummary items={safety}/></section>
+      <section className="liveWsSection masterTradeLiveSafety"><SafetySummary items={safety} onFix={openFix}/></section>
     </section>
     {guide && createPortal(<div className="positionActionBackdrop" role="presentation" onClick={() => setGuide(false)}>
       <section className="positionActionModal" role="dialog" aria-modal="true" aria-label="Demo bağlantı rehberi" onClick={event => event.stopPropagation()}>

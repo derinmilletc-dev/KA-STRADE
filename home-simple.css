@@ -1,4 +1,4 @@
-/* Telefon ana sayfası: bakiye, son 24 saat, sinyal dağılımı, takvim ve üyelik. Yeşil yalnız ana düğme ve artı değerler için. */
+/* Telefon ana sayfası: bakiye, üç işlem satırı (canlı, demo, abonelik) ve ekonomi takvimi. Yeşil yalnız ana düğme ve artı değerler için. */
 html body:has(.mobileHome),html body #root:has(.mobileHome),html body #root main.v26App:has(.mobileHome){background-color:#080b0d!important}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome{display:flex;flex-direction:column;justify-content:flex-start;gap:8px;margin:0;padding:0 0 82px!important;min-height:0;color:#f2f5f4;text-align:left}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome>*{flex:none;margin:0}
@@ -23,16 +23,36 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khAmount span{mar
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khFigures,html body #root main.v26App .mobileHome.mobileHome.mobileHome .khCols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome :is(.khFigures,.khCols)>span{display:flex;flex-direction:column;gap:1px;min-width:0}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome :is(.khFigures,.khCols) b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:2px}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActions button,html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khPrimary{min-height:40px;border-radius:8px;background:#1b2226;font-size:14px;font-weight:600}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActions button.khPrimary,html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khPrimary{background:#10b981;color:#03140e}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khPrimary{min-height:40px;border-radius:8px;background:#1b2226;font-size:14px;font-weight:600}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khPrimary{background:#10b981;color:#03140e}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khLink{min-height:28px;padding:0;font-size:13px;font-weight:600;color:#10b981}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khFoot{font-size:11.5px}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar{display:flex;gap:2px;height:3px;overflow:hidden;border-radius:2px}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar i{display:block;flex-basis:0;height:100%;background:#2b3338}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar i[data-side="long"]{background:#10b981}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBar i[data-side="short"]{background:#f0525f}
 
+/* Üç yatay satır: canlı işlem, demo işlem, abonelik. */
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khNav{display:flex;flex-direction:column;gap:8px;width:100%;margin:0;padding:0;border:0;background:none}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khGo{box-sizing:border-box;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:58px;padding:9px 14px;border-radius:12px;background:#111619;text-align:left}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khGo b{font-size:15px;font-weight:600;line-height:1.3;color:#f2f5f4}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlanName{display:flex;flex:none;align-items:center;gap:5px;max-width:46%;font-style:normal;font-size:13px;font-weight:600;color:#a1aaa9;white-space:nowrap}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlanName[data-on]{color:#f2f5f4}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlanName svg{width:16px;height:16px;color:#10b981;stroke-width:3}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khSr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* Ekonomi takvimi: tarih kutusu, açıklamanın adı, saat ve kalan süre. */
+html body #root main.v26App .mobileHome.mobileHome.mobileHome section.khCard.hmCal{gap:2px;padding:12px 14px 6px!important}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:0 0 6px;border:0;background:none;min-height:0;position:static}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal header>span{display:flex;flex-direction:column;gap:1px;min-width:0}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal header b{font-size:15px;font-weight:600}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal header small{font-size:11px}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal button.hmAll{display:flex;flex:none;align-items:center;gap:2px;min-height:32px;padding:0 0 0 10px;font-size:13px;font-weight:600;color:#10b981}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal .hmAll svg{color:#10b981}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal ol{list-style:none;margin:0;padding:0}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal li{margin:0;padding:0;border-top:1px solid #1e2529}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal button.hmRow{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:6px 0;text-align:left}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmWhat{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmWhat b{font-size:13.5px;font-weight:600;line-height:1.3}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmWhat small{font-size:11.5px}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmRow em{flex:none;max-width:30%;font-style:normal;font-size:11.5px;line-height:1.3;color:#a1aaa9;text-align:right}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmRow[data-urgency="now"] em{color:#f5b84c}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome :is(p,button).hmNote{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:6px 0;border-top:1px solid #1e2529;font-size:12.5px;color:#a1aaa9;text-align:left}
 /* Detaylı takvim: alttan açılan sade liste; satıra basınca ayrıntı açılır. */
 html body #root .hmSheet{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;background:rgba(0,0,0,.6)}
 html body #root .hmSheet>div{width:100%;max-height:86dvh;overflow-y:auto;overscroll-behavior:contain;padding:0 20px calc(20px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;background:#111318;color:#fff;text-align:left}
@@ -74,46 +94,18 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khCard>span,html 
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBalance{display:flex;flex-direction:column;gap:4px;padding-top:4px}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khFigures{padding:12px 0 2px;border-top:1px solid #1e2529}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khFigures b{margin-top:2px}
-/* Piyasa özeti, üyelik ve takvim kartları. */
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal{padding-top:8px;border-top:1px solid #1e2529}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal b{font-size:13px}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal small{font-size:11px}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard:is(.khPlan,.hmCal){flex-direction:row;align-items:center!important;justify-content:space-between;gap:12px;min-height:0}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlanHead{display:flex;align-items:center;gap:8px}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khImpact{background:#2a2313;color:#e0ac50}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal b{font-size:14px;font-weight:600;line-height:1.35}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal[data-urgency="now"] .khWhen{color:#f5b84c}
-/* Son 24 saat: ince kart, dört rakam her ekranda tek satır. */
-html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard.khActivity{gap:4px;padding:9px 14px 10px!important;min-height:0}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActivity .khCols{grid-auto-columns:auto;justify-content:space-between}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActivity .khCols b{font-size:14px;line-height:1.3}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActivity .khCols small{font-size:11px}
 /* Bakiye kartı alçaltıldı; fiyat hareketi kendi başlığıyla ayrı bölüm. */
 html body #root main.v26App .mobileHome.mobileHome.mobileHome div.khCard{gap:6px;padding:10px 14px 12px!important}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khBalance{gap:0;padding-top:0}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khAmount{line-height:1.15}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khFigures{padding:7px 0 0}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActions{margin-top:0}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal{display:flex;flex-direction:column;gap:4px}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard>.khEvent{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:2px;width:auto!important;min-width:0}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khImpact{font-style:normal;font-size:10px;font-weight:600;line-height:1;padding:3px 6px;border-radius:4px;background:#2a2313;color:#e0ac50;white-space:nowrap}
-/* Üyelik kartı: sade tek satır; yeşil tik üyeliğin açık olduğunu gösterir. */
-html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard.khPlan{gap:10px;min-height:46px}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khPlan>span.khPlanName{display:flex!important;flex:1;align-items:center;gap:6px;width:auto!important;min-width:0;align-self:center!important}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlanName b{font-size:14px;font-weight:600}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlanName svg{width:16px;height:16px;color:#10b981;stroke-width:3}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khPlan>span.khPlanInfo{flex:0 1 auto;width:auto!important;min-width:0;align-self:center!important;font-size:12px;color:#a1aaa9;text-align:right!important}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khSr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* İşlem düğmeleri daha alçak; canlı düğme daha koyu yeşil, demodan hâlâ belirgin. */
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActions button,html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khPrimary{min-height:36px;font-size:13.5px}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khActions button.khPrimary,html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khPrimary{background:#0b7a57;color:#f2f5f4}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khPrimary{min-height:36px;font-size:13.5px}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khPrimary{background:#0b7a57;color:#f2f5f4}
 /* Tek ekran: kaydırma olmasın diye kartlar sıkı; kısa telefonlarda ikinci derece satırlar gizlenir. */
 html body #root main.v26App .mobileHome.mobileHome.mobileHome{gap:7px}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome :is(.khCard,.mhSkel){gap:6px;padding:10px 14px!important}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khShare>span{flex-direction:row!important;align-items:baseline!important;gap:5px!important}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlanHead b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlanHead{max-width:100%}
-html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal{gap:2px;padding-top:6px}
 @media(max-height:780px){
   html body #root main.v26App .mobileHome.mobileHome.mobileHome{gap:6px}
   html body #root main.v26App .mobileHome.mobileHome.mobileHome .mhHello{display:none}
@@ -122,12 +114,9 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal{gap:2px;pa
   html body #root main.v26App .mobileHome.mobileHome.mobileHome .khEmpty{display:none}
 }
 @media(max-height:700px){
-  html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal{display:none}
   html body #root main.v26App .mobileHome.mobileHome.mobileHome .khSeg button{min-height:26px}
   html body #root main.v26App .mobileHome.mobileHome.mobileHome .khFigures{padding-top:5px}
-  html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khCard.khPlan{min-height:38px}
 }
-@media(max-height:600px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal{display:none} }
 /* Ana sayfa sabit tek ekran: sayfa kaymaz, kartlar üst menü ile alt menü arasını tam doldurur. */
 @media(max-width:700px){
   html:has(.mobileHome),html:has(.mobileHome) body,html body:has(.mobileHome) #root{height:100%!important;overflow:hidden!important;overscroll-behavior:none!important}
@@ -135,7 +124,54 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal{gap:2px;pa
   html body #root main.v26App.mobileHomeRoute>.v26Header{flex:none!important}
   html body #root main.v26App .mobileHome.mobileHome.mobileHome{flex:1 1 0!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:none;padding-bottom:calc(max(8px,env(safe-area-inset-bottom,0px)) + 76px)!important}
   html body #root main.v26App .mobileHome.mobileHome.mobileHome>:is(.khCard,.mhSkel){flex:1 0 auto!important;justify-content:center!important}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome>.hmCal{justify-content:flex-start!important}
   html body #root main.v26App .mobileHome.mobileHome.mobileHome>div.khCard{flex-grow:1.6!important;justify-content:space-between!important}
-  html body #root main.v26App .mobileHome.mobileHome.mobileHome>:is(.khActivity,.khMarket){justify-content:space-evenly!important}
+}
+@media(max-height:780px){
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khGo{min-height:50px;padding-top:6px;padding-bottom:6px}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome .khNav{gap:6px}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal button.hmRow{min-height:47px;padding:3px 0}
+}
+@media(max-height:720px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal li:nth-child(n+3){display:none} }
+@media(max-height:620px){
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal li:nth-child(n+2){display:none}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khGo{min-height:42px}
 }
 @media(min-width:701px){html body #root .v26DashboardChoices>button:last-child:nth-child(odd){grid-column:1/-1}}
+/* Genel kart/düğme kuralları bu satırları ortaya topluyor ve renklerini eziyordu: burada sabitlenir. */
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khNav button.khGo.khGo{border:0!important;background:#111619!important;background-image:none!important;box-shadow:none!important}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome section.hmCal.hmCal{align-items:stretch!important;text-align:left!important}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal :is(header,ol,li,.hmRow,.hmNote){box-sizing:border-box!important;width:100%!important;max-width:none!important;margin:0!important;border-radius:0!important;box-shadow:none!important}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal header{padding:0 0 6px!important}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal header>span{align-items:flex-start!important;text-align:left!important}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal button.hmAll{width:auto!important}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal :is(ol,li){padding:0!important}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal button.hmRow{padding-left:0!important;padding-right:0!important;background:transparent!important;border:0!important}
+@media(max-height:620px){
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome{gap:5px}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome div.khCard{gap:4px;padding-top:7px!important;padding-bottom:7px!important}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal header small{display:none}
+}
+/* Uzun ekranda boşluk bakiye kartında birikmez: takvim satırları kalan yeri eşit paylaşır. */
+@media(max-width:700px){
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome>div.khCard{flex-grow:0!important}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome section.hmCal ol{display:flex;flex:1;flex-direction:column}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome section.hmCal li{display:flex;flex:1;align-items:center;max-height:84px}
+}
+/* Sade satırlar ve küçük takvim: fazla yer bakiye kartına gider. */
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khNav button.khGo.khGo{min-height:50px;padding:0 14px!important;gap:10px}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .khGo b{flex:1;text-align:left;font-weight:500}
+@media(max-width:700px){
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome>section.hmCal.hmCal{flex:none!important;padding:8px 14px 2px!important}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome section.hmCal ol{display:block;flex:none}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome section.hmCal li{display:block;flex:none;max-height:none}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal header{padding:0 0 2px!important}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal header b{font-size:13px;color:#a1aaa9;font-weight:500}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal button.hmRow{min-height:44px!important;padding-top:4px!important;padding-bottom:4px!important}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome>div.khCard{flex-grow:1!important;justify-content:space-evenly!important}
+}
+@media(max-height:620px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khNav button.khGo.khGo{min-height:40px} html body #root main.v26App .mobileHome.mobileHome.mobileHome .hmCal button.hmRow{min-height:36px!important} }
+@media(max-width:700px) and (min-height:781px){
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome>div.khCard{justify-content:center!important;gap:20px}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome .khAmount{font-size:36px}
+}

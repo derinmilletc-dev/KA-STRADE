@@ -1185,7 +1185,7 @@ export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymb
       </section>
     })()}
     {masterTab === 'pozisyonlar' && !isolatedRisk && <DemoPositions account={account} configured={Boolean(status?.configured)} apiCall={apiCall} onRefresh={async () => { await refreshStatus(); await refreshAccount(true) }}/>}
-    {masterTab === 'baglanti' && !isolatedRisk && <DemoConnection connected={Boolean(status?.connected)} configured={Boolean(status?.configured)} busy={busy || v21Busy} error={status?.last_error} lastChecked={status?.last_checked} events={status?.events || []}
+    {masterTab === 'baglanti' && !isolatedRisk && <DemoConnection onTab={onMasterTab} connected={Boolean(status?.connected)} configured={Boolean(status?.configured)} busy={busy || v21Busy} error={status?.last_error} lastChecked={status?.last_checked} events={status?.events || []}
       credentials={demoCredentials} onCredentials={setDemoCredentials} onTest={testDemoKeys} onSave={testDemoConnection} onDisconnect={disconnectDemo}
       positions={account?.positions || []} plans={account?.plans || []} wallet={account?.wallet_balance} available={account?.available_balance} dailyPnl={v21?.daily.realized_pnl}/>}
     {tab === 'trade' && <section className="demoHero">
