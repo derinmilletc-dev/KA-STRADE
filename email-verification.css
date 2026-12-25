@@ -21,3 +21,12 @@
 @keyframes ev-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media(max-width:420px){.ev-card{padding:32px 24px 24px}.ev-brand{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.ev-page *{animation:none!important;transition:none!important}.ev-progress i{transform:none}}
+/* Diğer kod ekranlarıyla aynı görünüm: düz zemin, kartsız, sırayla beliren öğeler. */
+.ev-page{background:#080b0d}
+.ev-card{width:min(360px,100%);padding:0;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none}
+.ev-logo{display:block;width:168px;height:auto;margin:0 auto 12px;mix-blend-mode:screen}
+.ev-card>*{animation:ev-in .5s cubic-bezier(.2,.7,.2,1) both}
+.ev-card>:nth-child(2){animation-delay:.06s}.ev-card>:nth-child(3){animation-delay:.12s}.ev-card>:nth-child(n+4){animation-delay:.18s}
+.ev-card .ev-primary{min-height:52px;border:0;border-radius:12px;background:#10b981;color:#04150f}
+.ev-email-form input{min-height:52px;border-color:#1e2529;border-radius:12px;background:#111619}
+@keyframes ev-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}

@@ -53,7 +53,7 @@ for (const viewport of [{width:390,height:844},{width:375,height:667},{width:320
   await expect(page.getByLabel('Parola',{exact:true})).toHaveAttribute('type','password')
   await page.screenshot({path:test.info().outputPath('login-premium.png'),fullPage:true})
   await page.getByRole('button',{name:'Parolamı unuttum',exact:true}).filter({visible:true}).click()
-  await expect(page.getByRole('button',{name:'YENİLEME BAĞLANTISI GÖNDER',exact:true})).toBeVisible()
+  await expect(page.getByRole('button',{name: 'Bağlantı gönder',exact:true})).toBeVisible()
   await page.getByRole('button',{name:'Giriş ekranına dön',exact:true}).click()
   await page.getByRole('button',{name:'Yeni hesap oluştur',exact:true}).click()
   await expect(page.getByRole('button',{name:'HESAP OLUŞTUR',exact:true})).toBeVisible()
