@@ -1106,3 +1106,15 @@ html body #root .mmt .mmtToolPop button:disabled{opacity:.4}
   html body #root .mmtChartWrap[data-full] .mmtLegend{top:96px}
   html body #root .mmtChartWrap[data-full] .mmtChartBtns,html body #root .mmtChartWrap[data-full] .mmtChartBtns .mmtJump{top:100px}
 }
+
+/* Telefon: stop satırında yazı kesilmesin, anahtar okun üstüne binmesin — araçlar ikinci satıra iner. */
+@media (max-width:600px){
+html body #root .mmt.mmt.mmt .mmtSet.mmtSet.mmtSet .mmtSetTop:has(.mmtStepperSm){flex-wrap:wrap!important;row-gap:8px}
+html body #root .mmt.mmt.mmt .mmtSet.mmtSet.mmtSet .mmtSetTop:has(.mmtStepperSm)>.mmtSetRow{flex:1 1 0!important;order:1}
+html body #root .mmt.mmt.mmt .mmtSet.mmtSet.mmtSet .mmtSetTop:has(.mmtStepperSm)>.mmtSetClose{order:2}
+html body #root .mmt.mmt.mmt .mmtSet.mmtSet.mmtSet .mmtSetTop:has(.mmtStepperSm)>.mmtSetHead{order:3;flex:0 0 100%!important;justify-content:space-between!important;gap:8px!important}
+html body #root .mmt.mmt.mmt .mmtSet.mmtSet.mmtSet .mmtSetTop:has(.mmtStepperSm) .mmtStepper.mmtStepper.mmtStepperSm{flex:0 1 160px!important;width:160px!important;order:0!important;margin:0!important}
+}
+/* Hazır seçenekler: ekranda hep tam 5 kutu; yarım kutu kalmaz, kaydırınca devamı gelir. */
+html body #root .mmt.mmt .mmtSet.mmtSet .mmtCardChips.mmtScrollChips{display:flex!important;gap:6px!important;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+html body #root .mmt.mmt .mmtSet.mmtSet .mmtCardChips.mmtScrollChips>button{flex:0 0 calc((100% - 24px)/5)!important;min-width:0!important;scroll-snap-align:start}
