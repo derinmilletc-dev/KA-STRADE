@@ -46,7 +46,7 @@ def test_ticket_open_guards_before_any_order_is_sent(monkeypatch):
 
     sent: list[object] = []
     snapshot = {"positions": [], "unrealized_pnl": 0, "wallet_balance": 1000}
-    state: dict = {}
+    state: dict = {"lock": asyncio.Lock()}
 
     class Client:
         async def public_get(self, path, params):
@@ -227,3 +227,62 @@ def test_opt_out_must_be_explicit():
         binance_demo.DemoOrderRequest(**base)
     order = binance_demo.DemoOrderRequest(**base, no_stop=True, no_targets=True, stop_loss=90)
     assert order.stop_loss is None and order.tp1 is None
+
+
+def test_second_trade_on_same_coin_adds_and_closes_like_live(monkeypatch):
+    import asyncio
+    from decimal import Decimal
+    from types import SimpleNamespace
+
+    from app import binance_demo, v21_demo
+
+    position = {"symbol": "BTCUSDT", "positionAmt": "1", "entryPrice": "100", "markPrice": "100", "leverage": "5"}
+    plan = {"id": "abc123def456", "symbol": "BTCUSDT", "direction": "LONG", "source": "MANUAL", "status": "OPEN",
+            "position_status": "OPEN", "quantity": "1", "margin_usdt": 20.0, "stop_loss": "99", "targets": ["110", "120", "130"],
+            "tp1_fraction": "0.60", "tp2_fraction": "0.20", "tp1_algo_id": 11, "tp2_algo_id": 12, "protection_ids": [10, 11, 12, 13],
+            "provenance_expected_quantity": "1"}
+    state = {"plans": {plan["id"]: plan}, "lock": asyncio.Lock()}
+    placed: list[tuple[int, str]] = []
+
+    class Client:
+        async def signed(self, method, path, params=None):
+            if method == "POST":
+                position["positionAmt"] = str(Decimal(position["positionAmt"]) + Decimal(params["quantity"]))
+                return {"avgPrice": "100"}
+            return [dict(position)]
+
+    async def rules(client, symbol):
+        return {"step": Decimal("0.001"), "min_qty": Decimal("0.001"), "min_notional": Decimal("5"),
+                "max_qty": Decimal("1000"), "tick": Decimal("0.01")}
+
+    async def reduce(client, symbol, quantity, position_side="BOTH"):
+        position["positionAmt"] = str(Decimal(position["positionAmt"]) - quantity)
+        return {"orderId": 1}
+
+    async def delete(client, symbol, algo_id):
+        return True
+
+    async def place(client, state, plan, index, price, kind, close_side):
+        placed.append((index, plan[f"tp{index}_quantity"]))
+        plan[f"tp{index}_algo_id"] = 20 + len(placed)
+        return plan[f"tp{index}_algo_id"]
+
+    monkeypatch.setattr(binance_demo, "symbol_rules", rules)
+    monkeypatch.setattr(binance_demo, "reduce_symbol_position", reduce)
+    monkeypatch.setattr(binance_demo, "_delete_algo_confirmed", delete)
+    monkeypatch.setattr(binance_demo, "_place_target", place)
+    monkeypatch.setattr(binance_demo, "can_mutate_lifecycle", lambda plan: True)
+    monkeypatch.setattr(binance_demo, "persist_runtime", lambda state: None)
+    monkeypatch.setattr(binance_demo, "state_for", lambda request: state)
+    monkeypatch.setattr(binance_demo, "client_for", lambda request: Client())
+    monkeypatch.setattr(v21_demo, "state_for", lambda request: {"settings": {"max_loss_per_trade": 5}})
+    request = SimpleNamespace(app=None)
+
+    data = {"direction": "LONG", "order_type": "MARKET", "margin_usdt": 20}
+    added = asyncio.run(demo_manual._add_ticket(request, Client(), "BTCUSDT", data, {"available_balance": 500}))
+    assert added["added"] and plan["quantity"] == "2" and plan["provenance_expected_quantity"] == "2"
+    assert [item["id"] for item in plan["tickets"]] == ["t1", "t2"] and plan["margin_usdt"] == 40
+    assert placed == [(1, "1.2"), (2, "0.4")]
+
+    asyncio.run(demo_manual.ticket_close(request, demo_manual.TicketCloseBody(plan_id=plan["id"], ticket_id="t2")))
+    assert plan["quantity"] == "1" and [item["id"] for item in plan["tickets"]] == ["t1"] and plan["margin_usdt"] == 20

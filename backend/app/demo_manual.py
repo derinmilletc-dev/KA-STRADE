@@ -2,8 +2,6 @@
 
 Ekran canlıdakinin aynısıdır ve aynı adresleri `/api/binance-demo/cockpit/*` altında çağırır. Her şey Binance Futures
 Demo motoruna (binance_demo) gider; canlı motor (v25_execution) içe aktarılmaz, gerçek hesaba emir gitmesi mümkün değildir.
-
-Henüz canlıyla aynı olmayanlar (açıkça reddedilir, sessizce farklı davranılmaz): aynı coinde ayrı işlem.
 """
 from __future__ import annotations
 
@@ -55,6 +53,10 @@ class RepriceBody(PlanBody):
 
 class TrailBody(PlanBody):
     pct: float | None = Field(default=None, gt=0, le=100)
+
+
+class TicketCloseBody(PlanBody):
+    ticket_id: str = Field(pattern=r"^t[0-9]{1,4}$")
 
 
 class DailyLimitBody(BaseModel):
@@ -198,6 +200,171 @@ async def ticket_preview(request: Request, body: PreviewBody) -> dict[str, Any]:
     return {"ok": True, **preview, "notes": notes}
 
 
+def _open_manual_plan(request: Request, symbol: str) -> dict[str, Any]:
+    from . import binance_demo as demo
+
+    plans = [plan for plan in demo.state_for(request).get("plans", {}).values()
+             if isinstance(plan, dict) and str(plan.get("symbol") or "").upper() == symbol
+             and plan.get("position_status") == "OPEN" and plan.get("status") not in CLOSED]
+    if len(plans) != 1 or plans[0].get("source") != "MANUAL":
+        raise HTTPException(409, "Bu coinde uygulamadan elle açılmış tek bir işlem bulunamadı; ek işlem açılmadı.")
+    if not demo.can_mutate_lifecycle(plans[0]):
+        raise HTTPException(409, "İlk işlem henüz doğrulanıyor; birkaç saniye sonra tekrar dene.")
+    return plans[0]
+
+
+async def _position(client: Any, symbol: str, direction: str) -> dict[str, Any]:
+    from . import binance_demo as demo
+
+    rows = demo.response_rows(await client.signed("GET", "/fapi/v3/positionRisk", {"symbol": symbol}))
+    row = next((item for item in rows if demo.position_amount(item.get("positionAmt")) != 0), None)
+    if row is None or (demo.position_amount(row.get("positionAmt")) > 0) != (direction == "LONG"):
+        raise HTTPException(409, "Borsada bu işleme ait açık pozisyon doğrulanamadı.")
+    return row
+
+
+def _set_quantity(plan: dict[str, Any], quantity: Decimal, entry: Decimal) -> None:
+    """Plan borsadaki yeni toplama eşitlenir (beklenen miktar da; yoksa motor planı "bozuk" sayıp yönetmeyi bırakır)."""
+    from . import binance_demo as demo
+
+    text = demo.decimal_text(quantity)
+    plan.update(quantity=text, remaining_quantity=text, entry_price=demo.decimal_text(entry))
+    for key in ("provenance_expected_quantity", "provenance_last_observed_quantity"):
+        if key in plan:
+            plan[key] = text
+
+
+async def _resize_targets(client: Any, state: dict[str, Any], plan: dict[str, Any], total: Decimal, step: Decimal, min_qty: Decimal) -> None:
+    """TP1/TP2 miktarları yeni toplama göre yenilenir. Stop ve TP3 tam-kapatma emri olduğu için kendiliğinden kapsar."""
+    from . import binance_demo as demo
+
+    close_side = "SELL" if plan.get("direction") == "LONG" else "BUY"
+    for index in (1, 2):
+        old_id = demo._single_plan_algo_id(plan, f"tp{index}_algo_id")
+        if old_id is None:
+            continue  # gerçekleşmiş ya da hiç kurulmamış
+        share = Decimal(str(plan.get(f"tp{index}_fraction") or "0.30"))
+        quantity = demo.floor_step(total * share, step)
+        if quantity < min_qty or not await demo._delete_algo_confirmed(client, plan["symbol"], old_id):
+            continue  # eski hedef olduğu gibi kalır (daha küçük miktarla; stop ve TP3 tümünü kapsar)
+        plan["protection_ids"] = [item for item in (demo._plan_protection_ids(plan) or set()) if item != old_id]
+        plan[f"tp{index}_algo_id"] = None
+        plan[f"tp{index}_quantity"] = demo.decimal_text(quantity)
+        price = Decimal(str(plan["targets"][index - 1]))
+        if not await demo._place_target(client, state, plan, index, price, f"TPA{index}", close_side):
+            plan["monitoring_targets"] = sorted({*(plan.get("monitoring_targets") or []), f"TP{index}"})
+            plan["protection_status"] = "STOP AKTİF · HEDEF İZLEME"
+
+
+async def _add_ticket(request: Request, client: Any, symbol: str, data: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]:
+    """MetaTrader tarzı ayrı işlem: borsada pozisyon tek kalır, işlemler listede ayrı tutulur (canlıdaki gibi)."""
+    from . import binance_demo as demo
+    from . import manual_tickets
+    from . import v21_demo
+
+    state = demo.state_for(request)
+    direction = data["direction"]
+    async with demo.position_guard(state, symbol):
+        plan = _open_manual_plan(request, symbol)
+        if plan.get("direction") != direction:
+            side = "Long" if plan.get("direction") == "LONG" else "Short"
+            raise HTTPException(409, f"Bu coinde açık {side} işlemler var; ters yönde işlem için önce onları kapat.")
+        if data.get("order_type") != "MARKET":
+            raise HTTPException(422, "Aynı coinde ek işlemler piyasa emriyle açılır.")
+        margin = _num(data.get("margin_usdt"))
+        if margin is None or margin < 5:
+            raise HTTPException(422, "Ek işlem tutarı en az 5 USDT olmalı.")
+        if margin > (_num(snapshot.get("available_balance")) or 0):
+            raise HTTPException(409, "Demo hesabında bu tutar için yeterli kullanılabilir bakiye yok.")
+        try:
+            rules = await demo.symbol_rules(client, symbol)
+            row = await _position(client, symbol, direction)
+            before = abs(demo.position_amount(row.get("positionAmt")))
+            entry = Decimal(str(row.get("entryPrice")))
+            mark = Decimal(str(row.get("markPrice")))
+            leverage = Decimal(str(row.get("leverage") or plan.get("leverage")))
+            quantity = demo.floor_step(Decimal(str(margin)) * leverage / mark, rules["step"])
+            if quantity < rules["min_qty"] or quantity * mark < rules["min_notional"]:
+                raise HTTPException(422, "Ek işlem miktarı borsa alt sınırının altında; tutarı artır.")
+            if before + quantity > rules["max_qty"]:
+                raise HTTPException(422, "Toplam miktar borsa üst sınırını aşar; tutarı azalt.")
+            if len(manual_tickets.reconcile(plan, before, entry, now=demo.utc_now(), step=rules["step"])) >= manual_tickets.MAX_TICKETS:
+                raise HTTPException(422, f"Bu coinde en fazla {manual_tickets.MAX_TICKETS} işlem açılabilir.")
+            if plan.get("stop_loss") not in (None, ""):
+                new_entry = (entry * before + mark * quantity) / (before + quantity)
+                gap = (new_entry - Decimal(str(plan["stop_loss"]))) * (1 if direction == "LONG" else -1)
+                limit = _num((v21_demo.state_for(request).get("settings") or {}).get("max_loss_per_trade"))
+                loss = float((before + quantity) * gap) if gap > 0 else 0.0
+                if limit and loss > limit + 0.01:
+                    raise HTTPException(422, f"Ek alımla stopta olası zarar {loss:.2f} USDT olur; işlem başı zarar limitin "
+                                             f"{limit:.2f} USDT. Stopu girişe yaklaştır ya da daha küçük ekle.")
+            order = await client.signed("POST", "/fapi/v1/order", {
+                "symbol": symbol, "side": "BUY" if direction == "LONG" else "SELL", "type": "MARKET",
+                "quantity": demo.decimal_text(quantity), "newClientOrderId": demo.new_client_id("ADDON"),
+                "newOrderRespType": "RESULT"})
+            row = await _position(client, symbol, direction)
+            after = abs(demo.position_amount(row.get("positionAmt")))
+            after_entry = Decimal(str(row.get("entryPrice")))
+        except demo.BinanceDemoError as exc:
+            raise demo.safe_exchange_error(exc) from exc
+        added = after - before
+        if added <= 0:
+            raise HTTPException(502, "Emir gönderildi ama dolum doğrulanamadı; Pozisyonlar sekmesinden kontrol et.")
+        price = manual_tickets.fill_price(order, before, entry, after, after_entry) or mark
+        _set_quantity(plan, after, after_entry)
+        plan["margin_usdt"] = float(plan.get("margin_usdt") or 0) + margin
+        ticket = manual_tickets.add_ticket(plan, added, price, now=demo.utc_now())
+        demo.persist_runtime(state)
+        try:
+            await _resize_targets(client, state, plan, after, rules["step"], rules["min_qty"])
+        finally:
+            demo.add_event(state, "AYRI İŞLEM", f"{symbol} Demo'da ayrı işlem eklendi.")
+            demo.persist_runtime(state)
+    return {"ok": True, "added": True, "ticket": ticket, "plan": plan}
+
+
+@router.post("/ticket/close")
+async def ticket_close(request: Request, body: TicketCloseBody) -> dict[str, Any]:
+    """Aynı coindeki işlemlerden yalnız birini reduce-only kapatır."""
+    from . import binance_demo as demo
+    from . import manual_tickets
+
+    state = demo.state_for(request)
+    symbol = str(_plan(request, body.plan_id).get("symbol") or "").upper()
+    async with demo.position_guard(state, symbol):
+        plan = _open_manual_plan(request, symbol)
+        try:
+            client = demo.client_for(request)
+            rules = await demo.symbol_rules(client, symbol)
+            row = await _position(client, symbol, plan["direction"])
+            before = abs(demo.position_amount(row.get("positionAmt")))
+            entry = Decimal(str(row.get("entryPrice")))
+            tickets = manual_tickets.reconcile(plan, before, entry, now=demo.utc_now(), step=rules["step"])
+            ticket = next((item for item in tickets if item["id"] == body.ticket_id), None)
+            if ticket is None:
+                raise HTTPException(404, "İşlem bulunamadı; kapanmış olabilir. Liste yenilendi.")
+            size = Decimal(ticket["quantity"])
+            if len(tickets) <= 1 or size >= before:
+                raise HTTPException(409, "Bu coindeki son işlem; pozisyonun tamamını kapat.")
+            if await demo.reduce_symbol_position(client, symbol, size) is None:
+                raise HTTPException(409, "Açık pozisyon bulunamadı.")
+            row = await _position(client, symbol, plan["direction"])
+        except demo.BinanceDemoError as exc:
+            raise demo.safe_exchange_error(exc) from exc
+        after = abs(demo.position_amount(row.get("positionAmt")))
+        margin = float(plan.get("margin_usdt") or 0)
+        manual_tickets.remove_ticket(plan, body.ticket_id)
+        _set_quantity(plan, after, Decimal(str(row.get("entryPrice"))))
+        plan["margin_usdt"] = round(margin * float(after / before), 4)
+        demo.persist_runtime(state)
+        try:
+            await _resize_targets(client, state, plan, after, rules["step"], rules["min_qty"])
+        finally:
+            demo.add_event(state, "İŞLEM KAPATILDI", f"{symbol} Demo'da tek işlem kapatıldı.")
+            demo.persist_runtime(state)
+    return {"ok": True, "closed_ticket": ticket, "plan": plan}
+
+
 @router.post("/ticket/open")
 async def ticket_open(request: Request, body: OrderBody) -> dict[str, Any]:
     from . import binance_demo as demo
@@ -210,8 +377,6 @@ async def ticket_open(request: Request, body: OrderBody) -> dict[str, Any]:
         snapshot = await demo.account_snapshot(client)
     except demo.BinanceDemoError as exc:
         raise demo.safe_exchange_error(exc) from exc
-    if any(str(row.get("symbol")).upper() == symbol for row in snapshot.get("positions", [])):
-        raise HTTPException(409, "Demo'da aynı coinde ek işlem henüz yok. Önce açık işlemi kapat.")
     state = demo.state_for(request)
     v21 = v21_demo.state_for(request)
     daily = daily_limit_view(
@@ -229,6 +394,8 @@ async def ticket_open(request: Request, body: OrderBody) -> dict[str, Any]:
         worse = (now_price / body.seen_price - 1) * 100 * (1 if body.direction == "LONG" else -1)
         if worse > body.max_slippage_pct:
             raise HTTPException(409, f"Fiyat %{worse:.2f} aleyhine değişti; emir gönderilmedi.")
+    if any(str(row.get("symbol")).upper() == symbol for row in snapshot.get("positions", [])):
+        return await _add_ticket(request, client, symbol, data, snapshot)
     fields = set(demo.DemoOrderRequest.model_fields)
     try:
         order = demo.DemoOrderRequest(**{key: value for key, value in data.items() if key in fields and value is not None})
