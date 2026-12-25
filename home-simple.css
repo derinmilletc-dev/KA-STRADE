@@ -274,3 +274,9 @@ html body #root main.v26App .mobileHome .hmKicker,html body #root main.v26App .m
   html body #root main.v26App .mobileHome.mobileHome.mobileHome>section.hmCal .hmRow em{font-size:11.5px}
   html body #root main.v26App .mobileHome.mobileHome.mobileHome>section.hmCal .hmGo{display:block;flex:none;width:16px;height:16px;color:#a1aaa9}
 }
+/* Öneri: kutu yok; yeşil kenar çizgisi, küçük başlık ve parlak yazı. */
+@media(max-width:700px){
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome>p.khTip{margin:2px 0;padding:1px 0 1px 12px;border-left:2px solid #10b981;font-size:13.5px;font-weight:500;line-height:1.45;color:#f2f5f4}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome>p.khTip>b{display:block;font-size:11px;font-weight:600;line-height:1.4;color:#10b981}
+}
+@media(max-width:700px) and (max-height:700px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome>p.khTip>b{display:none} html body #root main.v26App .mobileHome.mobileHome.mobileHome>p.khTip{font-size:12.5px} }
