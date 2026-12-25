@@ -17,7 +17,7 @@ import {homeCache} from './home-cache'
 // Telefon ana sayfası (<=700px). Tek ekran, kaydırma yok: selam, canlı/demo bakiye, abonelik durumu,
 // piyasa ve öne çıkan fırsat. Sayfalar arası geçiş alttaki menüden yapılır.
 
-type Target = 'setup' | 'billing' | 'analyst' | 'trading' | 'master-trade' | 'performance'
+type Target = 'demo-connect' | 'setup' | 'billing' | 'analyst' | 'trading' | 'master-trade' | 'performance'
 type Account = {wallet_balance?: number | null; available_balance?: number | null; unrealized_pnl?: number | null; positions?: unknown[]; net?: boolean; today?: string | null}
 type CbPnlRow = {product_id?: unknown; unrealized_pnl?: unknown}
 type Trade = {created_at?: string; realized_pnl?: number; verified_realized?: boolean}
@@ -230,6 +230,7 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
         <b className="khTitle">{t.setupTitle}</b>
         <p className="khMuted">{t.setupText}</p>
         <button type="button" className="khPrimary" onClick={() => onNavigate('setup')}>{t.setupLive}</button>
+        <button type="button" className="khLink" onClick={() => onNavigate('demo-connect')}>{t.setupDemo}</button>
       </> : <>
         <div className="khRow">
           <div className="khSeg" role="tablist" aria-label={t.account}>
@@ -258,7 +259,7 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
           {active === 'live' && (shown.wallet_balance as number) <= 0 && <p className="khMuted khEmpty">{onCoinbase ? t.emptyCoinbase : t.emptyWallet}</p>}
         </> : <div className="khRow">
           <span className="khMuted">{t.selectedOff}</span>
-          <button type="button" className="khLink" onClick={() => onNavigate('setup')}>{t.connect}</button>
+          <button type="button" className="khLink" onClick={() => onNavigate(active === 'demo' ? 'demo-connect' : 'setup')}>{t.connect}</button>
         </div>}
       </>}
       <div className="khActions">
