@@ -1,4 +1,5 @@
 import HomeCalendar from './HomeCalendar'
+import HomeCoins from './HomeCoins'
 import {homeTips} from './home-tips'
 import { useEffect, useRef, useState } from 'react'
 import {Check, ChevronRight, Eye, EyeOff} from 'lucide-react'
@@ -77,7 +78,7 @@ async function getJson<T>(path: string, signal: AbortSignal): Promise<T | null> 
   } catch { return null }
 }
 
-export default function MobileHome({onNavigate}: {onNavigate: (target: Target) => void}) {
+export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: Target) => void; onCoin: (symbol?: string) => void}) {
   const {premium, freeTrial, ready} = useMemberAccess()
   const t = COPY[currentLang() === 'en' ? 'en' : 'tr']
   const [name, setName] = useState((homeCache.name ?? '') as string)
@@ -255,6 +256,8 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
         </button></li>
       })}
     </ul>}
+
+    {settled && <HomeCoins onOpen={onCoin} onAll={() => onCoin()}/>}
 
     {settled && <HomeCalendar onUpgrade={() => onNavigate('billing')}/>}
   </section>
