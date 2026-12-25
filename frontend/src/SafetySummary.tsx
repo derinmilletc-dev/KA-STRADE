@@ -21,7 +21,7 @@ const NAMES: Record<string, [string, string]> = {
 }
 
 /** Bağlantı sekmesi: sorunlu olanlar açıklamasıyla üstte, hazır olanlar tek satır etiket. */
-export default function SafetySummary({items}: {items: SafetyItem[]}) {
+export default function SafetySummary({items, onFix}: {items: SafetyItem[]; onFix?: (key: string) => void}) {
   const tr = currentLang() === 'tr'
   const name = (key: string) => NAMES[key]?.[tr ? 0 : 1] ?? key
   const issues = items.filter(item => item.state !== 'ready')
@@ -33,9 +33,12 @@ export default function SafetySummary({items}: {items: SafetyItem[]}) {
         <small>{tr ? `Güvenlik kontrolü · ${ready.length}/${items.length} tamam` : `Safety check · ${ready.length}/${items.length} passed`}</small></div>
     </div>
     <div className="sfsBar" aria-hidden="true">{items.map(item => <i key={item.key} data-state={item.state}/>)}</div>
-    {issues.length > 0 && <ul>{issues.map(item => <li key={item.key} data-state={item.state}>
-      <AlertTriangle aria-hidden="true"/><div><b data-i18n-skip>{name(item.key)}</b>{PLAIN[item.key] && /backend-controlled$/.test(item.detail) ? <p data-i18n-skip>{PLAIN[item.key][tr ? 0 : 1]}</p> : <p>{item.detail}</p>}</div>
-    </li>)}</ul>}
+    {issues.length > 0 && <ul>{issues.map(item => {
+      const body = <><AlertTriangle aria-hidden="true"/><div><b data-i18n-skip>{name(item.key)}</b>{PLAIN[item.key] && /backend-controlled$/.test(item.detail) ? <p data-i18n-skip>{PLAIN[item.key][tr ? 0 : 1]}</p> : <p>{item.detail}</p>}</div></>
+      return <li key={item.key} data-state={item.state}>{onFix
+        ? <button type="button" className="sfsFix" onClick={() => onFix(item.key)}>{body}</button>
+        : body}</li>
+    })}</ul>}
     {ready.length > 0 && <div className="sfsReady" data-i18n-skip>{ready.map(item => <span key={item.key}><CheckCircle2 aria-hidden="true"/>{name(item.key)}</span>)}</div>}
   </div>
 }

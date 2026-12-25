@@ -1,6 +1,6 @@
 import HomeCalendar from './HomeCalendar'
 import { useEffect, useRef, useState } from 'react'
-import { ChevronRight, Eye, EyeOff , Check} from 'lucide-react'
+import {Check, ChevronRight, CreditCard, Eye, EyeOff, FlaskConical, Zap} from 'lucide-react'
 import { API_BASE } from './api'
 import { useMemberAccess } from './premium-access'
 import { currentLang } from './i18n'
@@ -17,16 +17,12 @@ import {homeCache} from './home-cache'
 // Telefon ana sayfası (<=700px). Tek ekran, kaydırma yok: selam, canlı/demo bakiye, abonelik durumu,
 // piyasa ve öne çıkan fırsat. Sayfalar arası geçiş alttaki menüden yapılır.
 
-type Target = 'demo-connect' | 'setup' | 'billing' | 'analyst' | 'trading' | 'master-trade' | 'performance'
+type Target = 'demo-connect' | 'setup' | 'billing' | 'trading' | 'master-trade'
 type Account = {wallet_balance?: number | null; available_balance?: number | null; unrealized_pnl?: number | null; positions?: unknown[]; net?: boolean; today?: string | null}
 type CbPnlRow = {product_id?: unknown; unrealized_pnl?: unknown}
-type Trade = {created_at?: string; realized_pnl?: number; verified_realized?: boolean}
-type LiveStatus = {connected?: boolean; credentials?: {configured?: boolean}; account?: Account; journal?: Trade[]}
-type DemoSummary = {journal?: Trade[]}
-type Real = {up: number; down: number; total: number; btc: number | null}
+type LiveStatus = {connected?: boolean; credentials?: {configured?: boolean}; account?: Account}
 type DemoAccount = Account & {configured?: boolean}
 type Subscription = {status?: string; plan?: string; current_period_end?: string | null; trial_end?: string | null; cancel_at_period_end?: boolean; master_trade_access?: boolean}
-type Breadth = {scanned: number; long: number; short: number; updated_at: number | null; scanning: boolean; progress: number; progress_total: number; interval_minutes: number}
 
 // Metinler bileşende iki dilli tutulur: tarihli cümleler sözlük çevirisiyle doğru kurulamaz.
 const COPY = {
@@ -71,7 +67,7 @@ const money = (value: number) => value.toLocaleString('tr-TR', {minimumFractionD
 const signed = (value: number) => `${value >= 0 ? '+' : '−'}${money(Math.abs(value))}`
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 const daysUntil = (iso?: string | null) => { const at = iso ? Date.parse(iso) : NaN; return Number.isFinite(at) ? Math.max(0, Math.ceil((at - Date.now()) / 86_400_000)) : null }
-const longDate = (iso: string | null | undefined, locale: string) => { const at = iso ? new Date(iso) : null; return at && Number.isFinite(at.getTime()) ? at.toLocaleDateString(locale, {day: 'numeric', month: 'long', year: 'numeric'}) : '' }
+const longDate = (iso: string | null | undefined, locale: string) => { const at = iso ? new Date(iso) : null; return at && Number.isFinite(at.getTime()) ? at.toLocaleDateString(locale, {day: 'numeric', month: 'short', year: 'numeric'}) : '' }
 
 async function getJson<T>(path: string, signal: AbortSignal): Promise<T | null> {
   try {
@@ -87,9 +83,6 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
   const [subscription, setSubscription] = useState((homeCache.subscription ?? null) as Subscription | null)
   const [live, setLive] = useState((homeCache.live ?? null) as LiveStatus | null)
   const [demo, setDemo] = useState((homeCache.demo ?? null) as DemoAccount | null)
-  const [breadth, setBreadth] = useState((homeCache.breadth ?? null) as Breadth | null)
-  const [demoSummary, setDemoSummary] = useState((homeCache.demoSummary ?? null) as DemoSummary | null)
-  const [real, setReal] = useState((homeCache.real ?? null) as Real | null)
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem('kt_hide_balance') === '1' } catch { return false } })
   const toggleHidden = () => setHidden(value => { try { localStorage.setItem('kt_hide_balance', value ? '0' : '1') } catch { /* depolama kapalı */ } return !value })
   const [tab, setTab] = useState<'live' | 'demo' | null>(null)
@@ -106,8 +99,8 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
   const markLoaded = (key: keyof typeof loaded) => setLoaded(current => current[key] ? current : {...current, [key]: true})
 
   useEffect(() => {
-    if (settled) Object.assign(homeCache, {ready: true, name, subscription, live, demo, breadth, coinbase, demoSummary, real})
-  }, [settled, name, subscription, live, demo, breadth, coinbase, demoSummary, real])
+    if (settled) Object.assign(homeCache, {ready: true, name, subscription, live, demo, coinbase})
+  }, [settled, name, subscription, live, demo, coinbase])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -120,22 +113,7 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
     const balances = () => {
       void getJson<LiveStatus>('/v25/status', controller.signal).then(value => { setLive(value); markLoaded('live') })
       void getJson<DemoAccount>('/binance-demo/account', controller.signal).then(value => { setDemo(value); markLoaded('demo') })
-      void getJson<DemoSummary>('/v21/summary', controller.signal).then(value => { if (value) setDemoSummary(value) })
     }
-    // Sinyallerden ayrı, gerçek fiyat hareketi: son 24 saatte kaç coin yükseldi/düştü.
-    const moves = () => void getJson<{symbol: string; change: number}[]>('/markets?all=true', controller.signal).then(rows => {
-      if (!Array.isArray(rows) || !rows.length) return
-      const btc = rows.find(row => row.symbol === 'BTCUSDT')?.change
-      setReal({total: rows.filter(row => finite(row.change)).length, up: rows.filter(row => row.change > 0).length, down: rows.filter(row => row.change < 0).length, btc: finite(btc) ? btc : null})
-    })
-    // Sunucu henüz güncellenmediyse (market-breadth yok) eski analiz listesine düşülür; kaç coin olduğu ekranda yazar.
-    const scan = () => void getJson<Breadth>('/market-breadth', controller.signal).then(async value => {
-      if (value && typeof value.scanning === 'boolean') return setBreadth(value)
-      const old = await getJson<{results?: {direction: string}[]}>('/analysis-universe?interval=15m&limit=100', controller.signal)
-      if (!old?.results?.length) return
-      const count = (side: string) => old.results!.filter(row => row.direction === side).length
-      setBreadth({scanned: old.results.length, long: count('LONG'), short: count('SHORT'), updated_at: null, scanning: false, progress: 0, progress_total: 0, interval_minutes: 15})
-    })
     // Coinbase (yalnız izinli hesaplarda): anahtar kayıtlı değilse ya da okunamazsa istek null döner, kart Binance'te kalır.
     const coinbaseBalance = () => void Promise.all([
       getJson<{balance?: {cfm_usd_balance?: {value?: string | null} | null; total_usd_balance?: {value?: string | null} | null; unrealized_pnl?: {value?: string | null} | null}}>('/coinbase/account', controller.signal),
@@ -168,13 +146,11 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
     if (coinbaseVisible) { coinbaseFees(); coinbaseBalance() }
     const pnlTimer = window.setInterval(() => { if (coinbaseVisible && document.visibilityState === 'visible' && cbOpen.current) coinbasePnl() }, 1000)
     const feeTimer = window.setInterval(() => { if (coinbaseVisible && cbOpen.current) coinbaseFees() }, 30_000)
-    balances(); scan(); moves()
-    const moveTimer = window.setInterval(moves, 60_000)
+    balances()
     const balanceTimer = window.setInterval(() => { balances(); if (coinbaseVisible) coinbaseBalance() }, 30_000)
-    const scanTimer = window.setInterval(scan, 20_000)
     // Yavaş/asılı istekte sayfa sonsuza dek iskelette kalmasın.
     const settleTimer = window.setTimeout(() => setTimedOut(true), 4000)
-    return () => { controller.abort(); window.clearInterval(pnlTimer); window.clearInterval(feeTimer); window.clearInterval(balanceTimer); window.clearInterval(scanTimer); window.clearInterval(moveTimer); window.clearTimeout(settleTimer) }
+    return () => { controller.abort(); window.clearInterval(pnlTimer); window.clearInterval(feeTimer); window.clearInterval(balanceTimer); window.clearTimeout(settleTimer) }
   }, [coinbaseVisible])
 
   const liveReady = Boolean(live && (live.connected || live.credentials?.configured) && finite(live.account?.wallet_balance))
@@ -205,21 +181,7 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
     return {kind: 'free', title: t.free, detail: t.freeDetail, days: null, progress: 0}
   })()
 
-  const longs = breadth?.long ?? 0
-  const shorts = breadth?.short ?? 0
-  const directional = longs + shorts
-
-  const liveAccount = onCoinbase ? coinbase : live?.account
-  const updatedAt = breadth?.updated_at ? new Date(breadth.updated_at * 1000).toLocaleTimeString(t.locale, {hour: '2-digit', minute: '2-digit'}) : ''
-
-  // Dağılım taranan tüm coinler üzerinden: long + bekle + short = 100.
-  const scanned = breadth?.scanned ?? 0
-  const spread = scanned && directional ? (() => { const long = Math.round(longs / scanned * 100), short = Math.round(shorts / scanned * 100); return {long, short, wait: Math.max(0, 100 - long - short)} })() : null
-  // Son 24 saatin gerçek kayıtları; Coinbase'de kayıt bu listede olmadığı için gösterilmez.
-  const journal = active === 'demo' ? demoSummary?.journal?.filter(item => item.verified_realized === true) : onCoinbase ? undefined : live?.journal
-  const day = shownReady && journal ? journal.filter(item => finite(item.realized_pnl) && Date.now() - Date.parse(item.created_at ?? '') < 86_400_000) : null
-  const dayNet = day?.reduce((sum, item) => sum + (item.realized_pnl as number), 0) ?? 0
-  const won = day?.filter(item => (item.realized_pnl as number) > 0).length ?? 0
+  const openCount = liveShownReady ? ((onCoinbase ? coinbase : live?.account)?.positions?.length ?? 0) : null
 
     return <section className="mobileHome" aria-label={t.home} data-i18n-skip="">
     <p className="mhHello">{t.greet(new Date().getHours())}{name ? <>, <b>{name}</b></> : null}</p>
@@ -262,50 +224,22 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
           <button type="button" className="khLink" onClick={() => onNavigate(active === 'demo' ? 'demo-connect' : 'setup')}>{t.connect}</button>
         </div>}
       </>}
-      <div className="khActions">
-        <button type="button" className={liveReady || demoReady || coinbaseReady ? 'khPrimary' : ''} onClick={() => onNavigate('master-trade')}>{t.goLive}</button>
-        <button type="button" onClick={() => onNavigate('trading')}>{t.goDemo}</button>
-      </div>
     </div>}
 
-    {settled && day && <button type="button" className="mhOpp khCard khActivity" onClick={() => onNavigate('performance')}>
-      <span className="khRow"><b className="khTitle">{t.activity}</b><ChevronRight aria-hidden="true"/></span>
-      <span className="khCols khStats">
-        <span><small>{t.closed}</small><b>{day.length}</b></span>
-        <span><small>{t.won}</small><b>{won}</b></span>
-        <span><small>{t.winRate}</small><b>{day.length ? t.pctText(Math.round(won / day.length * 100)) : t.none}</b></span>
-        <span><small>{t.result}</small><b className={hidden ? '' : dayNet > 0 ? 'up' : dayNet < 0 ? 'down' : ''}>{hidden ? '••••' : signed(dayNet)}</b></span>
-      </span>
-    </button>}
+    {settled && <nav className="khNav" aria-label={t.home}>
+      <button type="button" className={`mhRow khGo${liveReady || coinbaseReady ? ' khGoLive' : ''}`} onClick={() => onNavigate('master-trade')}>
+        <Zap aria-hidden="true"/><span><b>{t.goLive}</b><small>{t.goLiveSub(openCount)}</small></span><ChevronRight aria-hidden="true"/>
+      </button>
+      <button type="button" className="mhRow khGo" onClick={() => onNavigate('trading')}>
+        <FlaskConical aria-hidden="true"/><span><b>{t.goDemo}</b><small>{t.goDemoSub}</small></span><ChevronRight aria-hidden="true"/>
+      </button>
+      <button type="button" className="mhRow khGo khPlan" onClick={() => onNavigate('billing')}>
+        <CreditCard aria-hidden="true"/><span><b>{t.subscriptionLabel}</b><small>{plan.kind === 'master' ? (plan.detail === t.active ? t.masterDetail : plan.detail) : plan.kind === 'trial' && plan.days !== null ? t.daysLeft(plan.days) : t.upgrade}</small></span>
+        <em className="khPlanName" data-on={plan.kind !== 'free' || undefined}>{plan.title}{plan.kind !== 'free' && <><Check aria-hidden="true"/><span className="khSr">{t.active}</span></>}</em>
+        <ChevronRight aria-hidden="true"/>
+      </button>
+    </nav>}
 
-    {!settled ? <div className="mhPlan mhSkel mhSkelPlan" aria-hidden="true"><i className="big"/><i className="w60"/></div> : <button type="button" className="mhPlan khCard khPlan" onClick={() => onNavigate('billing')}>
-      <span className="khPlanName"><b>{plan.title}</b>{plan.kind === 'master' && <><Check aria-hidden="true"/><span className="khSr">{t.active}</span></>}</span>
-      <span className="khPlanInfo">{plan.kind === 'master' ? (plan.detail === t.active && plan.title === t.master ? t.masterDetail : plan.detail) : plan.kind === 'trial' && plan.days !== null ? t.daysLeft(plan.days) : t.upgrade}</span>
-      <ChevronRight aria-hidden="true"/>
-    </button>}
-
-    <button type="button" className="mhOpp khCard khMarket" onClick={() => onNavigate('analyst')}>
-      <span className="khRow"><span><b className="khTitle">{t.signals}</b><small>{spread ? t.stamp(scanned, updatedAt) : t.signalsSub}</small></span><ChevronRight aria-hidden="true"/></span>
-      {spread ? <>
-        <span className="khCols khShare">
-          <span><small>Long</small><b className="up">{t.pctText(spread.long)}</b></span>
-          <span><small>{t.wait}</small><b>{t.pctText(spread.wait)}</b></span>
-          <span><small>Short</small><b className="down">{t.pctText(spread.short)}</b></span>
-        </span>
-        <span className="khBar" aria-hidden="true"><i data-side="long" style={{flexGrow: spread.long}}/><i style={{flexGrow: spread.wait}}/><i data-side="short" style={{flexGrow: spread.short}}/></span>
-      </> : <><small>{breadth?.scanned && !breadth.scanning ? t.noDirection : t.scanning}</small>
-        {breadth?.scanning && breadth.progress_total > 0 && <small>{t.progress(breadth.progress, breadth.progress_total)}</small>}
-      </>}
-      {real && <span className="khReal">
-        <small>{t.moveTitle(real.total)}</small>
-        <span className="khCols">
-        {real.btc !== null && <span><small>BTC</small><b className={real.btc >= 0 ? 'up' : 'down'}>{real.btc >= 0 ? '+' : '−'}{t.pctText(Math.abs(real.btc).toLocaleString(currentLang() === 'en' ? 'en-US' : 'tr-TR', {maximumFractionDigits: 1}) as unknown as number)}</b></span>}
-        <span><small>{t.rising}</small><b>{real.up}</b></span>
-        <span><small>{t.falling}</small><b>{real.down}</b></span>
-        </span>
-      </span>}
-    </button>
-
-    <HomeCalendar/>
+    {settled && <HomeCalendar onUpgrade={() => onNavigate('billing')}/>}
   </section>
 }
