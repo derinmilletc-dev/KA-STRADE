@@ -8029,7 +8029,7 @@ html[lang="en"] body main.adminShell.adminShell .adminTable td:nth-child(5)::bef
 }
 
 /* Telefon alt menü: kompakt uygulama menüsü. Aktif sekme yalnız yeşil ikon + yazı (kutu/çizgi/parlama yok),
-   pasifler gri-mavi; ince ve düşük kontrastlı kenarlık. Yalnız <=700px; masaüstü/tablet değişmez. */
+   pasifler gri (ana sayfa renkleri); ince ve düşük kontrastlı kenarlık. Yalnız <=700px; masaüstü/tablet değişmez. */
 @media (max-width: 700px) {
   html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav {
     right: 8px !important;
@@ -8037,9 +8037,9 @@ html[lang="en"] body main.adminShell.adminShell .adminTable td:nth-child(5)::bef
     bottom: max(8px, env(safe-area-inset-bottom)) !important;
     gap: 0 !important;
     padding: 4px 4px !important;
-    border: 1px solid rgba(148, 181, 214, .12) !important;
+    border: 1px solid #1e2529 !important;
     border-radius: 16px !important;
-    background: rgba(10, 18, 30, .96) !important;
+    background: #111619 !important;
     box-shadow: none !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
@@ -8052,7 +8052,7 @@ html[lang="en"] body main.adminShell.adminShell .adminTable td:nth-child(5)::bef
     border-radius: 12px !important;
     background: transparent !important;
     box-shadow: none !important;
-    color: #7f93a8 !important;
+    color: #a1aaa9 !important;
   }
   html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav > button > svg {
     width: 21px !important;
@@ -8068,7 +8068,7 @@ html[lang="en"] body main.adminShell.adminShell .adminTable td:nth-child(5)::bef
   html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav > button.active {
     background: transparent !important;
     box-shadow: none !important;
-    color: #27D6A0 !important;
+    color: #10b981 !important;
   }
   html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav > button.active > span { font-weight: 600 !important; }
   html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav > button.active::before,
@@ -8096,7 +8096,7 @@ html[lang="en"] body main.adminShell.adminShell .adminTable td:nth-child(5)::bef
     border-radius: 12px !important;
     background: transparent !important;
     box-shadow: none !important;
-    color: #7f93a8 !important;
+    color: #a1aaa9 !important;
     flex: none !important;
   }
   html body #root > main.v26App > .v26MobileBottomNav .v26NavAssistantHost .assistantLauncher::before { display: none !important; }
