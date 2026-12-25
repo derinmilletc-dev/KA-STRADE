@@ -233,7 +233,7 @@ def _set_quantity(plan: dict[str, Any], quantity: Decimal, entry: Decimal) -> No
 
     text = demo.decimal_text(quantity)
     plan.update(quantity=text, remaining_quantity=text, entry_price=demo.decimal_text(entry))
-    for key in ("provenance_expected_quantity", "provenance_last_observed_quantity"):
+    for key in ("provenance_expected_quantity", "provenance_last_observed_quantity", "provenance_cumulative_fill_quantity"):
         if key in plan:
             plan[key] = text
 
