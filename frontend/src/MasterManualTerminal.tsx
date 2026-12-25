@@ -989,9 +989,9 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         <span className="mmtTradeWord"><TrendingDown aria-hidden="true"/>{orderType === 'LIMIT' ? sellWord + ' ' + limitWord : sellWord}</span><b>{formatPx(orderType === 'LIMIT' ? entry : sellPx)}</b>
       </button>
       <div className="mmtSize">
-        {sending === 0 && <button type="button" onClick={() => setMargin(String(stepMargin(marginValue, -1)))} aria-label="Hızlı tutar azalt" disabled={!(marginValue > MARGIN_MIN)}><Minus aria-hidden="true"/></button>}
+        {sending === 0 && <button type="button" onClick={() => setMargin(String(stepMargin(marginValue, -1)))} aria-label={english ? 'Decrease amount' : 'Hızlı tutar azalt'} disabled={!(marginValue > MARGIN_MIN)}><Minus aria-hidden="true"/></button>}
         <span>{sending > 0 ? <><b>{sending}</b><small>{sendingWord}</small></> : <><b data-i18n-skip>{sizeLabel}</b><small>USDT · {adding && mine[0].leverage ? mine[0].leverage : Number.isFinite(leverageValue) ? leverageValue : '—'}x</small></>}</span>
-        {sending === 0 && <button type="button" onClick={() => setMargin(String(stepMargin(marginValue, 1)))} aria-label="Hızlı tutar artır"><Plus aria-hidden="true"/></button>}
+        {sending === 0 && <button type="button" onClick={() => setMargin(String(stepMargin(marginValue, 1)))} aria-label={english ? 'Increase amount' : 'Hızlı tutar artır'}><Plus aria-hidden="true"/></button>}
       </div>
       <button type="button" className="buy" disabled={buyOff} onClick={() => press('LONG')} aria-label={orderType === 'LIMIT' ? `${buyWord} ${limitWord}` : buyWord}>
         <span className="mmtTradeWord"><TrendingUp aria-hidden="true"/>{orderType === 'LIMIT' ? buyWord + ' ' + limitWord : buyWord}</span><b>{formatPx(orderType === 'LIMIT' ? entry : buyPx)}</b>

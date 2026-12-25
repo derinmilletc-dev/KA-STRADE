@@ -1,3 +1,4 @@
+import {translateText} from './i18n'
 import {useEffect, useRef} from 'react'
 import {humanizeLiveEvent, showToast} from './toast-center'
 
@@ -70,6 +71,8 @@ export function fireNotification(title: string, body: string, tone: 'ok' | 'warn
   toast(title, body, tone)
   if (prefs.sound) beep()
   if (prefs.browser && browserNotificationState() === 'granted') {
+    // Telefon/PC bildirimi sayfanın dışında görünür; sayfa çevirmeni ona ulaşamaz, burada çevrilir.
+    ;[title, body] = [translateText(title), translateText(body)]
     // Android Chrome `new Notification`a izin vermez; servis çalışanıyla göster.
     try { new Notification(title, {body, tag}) } catch { void navigator.serviceWorker?.getRegistration?.().then(registration => registration?.showNotification(title, {body, tag})).catch(() => undefined) }
   }

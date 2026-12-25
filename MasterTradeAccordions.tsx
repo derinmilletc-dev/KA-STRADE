@@ -3,6 +3,7 @@ import {Activity, AlertTriangle, BarChart3, Check, ChevronDown, Crosshair, Histo
 import type {DecisionAnalysis, PreTradeCheck, TradeDecision, TriggerMonitor} from './masterTradeDecision'
 import {analysisPrice, triggerPresentation} from './master-trade-presentation'
 import './master-trade-accordions.css'
+import {currentLang} from './i18n'
 
 type Tone = 'positive' | 'negative' | 'warning' | 'neutral'
 type Props = {
@@ -81,7 +82,8 @@ export function MasterTradeAccordions({decision, trigger, analysis, timeline}: P
   const checks = trigger.preTradeChecks
   const counts = {PASS: 0, FAIL: 0, UNAVAILABLE: 0, LOCKED: 0}
   for (const check of checks) counts[check.status]++
-  const checkSummary = checks.length ? `${counts.PASS} PASS · ${counts.FAIL} FAIL · ${counts.UNAVAILABLE} N/A${counts.LOCKED ? ` · ${counts.LOCKED} LOCKED` : ''}` : undefined
+  const words = currentLang() === 'en' ? {pass: 'PASS', fail: 'FAIL', none: 'N/A'} : {pass: 'UYGUN', fail: 'UYGUN DEĞİL', none: 'VERİ YOK'}
+  const checkSummary = checks.length ? `${counts.PASS} ${words.pass} · ${counts.FAIL} ${words.fail} · ${counts.UNAVAILABLE} ${words.none}${counts.LOCKED ? ` · ${counts.LOCKED} LOCKED` : ''}` : undefined
   const checkStatus = counts.LOCKED ? 'LOCKED' : counts.FAIL ? 'FAIL' : counts.UNAVAILABLE ? 'UNAVAILABLE' : checks.length ? 'PASS' : undefined
   const events = [...timeline].sort((left, right) => Date.parse(right.time) - Date.parse(left.time))
   const status = triggerPresentation(trigger.lifecycle, trigger.available)
@@ -105,7 +107,7 @@ export function MasterTradeAccordions({decision, trigger, analysis, timeline}: P
     </Accordion>
     <Accordion group={group} title="Pre-trade check" Icon={ListChecks} summary={checkSummary} chip={checkStatus} tone={checkStatus ? checkTone(checkStatus) : 'neutral'}>
       {checks.length ? <>
-        <div className="refCheckCounts"><span data-tone="positive">{counts.PASS} PASS</span><span data-tone="negative">{counts.FAIL} FAIL</span><span data-tone="neutral">{counts.UNAVAILABLE} N/A</span>{counts.LOCKED > 0 && <span data-tone="warning">{counts.LOCKED} LOCKED</span>}</div>
+        <div className="refCheckCounts"><span data-tone="positive">{counts.PASS} {words.pass}</span><span data-tone="negative">{counts.FAIL} {words.fail}</span><span data-tone="neutral">{counts.UNAVAILABLE} {words.none}</span>{counts.LOCKED > 0 && <span data-tone="warning">{counts.LOCKED} LOCKED</span>}</div>
         <div className="refCheckList">{checks.map(check => <div className="refCheckRow" key={check.label}><div><strong>{check.label}</strong><DetailText text={check.label === 'Stop Loss' ? analysisPrice(analysis?.stop_loss) : check.detail}/></div><StatusChip status={check.status}/></div>)}</div>
       </> : <EmptyContent/>}
       <span className="refNoOrder"><ShieldCheck aria-hidden="true"/>NO ORDER SENT</span>

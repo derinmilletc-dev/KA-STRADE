@@ -91,15 +91,21 @@ def to_english(text: str) -> str:
     """Türkçe bir bildirim cümlesini İngilizceye çevirir; çeviri yoksa metni aynen döndürür."""
     if not isinstance(text, str) or not text.strip() or not re.search(r"[A-Za-zÇĞİÖŞÜçğıöşü]", text):
         return text
+    # Çok satırlı bildirim (günlük özet) satır satır çevrilir; satır yapısı bozulmaz.
+    if "\n" in text.strip():
+        return "\n".join(to_english(line) for line in text.split("\n"))
     key = _apo(_norm(text))
-    # Cümle cümle de dener: "A. B." biçimli birleşik bildirimlerde her parça ayrı sözlük girdisi olabilir.
-    out = _core(key, 0)
+    # Sıra: birebir sözlük girdisi, sonra cümle cümle ("A. B." biçimli birleşik bildirimler), en son kalıplar.
+    # Kalıp önce denenseydi sondaki boşluk sonraki cümleleri de yutup Türkçe bırakırdı.
+    parts = re.split(r"(?<=[.!?])\s+", key)
+    out = _dictionary()[0].get(key)
+    if out is None and len(parts) > 1:
+        # Türkçe harf içermeyen parça (sayı, sembol listesi) olduğu gibi kalır; diğerleri çevrilmeden birleştirilmez.
+        translated = [_core(part, 0) or (None if re.search(r"[çğışöüÇĞİŞÖÜ]", part) else part) for part in parts]
+        if all(item is not None for item in translated):
+            out = " ".join(item for item in translated if item is not None)
     if out is None:
-        parts = re.split(r"(?<=[.!?])\s+", key)
-        if len(parts) > 1:
-            translated = [_core(part, 0) for part in parts]
-            if all(item is not None for item in translated):
-                out = " ".join(item for item in translated if item is not None)
+        out = _core(key, 0)
     if out is None:
         return text
     lead = re.match(r"^\s*", text).group(0)  # type: ignore[union-attr]

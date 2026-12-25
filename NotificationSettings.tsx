@@ -74,9 +74,9 @@ export default function NotificationSettings() {
       <details className="nsHelp">
         <summary><Info/>iPhone'da nasıl açılır?</summary>
         <ol>
-          <li>Siteyi iPhone'da <b>Safari</b> ile aç (Chrome olmaz).</li>
+          <li translate="no">{en ? <>Open the site in <b>Safari</b> on your iPhone (not Chrome).</> : <>Siteyi iPhone'da <b>Safari</b> ile aç (Chrome olmaz).</>}</li>
           <li translate="no">{en ? <>Tap <b>Share</b> at the bottom and choose <b>Add to Home Screen</b>.</> : <>Alttaki <b>Paylaş</b> düğmesine bas, <b>Ana Ekrana Ekle</b>'yi seç.</>}</li>
-          <li>Ana ekrandaki <b>KaisTrade</b> simgesinden uygulamayı aç ve giriş yap.</li>
+          <li translate="no">{en ? <>Open the app from the <b>KaisTrade</b> icon on your home screen and sign in.</> : <>Ana ekrandaki <b>KaisTrade</b> simgesinden uygulamayı aç ve giriş yap.</>}</li>
           <li translate="no">{en ? <>Come back here, turn on <b>Phone notifications</b> and tap <b>Allow</b> when asked.</> : <>Buraya gel, <b>Telefona bildirim</b>'i aç ve gelen soruda <b>İzin ver</b>'e bas.</>}</li>
         </ol>
         <small>iPhone'un iOS 16.4 veya daha yeni olmalı. Samsung/Android'de ek bir şey gerekmez, Chrome'dan doğrudan açılır.</small>
