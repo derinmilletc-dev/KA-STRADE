@@ -2070,11 +2070,14 @@ async def web_access_logout(request: Request):
 
 
 @app.get("/api/markets")
-async def markets(limit: int = Query(500, ge=1, le=500), all: bool = False):
+async def markets(limit: int = Query(500, ge=1, le=500), all: bool = False, tradfi: bool = False):
     if all:
-        cache = getattr(app.state, "market_universe_cache", None)
+        # tradfi=true yalnız manuel işlem listesi içindir; botlar ve DCA listesi bu parametreyi kullanmaz (kripto-only).
+        attribute = "market_universe_cache_tradfi" if tradfi else "market_universe_cache"
+        cache = getattr(app.state, attribute, None)
         if cache is None:
-            cache = app.state.market_universe_cache = MarketUniverseCache()
+            cache = MarketUniverseCache(include_tradfi=tradfi)
+            setattr(app.state, attribute, cache)
         try:
             rows, stale = await cache.get(lambda path: market_data_request(app, path))
         except HTTPException as exc:

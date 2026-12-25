@@ -25,6 +25,7 @@ import websockets
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
+from . import instruments
 from .analysis import analyze, atr, ema
 from .maintenance import is_maintenance_rejection, maintenance_blocks_automation
 from .binance_demo import (
@@ -847,8 +848,7 @@ def dynamic_auto_universe(exchange_info: Any, tickers: Any, settings: dict[str, 
         base_asset = str(item.get("baseAsset") or "").upper()
         if (
             item.get("status") != "TRADING"
-            or item.get("contractType") != "PERPETUAL"
-            or item.get("quoteAsset") != "USDT"
+            or not instruments.crypto_perpetual(item)
             or base_asset in BLOCKED_AUTO_BASE_ASSETS
             or (configured is not None and symbol not in configured)
         ):

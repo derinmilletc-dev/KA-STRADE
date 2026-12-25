@@ -2542,7 +2542,7 @@ class V25LiveGuardIntegrationContractTests(unittest.TestCase):
         self.assertIn("active_plans=list(state.get(\"plans\", {}).values())", EXECUTION_SOURCE)
         self.assertIn("candidate_notional_usdt=body.margin_usdt * body.leverage", EXECUTION_SOURCE)
         self.assertIn('filters.get("MIN_NOTIONAL", {}) or filters.get("NOTIONAL", {})', EXECUTION_SOURCE)
-        self.assertIn('row.get("contractType") != "PERPETUAL"', EXECUTION_SOURCE)
+        self.assertIn('not instruments.manual_perpetual(row)', EXECUTION_SOURCE)   # eski PERPETUAL kuralının yerini alan, TradFi'yi de kabul eden eşdeğer koruma
 
     def test_protection_readiness_is_required_before_live_submission(self):
         spec = {"direction": "LONG", "entry_price": "100", "stop_loss": "98", "targets": ["102", "104", "106"], "quantity": "0.1"}

@@ -19,6 +19,7 @@ from itertools import count
 from pathlib import Path
 from typing import Any
 
+from . import instruments
 from .local_storage import DATA_DIR
 from .web_security import env_flag
 
@@ -532,7 +533,7 @@ class Observer:
             exchange = data.get("exchange_info")
             eligible = {row.get("symbol") for row in exchange.get("symbols", [])
                         if isinstance(row, dict) and row.get("status") == "TRADING"
-                        and row.get("contractType") == "PERPETUAL" and row.get("quoteAsset") == "USDT"} if isinstance(exchange, dict) else None
+                        and instruments.crypto_perpetual(row)} if isinstance(exchange, dict) else None
             selected_symbols = {row["symbol"] for row in data["selected"]}
             for ticker in data["tickers"] if isinstance(data["tickers"], list) else []:
                 if isinstance(ticker, dict) and ticker.get("symbol") in data["allowed_symbols"]:

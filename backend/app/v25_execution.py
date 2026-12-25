@@ -14,6 +14,7 @@ from copy import deepcopy
 from contextlib import nullcontext
 from .symbol_lock import SymbolAwareLock, entry_guard, position_guard
 from . import manual_tickets
+from . import instruments
 import hashlib
 import hmac
 import inspect
@@ -2472,7 +2473,7 @@ async def live_symbol_rules(client: BinanceLiveClient, symbol: str, order_type: 
     lot = filters.get("MARKET_LOT_SIZE" if order_type == "MARKET" else "LOT_SIZE") or filters.get("LOT_SIZE", {})
     price_filter = filters.get("PRICE_FILTER", {})
     notional_filter = filters.get("MIN_NOTIONAL", {}) or filters.get("NOTIONAL", {})
-    if row.get("contractType") != "PERPETUAL" or row.get("quoteAsset") != "USDT":
+    if not instruments.manual_perpetual(row):
         raise LiveExchangeError(f"{symbol} yalnızca USDT perpetual canlı Futures sözleşmesi olmalı.", http_status=422)
     return {
         "step": Decimal(str(lot.get("stepSize", "0.001"))),
@@ -2643,8 +2644,7 @@ def rank_market_tickers(
         for item in exchange_info.get("symbols", [])
         if isinstance(item, dict)
         and item.get("status") == "TRADING"
-        and item.get("contractType") == "PERPETUAL"
-        and item.get("quoteAsset") == "USDT"
+        and instruments.crypto_perpetual(item)
     } if isinstance(exchange_info, dict) else set()
     excluded = excluded_symbols or set()
     liquid: list[dict[str, Any]] = []
@@ -2780,8 +2780,7 @@ async def scan_market_candidates(
         for item in exchange_info.get("symbols", [])
         if isinstance(item, dict)
         and item.get("status") == "TRADING"
-        and item.get("contractType") == "PERPETUAL"
-        and item.get("quoteAsset") == "USDT"
+        and instruments.crypto_perpetual(item)
         and item.get("symbol") in symbol_scope
     ) if isinstance(exchange_info, dict) else 0
     candidates = rank_market_tickers(exchange_info, tickers, excluded_symbols=occupied, allowed_symbols=set(symbol_scope))

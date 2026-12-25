@@ -28,6 +28,7 @@ from pathlib import Path
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import urlencode
+from . import instruments
 from .web_security import env_flag
 
 import httpx
@@ -2177,8 +2178,7 @@ async def symbol_rules(client: BinanceDemoClient, symbol: str) -> dict[str, Deci
     if (
         not row
         or row.get("status") != "TRADING"
-        or row.get("contractType") != "PERPETUAL"
-        or row.get("quoteAsset") != "USDT"
+        or not instruments.manual_perpetual(row)
     ):
         raise BinanceDemoError(f"{symbol} Demo USDT perpetual market olarak geçerli değil.", http_status=422)
     filters = {item.get("filterType"): item for item in row.get("filters", [])}

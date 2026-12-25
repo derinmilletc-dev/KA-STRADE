@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping
 
+from ... import instruments
 from .protocol import PROTOCOL_V1, ScalpProtocol
 
 STABLE_BASES = frozenset({"USDC", "FDUSD", "TUSD", "BUSD", "USDP", "DAI", "USDE", "USD1", "EURI", "AEUR", "XUSD", "RLUSD"})
@@ -27,7 +28,7 @@ def select_universe(exchange_info: Mapping[str, Any], tickers: Iterable[Mapping[
         symbol = str(item.get("symbol") or "")
         if not symbol:
             continue
-        if item.get("contractType") != "PERPETUAL":
+        if item.get("contractType") != "PERPETUAL" or instruments.is_tradfi(item):
             reason = "NOT_PERPETUAL"
         elif item.get("quoteAsset") != "USDT" or not symbol.endswith("USDT") or not symbol.isascii() or not symbol.isalnum() or not symbol.isupper():
             reason = "NOT_USDT"

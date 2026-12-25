@@ -153,7 +153,7 @@ const readDraft = (): ManualDraft | null => {
 }
 const writeDraft = (draft: ManualDraft | null) => { try { if (draft) window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); else window.sessionStorage.removeItem(DRAFT_KEY) } catch { /* depolama kapalı */ } }
 const initialOrder = (symbol: string): OrderDraft => ({symbol, direction: 'LONG', order_type: 'MARKET', margin_usdt: '10', leverage: '1', limit_price: '', stop_loss: '', tp1: '', tp2: '', tp3: '', tp_split: '60-20-20', limit_expiry_minutes: ''})
-type CoinRow = {symbol: string; display: string; price: number; change: number; volume: number}
+type CoinRow = {symbol: string; display: string; price: number; change: number; volume: number; category?: string}
 const RECENT_COINS_KEY = 'kaistrade-recent-coins'
 const readRecentCoins = (): string[] => { try { const v = JSON.parse(localStorage.getItem(RECENT_COINS_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 6) : [] } catch { return [] } }
 const saveRecentCoin = (symbol: string) => { try { localStorage.setItem(RECENT_COINS_KEY, JSON.stringify([symbol, ...readRecentCoins().filter(item => item !== symbol)].slice(0, 6))) } catch { /* kayıt kapalı olabilir */ } }
@@ -458,7 +458,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
   useEffect(() => {
     if (!active || universe !== null || !(openStep === 3 || manualPanelOpen || manualTerminalOn || !masterTrade)) return
     const controller = new AbortController()
-    void fetchWithTimeout(`${API_BASE}/markets?all=true`, {signal: controller.signal}).then(async response => {
+    void fetchWithTimeout(`${API_BASE}/markets?all=true&tradfi=true`, {signal: controller.signal}).then(async response => {
       if (!response.ok) throw new Error('markets')
       const rows = await response.json() as CoinRow[]
       setUniverse(Array.isArray(rows) ? rows.filter(row => row && typeof row.symbol === 'string').sort((left, right) => Number(right.volume || 0) - Number(left.volume || 0)) : [])
@@ -1712,7 +1712,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
             {recentRows.length > 0 && <div className="cpkRecent"><span>Son kullanılanlar</span><div>{recentRows.map(row => <button type="button" key={row.symbol} onClick={() => chooseCoin(row.symbol)}>{row.display || row.symbol}</button>)}</div></div>}
             {universe === null && !universeError && <p className="cpkEmpty">Coin listesi yükleniyor…</p>}
             {universeError && <p className="cpkEmpty warn">Liste alınamadı. Coin kodunu yazıp Enter'a bas (ör. BTCUSDT).</p>}
-            {universe !== null && <ul role="listbox" aria-label="Coin listesi" className="cpkList">{listed.map(row => <li key={row.symbol}><button type="button" role="option" aria-selected={row.symbol === order.symbol} data-lean={signals?.[row.symbol]?.lean ?? 'NONE'} className="cpkRow" onClick={() => chooseCoin(row.symbol)}><strong>{row.display || row.symbol}</strong>{duo(signals?.[row.symbol])}<span className="cpkRowPrice">{coinPrice(row.price)}</span><em className={Number(row.change) >= 0 ? 'up' : 'down'}>{signedChange(row)}</em></button></li>)}{listed.length === 0 && <li className="cpkEmpty">Sonuç yok.</li>}</ul>}
+            {universe !== null && <ul role="listbox" aria-label="Coin listesi" className="cpkList">{listed.map(row => <li key={row.symbol}><button type="button" role="option" aria-selected={row.symbol === order.symbol} data-lean={signals?.[row.symbol]?.lean ?? 'NONE'} className="cpkRow" onClick={() => chooseCoin(row.symbol)}><strong>{row.display || row.symbol}</strong>{row.category === 'TRADFI' && <small title="TradFi kontratı: altın, gümüş, petrol, hisse, ETF. Piyasa saatleri ve kurallar kriptodan farklıdır." style={{marginLeft: 4, fontSize: 9, opacity: .75}}>TradFi</small>}{duo(signals?.[row.symbol])}<span className="cpkRowPrice">{coinPrice(row.price)}</span><em className={Number(row.change) >= 0 ? 'up' : 'down'}>{signedChange(row)}</em></button></li>)}{listed.length === 0 && <li className="cpkEmpty">Sonuç yok.</li>}</ul>}
             {signals !== null && <p className="cpkNote">{AI_DISCLAIMER}</p>}
             {universe !== null && matches.length > listed.length && <p className="cpkNote">{matches.length} sonuçtan ilk {listed.length} gösteriliyor; aramayı daralt.</p>}
           </div>}

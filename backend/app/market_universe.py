@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 from fastapi import HTTPException
 
+from . import instruments
 from .backtest_data import INTERVALS as INTERVAL_SECONDS
 from .strategies import original_v2_demo as original_strategy
 
@@ -30,7 +31,12 @@ ORIGINAL_MAX_SPREAD_BPS = 8.0
 
 
 def active_usdt_perpetual(contract: dict[str, Any]) -> bool:
-    return contract.get("status") == "TRADING" and contract.get("contractType") == "PERPETUAL" and contract.get("quoteAsset") == "USDT"
+    """Botların ve Kais Long'un coin listesi: yalnız KRİPTO (TradFi sözleşmeleri bilerek dışarıda)."""
+    return contract.get("status") == "TRADING" and instruments.crypto_perpetual(contract)
+
+
+def active_usdt_tradfi(contract: dict[str, Any]) -> bool:
+    return contract.get("status") == "TRADING" and instruments.manual_perpetual(contract) and instruments.is_tradfi(contract)
 
 
 def ranked_original_live_symbols(
@@ -161,11 +167,12 @@ def ranked_original_live_symbols(
     return ranked, len(eligible)
 
 
-def market_rows(info: dict[str, Any], tickers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def market_rows(info: dict[str, Any], tickers: list[dict[str, Any]], include_tradfi: bool = False) -> list[dict[str, Any]]:
     ticker_map = {item["symbol"]: item for item in tickers}
     result = []
     for contract in info["symbols"]:
-        if not active_usdt_perpetual(contract):
+        tradfi = include_tradfi and active_usdt_tradfi(contract)
+        if not tradfi and not active_usdt_perpetual(contract):
             continue
         symbol = contract["symbol"]
         ticker = ticker_map.get(symbol, {})
@@ -176,10 +183,14 @@ def market_rows(info: dict[str, Any], tickers: list[dict[str, Any]]) -> list[dic
             if value is not None and not math.isfinite(value):
                 raise ValueError(f"Non-finite {source} for {symbol}")
             values[field] = value
-        result.append({
+        row = {
             "symbol": symbol, "display": f"{contract.get('baseAsset', symbol[:-4])}/USDT",
             **values, "status": "TRADING", "contractType": "PERPETUAL", "quoteAsset": "USDT",
-        })
+        }
+        if tradfi:
+            row["category"] = "TRADFI"
+            row["contractType"] = contract.get("contractType")
+        result.append(row)
     result.sort(key=lambda row: row["symbol"])
     return result
 
@@ -187,8 +198,9 @@ def market_rows(info: dict[str, Any], tickers: list[dict[str, Any]]) -> list[dic
 class MarketUniverseCache:
     """Shared read-only bulk cache; stale responses are explicitly marked."""
 
-    def __init__(self, clock: Callable[[], float] = time.monotonic):
+    def __init__(self, clock: Callable[[], float] = time.monotonic, include_tradfi: bool = False):
         self.clock = clock
+        self.include_tradfi = include_tradfi
         self.lock = asyncio.Lock()
         self.info: dict[str, Any] | None = None
         self.info_at = float("-inf")
@@ -221,7 +233,7 @@ class MarketUniverseCache:
                 tickers = response.json()
                 if not isinstance(tickers, list) or any(not isinstance(item, dict) or not isinstance(item.get("symbol"), str) for item in tickers):
                     raise ValueError("Invalid bulk ticker payload")
-                rows = market_rows(info, tickers)
+                rows = market_rows(info, tickers, self.include_tradfi)
                 if not rows:
                     raise ValueError("No active USDT perpetual contracts returned")
             except (httpx.HTTPError, ValueError, TypeError, KeyError) as exc:
