@@ -103,6 +103,14 @@ def realized_today(v21: dict[str, Any]) -> float:
     )
 
 
+def manual_day_policy(state: dict[str, Any], policy: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]:
+    """Canlıdaki gibi: kullanıcı bugün günlük zarar sınırı seçtiyse emir yolunda o geçerli; "sınır yok" ise sınır uygulanmaz."""
+    view = daily_limit_view(state, 0.0, 0.0, _num(snapshot.get("wallet_balance")), _num(policy.get("daily_loss_limit")))
+    if not view["set_today"]:
+        return policy
+    return {**policy, "daily_loss_limit": math.inf if view["usdt"] is None else view["usdt"]}
+
+
 def daily_limit_view(state: dict[str, Any], realized: float, unrealized: float, wallet: float | None,
                      fallback: float | None) -> dict[str, Any]:
     """Canlıdaki günlük zarar sınırı satırının aynısı (seçim her gün UTC 00:00'da sıfırlanır)."""

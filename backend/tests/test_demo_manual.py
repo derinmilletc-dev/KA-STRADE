@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from datetime import datetime, timezone
 
 from app import demo_manual
@@ -289,3 +291,29 @@ def test_second_trade_on_same_coin_adds_and_closes_like_live(monkeypatch):
 
     asyncio.run(demo_manual.position_reduce(request, demo_manual.ReduceBody(plan_id=plan["id"], percent=50)))
     assert plan["quantity"] == "0.5" and plan["provenance_expected_quantity"] == "0.5" and plan["margin_usdt"] == 10
+
+
+def test_manual_demo_uses_the_users_daily_limit_and_position_setting():
+    import math
+
+    from app import binance_demo
+
+    policy = {"daily_loss_limit": 30, "max_positions": 5}
+    today = demo_manual._today()
+    assert demo_manual.manual_day_policy({}, policy, {}) is policy
+    none = demo_manual.manual_day_policy({"manual_daily_limit": {"day": today, "mode": "none"}}, policy, {})
+    assert math.isinf(none["daily_loss_limit"])
+    fixed = demo_manual.manual_day_policy({"manual_daily_limit": {"day": today, "mode": "fixed", "usdt": 75}}, policy, {})
+    assert fixed["daily_loss_limit"] == 75
+    assert binance_demo.MANUAL_MAX_OPEN_POSITIONS == 5 and binance_demo.MAX_OPEN_POSITIONS == 3
+
+
+def test_manual_entry_gate_counts_only_todays_losses_and_respects_leverage_cap():
+    from app import binance_demo
+
+    old = {"journal": [{"verified_realized": True, "realized_pnl": -100, "created_at": "2020-01-01T00:00:00+00:00"}]}
+    assert binance_demo.entry_day_realized(old, "MANUAL") == 0
+    assert binance_demo.entry_day_realized(old, "AUTO") == -100
+    body = binance_demo.DemoOrderRequest.model_construct(symbol="BTCUSDT", direction="LONG", leverage=20, margin_usdt=10)
+    with pytest.raises(binance_demo.BinanceDemoError, match="kaldıraç tavanını"):
+        binance_demo.validate_entry_risk({}, body, {}, {"max_leverage": 10}, daily_realized_pnl=0, use_auto_universe=False)

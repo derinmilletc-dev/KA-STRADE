@@ -53,6 +53,7 @@ MANUAL_MAX_LEVERAGE = 50
 MAX_NOTIONAL_USDT = Decimal("200")
 # Manuel demo emirleri canlıyla aynı tavanı kullanır: asıl sınır kullanılabilir bakiye (otomatik stratejiler yukarıdaki sınırda kalır).
 MANUAL_MAX_MARGIN_USDT = Decimal(str(MANUAL_MARGIN_REQUEST_MAX))
+MANUAL_MAX_OPEN_POSITIONS = 5
 # Manuel emirde hedeflerin miktar dağılımı (canlıdaki seçeneklerle aynı): TP1 payı, TP2 payı; TP3 kalanın tamamı.
 MANUAL_TP_SPLITS: dict[str, tuple[Decimal, Decimal]] = {
     "60-20-20": (Decimal("0.60"), Decimal("0.20")),
@@ -3708,6 +3709,9 @@ def validate_entry_risk(
         raise BinanceDemoError("LONG girişleri risk politikası tarafından kapatıldı.", http_status=409)
     if body.direction == "SHORT" and not settings.get("allow_short", True):
         raise BinanceDemoError("SHORT girişleri risk politikası tarafından kapatıldı.", http_status=409)
+    # Canlıdaki gibi: elle emirde risk ayarındaki en yüksek kaldıraç aşılamaz.
+    if not use_auto_universe and body.leverage > int(settings.get("max_leverage", MANUAL_MAX_LEVERAGE)):
+        raise BinanceDemoError("Emir, kullanıcı risk limitindeki kaldıraç tavanını aşıyor.", http_status=422)
     margin_cap = MAX_MARGIN_USDT if use_auto_universe else MANUAL_MAX_MARGIN_USDT
     if body.leverage > MANUAL_MAX_LEVERAGE or body.margin_usdt > margin_cap:
         raise BinanceDemoError("Demo kaldıraç veya marjin güvenlik sınırını aşıyor.", http_status=422)
@@ -3718,7 +3722,9 @@ def validate_entry_risk(
     existing_positions = len(snapshot.get("positions", []))
     pending_entries = sum(1 for item in snapshot.get("open_orders", []) if not bool(item.get("reduce_only", False)))
     pending_entries += len(paper_positions or [])
-    if existing_positions + pending_entries >= min(int(settings.get("max_positions", MAX_OPEN_POSITIONS)), MAX_OPEN_POSITIONS):
+    # Elle açılan emirde sınır canlıdaki gibi kullanıcının risk ayarıdır (en çok 5); otomatik girişte sistem tavanı aynen.
+    ceiling = MAX_OPEN_POSITIONS if use_auto_universe else MANUAL_MAX_OPEN_POSITIONS
+    if existing_positions + pending_entries >= min(int(settings.get("max_positions", MAX_OPEN_POSITIONS)), ceiling):
         raise BinanceDemoError("Açık veya bekleyen girişler maksimum pozisyon sınırını dolduruyor.", http_status=409)
     duplicate_reason = duplicate_entry_reason(snapshot, symbol)
     if duplicate_reason:
@@ -3777,6 +3783,15 @@ def verified_realized_pnl(state: dict[str, Any]) -> float:
         for item in state.get("journal", [])
         if item.get("verified_realized") is True
     )
+
+
+def entry_day_realized(state: dict[str, Any], source: str) -> float:
+    """Günlük zarar kapısı: elle emirde canlıdaki gibi yalnız bugünün (UTC) kapanışları sayılır."""
+    if source != "MANUAL":
+        return verified_realized_pnl(state)
+    from .demo_manual import realized_today
+
+    return realized_today(state)
 
 
 async def post_algo(client: BinanceDemoClient, params: dict[str, Any]) -> dict[str, Any]:
@@ -4689,6 +4704,10 @@ async def execute_demo_order(
             else:
                 policy = getattr(application.state, "v21_demo", {}).get("settings", {})
             risk_state = resolved_v21_state or getattr(application.state, "v21_demo", {})
+            if source == "MANUAL":
+                from .demo_manual import manual_day_policy
+
+                policy = manual_day_policy(state, policy, snapshot)
             if original_execution is not None and strategy_result is not None:
                 policy = original_execution.strategy.fixed_profile()["execution_policy"]
             elif source == "MANUAL":
@@ -4704,7 +4723,7 @@ async def execute_demo_order(
             else:
                 validate_entry_risk(
                     snapshot, body, spec, policy,
-                    daily_realized_pnl=verified_realized_pnl(risk_state),
+                    daily_realized_pnl=entry_day_realized(risk_state, source),
                     paper_positions=risk_state.get("paper_positions", []),
                     use_auto_universe=source != "MANUAL",
                 )
@@ -4735,7 +4754,7 @@ async def execute_demo_order(
             else:
                 validate_entry_risk(
                     snapshot, body, spec, policy,
-                    daily_realized_pnl=verified_realized_pnl(risk_state),
+                    daily_realized_pnl=entry_day_realized(risk_state, source),
                     paper_positions=risk_state.get("paper_positions", []),
                     use_auto_universe=source != "MANUAL",
                 )
