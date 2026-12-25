@@ -5,7 +5,7 @@ import {currentLang} from './i18n'
 import {homeCache} from './home-cache'
 
 /** Ana sayfadaki yana kaydırmalı coin özetleri: fiyat, 24 saatlik değişim, son 24 saatin çizgisi ve 15 dk sinyali. */
-type Coin = {symbol: string; display: string; price: number; change: number; line: number[]; direction: string; score: number | null}
+type Coin = {symbol: string; display: string; price: number; change: number; volume: number; high: number | null; low: number | null; line: number[]; direction: string; score: number | null}
 type Market = {symbol: string; display: string; price: number; change: number; volume: number}
 
 const price = (value: number) => value.toLocaleString('tr-TR', {maximumFractionDigits: value >= 100 ? 2 : value >= 1 ? 4 : 8})
@@ -22,12 +22,15 @@ export default function HomeCoins({onOpen, onAll}: {onOpen: (symbol: string) => 
       if (!alive || !Array.isArray(list) || !list.length) return
       const top = (list as Market[]).slice().sort((a, b) => b.volume - a.volume).slice(0, 8)
       const next = await Promise.all(top.map(async market => {
-        const candles = await get(`/klines/${encodeURIComponent(market.symbol)}?interval=1h&limit=24`)
+        const candles = await get(`/klines/${encodeURIComponent(market.symbol)}?interval=1h&limit=50`)
         const rows: unknown[] = Array.isArray(candles) ? candles : Array.isArray(candles?.candles) ? candles.candles : []
-        const line = rows.map(row => Number(Array.isArray(row) ? row[4] : (row as {close?: unknown}).close)).filter(Number.isFinite)
+        const day = rows.slice(-24)
+        const field = (row: unknown, index: number, name: 'high' | 'low' | 'close') => Number(Array.isArray(row) ? row[index] : (row as Record<string, unknown>)[name])
+        const line = day.map(row => field(row, 4, 'close')).filter(Number.isFinite)
+        const highs = day.map(row => field(row, 2, 'high')).filter(Number.isFinite), lows = day.map(row => field(row, 3, 'low')).filter(Number.isFinite)
         const signal = found?.signals?.[market.symbol] as [string, number | null] | undefined
         const known = signal && !(signal[0] === 'BEKLE' && signal[1] === null)
-        return {symbol: market.symbol, display: market.display, price: market.price, change: market.change, line, direction: known ? signal[0] : '', score: known ? signal[1] : null}
+        return {symbol: market.symbol, display: market.display, price: market.price, change: market.change, volume: market.volume, high: highs.length ? Math.max(...highs) : null, low: lows.length ? Math.min(...lows) : null, line, direction: known ? signal[0] : '', score: known ? signal[1] : null}
       }))
       if (!alive) return
       homeCache.coins = next
@@ -51,6 +54,11 @@ export default function HomeCoins({onOpen, onAll}: {onOpen: (symbol: string) => 
         <span><b>{coin.display.replace('/USDT', '')}</b><em className={tone}>{coin.change > 0 ? '+' : coin.change < 0 ? '−' : ''}{en ? `${Math.abs(coin.change).toFixed(2)}%` : `%${Math.abs(coin.change).toLocaleString('tr-TR', {maximumFractionDigits: 2})}`}</em></span>
         <strong>{price(coin.price)}</strong>
         {coin.line.length > 1 ? <svg className={tone} viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><path d={path(coin.line)}/></svg> : <i/>}
+        <dl>
+          <div><dt>{en ? '24h high' : '24s en yüksek'}</dt><dd>{coin.high ? price(coin.high) : '—'}</dd></div>
+          <div><dt>{en ? '24h low' : '24s en düşük'}</dt><dd>{coin.low ? price(coin.low) : '—'}</dd></div>
+          <div><dt>{en ? '24h volume' : '24s hacim'}</dt><dd>{Number.isFinite(coin.volume) ? coin.volume.toLocaleString(en ? 'en-US' : 'tr-TR', {notation: 'compact', maximumFractionDigits: 1}) : '—'}</dd></div>
+        </dl>
         <small>{en ? '15m signal' : '15 dk sinyal'}<b className={coin.direction === 'LONG' ? 'up' : coin.direction === 'SHORT' ? 'down' : ''}>{coin.direction === 'LONG' ? 'Long' : coin.direction === 'SHORT' ? 'Short' : coin.direction ? (en ? 'Wait' : 'Bekle') : '—'}{coin.score !== null ? ` · ${Math.round(coin.score)}` : ''}</b></small>
       </button></li>
     })}</ol> : <p>{en ? 'Loading coins…' : 'Coinler yükleniyor…'}</p>}

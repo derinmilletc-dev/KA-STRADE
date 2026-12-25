@@ -219,6 +219,18 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khGo b{flex:1;tex
   html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li small b{font-weight:600;color:#f2f5f4}
   html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li :is(em,small b).up{color:#10b981} html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li :is(em,small b).down{color:#f0525f}
 }
-@media(max-width:700px) and (max-height:720px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li :is(svg,i){display:none} html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li>button{gap:3px;padding:8px 10px} }
+@media(max-width:700px) and (max-height:639px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome>ul.khOpen~section.hcoins li :is(svg,i){display:none} html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li>button{gap:3px;padding:8px 10px} }
 @media(max-width:700px) and (max-height:639px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome>p.khTip{display:none!important} html body #root main.v26App .mobileHome.mobileHome.mobileHome>ul.khOpen{display:none} }
-@media(max-width:700px) and (max-height:639px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome>section.hmCal header{display:none} html body #root main.v26App .mobileHome.mobileHome.mobileHome>section.hmCal li{border:0} html body #root main.v26App .mobileHome.mobileHome.mobileHome>section.hmCal.hmCal{padding:2px 14px!important} }
+@media(max-width:700px) and (max-height:700px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome>section.hmCal header{display:none} html body #root main.v26App .mobileHome.mobileHome.mobileHome>section.hmCal li{border:0} html body #root main.v26App .mobileHome.mobileHome.mobileHome>section.hmCal.hmCal{padding:2px 14px!important} }
+/* Coin kartı: çizginin altında günün en yükseği, en düşüğü ve hacmi. */
+@media(max-width:700px){
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li dl{display:flex;flex-direction:column;gap:3px;margin:0;padding:0}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li dl>div{display:flex;justify-content:space-between;gap:6px;margin:0;white-space:nowrap}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li :is(dt,dd){margin:0;font-size:11px;font-weight:400;color:#a1aaa9}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li dd{overflow:hidden;font-weight:600;color:#f2f5f4;text-overflow:ellipsis}
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li small{padding-top:6px;border-top:1px solid #1e2529}
+}
+@media(max-width:700px) and (max-height:780px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li dl{display:none} html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li small{padding-top:0;border:0} }
+@media(max-width:700px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome>ul.khOpen~section.hcoins li dl{display:none} html body #root main.v26App .mobileHome.mobileHome.mobileHome>ul.khOpen~section.hcoins li small{padding-top:0;border:0} }
+/* Üyelik yazısı çerçevesiz. */
+@media(max-width:700px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome button.khBadge.khBadge{border:0!important;background:none!important;box-shadow:none!important;padding:0 2px} }
