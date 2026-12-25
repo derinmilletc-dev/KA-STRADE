@@ -1,6 +1,6 @@
 import HomeCalendar from './HomeCalendar'
 import { useEffect, useRef, useState } from 'react'
-import {Check, ChevronRight, CreditCard, Eye, EyeOff, FlaskConical, Zap} from 'lucide-react'
+import {Check, ChevronRight, Eye, EyeOff} from 'lucide-react'
 import { API_BASE } from './api'
 import { useMemberAccess } from './premium-access'
 import { currentLang } from './i18n'
@@ -181,8 +181,6 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
     return {kind: 'free', title: t.free, detail: t.freeDetail, days: null, progress: 0}
   })()
 
-  const openCount = liveShownReady ? ((onCoinbase ? coinbase : live?.account)?.positions?.length ?? 0) : null
-
     return <section className="mobileHome" aria-label={t.home} data-i18n-skip="">
     <p className="mhHello">{t.greet(new Date().getHours())}{name ? <>, <b>{name}</b></> : null}</p>
 
@@ -227,14 +225,14 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
     </div>}
 
     {settled && <nav className="khNav" aria-label={t.home}>
-      <button type="button" className={`mhRow khGo${liveReady || coinbaseReady ? ' khGoLive' : ''}`} onClick={() => onNavigate('master-trade')}>
-        <Zap aria-hidden="true"/><span><b>{t.goLive}</b><small>{t.goLiveSub(openCount)}</small></span><ChevronRight aria-hidden="true"/>
+      <button type="button" className="mhRow khGo" onClick={() => onNavigate('master-trade')}>
+        <b>{t.goLive}</b><ChevronRight aria-hidden="true"/>
       </button>
       <button type="button" className="mhRow khGo" onClick={() => onNavigate('trading')}>
-        <FlaskConical aria-hidden="true"/><span><b>{t.goDemo}</b><small>{t.goDemoSub}</small></span><ChevronRight aria-hidden="true"/>
+        <b>{t.goDemo}</b><ChevronRight aria-hidden="true"/>
       </button>
       <button type="button" className="mhRow khGo khPlan" onClick={() => onNavigate('billing')}>
-        <CreditCard aria-hidden="true"/><span><b>{t.subscriptionLabel}</b><small>{plan.kind === 'master' ? (plan.detail === t.active ? t.masterDetail : plan.detail) : plan.kind === 'trial' && plan.days !== null ? t.daysLeft(plan.days) : t.upgrade}</small></span>
+        <b>{t.subscriptionLabel}</b>
         <em className="khPlanName" data-on={plan.kind !== 'free' || undefined}>{plan.title}{plan.kind !== 'free' && <><Check aria-hidden="true"/><span className="khSr">{t.active}</span></>}</em>
         <ChevronRight aria-hidden="true"/>
       </button>

@@ -46,16 +46,14 @@ export default function HomeCalendar({onUpgrade}: {onUpgrade: () => void}) {
     : state === 'error' ? L('Takvim şu an alınamıyor.', 'The calendar is unavailable right now.')
     : state === 'loading' ? L('Takvim yükleniyor…', 'Loading calendar…')
     : items.length ? '' : L('Yaklaşan önemli açıklama yok.', 'No major releases coming up.')
-  const month = (at: string) => new Date(at).toLocaleDateString(lang === 'en' ? 'en-US' : 'tr-TR', {month: 'short'})
   return <>
     <section className="mhOpp khCard hmCal" aria-label={title}>
-      <header><span><b>{title}</b><small>{L('ABD · yüksek önemli', 'US · high impact')}</small></span>
+      <header><b>{title}</b>
         {!note && <button type="button" className="hmAll" aria-haspopup="dialog" onClick={() => setOpen(key(items[0]))}>{L('Tümü', 'All')}<ChevronRight aria-hidden="true"/></button>}
       </header>
       {note ? (state === 'denied' ? <button type="button" className="hmNote" onClick={onUpgrade}>{note}<ChevronRight aria-hidden="true"/></button> : <p className="hmNote">{note}</p>)
-        : <ol>{items.slice(0, 3).map(item => <li key={key(item)}>
+        : <ol>{items.slice(0, 2).map(item => <li key={key(item)}>
           <button type="button" className="hmRow" data-urgency={urgency(item.minutes)} aria-haspopup="dialog" onClick={() => setOpen(key(item))}>
-            <span className="hmDate" aria-hidden="true"><b>{new Date(item.at).getDate()}</b><small>{month(item.at)}</small></span>
             <span className="hmWhat"><b>{NAMES[item.kind][lang]}</b><small>{dayLabel(item.at, lang)} · {timeLabel(item.at, lang)}</small></span>
             <em>{countdown(item.minutes, lang)}</em>
           </button>
