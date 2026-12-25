@@ -841,6 +841,7 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
     const level = (value: number | undefined) => value === undefined ? '—' : String(fmtMarketPrice(value))
     return {manage, symbol: position.symbol, direction: position.direction, quantity: position.quantity, unrealized_pnl: position.unrealized_pnl, leverage: position.leverage ?? undefined,
       entry: String(fmtMarketPrice(position.entry_price)), mark: String(fmtMarketPrice(position.mark_price)), stop: level(levels.stop_loss), target: level(levels.tp1),
+      marginValue: plan?.margin_usdt !== undefined ? Number(plan.margin_usdt) : position.leverage && position.entry_price ? Number(position.quantity) * Number(position.entry_price) / position.leverage : undefined,
       margin: plan?.margin_usdt !== undefined ? usdtText(plan.margin_usdt) : position.leverage && position.entry_price ? `≈${usdtText(Number(position.quantity) * Number(position.entry_price) / position.leverage)}` : '—', pnl: position.unrealized_pnl === undefined ? '—' : signedUsdt(position.unrealized_pnl)}
   })
   const managePosition = async (planId: string, action: ManageAction): Promise<string | null> => {
@@ -1235,6 +1236,7 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
         <div className="masterTradeDataGrid" hidden={layoutTab === 'canli' || layoutTab === 'baglanti'}>
           <section className="masterTradePanel positionsPanel widePanel" hidden={layoutTab !== 'pozisyonlar'}>
             {layoutTab === 'pozisyonlar' && <OpenPositionsPanel
+              account={{balance: account?.wallet_balance, available: account?.available_balance}}
               rows={openRows} unavailable={positionsUnavailable} busy={positionActionBusy} formatPnl={signedUsdt}
               status={closeLifecycle.state === 'IDLE' ? '' : `${closeLifecycle.message}${closeLifecycle.detail ? ` · ${closeLifecycle.detail}` : ''}`}
               onDetails={symbol => openPositionAction('DETAILS', symbol)} onClose={symbol => openPositionAction('CLOSE', symbol)} onBulkClose={bulkClose} onManage={managePosition}/>}

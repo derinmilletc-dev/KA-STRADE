@@ -158,7 +158,7 @@ export function unlockSpeech() {
 
 const coarsePointer = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
 
-/** Sohbetten bağımsız basit okuma (site turu anlatımı). Dönen fonksiyon okumayı keser; bitince ya da kesilince onDone bir kez çağrılır. */
+/** Sohbetten bağımsız basit okuma (sesli anlatım). Dönen fonksiyon okumayı keser; bitince ya da kesilince onDone bir kez çağrılır. */
 export function speakPlain(text: string, language: string, onDone?: () => void): () => void {
   const clean = speakableText(text)
   if (typeof window === 'undefined' || !window.speechSynthesis || !clean) { onDone?.(); return () => {} }

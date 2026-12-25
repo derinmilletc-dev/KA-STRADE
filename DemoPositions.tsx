@@ -6,7 +6,7 @@ import {currentLang} from './i18n'
 // Demo hesabın Pozisyonlar sekmesi: canlıdaki (MasterTrade) görünüm ve davranışın aynısı; emirler yalnız Demo adreslerine gider.
 type Position = {symbol: string; direction?: string; quantity: number; entry_price?: number; mark_price?: number; unrealized_pnl?: number; leverage?: number | null; liquidation_price?: number; position_side?: string}
 type Order = {symbol?: string; side?: string; type?: string; status?: string; price?: number; trigger_price?: number; quantity?: number; reduce_only?: boolean}
-type Account = {positions?: readonly Position[]; open_orders?: readonly Order[]; open_algo_orders?: readonly Order[]; plans?: readonly object[]}
+type Account = {wallet_balance?: number; available_balance?: number; positions?: readonly Position[]; open_orders?: readonly Order[]; open_algo_orders?: readonly Order[]; plans?: readonly object[]}
 type Props = {account: Account | null; configured: boolean; apiCall: (path: string, init?: RequestInit) => Promise<unknown>; onRefresh: () => Promise<unknown>}
 
 const numberLocale = (fallback: string) => { const lang = (globalThis as {ktLang?: string}).ktLang; return lang === 'en' ? 'en-US' : lang === 'tr' ? 'tr-TR' : fallback }
@@ -60,6 +60,7 @@ export default function DemoPositions({account, configured, apiCall, onRefresh}:
     const {stop, target} = levels(position)
     return {manage, symbol: position.symbol, direction: position.direction, quantity: Math.abs(position.quantity), unrealized_pnl: position.unrealized_pnl, leverage: position.leverage ?? undefined,
       entry: fmtPrice(position.entry_price), mark: fmtPrice(position.mark_price), stop: stop === undefined ? '—' : fmtPrice(stop), target: target === undefined ? '—' : fmtPrice(target),
+      marginValue: levels(position).margin ?? (position.leverage && position.entry_price ? Math.abs(position.quantity) * position.entry_price / position.leverage : undefined),
       margin: marginText(position), pnl: position.unrealized_pnl === undefined ? '—' : signedUsdt(position.unrealized_pnl)}
   })
 
@@ -103,6 +104,7 @@ export default function DemoPositions({account, configured, apiCall, onRefresh}:
     <div className="masterTradeDataGrid">
       <section className="masterTradePanel positionsPanel widePanel">
         <OpenPositionsPanel rows={rows} unavailable={unavailable} busy={busy} formatPnl={signedUsdt} status=""
+          account={{balance: account?.wallet_balance, available: account?.available_balance}}
           onDetails={symbol => show('DETAILS', symbol)} onClose={symbol => show('CLOSE', symbol)} onBulkClose={bulkClose} onManage={manage}/>
       </section>
       <section className="masterTradePanel ordersPanel compactPanel" hidden={!unavailable && !orders.length}>

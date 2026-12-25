@@ -50,6 +50,7 @@ test('LIVE history excludes DEMO data and close confirmation uses fresh per-plan
     await route.fulfill({json:{ok:true}})
   })
   await page.goto('/master-trade?tab=pozisyonlar',{waitUntil:'domcontentloaded'})
+  await page.locator('.opxRow',{hasText:'BTC'}).click()
   await page.getByRole('button',{name:'Close BTCUSDT position',exact:true}).click()
   await page.getByRole('button',{name:'CLOSE POSITION',exact:true}).evaluate(button => {
     button.dispatchEvent(new MouseEvent('click',{bubbles:true}))

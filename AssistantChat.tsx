@@ -790,7 +790,7 @@ function AssistantSession({userId, pageContext, language, launcherTarget, onNavi
     window.addEventListener(KAIS_ASK_EVENT, asked)
     return () => window.removeEventListener(KAIS_ASK_EVENT, asked)
   }, [expired])  // eslint-disable-line react-hooks/exhaustive-deps
-  // Site turu "Hey Kais'i dene": sesli göz ekranını açıp dinlemeye başlar (soru yok).
+  // Sesle başlatma isteği: göz ekranını açıp dinlemeye başlar (soru yok).
   useEffect(() => {
     const voice = () => { if (!expired && !working.current) void launchRef.current('') }
     window.addEventListener(KAIS_VOICE_EVENT, voice)
