@@ -1207,7 +1207,6 @@ export default function TestnetFirstApp() {
         <div className="v26MobileMenuChoices">
           {!phoneLayout && <button type="button" onClick={() => navigate('performance')}><BarChart3/><span><b>Performans</b><small>Kâr ve kazanma oranı</small></span></button>}
           <button type="button" onClick={() => navigate('support')}><SupportIcon/><span><b>Destek</b><small>Sorular ve mesaj</small></span></button>
-          <button type="button" onClick={() => navigate('setup')}><CloudCog/><span><b>Ayarlar</b><small>Hesap ve bağlantı</small></span></button>
           <button type="button" onClick={() => navigate('billing')}><Sparkles/><span><b>Abonelik</b><small>Plan ve faturalama</small></span></button>
         </div>
       </section>

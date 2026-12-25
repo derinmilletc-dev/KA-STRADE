@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode} from 'react'
-import {Activity, ArrowRight, CalendarDays, Check, ChevronDown, Copy, KeyRound, LoaderCircle, LockKeyhole, LogOut, Mail, Monitor, Pencil, Save, ShieldCheck, Trash2, UserRound, X, ChevronLeft} from 'lucide-react'
+import {Activity, ArrowRight, CalendarDays, Check, ChevronDown, Copy, KeyRound, LoaderCircle, LockKeyhole, LogOut, Mail, Monitor, Pencil, Save, ShieldCheck, Trash2, UserRound, X, ChevronLeft, Cable, ChevronRight} from 'lucide-react'
 import TwoFactorSetup, {type EnrollmentResult} from './TwoFactorSetup'
 import TwoFactorStatus, {TwoFactorStatusHeader} from './TwoFactorStatus'
 import {RecoveryCodes, VerificationSymbol} from './verification-ui'
@@ -219,6 +219,7 @@ export default function ProfileSettings({onLogout, onSessionEnded, onEnrollmentC
           </div>{!data.security.email_delivery_available && <p className="accountMuted">E-posta hizmeti kullanılamıyor. E-posta değişikliği ve e-posta ile doğrulama şu anda yapılamaz.</p>}
             {data.pending_email && <div className="accountPending"><b>Doğrulama bekleyen yeni adres</b><span>{data.pending_email.email}</span><small>Son geçerlilik: {accountDate(data.pending_email.expires_at)}</small><div><button disabled={busy || !data.security.email_delivery_available} onClick={() => void run(() => mutate('/account/email/resend', {}, 'Yeni adrese doğrulama tekrar gönderildi.'))}>Tekrar gönder</button><button disabled={busy} onClick={() => void run(() => mutate('/account/email/cancel', {}, 'E-posta değişikliği iptal edildi.'))}>İptal et</button></div></div>}
           </section>
+          <a className="accountCard accountExchange" href="/ayarlar"><Cable aria-hidden="true"/><span><b>Borsa bağlantıları</b><small>Canlı ve demo hesap</small></span><ChevronRight aria-hidden="true"/></a>
           <section className="accountCard accountLanguage"><h2>Dil</h2><p className="accountMuted">Site ve Kais AI bu dilde konuşur. Seçtiğin dil hesabına kaydedilir; hangi cihazdan girersen gir site bu dilde açılır.</p><LanguagePicker value={currentLang()} onChange={changeLanguage} disabled={busy}/></section>
           <section id="acc-tercih" className="accountCard"><h2>İşlem tercihleri</h2><form className="accountPreferences" onSubmit={savePreferences}>
             <label>Varsayılan işlem bölümü<select value={preferences.trading_mode} onChange={event => setPreferences({...preferences, trading_mode: event.target.value === 'AUTO' ? 'AUTO' : 'MANUAL'})}><option value="MANUAL">Manuel işlem</option><option value="AUTO">Auto Trade bölümü</option></select></label>

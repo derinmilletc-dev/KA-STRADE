@@ -36,3 +36,11 @@ html body .accountSettings .accountDanger{background:#111619;border-color:#3a242
   html body .accountSettings .accountSecurityRows button{min-width:88px;padding-inline:10px}
 }
 @media(max-width:360px){html body .accountSettings .accountSecurityRows>div>i{display:none}}
+
+/* Profil sayfasından borsa bağlantılarına geçiş (menüdeki Ayarlar kaldırıldı). */
+html body #root a.accountCard.accountExchange{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
+html body #root a.accountExchange>svg{width:20px;height:20px;flex:none;color:#34eeb0}
+html body #root a.accountExchange>svg:last-child{width:18px;height:18px;color:#7d8a89}
+html body #root a.accountExchange>span{display:grid;gap:2px;flex:1;min-width:0}
+html body #root a.accountExchange b{font-size:14px;color:#f2f5f4}
+html body #root a.accountExchange small{font-size:12px;color:#8b9796}

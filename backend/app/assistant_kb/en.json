@@ -12,7 +12,7 @@
       "testnet",
       "demo"
     ],
-    "content": "Home → SETTINGS, or mobile Menu → Connections, opens API & Connection Center. Enter only Demo/Testnet credentials in “Demo API key” and “Demo secret key”, select “Save securely”, then “Verify the demo connection” to test and activate the saved connection. Saving alone does not verify the connection or grant ARM. For Demo trading, open Home → DEMO TRADING; RUN DEMO TEST here is a workflow label, not a separate button. Orders still require existing gates. These actions require premium access. Saving or verifying a Demo key does not test, activate or arm LIVE; manage LIVE under Master Trade → Live Trading.",
+    "content": "The Demo key is entered in Demo trading → Connection tab (Demo trade button on the home page, or Binance in the platform list; Profile → Exchange connections (the SETTINGS screen) → Demo account leads to the same place). Enter only Demo/Testnet credentials in “Demo API key” and “Demo secret key”, select “Save securely”, then “Verify the demo connection” to test and activate the saved connection. Saving alone does not verify the connection or grant ARM. For Demo trading use the Demo Trading tab on the same screen; RUN DEMO TEST is a workflow label, not a separate button. Orders still require existing gates. These actions require premium access. Saving or verifying a Demo key does not test, activate or arm LIVE; manage LIVE under Master Trade → Live Trading.",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "api.ts",
@@ -100,7 +100,7 @@
       "package",
       "membership"
     ],
-    "content": "There are three options. The {TRIAL_DAYS}-day Free Trial needs no payment details, can be used once per account and trades freely on the Demo account; manual live trading is open up to 5 new positions per day. SMART TRADE: {SMART_PRICE} {CURRENCY} for {PAID_PERIOD_DAYS} days. It includes Demo and live manual trading, Grid trading, the full Master Trade screen, stop/target/position protection, AI Analyst, Scanner, Analysis Studio, KAIS Guide and KAIS AI; KAIS strategies and Auto Trade are not available on the live account but all of them work on the Demo account. MASTER MODE: {MASTER_PRICE} {CURRENCY} for {PAID_PERIOD_DAYS} days. Everything in Smart Trade plus KAIS strategies and Auto Trade on the live account and priority support. Daily allowances: Smart Trade KAIS AI {KAIS_SMART_DAILY} messages, Chart AI {CHART_SMART_DAILY} analyses, AI Analyst {ANALYST_SMART_DAILY} analyses; Master Mode KAIS AI {KAIS_PAID_DAILY} messages, Chart AI {CHART_PAID_DAILY} analyses, AI Analyst {ANALYST_PAID_DAILY} analyses. Payment is made in crypto, is approved automatically, and there is no automatic renewal. See the plans under Home → SUBSCRIPTION (mobile: Menu → Subscription).",
+    "content": "There are three options. The {TRIAL_DAYS}-day Free Trial needs no payment details, can be used once per account and trades freely on the Demo account; manual live trading is open up to 5 new positions per day. SMART TRADE: {SMART_PRICE} {CURRENCY} for {PAID_PERIOD_DAYS} days. It includes Demo and live manual trading, Grid trading, the full Master Trade screen, stop/target/position protection, AI Analyst, Analysis Studio, KAIS Guide and KAIS AI; KAIS strategies and Auto Trade are not available on the live account but all of them work on the Demo account. MASTER MODE: {MASTER_PRICE} {CURRENCY} for {PAID_PERIOD_DAYS} days. Everything in Smart Trade plus KAIS strategies and Auto Trade on the live account and priority support. Daily allowances: Smart Trade KAIS AI {KAIS_SMART_DAILY} messages, Chart AI {CHART_SMART_DAILY} analyses, AI Analyst {ANALYST_SMART_DAILY} analyses; Master Mode KAIS AI {KAIS_PAID_DAILY} messages, Chart AI {CHART_PAID_DAILY} analyses, AI Analyst {ANALYST_PAID_DAILY} analyses. Payment is made in crypto, is approved automatically, and there is no automatic renewal. See the plans under Home → SUBSCRIPTION (mobile: Menu → Subscription).",
     "code_sources": [
       "BillingCenter.tsx",
       "BinanceManualPayment.tsx",
@@ -169,7 +169,7 @@
       "included",
       "not included"
     ],
-    "content": "The free trial lasts {TRIAL_DAYS} days and needs no payment details. It can be used once per account and requires a verified email; start it under Home → SUBSCRIPTION with “Start the free trial”. The trial includes the Master Trade analysis screen, manual and Grid trading on the Demo account, KAIS strategies and Auto Trade on the Demo account, position protection and Scanner. Daily allowances: KAIS AI {KAIS_TRIAL_DAILY} messages, Chart AI {CHART_TRIAL_DAILY} analyses, AI Analyst {ANALYST_TRIAL_DAILY} analyses. During the trial you can open real-money (live) trades manually, up to 5 new positions per day (resets 00:00 UTC); closing and stops do not count. Live KAIS strategies and live Auto Trade are not in the trial and need Master Mode. Unlimited manual live trading needs Smart Trade or Master Mode. When the trial ends nothing is charged and it does not turn into a paid plan; to continue, choose a plan and pay. If you pay during the trial, the paid {PAID_PERIOD_DAYS} days start after the trial ends, so you keep your remaining trial days.",
+    "content": "The free trial lasts {TRIAL_DAYS} days and needs no payment details. It can be used once per account and requires a verified email; start it under Home → SUBSCRIPTION with “Start the free trial”. The trial includes the Master Trade analysis screen, manual and Grid trading on the Demo account, KAIS strategies and Auto Trade on the Demo account, position protection. Daily allowances: KAIS AI {KAIS_TRIAL_DAILY} messages, Chart AI {CHART_TRIAL_DAILY} analyses, AI Analyst {ANALYST_TRIAL_DAILY} analyses. During the trial you can open real-money (live) trades manually, up to 5 new positions per day (resets 00:00 UTC); closing and stops do not count. Live KAIS strategies and live Auto Trade are not in the trial and need Master Mode. Unlimited manual live trading needs Smart Trade or Master Mode. When the trial ends nothing is charged and it does not turn into a paid plan; to continue, choose a plan and pay. If you pay during the trial, the paid {PAID_PERIOD_DAYS} days start after the trial ends, so you keep your remaining trial days.",
     "code_sources": [
       "BillingCenter.tsx",
       "backend/app/product_catalog.py"
@@ -272,7 +272,7 @@
       "access",
       "lock"
     ],
-    "content": "Members without a plan can view Master Trade, use AI Analyst within the daily limit and try Chart AI {CHART_FREE_TOTAL} times in total. Entry/SL/TP levels, decision reasons, Long/Short case details, Trigger Monitor and Scanner top-opportunity details open on the trial and the paid plans. Placing orders, connecting an account and unlimited real-money (live) trading need Smart Trade or Master Mode (the trial allows manual live trading up to 5 new positions per day). A paid plan does not skip the safety steps (connection, risk acknowledgement, Consent, ARM, protection). On every plan KAIS AI never gives entry/stop/target levels for an analysis in chat; they are shown on the Master Trade screen.",
+    "content": "Members without a plan can view Master Trade, use AI Analyst within the daily limit and try Chart AI {CHART_FREE_TOTAL} times in total. Entry/SL/TP levels, decision reasons, Long/Short case details, Trigger Monitor and top-opportunity details open on the trial and the paid plans. Placing orders, connecting an account and unlimited real-money (live) trading need Smart Trade or Master Mode (the trial allows manual live trading up to 5 new positions per day). A paid plan does not skip the safety steps (connection, risk acknowledgement, Consent, ARM, protection). On every plan KAIS AI never gives entry/stop/target levels for an analysis in chat; they are shown on the Master Trade screen.",
     "code_sources": [
       "backend/app/premium_access.py",
       "backend/app/v22_commercial.py",
@@ -293,7 +293,7 @@
       "connection",
       "tabs"
     ],
-    "content": "Home → MASTER TRADE opens /master-trade. Analysis shows decision/scores/MTF and trigger conditions; Live Trading shows preparation, account and safety gates; Positions shows open positions, orders, history and performance; Connection shows connection/status and risk information. Disconnected or stale account data is not current evidence. Final Decision is not order permission; LIVE execution has separate access and safety requirements.",
+    "content": "The Live trade button on the home page (the Master Trade card on a computer) opens the live screen. Tabs: Live Trading (Manual or Automatic), Positions (open positions and orders) and Connection (the Binance API connection). Coin analysis is in Analyst. Do not treat position or account data as current while disconnected; live trading needs its own permission and safety steps.",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "MasterTrade.tsx",
@@ -303,7 +303,7 @@
   },
   {
     "id": "analyst-scanner",
-    "title": "Where are Analyst and Scanner?",
+    "title": "Where are Analyst and coin scanning?",
     "keywords": [
       "analyst",
       "scanner",
@@ -313,7 +313,7 @@
       "opportunity",
       "filter"
     ],
-    "content": "Home → ANALYST opens the coin selector, filters, scanner snapshot and selected-symbol analysis; mobile bottom navigation includes Analyst. Home → SCAN or mobile Menu → Scan (the market scanner) opens market candidates and signals. A candidate is not an order and scores do not guarantee profit. Fresh Analyst analysis uses credits; do not treat the general Scanner or LIVE Auto Trade scanner as the Analyst purchase flow.",
+    "content": "Analyst is in the bottom bar on a phone and a home card on a computer. All coins are in one list; tap a coin to open its analysis, and the candlestick icon opens Analysis Studio. Tapping a coin card on the home page opens that coin in Analyst. The separate Scan page was removed; scanning and signals are in Analyst. Being listed is not an order and scores do not guarantee profit. Fresh analysis uses credits.",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "CoinAnalysisCenter.tsx",
@@ -323,7 +323,7 @@
   },
   {
     "id": "workspaces",
-    "title": "Where are Risk, Performance, Operations and Settings?",
+    "title": "Where are Demo trading, Performance and Settings?",
     "keywords": [
       "risk",
       "performance",
@@ -333,7 +333,7 @@
       "menu",
       "trading"
     ],
-    "content": "Home → DEMO TRADING opens the Demo trading desk. RISK opens the Demo Risk Vault with limits, sizing and protection settings. PERFORMANCE shows Demo trade results and PnL/risk metrics, not consolidated performance for every LIVE account. OPERATIONS shows Demo automation decisions, connection status and trade records; it is not a support service. SETTINGS opens API & Connection Center; mobile Menu → Connections is the equivalent path. Mobile bottom navigation has Home page, Demo, Analyst, Master and Menu; other areas are under Menu. Real Futures preparation is under Master Trade → Live Trading.",
+    "content": "Demo trading: the Demo trade button on the home page (the Demo Trading card on a computer). It has Demo Trading, Positions and Connection tabs and works like the live screen, only with demo money. Performance: Performance in the bottom bar; choose live or demo trades at the top. Settings: profile icon at the top right → Profile & Settings (profile, security, sessions, language). Notifications are on that page too; exchange connections open from its Exchange connections row. There is no separate Risk or Operations page.",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "BinanceDemo.tsx",
@@ -737,7 +737,7 @@
       "when",
       "message"
     ],
-    "content": "For things Kais AI cannot do (a subscription that did not renew, a payment or refund issue, account access, reporting a bug) send a request to the support team. On desktop open Home → SUPPORT; on mobile tap Menu → Support. The Support screen has common questions and a request form; fill it in and send it, and you can attach a screenshot. Response time depends on request volume; usually your answer appears on the Support screen within a few hours. Turn on notifications to be told when a reply arrives (Settings → Notifications).",
+    "content": "For things Kais AI cannot do (a subscription that did not renew, a payment or refund issue, account access, reporting a bug) send a request to the support team. On desktop open the Support card on the home page; on mobile tap Menu → Support. The Support screen has common questions and a request form; fill it in and send it, and you can attach a screenshot. Response time depends on request volume; usually your answer appears on the Support screen within a few hours. Turn on notifications to be told when a reply arrives (Settings → Notifications).",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "SupportCenter.tsx"
@@ -761,7 +761,7 @@
       "scanner",
       "analyst"
     ],
-    "content": "The home page shows workspace cards: DEMO TRADING (open and manage Demo trades), MASTER TRADE (professional trading area with Analysis, Live Trading and Positions tabs), ANALYST (market analysis and signals), SCAN (opportunity scanning), PERFORMANCE (profit, win rate, drawdown), RISK (position and risk control), SUPPORT (questions and request form), SETTINGS (account, security, notifications, API connections), SUBSCRIPTION (plans and billing), the DCA bot and Grid bot pages, KAIS FARMER (automatic position management), STUDIO (quick BUY/SELL) and Coinbase inside Master Trade (manual only). On mobile the same sections are in the Menu; API keys are under Menu → Connections. The person icon at the top right opens the profile menu (profile, security, sign out). The eye icon opens Kais AI.",
+    "content": "On a phone the bottom bar has five buttons: Home page, Analyst, the eye in the middle (Kais AI), Performance and Menu. Menu holds Support and Subscription. For settings tap the profile icon at the top right and open Profile & Settings; exchange connections are on its Exchange connections row. There is no separate Scan or Risk page. The home page shows, from the top: the plan badge (tap it to open Subscription); the balance card (Live and Demo tabs, today's profit and a seven-day line when there are closed trades; with no connected account, a list of platforms to connect: Binance, plus Coinbase marked 'Coming soon' on Live; an Add funds button when the balance is empty); the Live trade and Demo trade buttons; a Tip for you line; open positions; coin cards (tap one to open it in Analyst); today's top gainers when there is room; the economic calendar (tap for details). The notification bell and profile icon are at the top right. On a computer the home page shows Demo Trading, Master Trade, Analyst, Performance, Support, Settings and Subscription cards.",
     "code_sources": [
       "TestnetFirstApp.tsx",
       "MasterTradeReference.tsx",
