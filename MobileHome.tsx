@@ -1,11 +1,12 @@
 import HomeCalendar from './HomeCalendar'
+import HomeCoins from './HomeCoins'
 import {homeTips} from './home-tips'
 import { useEffect, useRef, useState } from 'react'
 import {Check, ChevronRight, Eye, EyeOff} from 'lucide-react'
 import { API_BASE } from './api'
 import { useMemberAccess } from './premium-access'
 import { currentLang } from './i18n'
-import { accountNetPnl } from './net-pnl'
+import { accountNetPnl, positionNetPnl } from './net-pnl'
 import {useCoinbaseVisible} from './frontend/src/useCoinbaseVisible'
 import {netOpenPnl} from './frontend/src/coinbase-position'
 import {readNetBalance, todayText} from './frontend/src/coinbase-net-balance'
@@ -77,7 +78,7 @@ async function getJson<T>(path: string, signal: AbortSignal): Promise<T | null> 
   } catch { return null }
 }
 
-export default function MobileHome({onNavigate}: {onNavigate: (target: Target) => void}) {
+export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: Target) => void; onCoin: (symbol?: string) => void}) {
   const {premium, freeTrial, ready} = useMemberAccess()
   const t = COPY[currentLang() === 'en' ? 'en' : 'tr']
   const [name, setName] = useState((homeCache.name ?? '') as string)
@@ -189,8 +190,15 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
   const tips = homeTips(currentLang() === 'en' ? 'en' : 'tr', {open: openCount, pnl: shownReady && finite(shown?.unrealized_pnl) ? shown.unrealized_pnl : 0,
     emptyBalance: active === 'live' && shownReady && (shown?.wallet_balance ?? 1) <= 0, longPct: null})
 
-    return <section className="mobileHome" aria-label={t.home} data-i18n-skip="">
-    <p className="mhHello">{t.greet(new Date().getHours())}{name ? <>, <b>{name}</b></> : null}</p>
+  const idle = openCount === 0 && shownReady && (shown?.wallet_balance ?? 1) <= 0
+
+  return <section className="mobileHome" aria-label={t.home} data-i18n-skip="">
+    <div className="khTop">
+      <p className="mhHello">{t.greet(new Date().getHours())}{name ? <>, <b>{name}</b></> : null}</p>
+      {settled && <button type="button" className="khBadge" data-on={plan.kind !== 'free' || undefined} aria-label={`${t.subscriptionLabel}: ${plan.title}`} onClick={() => onNavigate('billing')}>
+        {plan.title}{plan.kind !== 'free' ? <Check aria-hidden="true"/> : <ChevronRight aria-hidden="true"/>}
+      </button>}
+    </div>
 
     {!settled ? <div className="mhCard mhSkel" aria-busy="true" aria-hidden="true"><i className="w40"/><i className="big"/><i className="w60"/></div>
     : <div className="mhCard khCard">
@@ -218,11 +226,11 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
             </div>
             <div className="khAmount">{hidden ? '••••••' : money(shown.wallet_balance as number)}<span>{active === 'live' && onCoinbase ? 'USD' : 'USDT'}</span></div>
           </div>
-          <div className="khFigures">
+          {!idle && <div className="khFigures">
             {finite((shown as Account).available_balance) && <span><small>{t.available}</small><b>{hidden ? '••••' : money((shown as Account).available_balance as number)}</b></span>}
             {finite(shown.unrealized_pnl) && (() => { const open = active === 'live' && onCoinbase ? {value: null, net: Boolean(shown.net)} : accountNetPnl(shown.positions, shown.unrealized_pnl); const value = open.value ?? shown.unrealized_pnl; return <span><small>{open.net ? t.netPnl : t.openPnl}</small><b className={hidden ? '' : value > 0 ? 'up' : value < 0 ? 'down' : ''}>{hidden ? '••••' : signed(value)}</b></span> })()}
-            <span><small>{t.openLabel}</small><b>{Array.isArray(shown.positions) ? shown.positions.length : 0}</b></span>
-          </div>
+            <span><small>{t.openLabel}</small><b>{openCount}</b></span>
+          </div>}
           {active === 'live' && onCoinbase && (shown as Account).today && !hidden ? <p className="khMuted">{(shown as Account).today}</p> : null}
           {active === 'live' && (shown.wallet_balance as number) <= 0 && <p className="khMuted khEmpty">{onCoinbase ? t.emptyCoinbase : t.emptyWallet}</p>}
         </> : <div className="khRow">
@@ -232,21 +240,24 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
       </>}
     </div>}
 
+    {settled && <nav className="khActions" aria-label={t.home}>
+      <button type="button" data-main="" onClick={() => onNavigate('master-trade')}>{t.goLive}</button>
+      <button type="button" onClick={() => onNavigate('trading')}>{t.goDemo}</button>
+    </nav>}
+
     {settled && <p className="khTip">{tips[tipIndex % tips.length]}</p>}
 
-    {settled && <nav className="khNav" aria-label={t.home}>
-      <button type="button" className="mhRow khGo" onClick={() => onNavigate('master-trade')}>
-        <b>{t.goLive}</b><ChevronRight aria-hidden="true"/>
-      </button>
-      <button type="button" className="mhRow khGo" onClick={() => onNavigate('trading')}>
-        <b>{t.goDemo}</b><ChevronRight aria-hidden="true"/>
-      </button>
-      <button type="button" className="mhRow khGo khPlan" onClick={() => onNavigate('billing')}>
-        <b>{t.subscriptionLabel}</b>
-        <em className="khPlanName" data-on={plan.kind !== 'free' || undefined}>{plan.title}{plan.kind !== 'free' && <><Check aria-hidden="true"/><span className="khSr">{t.active}</span></>}</em>
-        <ChevronRight aria-hidden="true"/>
-      </button>
-    </nav>}
+    {settled && openCount > 0 && <ul className="khOpen" aria-label={t.openLabel}>
+      {(shown?.positions as Record<string, unknown>[]).slice(0, 3).map((row, index) => {
+        const value = positionNetPnl(row) ?? Number(row.unrealized_pnl)
+        return <li key={index}><button type="button" onClick={() => onNavigate(active === 'demo' ? 'trading' : 'master-trade')}>
+          <b>{String(row.symbol ?? row.product_id ?? '')}</b><small>{String(row.side ?? '')}</small>
+          <em className={hidden || !Number.isFinite(value) ? '' : value > 0 ? 'up' : value < 0 ? 'down' : ''}>{hidden ? '••••' : Number.isFinite(value) ? signed(value) : '—'}</em>
+        </button></li>
+      })}
+    </ul>}
+
+    {settled && <HomeCoins onOpen={onCoin} onAll={() => onCoin()}/>}
 
     {settled && <HomeCalendar onUpgrade={() => onNavigate('billing')}/>}
   </section>

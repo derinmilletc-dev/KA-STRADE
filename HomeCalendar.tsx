@@ -52,7 +52,7 @@ export default function HomeCalendar({onUpgrade}: {onUpgrade: () => void}) {
         {!note && <button type="button" className="hmAll" aria-haspopup="dialog" onClick={() => setOpen(key(items[0]))}>{L('Tümü', 'All')}<ChevronRight aria-hidden="true"/></button>}
       </header>
       {note ? (state === 'denied' ? <button type="button" className="hmNote" onClick={onUpgrade}>{note}<ChevronRight aria-hidden="true"/></button> : <p className="hmNote">{note}</p>)
-        : <ol>{items.slice(0, 2).map(item => <li key={key(item)}>
+        : <ol>{items.slice(0, 1).map(item => <li key={key(item)}>
           <button type="button" className="hmRow" data-urgency={urgency(item.minutes)} aria-haspopup="dialog" onClick={() => setOpen(key(item))}>
             <span className="hmWhat"><b>{NAMES[item.kind][lang]}</b><small>{dayLabel(item.at, lang)} · {timeLabel(item.at, lang)}</small></span>
             <em>{countdown(item.minutes, lang)}</em>
