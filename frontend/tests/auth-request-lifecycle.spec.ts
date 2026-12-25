@@ -138,7 +138,7 @@ test('Master Trade access timeout is unavailable, not premium denial, and retrie
   })
 
   await page.goto(root+'/master-trade')
-  await expect(page.getByText('Master Trade erişim kontrol ediliyor…',{exact:true})).toBeVisible()
+  await expect(page.locator('.ktPageLoader')).toBeVisible()
   await page.clock.fastForward(15001)
   await expect(page.getByRole('alert')).toContainText('Erişim doğrulanamadı')
   await expect(page.getByText('Premium members only.',{exact:true})).toHaveCount(0)
@@ -156,7 +156,7 @@ test('A stalled Live screen chunk reaches safe recovery without account or order
   await page.goto(root)
   await expect(page.locator('.v26DashboardChoices')).toBeVisible()
   await page.locator('.v26DashboardChoices button').filter({has:page.locator('b',{hasText:/^CANLI$/})}).click()
-  await expect(page.locator('.v26Loading')).toBeVisible()
+  await expect(page.locator('.ktPageLoader')).toBeVisible()
   await page.clock.fastForward(15001)
   await expect(page.locator('.appRecoveryShell')).toBeVisible()
   await expect(page.getByRole('button',{name:'Paneli yeniden yükle',exact:true})).toBeEnabled()

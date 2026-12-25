@@ -1,6 +1,6 @@
 import Greeting from './Greeting'
 import {currentLang} from './i18n'
-import { Fragment, lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {AnalystIcon, SupportIcon} from './MenuIcons'
 import { CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, type IPriceLine } from 'lightweight-charts'
 import { Activity, BarChart3, Bell, BrainCircuit, ChevronRight, Settings, Star, Trash2, CheckCircle2, CircleDollarSign, Cloud, CloudCog, Home, KeyRound, LifeBuoy, LockKeyhole, Menu, RefreshCw, ShieldCheck, Sparkles, TestTube2, X } from 'lucide-react'
@@ -38,6 +38,7 @@ import './performance-live.css'
 import {userIsScrolling, userScrollDirection, watchUserScroll} from './user-scroll'
 import {useKaisScreenContext} from './useKaisScreenContext'
 import FoundingResume from './FoundingResume'
+import {PageLoader, preloadable} from './page-loader'
 
 const retryImport = async <T,>(load:() => Promise<T>,retry:() => Promise<T>):Promise<T> => {
   try {
@@ -49,14 +50,16 @@ const retryImport = async <T,>(load:() => Promise<T>,retry:() => Promise<T>):Pro
   }
 }
 
-const BinanceDemo = lazy(() => loadWorkspaceWithDeadline(() => retryImport(
+const BinanceDemo = preloadable(() => loadWorkspaceWithDeadline(() => retryImport(
   () => import('./BinanceDemo'),
   () => import.meta.env.DEV ? import(/* @vite-ignore */ `/BinanceDemo.tsx?retry=${Date.now()}`) : import('./BinanceDemo'),
 )))
-const CommercialHub = lazy(() => loadWorkspaceWithDeadline(() => import('./CommercialHub')))
-const CloudOpsCenter = lazy(() => loadWorkspaceWithDeadline(() => import('./CloudOpsCenter')))
-const SubscriptionCenter = lazy(() => loadWorkspaceWithDeadline(() => import('./SubscriptionCenter')))
-const MasterTrade = lazy(() => loadWorkspaceWithDeadline(() => import('./MasterTrade')))
+const CommercialHub = preloadable(() => loadWorkspaceWithDeadline(() => import('./CommercialHub')))
+const CloudOpsCenter = preloadable(() => loadWorkspaceWithDeadline(() => import('./CloudOpsCenter')))
+const SubscriptionCenter = preloadable(() => loadWorkspaceWithDeadline(() => import('./SubscriptionCenter')))
+const MasterTrade = preloadable(() => loadWorkspaceWithDeadline(() => import('./MasterTrade')))
+// Uygulama açıldıktan kısa süre sonra sık kullanılan ekranların kodu arka planda indirilir.
+const preloadScreens = () => [MasterTrade, BinanceDemo, SubscriptionCenter].forEach(screen => screen.preload())
 const BUILD_COMMIT = import.meta.env.VITE_BUILD_COMMIT
 type View = 'dashboard'|'trading'|'risk'|'analyst'|'scanner'|'performance'|'testnet'|'ops'|'support'|'setup'|'pricing'|'billing'|'master-trade'
 // Her ekranın kendi adresi var: geri tuşu, yenileme ve paylaşılan bağlantı doğru ekranı açar.
@@ -640,6 +643,10 @@ export default function TestnetFirstApp() {
   const unreadNotifications = notifications.filter(item => !item.read).length
   const selectedMarket = markets.find(market => market.symbol === symbol)
   const reactionArea = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const timer = window.setTimeout(preloadScreens, 1200)
+    return () => window.clearTimeout(timer)
+  }, [])
   useKaisWorkspaceReaction(view, reactionArea, view !== 'master-trade' || !desktopHeader || Boolean(masterAssistantHost))
 
   const updateConnectionState = (nextState:'checking'|'offline'|'online') => {
@@ -702,15 +709,16 @@ export default function TestnetFirstApp() {
   },[])
 
   useEffect(() => {
-    if (view !== 'master-trade') return
+    // Ana sayfada erişim önceden sorulur; Master Trade'e geçişte bekleme ekranı çıkmaz.
+    if (view !== 'master-trade' && view !== 'dashboard') return
     const token = userSessionToken()
     if (!token) {
-      window.location.assign('/login')
+      if (view === 'master-trade') window.location.assign('/login')
       return
     }
     let active = true
     const controller = new AbortController()
-    setMasterTradeAccess('loading')
+    setMasterTradeAccess(current => current === 'granted' ? current : 'loading')
     setAccessError('')
     const headers = new Headers({Authorization: `Bearer ${token}`})
     withRequestDeadline(async signal => {
@@ -1107,7 +1115,7 @@ export default function TestnetFirstApp() {
 
     {view === 'trading' && <>
       <DemoMasterShell tab={demoTab} onTab={setDemoTab} connected={demoConnected} assistantSlotRef={demoTab === 'analiz' ? undefined : setMasterAssistantHost} lastUpdate={marketsAt ? new Date(marketsAt).toLocaleTimeString('tr-TR') : '--'} dataHealth={marketError ? 'HATA' : marketsAt ? 'CANLI' : 'BEKLENİYOR'}/>
-      {demoTab === 'analiz' && <Suspense fallback={<div className="v26Loading"><RefreshCw className="spin"/>Analiz hazırlanıyor…</div>}><MasterTrade embedDemo demoPositions={demoPositions} demoConnected={demoConnected} onDemoTab={setDemoTab} assistantSlotRef={setMasterAssistantHost}/></Suspense>}
+      {demoTab === 'analiz' && <Suspense fallback={<PageLoader/>}><MasterTrade embedDemo demoPositions={demoPositions} demoConnected={demoConnected} onDemoTab={setDemoTab} assistantSlotRef={setMasterAssistantHost}/></Suspense>}
       <section className="v26MarketBar">
         <div className="v26MarketTitle"><Activity/><span><small>SEÇİLİ TESTNET PAZARI</small><b>{symbol.replace('USDT','/USDT')}</b></span><strong className={analysis?.direction === 'SHORT' ? 'short' : analysis?.direction === 'LONG' ? 'long' : ''}>{analysis?.direction || (analysisProgress < 0 ? 'ANALİZ HATASI' : 'HESAPLANIYOR')} <em>{analysis ? `%${analysis.confidence}` : analysisProgress < 0 ? 'TEKRAR DENEYİN' : analysisProgress > 0 ? `%${analysisProgress}` : 'BAŞLATILIYOR'}</em></strong></div>
         <div className="v26MarketPicker" ref={marketPickerRef}>
@@ -1120,12 +1128,12 @@ export default function TestnetFirstApp() {
         <div className="v26Intervals">{Array.from(new Set(['1m','5m','15m','1h','4h',interval])).map(item => <button key={item} className={interval === item ? 'active' : ''} onClick={() => setInterval(item)}>{item}</button>)}</div>
         {marketError && <div className="v26MarketError" role="alert"><span>Market verisi yüklenemedi. {marketError}</span><button className="action-button" type="button" aria-label="Market verisini yeniden dene" title="Market verisini yeniden dene" onClick={() => void refresh()} disabled={loading}>{loading ? <RefreshCw className="spin"/> : 'TEKRAR DENE'}</button></div>}
       </section>
-      <Suspense fallback={<div className="v26Loading"><RefreshCw className="spin"/>Testnet merkezi hazırlanıyor…</div>}>
+      <Suspense fallback={<PageLoader/>}>
         <BinanceDemo active symbol={symbol} markets={markets} onSymbolChange={setSymbol} analysis={analysis} workspace="trade" masterTab={demoTab} onConnectedChange={setDemoConnected} onMasterTab={setDemoTab} onPositionsChange={setDemoPositions} chart={<TestnetMarketChart symbol={symbol} interval={interval} onAnalysis={setAnalysis} onAnalysisProgress={setAnalysisProgress} demoPresentation/>}/>
       </Suspense>
     </>}
 
-    {view === 'risk' && <Suspense fallback={<div className="v26Loading"><RefreshCw className="spin"/>Risk Kasası hazırlanıyor…</div>}><BinanceDemo active symbol={symbol} markets={markets} onSymbolChange={setSymbol} analysis={analysis} workspace="risk" onOpenMaster={() => navigate('master-trade')} onOpenDemo={() => navigate('trading')}/></Suspense>}
+    {view === 'risk' && <Suspense fallback={<PageLoader/>}><BinanceDemo active symbol={symbol} markets={markets} onSymbolChange={setSymbol} analysis={analysis} workspace="risk" onOpenMaster={() => navigate('master-trade')} onOpenDemo={() => navigate('trading')}/></Suspense>}
 
     {view === 'scanner' && <ScannerCenter
       active markets={markets} symbol={symbol} onSymbolChange={setSymbol} analysis={analysis}
@@ -1140,7 +1148,7 @@ export default function TestnetFirstApp() {
     {view === 'analyst' && <CoinAnalysisCenter interval={interval} onIntervalChange={setInterval} onOpenTrade={selectPulseSymbol} chart={(selectedSymbol,selectedInterval,showLevels,showEma) => <TestnetMarketChart symbol={selectedSymbol} interval={selectedInterval} showLevels={showLevels} showEma={showEma} onAnalysis={() => undefined}/>}/>}
 
     {view === 'master-trade' && (
-      masterTradeAccess === 'loading' ? <div className="v26Loading"><RefreshCw className="spin"/>Master Trade erişim kontrol ediliyor…</div> :
+      masterTradeAccess === 'loading' ? <PageLoader/> :
       masterTradeAccess === 'unavailable' ? <section className="v26MarketError" role="alert"><span>Erişim doğrulanamadı. {accessError}</span><button type="button" onClick={() => setAccessAttempt(attempt => attempt + 1)}>Erişimi yeniden kontrol et</button></section> :
       masterTradeAccess === 'locked' ? <section className="premiumGatePanel" style={{margin:'1.5rem auto',maxWidth:'900px',padding:'2rem',background:'rgba(15,23,42,0.9)',border:'1px solid rgba(148,163,184,0.26)',borderRadius:'18px',boxShadow:'0 18px 45px rgba(15,23,42,0.35)'}}>
         <div style={{display:'grid',gap:'0.75rem',justifyItems:'flex-start'}}>
@@ -1151,16 +1159,16 @@ export default function TestnetFirstApp() {
           <button type="button" onClick={() => navigate('billing')} style={{marginTop:'0.5rem',padding:'0.9rem 1.4rem',border:'1px solid rgba(59,130,246,0.35)',background:'linear-gradient(135deg, rgba(59,130,246,0.14), rgba(14,165,233,0.22))',color:'#eff6ff',borderRadius:'12px',fontWeight:700,letterSpacing:'0.06em',cursor:'pointer'}}>UPGRADE TO PREMIUM</button>
         </div>
       </section> :
-      <Suspense fallback={<div className="v26Loading"><RefreshCw className="spin"/>Master Trade hazırlanıyor…</div>}>
+      <Suspense fallback={<PageLoader/>}>
         <MasterTrade onBack={() => navigate('testnet')} assistantSlotRef={setMasterAssistantHost} />
       </Suspense>
     )}
 
-    {(view === 'pricing' || view === 'billing') && <Suspense fallback={<div className="v26Loading"><RefreshCw className="spin"/>Subscription workspace hazırlanıyor…</div>}><SubscriptionCenter mode={view} onNavigate={target => navigate(target as View)}/></Suspense>}
+    {(view === 'pricing' || view === 'billing') && <Suspense fallback={<PageLoader/>}><SubscriptionCenter mode={view} onNavigate={target => navigate(target as View)}/></Suspense>}
 
     {view === 'support' && <SupportCenter/>}
 
-    {view === 'ops' && <Suspense fallback={<div className="v26Loading"><RefreshCw className="spin"/>Bulut operasyon merkezi hazırlanıyor…</div>}><CloudOpsCenter/></Suspense>}
+    {view === 'ops' && <Suspense fallback={<PageLoader/>}><CloudOpsCenter/></Suspense>}
 
     {view === 'setup' && <section id="connection-ws" className="cws">
       <header className="cwsHead">

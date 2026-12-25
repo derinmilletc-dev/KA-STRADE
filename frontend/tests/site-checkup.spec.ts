@@ -143,7 +143,7 @@ for (const workspace of workspaces) {
     await page.locator('.v26DashboardChoices button').filter({has: page.locator('b', {hasText: new RegExp(`^${workspace.button}$`)})}).click()
     await expect(page.locator('.v26ModeBar h1')).toHaveText(workspace.heading)
     await expect(page.locator(workspace.selector)).toBeVisible()
-    await expect(page.locator('.v26Loading')).toHaveCount(0)
+    await expect(page.locator('.ktPageLoader')).toHaveCount(0)
     await page.locator('.homeBackButton').click()
     await expect(page.locator('.v26DashboardChoices')).toBeVisible()
     expect(errors).toEqual([])
