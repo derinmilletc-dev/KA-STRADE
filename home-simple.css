@@ -63,7 +63,7 @@ html body #root .hmSheet li p.hmExpect{margin:0 0 6px;padding-left:12px;border-l
 html body #root .hmSheet li>div>button{width:100%;min-height:44px;margin-top:8px;border:1px solid #2c2f37;border-radius:10px;font-size:14px;text-align:center}
 html body #root .hmSheet .hmSheetNote{margin:12px 0 0;font-size:12px;color:#8e8e93}
 
-html body #root .v26NavAssistantLabel{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:9.5px;color:#8e8e93;pointer-events:none}
+html body #root .v26NavAssistantLabel{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:9.5px;color:#a1aaa9;pointer-events:none}
 html body #root .v26NavAssistantHost{position:relative}
 html body #root .v26MobileBottomNav .v26NavAssistantHost>:not(.v26NavAssistantLabel){margin-bottom:12px}
 html body #root .v26NavAssistantLabel{bottom:2px}
