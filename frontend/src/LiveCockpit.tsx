@@ -2127,7 +2127,7 @@ export default function LiveCockpit(props: Props) {
         <StrategyPicker value={strategy} onChange={pickStrategy}/>
         {props.onOpenManual && <button type="button" className="lcDemoManual" data-testid="open-manual-demo" onClick={props.onOpenManual}><Zap aria-hidden="true"/><span>Manuel işlem aç</span><ChevronRight aria-hidden="true"/></button>}
         {demo && demoDcaOpen && <DemoDcaSheet onClose={() => setDemoDcaOpen(false)}/>}
-        {showDca && <DcaGuideCard input={guideInput} stale={stale} onOpen={openDca} onAsk={() => askKais('DCA botunu nasıl kurmalıyım? Önce Demo’da denemek için adımları kısaca anlat.')} onConnect={() => goTab('baglanti')} onManual={demo && !props.onOpenManual ? openManual : undefined} onClearEmergency={() => act('clear-emergency')}/>}
+        {showDca && <DcaGuideCard input={guideInput} stale={stale} onOpen={openDca} onAsk={() => askKais('DCA botunu nasıl kurmalıyım? Önce Demo’da denemek için adımları kısaca anlat.')} onConnect={() => goTab('baglanti')} onClearEmergency={() => act('clear-emergency')}/>}
         {showFarmer && <FarmerPanel get={props.get ?? (() => Promise.reject(new Error('NO_GET')))} post={request} accountConnected={!guideInput.statusVerified || guideInput.connected} onConnect={() => goTab('baglanti')} onAsk={askKais} onCoachChange={setFarmerCoach}/>}
         {!showDca && !showFarmer && <section className="lcGuide" data-tone={guide.tone} data-phase={guide.phase} data-testid="live-guide" data-ready={readyToStart || undefined} aria-live="polite" key={advanced}>
           <header className="lcGuideHead">

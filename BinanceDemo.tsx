@@ -1142,7 +1142,7 @@ export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymb
       const used = dailyLimit !== null && dailyLeft !== null ? Math.max(0, dailyLimit - dailyLeft) : null
       // Demo İşlem sekmesi: Master Canlı İşlem'in Rehber / Kais Koç kokpiti (demo ikizi). Ayarlar sekmesi eski özeti korur.
       if (tab === 'trade') return <section className="masterTradePage masterTrade masterLayoutV2 demoMasterCockpit" data-layout-tab="canli" aria-label="Demo işlem kokpiti">
-        <DemoCockpit onNavigate={target => onMasterTab?.(target as 'analiz'|'canli'|'pozisyonlar'|'baglanti')} onOpenManual={() => setTicketOpen(true)}/>
+        <DemoCockpit onNavigate={target => onMasterTab?.(target as 'analiz'|'canli'|'pozisyonlar'|'baglanti')}/>
         {ticketOpen && <><div className="demoTicketShade" role="presentation" onClick={() => setTicketOpen(false)}/><button type="button" className="demoTicketClose" aria-label="Manuel işlem panelini kapat" onClick={() => setTicketOpen(false)}><X aria-hidden="true"/></button></>}
       </section>
       return <section className="masterTradePage masterTrade masterLayoutV2 demoMasterCockpit" data-layout-tab="canli" aria-label="Demo işlem durumu">
