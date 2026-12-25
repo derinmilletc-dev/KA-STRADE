@@ -1276,7 +1276,7 @@ export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymb
     </section>}
 
     <div className="demoRecoveryArea">
-    {!isolatedRisk && <section className={`demoSetupCard ${bottomTab === 'connection' || !status?.configured ? '' : 'demoTabHidden'}`}>
+    {!isolatedRisk && !masterTab && <section className={`demoSetupCard ${bottomTab === 'connection' || !status?.configured ? '' : 'demoTabHidden'}`}>
       <div><LockKeyhole/><span><b>Binance Demo / Testnet hesabın</b><p>Kendi hesabının API Key ve Secret Key değerlerini gir. Credential’lar kullanıcı hesabın için saklanır ve Demo/Testnet dışına çıkmaz.</p></span></div>
       <div className="demoConnectionState"><small>DEMO CONNECTION</small><b className={status?.connected ? 'demoProfit' : 'demoLoss'}>{status?.connected ? 'CONNECTED' : 'DISCONNECTED'}</b></div>
       {editingCredentials && <div className="demoCredentialFields"><input data-private="true" aria-label="Demo API Key" value={demoCredentials.apiKey} onChange={event => setDemoCredentials(current => ({...current,apiKey:event.target.value}))} autoComplete="off" placeholder="Demo API Key"/><input data-private="true" aria-label="Demo Secret Key" type="password" value={demoCredentials.secretKey} onChange={event => setDemoCredentials(current => ({...current,secretKey:event.target.value}))} autoComplete="new-password" placeholder="Demo Secret Key"/></div>}
@@ -1285,7 +1285,7 @@ export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymb
       <p>Bu düğme yalnız Demo anahtarlarını test edip kaydeder, bağlantıyı açar ve süreli Demo emir iznini verir. Emir göndermez; Live’a dokunmaz.</p>
     </section>}
 
-    {!isolatedRisk && <section className={`demoCommandBar ${tab !== 'trade' || bottomTab !== 'connection' ? 'demoTabHidden' : ''}`}>
+    {!isolatedRisk && !masterTab && <section className={`demoCommandBar ${tab !== 'trade' || bottomTab !== 'connection' ? 'demoTabHidden' : ''}`}>
       <button className="demoConnect" disabled={busy || !status?.configured} onClick={connect}><Radio/> BAĞLANTIYI TEST ET</button>
       <div><ShieldCheck/><span><b>DEMO GÜVENLİK SINIRI</b><small>100 USDT marjin · 2x · 200 USDT sanal pozisyon · 3 pozisyon</small></span></div>
     </section>}

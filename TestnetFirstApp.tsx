@@ -3,8 +3,8 @@ import {currentLang} from './i18n'
 import { Fragment, lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {AnalystIcon, SupportIcon} from './MenuIcons'
 import { CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, type IPriceLine } from 'lightweight-charts'
-import { Activity, BarChart3, Bell, BrainCircuit, ChevronRight, Settings, Star, Trash2, CheckCircle2, CircleDollarSign, Cloud, CloudCog, Home, KeyRound, LifeBuoy, LockKeyhole, Menu, RefreshCw, Save, ShieldCheck, Sparkles, TestTube2, X } from 'lucide-react'
-import { API_BASE, buildDemoSavePayload, userSessionToken } from './api'
+import { Activity, BarChart3, Bell, BrainCircuit, ChevronRight, Settings, Star, Trash2, CheckCircle2, CircleDollarSign, Cloud, CloudCog, Home, KeyRound, LifeBuoy, LockKeyhole, Menu, RefreshCw, ShieldCheck, Sparkles, TestTube2, X } from 'lucide-react'
+import { API_BASE, userSessionToken } from './api'
 import {connectionFailureMessage, connectionHttpMessage} from './frontend/src/exchange-connection-errors'
 import {loadWorkspaceWithDeadline, withRequestDeadline} from './browser-request'
 import {applyPageMetadataForPath} from './public-page-metadata'
@@ -614,10 +614,6 @@ export default function TestnetFirstApp() {
   const marketRefreshController = useRef<AbortController|null>(null)
   const [connectionState,setConnectionState] = useState<'checking'|'offline'|'online'>('checking')
   const [showConnectionNotice,setShowConnectionNotice] = useState(true)
-  const [credentials,setCredentials] = useState({demoApiKey:'',demoSecretKey:'',liveApiKey:'',liveSecretKey:''})
-  const [demoSaveState,setDemoSaveState] = useState<'idle'|'saving'|'saved'|'error'>('idle')
-  const [demoVerifyState,setDemoVerifyState] = useState<'idle'|'verifying'|'verified'|'error'>('idle')
-  const [demoVerification,setDemoVerification] = useState({kind:'info',message:''})
   const [connectionStatus,setConnectionStatus] = useState<ConnectionStatus|null>(null)
   const [notifications,setNotifications] = useState<NotificationItem[]>([])
   const [notificationState,setNotificationState] = useState<NotificationPanelState>('loading')
@@ -645,7 +641,6 @@ export default function TestnetFirstApp() {
   const selectedMarket = markets.find(market => market.symbol === symbol)
   const reactionArea = useRef<HTMLElement>(null)
   useKaisWorkspaceReaction(view, reactionArea, view !== 'master-trade' || !desktopHeader || Boolean(masterAssistantHost))
-  useKaisErrorReaction(demoVerification)
 
   const updateConnectionState = (nextState:'checking'|'offline'|'online') => {
     setConnectionState(nextState)
@@ -683,6 +678,12 @@ export default function TestnetFirstApp() {
     navigate('master-trade')
     window.history.replaceState({}, '', '/master-trade?tab=baglanti')
     window.dispatchEvent(new PopStateEvent('popstate'))
+    window.scrollTo(0,0)
+  }
+
+  const openDemoConnection = () => {
+    setDemoTab('baglanti')
+    navigate('trading')
     window.scrollTo(0,0)
   }
 
@@ -817,64 +818,6 @@ export default function TestnetFirstApp() {
       setNotificationState('error')
     } finally {
       if (notificationController.current === controller) notificationController.current = null
-    }
-  }
-
-  // Sunucunun gönderdiği gerçek sebep ekranda gösterilir; anahtarlar mesajdan gizlenir.
-  const demoFailure = (status: number, payload: unknown, keys: string[]) => {
-    const detail = (payload as {detail?: unknown} | null)?.detail
-    const object = detail && typeof detail === 'object' ? detail as {message?: unknown; detail?: unknown} : null
-    const reason = typeof detail === 'string' ? detail : String(object?.message ?? object?.detail ?? 'Sunucu sebep bildirmedi.')
-    return new Error(connectionHttpMessage(status, reason, keys))
-  }
-
-  const saveDemoCredentials = async () => {
-    const apiKey = credentials.demoApiKey.trim()
-    const secretKey = credentials.demoSecretKey.trim()
-    if (!apiKey || !secretKey) {
-      setDemoSaveState('error')
-      setDemoVerification({kind:'error',message:'Demo API Key ve Secret Key gerekli.'})
-      return
-    }
-    setDemoSaveState('saving')
-    setDemoVerification({kind:'info',message:'Kaydediliyor… Demo anahtarları güvenli kasaya kaydediliyor.'})
-    try {
-      const headers = new Headers({'Content-Type':'application/json'}); const token = userSessionToken(); if (token) headers.set('Authorization',`Bearer ${token}`)
-      const saveResponse = await fetch(`${API_BASE}/exchange-connections/save`,{
-        method:'POST',headers,
-        body:JSON.stringify(buildDemoSavePayload(apiKey, secretKey)),
-      })
-      const savePayload = await saveResponse.json().catch(() => null)
-      if (!saveResponse.ok) throw demoFailure(saveResponse.status, savePayload, [apiKey, secretKey])
-      setCredentials(current => ({...current,demoApiKey:'',demoSecretKey:''}))
-      setDemoSaveState('saved')
-      setDemoVerification({kind:'ok',message:'Bağlantı bilgileri kaydedildi · Doğrulamaya hazır.'})
-      await refreshConnectionStatus()
-    } catch (error) {
-      setDemoSaveState('error')
-      setDemoVerification({kind:'error',message:connectionFailureMessage(error, [apiKey, secretKey])})
-    }
-  }
-
-  const verifyDemoConnection = async () => {
-    setDemoVerifyState('verifying')
-    setDemoVerification({kind:'info',message:'Doğrulanıyor… Kayıtlı Demo bağlantı bilgileri kullanılıyor.'})
-    try {
-      const headers = new Headers({'Content-Type':'application/json'}); const token = userSessionToken(); if (token) headers.set('Authorization',`Bearer ${token}`)
-      const testResponse = await fetch(`${API_BASE}/exchange-connections/test`,{method:'POST',headers,body:JSON.stringify({mode:'TESTNET'})})
-      const testPayload = await testResponse.json().catch(() => null)
-      if (!testResponse.ok) throw demoFailure(testResponse.status, testPayload, [])
-      const activateResponse = await fetch(`${API_BASE}/exchange-connections/activate`,{method:'POST',headers,body:JSON.stringify({mode:'TESTNET',confirmation:'TESTNET BAĞLANTIYI AÇ'})})
-      const activatePayload = await activateResponse.json().catch(() => null)
-      if (!activateResponse.ok) throw demoFailure(activateResponse.status, activatePayload, [])
-      setDemoVerifyState('verified')
-      setDemoVerification({kind:'ok',message:'DEMO BAĞLANDI · Bağlantı doğrulandı. İşlem kanalı: DEMO.'})
-      await refreshConnectionStatus()
-      await refresh()
-    } catch (error) {
-      setDemoVerifyState('error')
-      setDemoVerification({kind:'error',message:connectionFailureMessage(error, [])})
-      await refreshConnectionStatus()
     }
   }
 
@@ -1138,7 +1081,7 @@ export default function TestnetFirstApp() {
       <div><small>WORKSPACE</small><h1>{view === 'risk' ? 'Risk Kasası' : view === 'scanner' ? 'Scanner' : view === 'performance' ? 'Performance' : view === 'ops' ? 'Bulut Operasyon ve Kanıt Merkezi' : view === 'support' ? 'Destek' : view === 'pricing' ? 'Plans & Pricing' : view === 'billing' ? 'Billing & Subscription' : view === 'master-trade' ? 'Master Trade' : 'Ayarlar ve Bağlantılar'}</h1><p>{view === 'risk' ? 'Risk limiti, pozisyon boyutu ve koruma ayarları.' : view === 'scanner' ? 'Piyasadaki uygun adayları ve sinyalleri tara.' : view === 'performance' ? 'İşlem sonuçlarını, PnL ve risk ölçümlerini incele.' : view === 'ops' ? 'Otonom taramanın son kararı, pozisyonlar ve yeniden başlatmaya dayanıklı PostgreSQL kanıt defteri.' : view === 'support' ? 'Sıkça sorulan sorular, hazır cevaplar ve destek ekibine mesaj.' : view === 'pricing' || view === 'billing' ? 'Planını seç, ödemeni yap, erişimini takip et.' : 'Anahtar değerleri tarayıcıya veya GitHub’a yazılmaz; yalnızca sunucu tarafındaki şifreli kasa veya güvenli geçiş değişkenlerinde tutulur.'}</p></div>
     </section>}
 
-    {view === 'dashboard' && phoneLayout && <MobileHome onNavigate={target => { navigate(target); if (target === 'master-trade') window.history.replaceState({}, '', '/master-trade?tab=canli') }}/>}
+    {view === 'dashboard' && phoneLayout && <MobileHome onNavigate={target => { if (target === 'demo-connect') { openDemoConnection(); return } navigate(target); if (target === 'master-trade') window.history.replaceState({}, '', '/master-trade?tab=canli') }}/>}
     {view === 'dashboard' && !phoneLayout && <section className="v26Dashboard" aria-labelledby="dashboard-title">
       <header className="v26DashboardHero"><div><h1 id="dashboard-title"><span className="dashboardTitlePlain">İşlem</span>{' '}<span className="dashboardTitleGradient">Terminali</span></h1><p>Bir çalışma alanı seçin.</p></div><Greeting/></header>
       <MarketCalendarStrip onOpen={() => navigate('analyst')}/>
@@ -1238,24 +1181,13 @@ export default function TestnetFirstApp() {
           <button type="button" className="cwsPrimary" onClick={connectLiveApi}><KeyRound/>Canlı API anahtarı bağla</button>
           <small>{memberAccess.premium ? 'Seni Master Trade içindeki Bağlantı sekmesine götürür.' : 'Canlı işlem aboneliğe dahildir. Aboneliğin yoksa seni abonelik sayfasına götürür.'}</small>
         </article>
-        <SettingsFold enabled={phoneLayout} icon={<TestTube2/>} title="Demo hesap" status={connectionStatus?.connections?.TESTNET?.active ? 'Bağlı' : connectionStatus?.connections?.TESTNET?.configured ? 'Kayıtlı' : 'Bağlı değil'} tone={connectionStatus?.connections?.TESTNET?.active ? 'ok' : 'warn'}>
+        {/* Demo anahtarı tek yerden girilir: Demo > Bağlantı. Burada yalnız o ekrana gidilir. */}
         <article className="cwsCard cwsDemo">
           <span className="cwsTag demo">Demo / Testnet</span>
           <h3><TestTube2/>Binance Futures Demo</h3>
-          <p>Gerçek para kullanılmaz. Önce burada dene; anahtarlar şifreli sunucu kasasına kaydedilir.</p>
-          <div className="cwsSteps"><span><b>1</b>Anahtarları gir</span><span><b>2</b>Kaydet</span><span><b>3</b>Doğrula</span></div>
-          <div className="cwsForm">
-            <label><span>Demo API anahtarı</span><input data-private="true" type="text" value={credentials.demoApiKey} onChange={event => setCredentials(current => ({...current,demoApiKey:event.target.value}))} autoComplete="off" spellCheck={false} placeholder="Demo API anahtarını yapıştır"/></label>
-            <label><span>Demo gizli anahtar</span><input data-private="true" type="password" value={credentials.demoSecretKey} onChange={event => setCredentials(current => ({...current,demoSecretKey:event.target.value}))} autoComplete="new-password" spellCheck={false} placeholder="Demo gizli anahtarı yapıştır"/></label>
-          </div>
-          {connectionStatus?.connections?.TESTNET?.configured && <div className="cwsSaved"><span><small>Kayıtlı anahtar</small><b>{connectionStatus.connections.TESTNET.api_key_masked || '••••••••'}</b></span><strong><i className={connectionStatus.connections.TESTNET.active ? 'ok' : 'pending'}/>{connectionStatus.connections.TESTNET.active ? 'Hazır' : 'Doğrulama gerekli'}</strong></div>}
-          <div className="cwsActions">
-            <button type="button" className="cwsPrimary" onClick={() => void saveDemoCredentials()} disabled={demoSaveState === 'saving' || demoVerifyState === 'verifying' || !credentials.demoApiKey.trim() || !credentials.demoSecretKey.trim()}><Save/>{demoSaveState === 'saving' ? 'Kaydediliyor…' : 'Güvenle kaydet'}</button>
-            <button type="button" className="cwsGhost" onClick={() => void verifyDemoConnection()} disabled={demoSaveState === 'saving' || demoVerifyState === 'verifying' || !connectionStatus?.connections?.TESTNET?.configured}><ShieldCheck/>{demoVerifyState === 'verifying' ? 'Doğrulanıyor…' : 'Demo bağlantısını doğrula'}</button>
-          </div>
-          {demoVerification.message && <div className={`cwsFeedback ${demoVerification.kind}`}><i/>{demoVerification.message}</div>}
+          <p>Gerçek para kullanılmaz. Demo anahtarını Demo İşlem içindeki Bağlantı sekmesinden bağlarsın.</p>
+          <button type="button" className="cwsPrimary" onClick={openDemoConnection}><KeyRound/>Demo API anahtarı bağla</button>
         </article>
-        </SettingsFold>
       </div>
       {!phoneLayout && <div className="cwsEmbed"><LiveConnectionCard/></div>}
       <SettingsFold enabled={phoneLayout} icon={<Bell/>} title="Bildirimler"><div className="cwsEmbed"><NotificationSettings/></div></SettingsFold>

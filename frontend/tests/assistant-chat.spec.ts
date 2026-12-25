@@ -627,10 +627,11 @@ for (const width of [1440, 390]) {
     const state = await mockAssistant(page)
     await page.goto('/')
     await page.getByRole('button', {name: /AYARLAR/}).click()
+    await page.getByRole('button', {name: 'Demo API anahtarı bağla', exact: true}).click()
     const eye = page.locator('.assistantLauncher .kaisEye')
     const launcher = page.getByRole('button', {name: 'Kais AI', exact: true})
-    for (const name of ['Demo API anahtarı', 'Demo gizli anahtar']) {
-      const field = page.getByLabel(name, {exact: true})
+    for (const name of ['API anahtarı', 'Gizli anahtar']) {
+      const field = page.locator('.demoMasterConnection').getByLabel(name, {exact: true})
       await expect(field).toHaveAttribute('data-private', 'true')
       await field.focus()
       await expect(eye).toHaveAttribute('data-state', 'private')
