@@ -1,0 +1,26 @@
+/* Otomatik ekranı: bot işleminin grafiği ve telefonda sade düzen. */
+html body .aw.aw{display:grid;gap:8px;min-width:0;--up:#2ebd85;--down:#f6465d}
+html body .aw.aw [data-tone=up]{color:var(--up)!important}
+html body .aw.aw [data-tone=down]{color:var(--down)!important}
+html body .aw.aw.awIdle{gap:4px;padding:14px 2px;border-block:1px solid #1f2630!important;border-radius:0!important}
+.awIdle b{font-size:15px;color:#e8edf3}
+.awIdle span{font-size:13px;color:#8b97a7}
+.aw header{display:flex;align-items:center;gap:8px;min-width:0}
+.awTabs{display:flex;flex:1;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
+html body .aw.aw button:not(#mt-a):not(#mt-b):not(#mt-c):not(#mt-d):not(#mt-e):not(#mt-f):not(#mt-g):not(#mt-h){display:flex;flex:none;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 12px;border:0!important;border-radius:8px!important;background:transparent!important;color:#8b97a7!important;box-shadow:none!important;font:inherit;font-size:13px;cursor:pointer}
+html body .aw.aw .awTabs button[aria-selected=true]:not(#mt-a):not(#mt-b):not(#mt-c):not(#mt-d):not(#mt-e):not(#mt-f):not(#mt-g):not(#mt-h){background:#1c232d!important;color:#fff!important}
+.awTabs em{font-style:normal;font-size:12px}
+.aw .awSize svg{width:17px;height:17px}
+.awChart{position:relative;height:220px;min-width:0}
+.awChart>div{position:absolute;inset:0}
+.awChart p{position:absolute;inset:0;display:grid;place-items:center;margin:0;font-size:13px;color:#8b97a7}
+.awLine{display:flex;justify-content:space-between;gap:10px;margin:0;font-size:13px;color:#c5cfdb}
+html body .aw.aw[data-full]{position:fixed;inset:0;z-index:300;grid-template-rows:auto minmax(0,1fr) auto;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 12px);background:#000!important}
+.aw[data-full] .awChart{height:100%}
+body.aw-full-open{overflow:hidden}
+
+@media (max-width:760px){
+/* Çalışırken açıklama "Çalışıyor" etiketinin üstüne binmesin. */
+.lcCoachMsg{order:1;grid-column:1/-1;min-width:0;box-sizing:border-box;min-height:84px;padding-top:44px}
+}
+@media (min-width:761px){html body .aw.aw{grid-column:1/-1;width:100%;justify-self:stretch}.awChart{height:320px}}

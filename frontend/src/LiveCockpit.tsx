@@ -20,6 +20,7 @@ import './pos-fold.css'
 import PositionsCard, {type SmartPositionItem} from './PositionsCard'
 import PendingEntries, {isPendingEntry, type PendingUpdate} from './PendingEntries'
 import BinanceInsights from './BinanceInsights'
+import AutoWatch from './AutoWatch'
 import {closeEstimate, TAKER_FEE_RATE} from './live-quote'
 import {netAtPrice} from './close-target'
 import {useLiveQuotes} from './useLiveQuotes'
@@ -2132,6 +2133,7 @@ export default function LiveCockpit(props: Props) {
 
     <div className="lcGrid" data-coach={(showFarmer ? farmerCoach : coach) || undefined} data-noscan={!(running || scanner?.last_scan_at) || undefined}>
       <div className="lcMain">
+        {live && verified && guideInput.connected && !guideInput.emergency && <AutoWatch positions={positions as unknown as RawRecord[]} findPlan={findPlanRaw} running={running}/>}
         <StrategyPicker value={strategy} onChange={pickStrategy}/>
         {props.onOpenManual && <button type="button" className="lcDemoManual" data-testid="open-manual-demo" onClick={props.onOpenManual}><Zap aria-hidden="true"/><span>Manuel işlem aç</span><ChevronRight aria-hidden="true"/></button>}
         {demo && demoDcaOpen && <DemoDcaSheet onClose={() => setDemoDcaOpen(false)}/>}
@@ -2153,7 +2155,10 @@ export default function LiveCockpit(props: Props) {
           })}</ol>}
           {guide.done && <p className="lcDone"><span aria-hidden="true"><Check/></span>{guide.done}</p>}
           <h2 className="lcGuideTitle">{guide.title}</h2>
-          <p className="lcGuideMsg" data-open={msgOpen || undefined}>{guide.message}</p>
+          {/* Çalışırken mesaj, üst köşedeki "Çalışıyor" etiketinin altında başlar; hemen aşağıda aynen yazan bekleme sebebi iki kez gösterilmez. */}
+          {coach
+            ? <div className="lcCoachMsg">{!(!stale && guideInput.entryBlocker?.trim() === guide.message) && <p className="lcGuideMsg" data-open={msgOpen || undefined}>{guide.message}</p>}</div>
+            : <p className="lcGuideMsg" data-open={msgOpen || undefined}>{guide.message}</p>}
           {String(guide.message || '').length > 90 && <button type="button" className="lcMsgToggle" aria-expanded={msgOpen} onClick={() => setMsgOpen(value => !value)}>{msgOpen ? 'Daha az' : 'Devamını göster'}</button>}
           {help && <p className="lcHelp"><b>Ne yapmalıyım?</b> {help.text}{help.href && <> <a href={help.href}>{help.linkLabel} →</a></>}</p>}
           {coach && <ol className="lcTimeline" aria-label="Oturum zaman çizelgesi">{timeline.map(item => <li key={item.label} data-state={item.state}><i aria-hidden="true"/><small>{item.label}</small><b>{item.value}</b></li>)}</ol>}
@@ -2268,7 +2273,7 @@ export default function LiveCockpit(props: Props) {
             {dailyLoss !== null && dailyLimit !== null && <div className="lcBar" role="progressbar" aria-label="Günlük kayıp sınırı kullanımı" aria-valuemin={0} aria-valuemax={dailyLimit} aria-valuenow={Math.min(dailyLimit, Math.max(0, dailyLoss))} data-high={dailyLoss / dailyLimit >= 0.8 || undefined}><i style={{width: `${Math.min(100, Math.max(0, dailyLoss / dailyLimit * 100))}%`}}/></div>}</div>
         </section>
         <section className="lcCard lcEvents" data-mfold-open={eventsOpen || undefined} aria-label="Son olaylar">
-          <header className="lcCardHead"><div><small>AKIŞ</small><h3>Son olaylar</h3></div><button type="button" className="lcMobileOnly lcLink" aria-expanded={eventsOpen} onClick={() => setEventsOpen(value => !value)}>{eventsOpen ? 'Gizle' : `Göster (${allEvents.length})`}</button></header>
+          <header className="lcCardHead"><div><small>AKIŞ</small><h3>Bot ne yaptı</h3></div><button type="button" className="lcMobileOnly lcLink" aria-expanded={eventsOpen} onClick={() => setEventsOpen(value => !value)}>{eventsOpen ? 'Gizle' : `Göster (${allEvents.length})`}</button></header>
           <div className="lcChips" role="tablist" aria-label="Olay filtresi">{([['all', 'Tümü'], ['trade', 'İşlemler'], ['warn', 'Uyarılar'], ['system', 'Sistem']] as const).map(([id, label]) =>
             <button type="button" role="tab" key={id} aria-selected={eventFilter === id} data-on={eventFilter === id || undefined} onClick={() => setEventFilter(id)}>{label}</button>)}</div>
           {!verified && allEvents.length > 0 && <p className="lcHint">Son görülen kayıtlar; güncel durum doğrulanamadı.</p>}
