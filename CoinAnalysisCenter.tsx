@@ -193,8 +193,8 @@ const ANALYST_VIEWS:Array<[AnalystView,string,LucideIcon]> = [['today','Bugün',
 export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOpenTrade}:{interval:string;onIntervalChange:(value:string)=>void;onOpenTrade?:(symbol:string)=>void;chart:(symbol:string,interval:string,showLevels:boolean,showEma:boolean)=>ReactNode}) {
   const {premium, userId, openUpgrade} = useMemberAccess()
   const credits = useAnalystCredits()
-  const [isPhone,setIsPhone] = useState(() => window.matchMedia('(max-width: 820px)').matches)
-  useEffect(() => { const media = window.matchMedia('(max-width: 820px)'); const sync = () => setIsPhone(media.matches); media.addEventListener('change',sync); return () => media.removeEventListener('change',sync) }, [])
+  // Bilgisayarda da telefondaki Analist tasarımı kullanılır (ortalanmış tek sütun); eski geniş düzen artık çizilmez.
+  const isPhone: boolean = true
   const {favorites, toggle: toggleFavorite} = useFavorites(userId)
   const [detail, setDetail] = useState<{userId: string | null; row: Row; timeframe: string; expiresAt: number; cached: boolean} | null>(null)
   const [purchasing, setPurchasing] = useState(false)

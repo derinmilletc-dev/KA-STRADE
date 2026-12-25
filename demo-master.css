@@ -95,3 +95,10 @@ html body #root:not(#a):not(#b) main.v26App.demoMasterRoute .demoMasterPage.demo
 .demoConfirmField { display: grid; gap: 8px; margin: 12px 0; font-size: 13px; }
 .demoConfirmField input { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(145, 180, 169, .28); background: transparent; color: inherit; font-size: 16px; }
 .demoMasterCockpit:has(.liveWsBand) { margin-top: 12px; }
+
+/* Demo'da dört sekme: telefonda adlar kesilmesin. Risk kartları tam genişlik. */
+@media (max-width:640px){
+  html body #root main.v26App .demoMasterPage.demoMasterPage.demoMasterPage nav.masterTradeTabs button[role="tab"]{flex:1 1 auto!important;min-width:0!important;padding-left:4px!important;padding-right:4px!important}
+  html body #root main.v26App .demoMasterPage.demoMasterPage.demoMasterPage nav.masterTradeTabs button[role="tab"] span{overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;font-size:12.5px!important}
+}
+html body #root main.v26App .riskOnlyDeck.riskOnlyDeck .v21RiskManagement .v21Settings.rkCard{grid-column:1/-1!important;justify-self:stretch!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important}

@@ -1,0 +1,14 @@
+/* Tüm bildirim ve uyarı kutuları tek dil: koyu düz zemin, ince çerçeve, renk yalnız sol çizgide. Yerleşim kendi dosyalarında kalır. */
+html body :is(.ktUpdate,.ktInstall,.sqtToast,.refAlarmToast,.refNotice,.kaisLockedToast,.akToast,.profileNotice,.v26OfflineNotice,.liveErrNotice,.adminBinanceNotice,.ktBillAlert,.ktBillInfo,.refMarketDataNotice,.authAdminMaintenanceBar):not(#_):not(#__):not(#___):not(#____){--nt:#10b981;background:#111619!important;background-image:none!important;border:1px solid #232b30!important;border-left:3px solid var(--nt)!important;border-radius:12px!important;box-shadow:0 10px 28px rgba(0,0,0,.45)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:#f2f5f4!important;text-shadow:none!important}
+html body :is(.refAlarmToast,.refNotice,.profileNotice,.v26OfflineNotice,.liveErrNotice,.refMarketDataNotice,.authAdminMaintenanceBar,.ktBillInfo):not(#_):not(#__):not(#___):not(#____){font-size:13px!important;font-weight:500!important;line-height:1.45!important}
+html body :is(.sqtToast[data-kind="warn"],.refAlarmToast,.v26OfflineNotice,.liveErrNotice,.refMarketDataNotice,.authAdminMaintenanceBar):not(#_):not(#__):not(#___):not(#____){--nt:#e5b454}
+html body :is(.sqtToast[data-kind="error"],.akToast.error,.profileNotice,.ktBillAlert,.v26OfflineNotice.offline):not(#_):not(#__):not(#___):not(#____){--nt:#f08a94}
+html body :is(.ktInstall,.kaisLockedToast,.ktUpdate):not(#_):not(#__):not(#___):not(#____){border-left-width:1px!important;border-left-color:#232b30!important}
+html body :is(.ktUpdate,.sqtToast,.kaisLockedToast,.akToast,.ktInstall,.v26OfflineNotice) :is(small):not(#_):not(#__):not(#___):not(#____){color:#8b9593!important}
+html body .sqtToast:not(#_):not(#__):not(#___):not(#____)>span{background:none!important;color:var(--nt)!important}
+html body .sqtToast:not(#_):not(#__):not(#___):not(#____)>span svg{width:18px;height:18px}
+html body :is(.refAlarmToast,.refNotice):not(#_):not(#__):not(#___):not(#____) svg{color:var(--nt)!important}
+html body :is(.ktUpdate button,.kaisLockedToastGo,.ktBillAlert button,.authAdminMaintenanceBar button):not(#_):not(#__):not(#___):not(#____){background:#10b981!important;background-image:none!important;border:0!important;border-radius:9px!important;box-shadow:none!important;color:#04150f!important;font-weight:600!important;text-shadow:none!important}
+html body .kaisLockedToastBar:not(#_):not(#__):not(#___):not(#____){height:2px!important;background:#10b981!important;box-shadow:none!important}
+html body .ktHintCard:not(#_):not(#__):not(#___):not(#____){background:#111619!important;background-image:none!important;border:1px solid #232b30!important;border-radius:12px!important;box-shadow:0 12px 32px rgba(0,0,0,.5)!important;color:#f2f5f4!important}
+html body :is(.ktUpdate,.ktBillAlert) button:not(#_):not(#__):not(#___):not(#____){white-space:nowrap!important}

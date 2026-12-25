@@ -138,3 +138,4 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khReal{gap:2px;pa
   html body #root main.v26App .mobileHome.mobileHome.mobileHome>div.khCard{flex-grow:1.6!important;justify-content:space-between!important}
   html body #root main.v26App .mobileHome.mobileHome.mobileHome>:is(.khActivity,.khMarket){justify-content:space-evenly!important}
 }
+@media(min-width:701px){html body #root .v26DashboardChoices>button:last-child:nth-child(odd){grid-column:1/-1}}

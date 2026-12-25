@@ -9,13 +9,14 @@ import {
 import {askKais} from '../../kais-ask'
 import {showToast} from '../../toast-center'
 import {DayLimitCard} from './ManualTerminalParts'
-import {MANUAL_CLOSE_EVENT, MANUAL_CLOSED_EVENT, MANUAL_INTENT_EVENT, MANUAL_OPENED_EVENT, OPEN_LIVE_SHEET_EVENT, clearOrderPending, pendingOrderSymbol, requestManualMode, takeIntentForOpen} from '../../trade-intent'
+import {FOLLOW_SYMBOL_EVENT, MANUAL_CLOSE_EVENT, MANUAL_CLOSED_EVENT, MANUAL_INTENT_EVENT, MANUAL_OPENED_EVENT, OPEN_LIVE_SHEET_EVENT, clearOrderPending, pendingOrderSymbol, requestManualMode, takeIntentForOpen} from '../../trade-intent'
 import SpotHint from '../../SpotHint'
 import LcMoreSheet from './LcMoreSheet'
 import {DcaGuideCard, StrategyPicker, readStrategy, writeStrategy, type LiveStrategy} from './StrategyPicker'
 import FarmerPanel from './FarmerPanel'
 import {MasterOnlyGate} from '../../premium-access'
 import DemoDcaSheet from './DemoDcaSheet'
+import './pos-fold.css'
 import PositionsCard, {type SmartPositionItem} from './PositionsCard'
 import PendingEntries, {isPendingEntry, type PendingUpdate} from './PendingEntries'
 import BinanceInsights from './BinanceInsights'
@@ -181,6 +182,13 @@ export default function LiveCockpit(props: Props) {
   const {loading, availableBalance, marketBanSeconds, userId, request, refresh, findPlan, extras} = props
   const demo = props.demo === true
   const goTab = (tab: string) => { if (props.onNavigate) props.onNavigate(tab); else goTabUrl(tab) }
+  // Açık pozisyon ayrıntısı kapalı başlar (liste Pozisyonlar sekmesinde); "pozisyonlarıma git" isteğiyle açılır.
+  const [posOpen, setPosOpen] = useState(false)
+  useEffect(() => {
+    const open = (event: Event) => { if ((event as CustomEvent<{tab?: string}>).detail?.tab === 'canli') setPosOpen(true) }
+    window.addEventListener(FOLLOW_SYMBOL_EVENT, open)
+    return () => window.removeEventListener(FOLLOW_SYMBOL_EVENT, open)
+  }, [])
   const LAUNCH_STEPS = demo ? ALL_LAUNCH_STEPS.filter(step => DEMO_STEP_IDS.includes(step.id)) : ALL_LAUNCH_STEPS
   const dt = (text: string) => demoText(text, demo)
   // Bağlantı geçici koparsa (zaman aşımı, sunucu yeniden başlıyor) son DOĞRULANAN görünüm 30 dk'ya kadar soluk ve
@@ -2237,11 +2245,18 @@ export default function LiveCockpit(props: Props) {
         </section>}
 
         <PendingEntries plans={pendingPlans} busy={Boolean(working) || stale} now={now} onUpdate={updatePending} onCancel={cancelPending}/>
-        <PositionsCard dcaBots={dcaBots} farmerBots={farmerBots} live={live} stale={stale} staleAge={staleAge} running={running} busy={Boolean(working) || stale} closeBusy={Boolean(working)} now={now} positions={positions as unknown as RawRecord[]}
+        {(positions.length > 0 || awaitingSymbol) && <section className="lcPosFold" aria-label="Açık pozisyonlar">
+          <div className="lcPosRow">
+            <b>{positions.length} açık pozisyon</b>
+            <button type="button" className="lcLink" aria-expanded={posOpen} onClick={() => setPosOpen(value => !value)}>{posOpen ? 'Gizle' : 'Stop / hedef'}</button>
+            <button type="button" className="lcLink" onClick={() => goTab('pozisyonlar')}>Pozisyonlar →</button>
+          </div>
+          {posOpen && <PositionsCard dcaBots={dcaBots} farmerBots={farmerBots} live={live} stale={stale} staleAge={staleAge} running={running} busy={Boolean(working) || stale} closeBusy={Boolean(working)} now={now} positions={positions as unknown as RawRecord[]}
           findPlan={findPlanRaw} maxPositions={finite(policy.max_positions)} exposureLimit={finite((policy as Record<string, unknown>).max_total_exposure_usdt) ?? finite((policy as Record<string, unknown>).max_total_exposure)}
           wallet={wallet} dailyLoss={dailyLoss} dailyLimit={dailyLimit} smartItems={(smart?.positions ?? []) as SmartPositionItem[]} smartEnabled={Boolean(smart)} tp1Share={tp1Percent} tp2Share={tp2Percent}
           awaitingSymbol={awaitingSymbol && !pendingPlans.some(plan => String(plan.symbol ?? '').toUpperCase() === awaitingSymbol) ? awaitingSymbol : null} onClose={askClosePosition} onEdit={askEditProtection} onReduce={askReduce} quotes={liveQuotes.quotes} quoteNow={liveQuotes.now} onCloseTarget={demo ? undefined : saveCloseTarget} onRemoveTarget={demo ? undefined : removeTarget}
-          onRiskSettings={() => props.onManualRiskEdit?.()}/>
+          onRiskSettings={() => props.onManualRiskEdit?.()}/>}
+        </section>}
         {original && !coach && <MasterOnlyGate label="Canlı strateji">{strategyCard}</MasterOnlyGate>}
       </div>
 

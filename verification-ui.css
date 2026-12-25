@@ -58,3 +58,12 @@
 @media(max-width:600px){.accountDialog:has(.verificationFlow){box-sizing:border-box;width:100%;max-width:100%;max-height:100dvh;height:100dvh;margin:0;padding:20px 20px max(20px,env(safe-area-inset-bottom));border:0;border-radius:0;overflow-x:hidden;overscroll-behavior:contain}.verificationKey{margin:12px 0 24px}.verificationKey code{font-size:16px}.verificationDigits{gap:6px}.verificationDigits input{width:calc((100% - 30px)/6);max-width:48px;min-height:56px!important}.verificationRecoveryCodes{gap:8px}.verificationSymbol{margin-top:24px}.verificationSaved input{min-height:18px!important}}
 @media(max-width:600px){.verificationConnect .verificationKey{order:-1}}
 @media(prefers-reduced-motion:reduce){.verificationFlow *,.verificationFlow *::before,.verificationFlow *::after,.verificationCard *,.verificationCard *::before,.verificationCard *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* Zorunlu 2FA kurulumu: diğer kod ekranlarıyla aynı düz görünüm. */
+html body #root main.accountSettings:has(.requiredTwoFactor){display:grid;place-items:center;box-sizing:border-box;min-height:100dvh;padding:24px 16px;background:#080b0d}
+html body #root main.accountSettings:has(.requiredTwoFactor) .accountWorkspace{width:min(420px,100%);margin:0;padding:0}
+html body #root .accountCard.requiredTwoFactor{border:0;padding:0;background:none;box-shadow:none;text-align:center;animation:verification-appear .4s ease-out both}
+html body #root .requiredTwoFactor>header{display:grid;justify-items:center;gap:8px;text-align:center}
+html body #root .requiredTwoFactor .verificationSymbol{display:none}
+.verificationFlow .verificationDigits input{border-color:#1e2529;border-radius:12px;background:#111619;transition:border-color .18s ease,background .18s ease}
+.verificationFlow .verificationDigits input:focus{border-color:#10b981;background:#121c1a}
+.verificationFlow .verificationPrimary,.accountDialog .verificationFlow .verificationPrimary{min-height:52px;border-radius:12px}

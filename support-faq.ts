@@ -115,8 +115,8 @@ export const FAQS: Faq[] = [
   {
     "id": "f16",
     "category": "trading",
-    "q": "Risk Kasası ne işe yarar?",
-    "a": "Risk Kasası, işleme girmeden önce en fazla ne kadar kaybetmeyi göze aldığına göre güvenli pozisyon büyüklüğünü hesaplar. Ayrıca günlük zarar ve işlem sayısı için üst sınırlar koymanı sağlar."
+    "q": "Risk sınırlarımı nereden ayarlarım?",
+    "a": "Risk sınırları işlem ekranının içindedir: Master Trade veya Demo İşlem sekmesinde risk paketini ve günlük kayıp sınırını seçersin. Canlı ve demo aynı şekilde çalışır."
   },
   {
     "id": "f17",

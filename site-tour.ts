@@ -25,7 +25,7 @@ export type TourStep = {
   /** Kullanıcı bu Master Trade sekmesine dokunana kadar "İleri" kapalı kalır. */
   press?: 'canli'
   /** Adımın gösterilmesi için Master Trade'de bu sekmede olunmalı. */
-  need?: 'canli' | 'analiz'
+  need?: 'canli'
   extra?: 'plans' | 'voice'
   /** "Sen dene" adımı: bu öğelerden birine dokunulursa adım kendiliğinden tamamlanır. "İleri" hiçbir zaman kilitlenmez. */
   tap?: string[]
@@ -46,42 +46,37 @@ export function buildTourSteps(premium: boolean, phone = false): TourStep[] {
   const steps: TourStep[] = [
     {id: 'home', pin: 'ana sayfa', kicker: 'ANA SAYFA', title: 'Her şey buradan başlar',
       body: phone
-        ? 'Ana sayfada bakiyeni, günün özetini ve piyasanın durumunu görürsün. Diğer sayfalara alttaki menüden geçersin; sağdaki Menü tuşunda Tarama, Performans, Destek gibi sayfalar var.'
-        : 'Ana sayfada çalışma alanlarını kartlar halinde görürsün: İşlem, Master Trade, Analist, Tarama, Performans, Destek ve diğerleri. Bir karta tıklayınca o sayfa açılır; geri dönmek için sayfadaki Geri tuşunu kullanırsın. En altta Piyasa Nabzı canlı fiyatları gösterir.',
+        ? 'Ana sayfada bakiyeni, günün özetini ve piyasanın durumunu görürsün. Diğer sayfalara alttaki menüden geçersin; sağdaki Menü tuşunda Destek, Ayarlar gibi sayfalar var.'
+        : 'Ana sayfada çalışma alanlarını kartlar halinde görürsün: İşlem, Master Trade, Analist, Performans, Destek ve diğerleri. Bir karta tıklayınca o sayfa açılır; geri dönmek için sayfadaki Geri tuşunu kullanırsın.',
       view: 'dashboard', targets: phone ? [`${NAV} button:first-child`] : [CARDS]},
-    {id: 'analysis', kicker: 'ANALİST VE TARAMA', title: 'Coini sen seç, Kais sadeleştirsin',
-      body: `Analist, seçtiğin coin için yönü, güven puanını ve olası hedefleri sade bir dille gösterir. Tarama, piyasadaki fırsatları senin yerine süzer. ${phone ? 'İkisini de alttaki Menü tuşundan açarsın.' : 'İkisi de ana sayfadaki kartlarda.'}`,
+    {id: 'analysis', kicker: 'ANALİST', title: 'Coini sen seç, Kais sadeleştirsin',
+      body: `Analist tüm coinleri listeler; bir coine dokununca yönü, güven puanını ve olası hedefleri sade bir dille gösterir. ${phone ? 'Alttaki menüden açarsın.' : 'Ana sayfadaki kartlarda.'}`,
       feats: [{icon: '✦', text: 'Kais özeti: büyük trend, RSI, hacim ve analist puanı tek bakışta'}, {icon: '★', text: 'Yıldıza bas, coin takip listene girsin'}, {icon: '✔', text: 'Sinyal karnesi: bu coinde geçmiş sinyallerin kaçı tuttu'}, {icon: '⇄', text: '“Coinleri karşılaştır”: en çok üç coin yan yana'}, {icon: '?', text: 'Skorların yanındaki soru işareti ne demek olduğunu anlatır', wide: true}],
-      note: 'Skorlar analiz çıktısıdır; kazanç garantisi değildir.', view: 'analyst', targets: ['.coinSnapshot', '.coinAnalysisToolbar']},
+      note: 'Skorlar analiz çıktısıdır; kazanç garantisi değildir.', view: 'analyst', targets: ['.apList', '.apPage']},
     {id: 'alerts-digest', kicker: 'TAKİP VE ALARM', title: 'Sen bakmasan da Kais izlesin',
       body: 'Takip listene eklediğin coinleri her sabah özetleyebilir, istediğin RSI ya da hacim koşulunda da haber verebilir. Telefon bildirimini açtıysan bunlar site kapalıyken de gelir.',
       feats: [{icon: '☀', text: 'Sabah özeti: takip listendeki coinlerin kısa durumu, seçtiğin saatte'}, {icon: '🔔', text: 'Akıllı alarm: “RSI 70’i geçince” ya da “hacim 3 katına çıkınca” (Master Trade grafiğinde)'}, {icon: '📲', text: 'Bildirim izni açıksa telefona düşer', wide: true}],
-      note: 'Bunlar işlem sinyali değildir; yalnız bilgi verir ve emir göndermez.', view: 'analyst', targets: ['.watchlist', '.coinAnalysisToolbar']},
+      note: 'Bunlar işlem sinyali değildir; yalnız bilgi verir ve emir göndermez.', view: 'analyst', targets: ['.apTabs', '.apPage']},
   ]
   if (premium) {
     steps.push(
       {id: 'pick-coin', pin: 'coin listesi', kicker: 'SEN DENE', title: 'Bir coin seç',
-        body: 'Listeden bir coine dokun: grafik ve analiz o coine geçer. Denemek istemezsen İleri ile devam edebilirsin; hiçbir şey kaydedilmez ve işlem açılmaz.',
-        view: 'master-trade', targets: ['.refMarketRow:not(.selected)', '.refMarketRow'], need: 'analiz', tap: ['.refMarketRow'],
-        tapNudge: 'Parlayan satıra dokunmayı dene.', tapDone: 'Harika! Grafik seçtiğin coine geçti.'},
+        body: 'Listeden bir coine dokun: analizi açılır. Denemek istemezsen İleri ile devam edebilirsin; hiçbir şey kaydedilmez ve işlem açılmaz.',
+        view: 'analyst', targets: ['.apRow'], tap: ['.apRow'],
+        tapNudge: 'Parlayan satıra dokunmayı dene.', tapDone: 'Harika! Coinin analizi açıldı.'},
       {id: 'studio', pin: 'tam ekran grafik', kicker: 'ANALİZ STÜDYOSU', title: 'Grafik tam ekranda',
         body: phone
-          ? '“Analysis Studio” düğmesi grafiği yatay tam ekranda açar. Düğmeye bas, telefonu yan çevir; kapatınca kaldığın yere dönersin.'
-          : '“Analysis Studio” düğmesi grafiği tek tıkla tam ekranda açar. Kapatınca kaldığın yere dönersin.',
+          ? 'Stüdyo (mum grafiği) düğmesi grafiği yatay tam ekranda açar. Düğmeye bas, telefonu yan çevir; kapatınca kaldığın yere dönersin.'
+          : 'Stüdyo (mum grafiği) düğmesi grafiği tek tıkla tam ekranda açar. Kapatınca kaldığın yere dönersin.',
         hero: 'studio',
         feats: [{icon: '✎', text: 'Çizim araçları: çizgi, trend, alarm'}, {icon: '🔎', text: 'Coin seçici, zaman dilimi, göstergeler'}, {icon: '✦', text: '“Kais AI’a Sor” grafiği yorumlar'}, {icon: '▤', text: 'Analiz paneli: giriş, stop, hedefler'}],
         note: 'Seviyeler analiz çıktısıdır; kazanç garantisi değildir.',
-        view: 'master-trade', targets: ['.kfsStudioBtn'], need: 'analiz'},
+        view: 'analyst', targets: ['.apStudioMini', '.apList .apIcon']},
       {id: 'studio-trade', pin: 'işlem aç', kicker: 'ANALİZ STÜDYOSU', title: 'İşlem aç ve canlı takip',
         body: '“İşlem aç” Manuel işlem panelini o coinle açar. Emir yine aynı güvenlik adımlarından geçer; Kais senin yerine emir göndermez.',
         hero: 'trade',
         feats: [{icon: '🛡', text: 'Dry-run, ARM kilidi ve yazı onayı aynı'}, {icon: '📈', text: 'Emir sonrası grafikte canlı takip'}, {icon: '💹', text: 'Açık pozisyonda giriş, stop ve hedef çizgileri ile anlık kâr/zarar kartı görünür. Kart yalnız gösterir; pozisyonu kapatmaz.', wide: true}],
-        view: 'master-trade', targets: phone ? ['.refTradeCta'] : ['.refTradeBtn'], need: 'analiz'},
-      {id: 'plan-preview', pin: 'plan önizleme', kicker: 'MASTER TRADE', title: 'Planı önce kâğıtta dene',
-        body: 'Grafiğin altındaki “Plan önizleme” giriş, stop ve hedef çizgilerini koyar. Çizgileri sürükle ya da yaz; risk/ödül, olası kâr ve zarar anında görünür. Emir göndermez.',
-        feats: [{icon: '🎯', text: 'Çizgileri sürükleyerek riski ayarla'}, {icon: '🧠', text: '“AI seviyelerini çiz”: Kais’in söylediği destek ve dirençler'}, {icon: '▦', text: 'Çoklu bakış: 2 ya da 4 coin yan yana'}, {icon: '➜', text: 'Analizden “Planı Master Trade’e taşı” ile hazır gelir'}],
-        note: 'Önizleme yalnız hesap yapar; işlemi sen ayrıca onaylarsın.',
-        view: 'master-trade', targets: ['.refPlanBtn'], need: 'analiz'},
+        view: 'analyst', targets: ['.apStudioMini', '.apList .apIcon']},
       {id: 'master-press', pin: 'Canlı İşlem', kicker: 'MASTER TRADE', title: 'Canlı İşlem sekmesine dokun',
         body: 'Master Trade, canlı işlem alanındır. Parlayan “Canlı İşlem” sekmesine dokunarak devam edelim; sen dokunana kadar bekliyorum.',
         view: 'master-trade', targets: TAB_CANLI, press: 'canli'},
@@ -97,7 +92,7 @@ export function buildTourSteps(premium: boolean, phone = false): TourStep[] {
   }
   steps.push(
     {id: 'risk', kicker: 'RİSK VE PERFORMANS', title: 'Sınırlarını ve geçmişini izle',
-      body: `Risk sayfası pozisyon kontrollerini ve sınırlarını, Performans geçmiş sonuçlarını gösterir. ${phone ? 'İkisi de Menü tuşunun içinde.' : 'İkisi de ana sayfadaki kartlarda.'} Geçmiş sonuç, gelecek için garanti değildir.`,
+      body: `Risk ve günlük sınır işlem ekranının içinden ayarlanır; Performans geçmiş sonuçlarını gösterir. ${phone ? 'Performans alttaki menüde.' : 'Performans ana sayfadaki kartlarda.'} Geçmiş sonuç, gelecek için garanti değildir.`,
       view: 'performance'},
     {id: 'plans', kicker: 'PAKETLER', title: premium ? 'Master Mode açık' : 'Ücretsiz mi, Premium mu?',
       body: premium ? 'Premium üyeliğin aktif. Paketler sayfasından planını ve faturalarını yönetebilirsin.' : 'İkisiyle de Kais’i kullanırsın. Fark, ne kadar ve ne derinlikte baktığında:',

@@ -21,7 +21,7 @@ import {CoinIcon} from './src/components/CoinIcon'
 import {MasterTradeAccordions} from './MasterTradeAccordions'
 import {MasterTradeMarketWatch} from './MasterTradeMarketWatch'
 import {MasterTradeCoinPicker} from './MasterTradeCoinPicker'
-import {OPEN_STUDIO_EVENT, consumeStudioRequest, requestManualTrade} from './trade-intent'
+import {OPEN_STUDIO_EVENT, consumeStudioRequest, takeStudioReturn, requestManualTrade} from './trade-intent'
 import type {MarketScore} from './master-market-data'
 import type {MasterMarketFeed} from './useMasterMarketQuotes'
 import {TRADING_TIMEFRAMES} from './account-settings-api'
@@ -681,11 +681,27 @@ export default function MasterTradeReference(props: Props) {
   const openStudioRef = useRef(openStudio)
   openStudioRef.current = openStudio
   useEffect(() => {
-    if (consumeStudioRequest()) openStudioRef.current(studioButton.current)
     const onOpen = () => { if (consumeStudioRequest()) openStudioRef.current(studioButton.current) }
+    // Ekran kurulurken bir kez yeniden kurulabiliyor; hemen açılırsa kapanış geri tuşu yeni stüdyoyu da kapatıyor.
+    const timer = window.setTimeout(onOpen, 200)
     window.addEventListener(OPEN_STUDIO_EVENT, onOpen)
-    return () => window.removeEventListener(OPEN_STUDIO_EVENT, onOpen)
+    return () => { window.clearTimeout(timer); window.removeEventListener(OPEN_STUDIO_EVENT, onOpen) }
   }, [])
+  const studioSeen = useRef(false)
+  useEffect(() => {
+    if (fullscreen.state.open) { studioSeen.current = true; return }
+    if (!studioSeen.current) return
+    studioSeen.current = false
+    const back = takeStudioReturn()
+    if (!back) return
+    window.setTimeout(() => {
+      if (back === 'analyst') { window.dispatchEvent(new CustomEvent('protrebot-navigate', {detail: 'analyst'})); return }
+      const url = new URL(window.location.href)
+      url.searchParams.set('tab', 'canli')
+      window.history.pushState(window.history.state, '', url)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    }, 80)
+  }, [fullscreen.state.open])
   const rotateOverlay = useExitTransition(rotating)
   // Mobil geri: seçici açılırken kendi geçmiş kaydı eklenir (tam ekran işareti korunur); geri yalnız seçiciyi kapatır.
   const openCoinPicker = () => {
@@ -875,11 +891,11 @@ export default function MasterTradeReference(props: Props) {
   const livePosition = (props.positions ?? []).find(item => item.symbol === props.symbol && Math.abs(Number(item.quantity) || 0) > 0) ?? null
   const reasons = available ? [...new Set([...decision.reasons, ...(decision.direction === 'LONG' ? decision.longCase : decision.direction === 'SHORT' ? decision.shortCase : [])])].slice(0, 4) : []
   const action = !available ? 'Analiz yok' : ['WAIT', 'WATCH', 'NO TRADE'].includes(decision.status) ? decision.status === 'NO TRADE' ? 'BEKLE / NO TRADE' : 'BEKLE' : decision.direction === 'LONG' ? (currentLang() === 'en' ? 'BUY' : 'AL') : decision.direction === 'SHORT' ? (currentLang() === 'en' ? 'SELL' : 'SAT') : 'BEKLE'
-  const tabs = [{id: 'analiz', label: 'Analiz', Icon: BarChart3}, {id: 'canli', label: demo ? 'Demo İşlem' : 'Canlı İşlem', Icon: Activity}, {id: 'pozisyonlar', label: 'Pozisyonlar', Icon: Wallet}, {id: 'baglanti', label: 'Bağlantı', Icon: Cable}] as const
+  const tabs = [{id: 'canli', label: demo ? 'Demo İşlem' : 'Canlı İşlem', Icon: Activity}, {id: 'pozisyonlar', label: 'Pozisyonlar', Icon: Wallet}, {id: 'baglanti', label: 'Bağlantı', Icon: Cable}] as const
   return <section className="masterReferenceAnalysis" data-layout-tab="analiz" data-slim="true">
     <header className="refHeader masterTradeTerminalHeader">
       <a className="refBrand" href="/" aria-label="Kaistrade ana sayfa"><BrandLogo height={31}/></a>
-      <nav role="tablist" aria-label="Master Trade sections">{tabs.map(({id, label, Icon}) => <button key={id} id={`masterTradeTab-${id}`} type="button" role="tab" aria-selected={id === 'analiz'} aria-controls={`masterTradePanel-${id}`} onClick={() => props.onNavigate(id)}><Icon/>{label}</button>)}</nav>
+      <nav role="tablist" aria-label="Master Trade sections">{tabs.map(({id, label, Icon}) => <button key={id} id={`masterTradeTab-${id}`} type="button" role="tab" aria-selected={false} aria-controls={`masterTradePanel-${id}`} onClick={() => props.onNavigate(id)}><Icon/>{label}</button>)}</nav>
       {demo
         ? <span className="refConnection" data-connected={props.demoConnected === true}><i/>{props.demoConnected === null || props.demoConnected === undefined ? 'DEMO OKUNUYOR' : props.demoConnected ? 'DEMO BAĞLI' : 'DEMO BAĞLANTI YOK'}</span>
         : <span className="refConnection" data-connected={live?.connected === true}><i/>{live?.connected ? 'BAĞLI' : 'BAĞLANTI YOK'}{locked && <><LockKeyhole/> KİLİTLİ</>}</span>}

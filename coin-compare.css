@@ -1,0 +1,20 @@
+/* Coin karşılaştırma: kutusuz, ince çizgili tablo; üstün değer yalnız yeşil. */
+html body #root .cmpWrap.cmpWrap:not(#_):not(#__):not(#___){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;margin:4px 0 12px!important}
+html body #root .cmpWrap:not(#_):not(#__):not(#___) button{margin:0!important;box-shadow:none!important;font:600 13px/1.2 var(--font-sans,system-ui),sans-serif!important;letter-spacing:0!important;text-transform:none!important;cursor:pointer}
+html body #root .cmpWrap:not(#_):not(#__):not(#___) .cmpPicked{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
+html body #root .cmpWrap:not(#_):not(#__):not(#___) .cmpPicked>span{display:inline-flex;align-items:center;border:1px solid #23292e;border-radius:10px;background:#171b20}
+html body #root .cmpWrap:not(#_):not(#__):not(#___) .cmpPicked>span button{min-height:36px!important;min-width:0!important;border:0!important;padding:0 4px 0 12px!important;background:none!important;color:#f2f5f4!important}
+html body #root .cmpWrap:not(#_):not(#__):not(#___) .cmpPicked>span .cmpRemove{display:grid;place-items:center;width:34px!important;padding:0!important;color:#7d8790!important}
+html body #root .cmpWrap:not(#_):not(#__):not(#___) svg{width:14px!important;height:14px!important}
+html body #root .cmpWrap:not(#_):not(#__):not(#___) .cmpAdd{display:inline-flex;align-items:center;gap:6px;min-height:38px!important;border:1px dashed #2c343a!important;border-radius:10px!important;padding:0 12px!important;background:none!important;color:#a1aaa9!important}
+html body #root .cmpWrap:not(#_):not(#__):not(#___) .cmpChips{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);animation:cmpIn .22s ease-out}
+html body #root .cmpWrap:not(#_):not(#__):not(#___) .cmpChips button{flex:0 0 auto;min-height:34px!important;border:0!important;border-radius:9px!important;padding:0 12px!important;background:#171b20!important;color:#c9d0d4!important}
+html body #root .cmpWrap:not(#_):not(#__):not(#___) .cmpTable{width:100%!important;min-width:0!important;margin:0!important;border-collapse:collapse!important;table-layout:fixed!important}
+html body #root .cmpWrap:not(#_):not(#__):not(#___) .cmpTable :is(th,td){border:0!important;border-bottom:1px solid #1d2227!important;padding:11px 4px!important;background:none!important;white-space:normal!important;overflow-wrap:break-word;text-align:right!important;vertical-align:middle;font-size:13px!important;line-height:1.35!important;font-variant-numeric:tabular-nums}
+html body #root .cmpWrap:not(#_):not(#__):not(#___) .cmpTable tr>th:first-child{width:28%;padding-left:0!important;text-align:left!important;color:#7d8790!important;font-weight:500!important}
+html body #root .cmpWrap:not(#_):not(#__):not(#___) .cmpTable thead th{color:#f2f5f4!important;font-weight:700!important}
+html body #root .cmpWrap:not(#_):not(#__):not(#___) .cmpTable td{color:#d6dade!important;font-weight:500!important}
+html body #root .cmpWrap:not(#_):not(#__):not(#___) .cmpTable td[data-best]{color:#10b981!important;font-weight:700!important}
+html body #root .cmpWrap:not(#_):not(#__):not(#___) .cmpTable tbody tr:last-child :is(th,td){border-bottom:0!important}
+@keyframes cmpIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+html body #root .cmpWrap:not(#_):not(#__):not(#___) .cmpTable tr{background:none!important}

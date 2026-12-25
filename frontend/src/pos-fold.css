@@ -1,0 +1,7 @@
+/* Otomatik ekranı: açık pozisyonlar tek satır; ayrıntı istenince açılır. */
+html body #root main.v26App .masterTradePage.masterTradePage .lcRoot.lcRoot .lcPosFold{display:grid;gap:10px;min-width:0}
+html body #root main.v26App .masterTradePage.masterTradePage .lcRoot.lcRoot .lcPosRow{display:flex;align-items:center;gap:14px;min-height:48px;padding:0 14px;border:1px solid rgba(148,163,184,.16);border-radius:12px}
+html body #root main.v26App .masterTradePage.masterTradePage .lcRoot.lcRoot .lcPosRow b{flex:1;min-width:0;font-size:14px;font-weight:600}
+html body #root main.v26App .masterTradePage.masterTradePage .lcRoot.lcRoot .lcPosRow .lcLink{flex:none;min-height:40px;padding:0;border:0;background:none;box-shadow:none;font-size:13px;white-space:nowrap}
+/* Telefonda günlük kayıp sınırı üstteki özette duruyor; "Bugün" kartında tekrar etmez. */
+@media (max-width:640px){ html body #root main.v26App .masterTradePage.masterTradePage .lcRoot.lcRoot .lcToday .lcDayLimit{display:none!important} }

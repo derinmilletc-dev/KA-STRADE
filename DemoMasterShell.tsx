@@ -1,5 +1,5 @@
 import type {RefCallback} from 'react'
-import {Activity, BarChart3, Cable, Wallet} from 'lucide-react'
+import {Activity, Cable, Wallet} from 'lucide-react'
 import './master-trade-analysis-v2.css'
 import './live-modern.css'
 import './live-terminal.css'
@@ -17,9 +17,8 @@ import './demo-mt5.css'
 
 // Demo İşlem Masası, Master Trade sayfasının görünümünü kullanır. Yalnız görünüm: demo motoru ve
 // demo emir akışı (BinanceDemo) aynen kalır; canlı motora hiçbir istek buradan gitmez.
-export type DemoMasterTab = 'analiz' | 'canli' | 'pozisyonlar' | 'baglanti'
+export type DemoMasterTab = 'canli' | 'pozisyonlar' | 'baglanti'
 export const DEMO_MASTER_TABS = [
-  {id: 'analiz', label: 'Analiz', icon: BarChart3},
   {id: 'canli', label: 'Demo İşlem', icon: Activity},
   {id: 'pozisyonlar', label: 'Pozisyonlar', icon: Wallet},
   {id: 'baglanti', label: 'Bağlantı', icon: Cable},

@@ -11,7 +11,6 @@ const PAGES: {view: AgentView; names: string[]; label: {tr: string; en: string}}
   {view: 'trading', names: ['islem sayfa', 'islemler', 'trading'], label: {tr: 'İşlem', en: 'Trading'}},
   {view: 'support', names: ['destek', 'yardim', 'support'], label: {tr: 'Destek', en: 'Support'}},
   {view: 'setup', names: ['ayarlar', 'ayar sayfa', 'kurulum', 'profil', 'hesabim', 'hesap sayfa', 'settings', 'profile', 'account'], label: {tr: 'Ayarlar', en: 'Settings'}},
-  {view: 'ops', names: ['operasyon', 'operations'], label: {tr: 'Operasyon', en: 'Operations'}},
   {view: 'pricing', names: ['paketler', 'paket', 'fiyatlar', 'planlar', 'abonelik', 'uyelik', 'premium', 'pricing', 'plans', 'subscription', 'membership'], label: {tr: 'Paketler', en: 'Plans'}},
   {view: 'billing', names: ['fatura', 'odeme', 'billing', 'payment'], label: {tr: 'Fatura', en: 'Billing'}},
   {view: 'dashboard', names: ['ana sayfa', 'anasayfa', 'ana ekran', 'ana menu', 'kontrol paneli', 'home', 'dashboard'], label: {tr: 'Ana sayfa', en: 'Home'}},
@@ -42,6 +41,7 @@ export function parseNavigation(message: string, language: 'tr' | 'en'): {view: 
   // Master Trade sekmesi: yalnızca "master" geçiyorsa (ör. "master trade pozisyonlar sekmesini aç").
   if (/\bmaster/.test(text)) {
     const tab = TABS.find(item => item.re.test(text))
+    if (tab?.tab === 'analiz') return {view: 'analyst', label: language === 'en' ? 'Analyst' : 'Analist'}
     if (tab) return {view: 'master-trade', label: tab.label[language], tab: tab.tab}
   }
   if (core.split(' ').length > 7) return null

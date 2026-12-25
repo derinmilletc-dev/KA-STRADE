@@ -519,7 +519,6 @@ test('MFA password login stores no session until challenge verification succeeds
   await expect(page.getByRole('heading', {name: 'İki aşamalı doğrulama'})).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('protrebot-v25-session'))).toBeNull()
   await page.getByLabel('2FA veya kurtarma kodu').fill('123456')
-  await page.getByRole('button', {name: 'DOĞRULA VE GİRİŞ YAP'}).click()
   await expect(page.getByRole('heading', {name: 'Profil & Ayarlar'})).toBeVisible()
 })
 
@@ -534,7 +533,7 @@ test('Google MFA handoff strips challenge from URL and verifies before restoring
   await expect(page).toHaveURL(`${base}/settings`)
   await expect(page.getByRole('heading', {name: 'İki aşamalı doğrulama'})).toBeVisible()
   await page.getByLabel('2FA veya kurtarma kodu').fill('RECOVERY-CODE')
-  await page.getByRole('button', {name: 'DOĞRULA VE GİRİŞ YAP'}).click()
+  await page.getByRole('button', {name: 'Doğrula', exact: true}).click()
   await expect(page.getByRole('heading', {name: 'Profil & Ayarlar'})).toBeVisible()
 })
 
@@ -543,7 +542,6 @@ test('Expired MFA does not create a session or claim success', async ({page}) =>
   await page.route('**/api/v22/auth/2fa/login', route => route.fulfill({status: 401, json: {detail: 'Doğrulama süresi doldu. Yeniden giriş yapın.'}}))
   await page.goto(`${base}/settings?mfa_challenge=expired-challenge`)
   await page.getByLabel('2FA veya kurtarma kodu').fill('123456')
-  await page.getByRole('button', {name: 'DOĞRULA VE GİRİŞ YAP'}).click()
   await expect(page.getByRole('alert').filter({hasText: 'Doğrulama süresi doldu'})).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('protrebot-v25-session') || sessionStorage.getItem('protrebot-v25-session'))).toBeNull()
   await expect(page.getByRole('heading', {name: 'Profil & Ayarlar'})).toHaveCount(0)
@@ -554,7 +552,7 @@ test('Password recovery stays accessible to authenticated users', async ({page})
   await page.goto(`${base}/settings`)
   await page.getByRole('button', {name: 'Parolayı değiştir'}).click()
   await page.getByRole('link', {name: 'Parolamı unuttum'}).click()
-  await expect(page.getByRole('button', {name: 'YENİLEME BAĞLANTISI GÖNDER'})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Bağlantı gönder'})).toBeVisible()
 })
 
 test('Saved symbol/timeframe apply on initial load without enabling Auto Trade', async ({page}) => {

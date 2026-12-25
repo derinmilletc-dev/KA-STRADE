@@ -167,7 +167,7 @@ const subscribeTab = (notify: () => void) => {
 }
 const readTab = (): MasterTradeTab => {
   const requested = new URLSearchParams(window.location.search).get('tab')
-  return MASTER_TRADE_TABS.find(tab => tab.id === requested)?.id ?? 'analiz'
+  return MASTER_TRADE_TABS.find(tab => tab.id === requested)?.id ?? 'canli'
 }
 const subscribePresentation = (notify: () => void) => {
   const media = window.matchMedia(`(min-width: ${MASTER_LAYOUT_DESKTOP_WIDTH}px)`)
@@ -193,7 +193,7 @@ const navigateTab = (tab: MasterTradeTab) => {
 // canlı hesap/durum sorguları, canlı risk önizlemesi ve canlı işlem paneli hiç çalışmaz. Pozisyonlar demo hesabından gelir.
 export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = false, demoPositions, demoConnected, onDemoTab }: { onBack?: () => void; assistantSlotRef?: RefCallback<HTMLDivElement>; embedDemo?: boolean; demoPositions?: readonly unknown[]; demoConnected?: boolean | null; onDemoTab?: (tab: MasterTradeTab) => void }) {
   const {premium, owner, userId} = useMemberAccess()
-  const urlTab = useSyncExternalStore(subscribeTab, readTab, () => 'analiz' as MasterTradeTab)
+  const urlTab = useSyncExternalStore(subscribeTab, readTab, () => 'canli' as MasterTradeTab)
   const layoutTab: MasterTradeTab = embedDemo ? 'analiz' : urlTab
   const coinbaseVisible = useCoinbaseVisible()
   const [exchange, setExchangeState] = useState<Exchange>(() => { const saved = readExchange(); return COINBASE_FROZEN && saved === 'coinbase' ? 'binance' : saved ?? 'binance' })
@@ -1031,7 +1031,7 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
           {masterTradeOffline && <p className="masterTradeFocusNotice">Market bağlantısı bekleniyor. İşlem kararı ve canlı metrikler veri gelene kadar pasif tutuluyor.</p>}
         </section>
 
-        {!embedDemo && <nav className="masterTradeTabs" aria-label="Master Trade" role="tablist"><img className="masterTradeBrandLogo" src="/kaistrade-logo-trim.png" alt="KaisTrade" width={896} height={216}/>{MASTER_TRADE_TABS.map(({id,label,icon:Icon}) => <button key={id} type="button" id={`master-tab-${id}`} role="tab" aria-selected={layoutTab === id} aria-controls={`master-panel-${id}`} onClick={() => navigateTab(id)}><Icon aria-hidden="true"/><span>{label}</span></button>)}</nav>}
+        {!embedDemo && <nav className="masterTradeTabs" aria-label="Master Trade" role="tablist"><img className="masterTradeBrandLogo" src="/kaistrade-logo-trim.png" alt="KaisTrade" width={896} height={216}/>{MASTER_TRADE_TABS.filter(tab => tab.id !== 'analiz').map(({id,label,icon:Icon}) => <button key={id} type="button" id={`master-tab-${id}`} role="tab" aria-selected={layoutTab === id} aria-controls={`master-panel-${id}`} onClick={() => navigateTab(id)}><Icon aria-hidden="true"/><span>{label}</span></button>)}</nav>}
         </div>
 
         <div className="masterTradeWorkspace" id="master-panel-analiz" role="tabpanel" aria-labelledby="master-tab-analiz" hidden={layoutTab !== 'analiz'}>
@@ -1233,19 +1233,6 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
           }} />}
 
         <div className="masterTradeDataGrid" hidden={layoutTab === 'canli' || layoutTab === 'baglanti'}>
-          <section className="masterTradePanel riskMonitorPanel" hidden={layoutTab !== 'baglanti'} data-i18n-skip>
-            <div className="panelHeader">
-              <div>
-                <h3>{currentLang() === 'tr' ? 'Bugünkü risk durumu' : "Today's risk"}</h3>
-              </div>
-              <Gauge className="panelHeaderIcon" />
-            </div>
-            <div className="riskMonitorGrid">
-              {riskMetrics.filter(metric => metric.value !== '--').map((metric) => <div key={metric.label}><small>{metric.label}</small><strong className={metric.tone}>{metric.value}</strong></div>)}
-              {riskMetrics.every(metric => metric.value === '--') && <div><small>{currentLang() === 'tr' ? 'Durum' : 'Status'}</small><strong className="muted">{currentLang() === 'tr' ? 'Hesap bağlanınca görünür' : 'Shown after you connect'}</strong></div>}
-            </div>
-          </section>
-
           <section className="masterTradePanel positionsPanel widePanel" hidden={layoutTab !== 'pozisyonlar'}>
             {layoutTab === 'pozisyonlar' && <OpenPositionsPanel
               rows={openRows} unavailable={positionsUnavailable} busy={positionActionBusy} formatPnl={signedUsdt}
