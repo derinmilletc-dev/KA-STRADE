@@ -1,4 +1,5 @@
 import HomeCalendar from './HomeCalendar'
+import {homeTips} from './home-tips'
 import { useEffect, useRef, useState } from 'react'
 import {Check, ChevronRight, Eye, EyeOff} from 'lucide-react'
 import { API_BASE } from './api'
@@ -95,6 +96,8 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
   // İlk yanıtlar gelene kadar yanlış durum (ör. bağlı hesap için "Hesabını bağla", premium için "Ücretsiz plan") göstermeyiz.
   const [loaded, setLoaded] = useState({session: false, subscription: false, live: false, demo: false})
   const [timedOut, setTimedOut] = useState(false)
+  const [tipIndex, setTipIndex] = useState(0)
+  useEffect(() => { const timer = window.setInterval(() => setTipIndex(index => index + 1), 20_000); return () => window.clearInterval(timer) }, [])
   const settled = homeCache.ready === true || timedOut || (ready && loaded.session && loaded.subscription && loaded.live && loaded.demo)
   const markLoaded = (key: keyof typeof loaded) => setLoaded(current => current[key] ? current : {...current, [key]: true})
 
@@ -181,6 +184,11 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
     return {kind: 'free', title: t.free, detail: t.freeDetail, days: null, progress: 0}
   })()
 
+  // Duruma göre değişen öneri: ekrandaki hesabın açık işlemi, kâr/zararı ve bakiyesi.
+  const openCount = shownReady && Array.isArray(shown?.positions) ? shown.positions.length : 0
+  const tips = homeTips(currentLang() === 'en' ? 'en' : 'tr', {open: openCount, pnl: shownReady && finite(shown?.unrealized_pnl) ? shown.unrealized_pnl : 0,
+    emptyBalance: active === 'live' && shownReady && (shown?.wallet_balance ?? 1) <= 0, longPct: null})
+
     return <section className="mobileHome" aria-label={t.home} data-i18n-skip="">
     <p className="mhHello">{t.greet(new Date().getHours())}{name ? <>, <b>{name}</b></> : null}</p>
 
@@ -223,6 +231,8 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
         </div>}
       </>}
     </div>}
+
+    {settled && <p className="khTip">{tips[tipIndex % tips.length]}</p>}
 
     {settled && <nav className="khNav" aria-label={t.home}>
       <button type="button" className="mhRow khGo" onClick={() => onNavigate('master-trade')}>
