@@ -245,7 +245,7 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
       <button type="button" onClick={() => onNavigate('trading')}>{t.goDemo}</button>
     </nav>}
 
-    {settled && <p className="khTip">{tips[tipIndex % tips.length]}</p>}
+    {settled && <p className="khTip"><b>{t.tip}</b>{tips[tipIndex % tips.length]}</p>}
 
     {settled && openCount > 0 && <ul className="khOpen" aria-label={t.openLabel}>
       {(shown?.positions as Record<string, unknown>[]).slice(0, 3).map((row, index) => {
