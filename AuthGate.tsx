@@ -1,5 +1,6 @@
 import SnowFall from './SnowFall'
 import MfaScreen from './MfaScreen'
+import AuthFocus from './AuthFocus'
 import {clearHomeCache} from './home-cache'
 import {useGreeting} from './Greeting'
 import './greeting.css'
@@ -747,6 +748,36 @@ export default function AuthGate({children,surface='customer'}:{children:ReactNo
     const loginGreeting = greeting
     if (mode === 'mfa') return <><MaintenanceCountdown variant="login"/><MfaScreen code={mfaCode} onCode={value => {setMfaCode(value);setFieldErrors(current => ({...current,mfa:''}));if (submitFailed) {setSubmitFailed(false);setMessage('')}}}
       onSubmit={submit} onBack={() => {setMfaChallenge('');setMfaCode('');setMessage('');setSubmitFailed(false);setMode('login')}} busy={busy} error={fieldErrors.mfa || (submitFailed ? message : '')}/></>
+    if (mode === 'forgot' || mode === 'reset' || mode === 'verify') {
+      const toLogin = () => {setMessage('');setSubmitFailed(false);setMode('login')}
+      const action = mode === 'forgot' ? 'Bağlantı gönder' : mode === 'reset' ? 'Parolayı güncelle' : 'E-postayı doğrula'
+      return <><MaintenanceCountdown variant="login"/><AuthFocus
+        title={mode === 'forgot' ? 'Parolanızı yenileyin' : mode === 'reset' ? 'Yeni parola belirleyin' : 'E-postanızı kontrol edin'}
+        sub={mode === 'forgot' ? 'E-postanıza yenileme bağlantısı gönderelim' : mode === 'verify' ? 'Bağlantıya dokunun ya da kodu girin' : undefined} onBack={toLogin}>
+        <form onSubmit={submit} noValidate={false} aria-busy={busy}>
+          {mode === 'forgot' && <label className="mfaLabel">E-posta<input required type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="siz@ornek.com"/></label>}
+          {mode === 'verify' && <label className="mfaLabel">Doğrulama kodu<input required value={verificationInput} onChange={event => {setVerificationInput(event.target.value);setFieldErrors(current => ({...current,verification:''}))}} autoComplete="one-time-code" autoCapitalize="off" spellCheck={false}/>{fieldErrors.verification && <em className="mfaError" role="alert">{fieldErrors.verification}</em>}</label>}
+          {mode === 'reset' && <>
+            <label className="mfaLabel">Doğrulama kodu<input required value={resetToken} onChange={event => setResetToken(event.target.value)}/></label>
+            <label className="mfaLabel">Yeni parola<input data-private="true" required type="password" autoComplete="new-password" maxLength={PASSWORD_MAX_LENGTH} aria-invalid={Boolean(fieldErrors.password)} value={resetPassword.password} onChange={event => {setResetPassword({...resetPassword,password:event.target.value});setFieldErrors(current => ({...current,password:''}))}}/></label>
+            {resetPassword.password && <div className="passwordRules mfaRules">{passwordRules(resetPassword.password).map(([label,passed]) => <span className={passed ? 'passed' : 'missing'} key={label}>{passed ? '✓' : '•'} {label}</span>)}</div>}
+            {fieldErrors.password && <em className="mfaError" role="alert">{fieldErrors.password}</em>}
+            <label className="mfaLabel">Yeni parola tekrar<input data-private="true" required type="password" autoComplete="new-password" maxLength={PASSWORD_MAX_LENGTH} aria-invalid={Boolean(fieldErrors.confirm_password)} value={resetPassword.confirm_password} onChange={event => {setResetPassword({...resetPassword,confirm_password:event.target.value});setFieldErrors(current => ({...current,confirm_password:''}))}}/></label>
+            {fieldErrors.confirm_password && <em className="mfaError" role="alert">{fieldErrors.confirm_password}</em>}
+            <label className="mfaLabel">2FA veya kurtarma kodu (etkinse)<input data-private="true" autoComplete="one-time-code" value={resetPassword.totp_code} onChange={event => setResetPassword({...resetPassword,totp_code:event.target.value})}/></label>
+          </>}
+          <button className="mfaSubmit" disabled={busy} aria-busy={busy}>{busy ? <LoaderCircle className="spin" aria-label="İşleniyor"/> : action}</button>
+        </form>
+        {message && message !== 'Oturum doğrulanıyor…' && <p className={`mfaNote${submitFailed ? ' mfaError' : ''}`} role={submitFailed ? 'alert' : 'status'}>{message}</p>}
+        {mode === 'verify' && <div className="authVerificationPanel mfaPanel">
+          <b>{verificationNotice ? 'E-posta kayıt için uygunsa doğrulama bağlantısı gönderildi.' : verificationMailFailed ? 'Doğrulama maili gönderilemedi.' : 'E-posta doğrulaması bekleniyor.'}</b>
+          <span>Gelmediyse spam klasörüne bakın.</span>
+          {verificationStatusToken && <button type="button" className="mfaGhost" disabled={busy || resendSeconds > 0} onClick={() => void resendVerification()}>Doğrulama mailini tekrar gönder{resendSeconds > 0 ? ` (${resendSeconds} sn)` : ''}</button>}
+          <button type="button" className="mfaGhost" disabled={busy} onClick={() => void startGoogle()}>Google ile devam et</button>
+        </div>}
+        {sessionUnavailable && <button type="button" className="mfaGhost" disabled={busy} onClick={() => void loadSession(token)}>Oturumu yeniden kontrol et</button>}
+      </AuthFocus></>
+    }
     return <LoginMarketShell>{market => <><MaintenanceCountdown variant="login"/><main className={`authPage${isRegistration ? ' authPageRegister' : ''}${mode === 'login' ? ' authPageLogin' : ''}`}>
       {mode !== 'login' && <p className="authMobileSlogan">KaisTrade piyasayı tek yerden yönetin</p>}
       {mode === 'login' && <header className="authMobileIdentity"><img src="/kaistrade-logo-trim.png" alt="KaisTrade"/><p className="authTagline"><span>TRADING INTELLIGENCE</span></p></header>}

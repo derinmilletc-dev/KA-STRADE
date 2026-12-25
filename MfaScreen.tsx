@@ -1,6 +1,6 @@
 import {type FormEvent, useEffect, useRef, useState} from 'react'
-import {ArrowLeft, LoaderCircle} from 'lucide-react'
-import './mfa-screen.css'
+import {LoaderCircle} from 'lucide-react'
+import AuthFocus from './AuthFocus'
 
 type Props = {code: string; onCode: (value: string) => void; onSubmit: (event: FormEvent) => void; onBack: () => void; busy: boolean; error: string}
 
@@ -17,11 +17,8 @@ export default function MfaScreen({code, onCode, onSubmit, onBack, busy, error}:
     form.current?.requestSubmit()
   }, [code, recovery, busy])
   useEffect(() => { input.current?.focus() }, [recovery])
-  return <main className="mfaPage">
-    <section className="mfaBox">
-      <img className="mfaLogo" src="/kaistrade-logo.png" alt="KaisTrade"/>
-      <h1>İki aşamalı doğrulama</h1>
-      <p>{recovery ? 'Kurtarma kodunu gir' : 'Uygulamandaki 6 haneli kod'}</p>
+  return <AuthFocus title="İki aşamalı doğrulama" sub={recovery ? 'Kurtarma kodunu gir' : 'Uygulamandaki 6 haneli kod'} onBack={onBack}
+    extra={<button type="button" onClick={() => { sent.current = ''; onCode(''); setRecovery(value => !value) }}>{recovery ? '6 haneli kod' : 'Kurtarma kodu'}</button>}>
       <form ref={form} onSubmit={onSubmit} noValidate aria-busy={busy}>
         <div className="mfaField" data-mode={recovery ? 'text' : 'cells'} data-error={error ? '1' : undefined}>
           {!recovery && <div className="mfaCells" aria-hidden="true" data-i18n-skip="">{Array.from({length: 6}, (_, i) => <i key={i} data-filled={code[i] ? '1' : undefined} data-active={focused && i === Math.min(code.length, 5) ? '1' : undefined}>{code[i] ?? ''}</i>)}</div>}
@@ -38,10 +35,5 @@ export default function MfaScreen({code, onCode, onSubmit, onBack, busy, error}:
         {error && <em className="mfaError" role="alert">{error}</em>}
         <button className="authSubmit mfaSubmit" disabled={busy || !code.trim()} aria-busy={busy}>{busy ? <LoaderCircle className="spin" aria-label="Doğrulanıyor…"/> : 'Doğrula'}</button>
       </form>
-      <div className="mfaLinks">
-        <button type="button" onClick={onBack}><ArrowLeft aria-hidden="true"/>Geri</button>
-        <button type="button" onClick={() => { sent.current = ''; onCode(''); setRecovery(value => !value) }}>{recovery ? '6 haneli kod' : 'Kurtarma kodu'}</button>
-      </div>
-    </section>
-  </main>
+  </AuthFocus>
 }

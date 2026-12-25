@@ -1,5 +1,4 @@
 import {useCallback, useEffect, useRef, useState} from 'react'
-import {Mail} from 'lucide-react'
 import {saveUserSessionToken} from './api'
 import {withRequestDeadline} from './browser-request'
 import {VerificationSymbol} from './verification-ui'
@@ -192,12 +191,12 @@ export default function EmailVerification() {
     : phase === 'verifying' ? 'Bağlantını güvenli şekilde kontrol ediyoruz.' : 'E-postana bir doğrulama bağlantısı gönderdik.'
 
   return <main className="ev-page"><section className={`ev-card verificationCard ${success && outcome?.animate ? 'ev-animated' : 'ev-still'}`} aria-labelledby="ev-title">
-    <div className="ev-brand"><Mail size={16}/><span>KaisTrade · Güvenli doğrulama</span></div>
+    <img className="ev-logo" src="/kaistrade-logo.png" alt="KaisTrade"/>
     <VerificationSymbol kind="mail" success={success}/>
     <div className="ev-copy" aria-live="polite"><h1 id="ev-title">{title}</h1><p>{explanation}</p></div>
-    {phase === 'waiting' && <><p className="ev-notice">{email}</p><p className="ev-wait">Onay bekleniyor — sayfa kendiliğinden güncellenir</p>
+    {phase === 'waiting' && <><p className="ev-notice">{email}</p><p className="ev-wait">Onay bekleniyor</p>
       {!editing ? <><button className="ev-primary" disabled={sending || seconds > 0} onClick={() => void resend()}>Tekrar gönder{seconds > 0 ? ` (${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')})` : ''}</button>
-        <p className="ev-footnote">30 dk geçerli · tek kullanımlık</p>{canChangeEmail && <button className="ev-link" onClick={() => {setEditing(true); setNewEmail(email); setNotice('')}}>E-postanı mı yanlış yazdın? Değiştir</button>}</>
+        {canChangeEmail && <button className="ev-link" onClick={() => {setEditing(true); setNewEmail(email); setNotice('')}}>E-postanı mı yanlış yazdın? Değiştir</button>}</>
         : <form className="ev-email-form" onSubmit={event => {event.preventDefault(); void changeEmail()}}>
           <label>Yeni e-posta<input type="email" autoComplete="email" required maxLength={180} value={newEmail} onChange={event => setNewEmail(event.target.value)} disabled={sending}/></label>
           <label>Parolan<input type="password" autoComplete="current-password" data-private="true" required value={password} onChange={event => setPassword(event.target.value)} disabled={sending}/></label>

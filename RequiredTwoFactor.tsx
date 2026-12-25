@@ -52,7 +52,7 @@ export default function RequiredTwoFactor({onDone, onLogout}: {onDone: () => voi
   </form>
   return <main className="accountSettings"><div className="accountWorkspace"><section className="accountCard requiredTwoFactor">
     <header><ShieldCheck aria-hidden="true"/><h1>İki aşamalı doğrulama zorunlu</h1>
-      <p>Hesabınızı korumak için devam etmeden önce doğrulama uygulamanızı bağlamanız gerekiyor. Bundan sonra her girişte uygulamadaki kod istenecek.</p></header>
+      <p>Devam etmek için doğrulama uygulamanı bağla.</p></header>
     {codes.length
       ? <div className="verificationFlow"><h2>Yedek kodlarınız</h2><p>Telefonunuzu kaybederseniz bu kodlarla girebilirsiniz. Güvenli bir yere kaydedin; bir daha gösterilmeyecek.</p><RecoveryCodes codes={codes} onSaved={onDone}/></div>
       : <TwoFactorSetup enrollment={enrollment} setupForm={setupForm} onBusyChange={setBusy} onEnabled={(result: EnrollmentResult) => setCodes(result.recovery_codes)}/>}

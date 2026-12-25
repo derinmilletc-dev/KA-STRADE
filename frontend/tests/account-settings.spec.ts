@@ -552,7 +552,7 @@ test('Password recovery stays accessible to authenticated users', async ({page})
   await page.goto(`${base}/settings`)
   await page.getByRole('button', {name: 'Parolayı değiştir'}).click()
   await page.getByRole('link', {name: 'Parolamı unuttum'}).click()
-  await expect(page.getByRole('button', {name: 'YENİLEME BAĞLANTISI GÖNDER'})).toBeVisible()
+  await expect(page.getByRole('button', {name: 'Bağlantı gönder'})).toBeVisible()
 })
 
 test('Saved symbol/timeframe apply on initial load without enabling Auto Trade', async ({page}) => {
