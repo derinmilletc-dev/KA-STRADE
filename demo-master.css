@@ -78,7 +78,8 @@ html body #root .binanceDemoDeck .demoMessage-info { color: #b4c4bd !important; 
 
 /* Telefon (Demo İşlem sekmeleri): alt menüde zaten "Ana sayfa" var; ayrı geri düğmesi, başlık ve uzun durum şeridi kaldırıldı, yalnız bağlantı durumu kalır. */
 @media (max-width: 700px) {
-  html body #root:not(#a) main.v26App.demoMasterRoute > .homeBackButton,
+  /* Otomatik sekmesinde canlıda geri düğmesi görünür; demo da aynı. */
+  html body #root:not(#a) main.v26App.demoMasterRoute:not(:has([data-layout-tab="canli"] .liveWs)) > .homeBackButton,
   html body #root:not(#a) main.v26App.demoMasterRoute .demoMasterPage .masterTradeTerminalIdentity,
   html body #root:not(#a) main.v26App.demoMasterRoute .demoMasterPage .terminalStatusStrip[data-mode="demo"] > .terminalStatusItem:nth-child(n+2) { display: none !important; }
   html body #root:not(#a) main.v26App.demoMasterRoute .demoMasterPage .masterTradeTerminalHeader { min-height: 0 !important; padding: 0 !important; margin: 0 !important; border: 0 !important; }
@@ -93,3 +94,4 @@ html body #root:not(#a):not(#b) main.v26App.demoMasterRoute .demoMasterPage.demo
 .demoGuideSteps { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 10px; font-size: 14px; line-height: 1.5; }
 .demoConfirmField { display: grid; gap: 8px; margin: 12px 0; font-size: 13px; }
 .demoConfirmField input { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(145, 180, 169, .28); background: transparent; color: inherit; font-size: 16px; }
+.demoMasterCockpit:has(.liveWsBand) { margin-top: 12px; }
