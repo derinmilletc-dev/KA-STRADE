@@ -48,3 +48,11 @@ def test_market_rows_tradfi_only_when_requested():
 @pytest.mark.parametrize("row,expected", [(CRYPTO, False), (INDEXC, False), (GOLD_A, True), (GOLD_B, True), (STOCK, True), ({}, False), (None, False)])
 def test_is_tradfi(row, expected):
     assert instruments.is_tradfi(row) is expected
+
+
+def test_analysis_universe_cap_keeps_all_tradfi_rows():
+    from app.main import _cap_with_tradfi
+    rows = [{"symbol": f"C{i}", "score": 100 - i} for i in range(5)] + [{"symbol": "XAUUSDT", "category": "TRADFI", "score": 1}]
+    out = _cap_with_tradfi(rows, 2)
+    assert [r["symbol"] for r in out] == ["C0", "C1", "XAUUSDT"]          # en iyi 2 kripto + düşük puanlı olsa da TradFi, sıra korunur
+    assert _cap_with_tradfi(rows[:5], 10) == rows[:5]                       # TradFi yoksa eski davranış
