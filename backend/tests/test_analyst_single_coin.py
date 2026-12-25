@@ -14,7 +14,7 @@ from app import main  # noqa: E402
 def test_computes_only_the_requested_coin(monkeypatch):
     seen = []
 
-    async def markets(limit, timing=None):
+    async def markets(limit, timing=None, include_tradfi=False):
         return [{"symbol": f"C{i}USDT"} for i in range(500)]
 
     async def inspect(market, interval, semaphore, timing):

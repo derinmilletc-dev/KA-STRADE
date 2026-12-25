@@ -42,7 +42,7 @@ from .binance_rate_limit import BINANCE_GLOBAL_BAN, BINANCE_RATE_LIMITER
 from .binance_kline_stream import BinanceKlineStream
 from .binance_ticker_stream import TICKER_STREAM
 from .liq_stream import LIQ_STREAM
-from .market_universe import MarketUniverseCache, active_usdt_perpetual
+from .market_universe import MarketUniverseCache, active_usdt_perpetual, active_usdt_tradfi
 from .public_market_data import PROTECTED_LANE, PublicMarketData, PUBLIC_PATHS as PUBLIC_MARKET_PATHS
 from .exchange_connections import (
     clear_vault_cache,
@@ -1817,7 +1817,7 @@ async def analyst_analysis(symbol: str, timeframe: str) -> dict:
         row = next((item for item in cached[1] if item["symbol"] == symbol), None)
         if row is not None:
             return row
-    market = next((item for item in await _markets(limit=1000) if item["symbol"] == symbol), None)
+    market = next((item for item in await _markets(limit=1000, include_tradfi=True) if item["symbol"] == symbol), None)
     if market is None:
         raise HTTPException(404, "Analyst sembolü güncel piyasada bulunamadı")
     semaphore, timing = asyncio.Semaphore(1), {"candle_fetch_total": 0.0, "indicator_total": 0.0, "scoring_total": 0.0}
@@ -2085,7 +2085,7 @@ async def markets(limit: int = Query(500, ge=1, le=500), all: bool = False, trad
                 raise market_data_http_exception("Binance Futures piyasa özeti alınamadı", exc.__cause__) from exc
             raise
         return JSONResponse(rows, headers={"X-Market-Stale": "1" if stale else "0", "Cache-Control": "no-store"})
-    return await _markets(limit=limit)
+    return await (_markets(limit=limit, include_tradfi=True) if tradfi else _markets(limit=limit))
 
 
 # Son başarılı piyasa listesi: Binance geçici olarak sınırlarsa ekran boş kalmasın diye kısa süre bunu gösteririz.
@@ -2093,7 +2093,7 @@ _LAST_MARKETS: dict[str, Any] = {"at": 0.0, "rows": []}
 _LAST_MARKETS_MAX_AGE_SECONDS = 900
 
 
-async def _markets(limit: int, timing: dict[str, float] | None = None):
+async def _markets(limit: int, timing: dict[str, float] | None = None, include_tradfi: bool = False):
     try:
         async def request_market_data(path: str, timing_key: str) -> httpx.Response:
             started = time.monotonic()
@@ -2117,12 +2117,14 @@ async def _markets(limit: int, timing: dict[str, float] | None = None):
     result = []
     for contract in exchange_response.json().get("symbols", []):
         symbol = contract.get("symbol", "")
-        if not active_usdt_perpetual(contract):
+        tradfi = include_tradfi and active_usdt_tradfi(contract)
+        if not tradfi and not active_usdt_perpetual(contract):
             continue
         ticker = tickers.get(symbol)
         if not ticker:
             continue
         result.append({
+            **({"category": "TRADFI"} if tradfi else {}),
             "symbol": symbol,
             "display": f"{contract.get('baseAsset', symbol[:-4])}/USDT",
             "price": float(ticker["lastPrice"]),
@@ -2134,6 +2136,10 @@ async def _markets(limit: int, timing: dict[str, float] | None = None):
             "filters": contract.get("filters", []),
         })
     result.sort(key=lambda market: market["volume"], reverse=True)
+    if include_tradfi:
+        # TradFi (altın, gümüş, petrol, hisse, ETF) hacim sıralamasında geride kalıp kesilmesin: en hacimli `limit` kripto + tüm TradFi.
+        crypto = [row for row in result if row.get("category") != "TRADFI"]
+        return crypto[:limit] + [row for row in result if row.get("category") == "TRADFI"]
     if result:
         _LAST_MARKETS.update(at=time.monotonic(), rows=result)
     return result[:limit]
@@ -5210,6 +5216,13 @@ async def _inspect_market(market: dict, interval: str, semaphore: asyncio.Semaph
         return None
 
 
+def _cap_with_tradfi(results: list[dict], limit: int) -> list[dict]:
+    """En iyi `limit` kripto satırı + tüm TradFi satırları (TradFi düşük puanla kesilmesin). Puan sırası korunur."""
+    crypto = [row for row in results if row.get("category") != "TRADFI"][:limit]
+    keep = {id(row) for row in crypto} | {id(row) for row in results if row.get("category") == "TRADFI"}
+    return [row for row in results if id(row) in keep]
+
+
 async def _analysis_universe(interval: str, limit: int, max_age: float = ANALYSIS_UNIVERSE_FRESH_SECONDS):
     """Return cached, read-only technical snapshots for eligible USDT pairs."""
     analysis_started = time.monotonic()
@@ -5225,9 +5238,9 @@ async def _analysis_universe(interval: str, limit: int, max_age: float = ANALYSI
         raise HTTPException(400, "Desteklenmeyen zaman dilimi")
     cached = ANALYSIS_UNIVERSE_CACHE.get(interval)
     if cached and time.monotonic() - cached[0] < max_age:
-        return {"cached": True, "interval": interval, "results": cached[1][:limit]}
+        return {"cached": True, "interval": interval, "results": _cap_with_tradfi(cached[1], limit)}
 
-    market_list = await _markets(limit=limit, timing=timing)
+    market_list = await _markets(limit=limit, timing=timing, include_tradfi=True)
     if not market_list:
         raise HTTPException(502, "Binance Futures market data unavailable: no tradable markets returned.")
     semaphore = asyncio.Semaphore(4)   # eşzamanlı analiz azaltıldı: CPU'yu uzun süre tutup diğer isteklerin (hesap durumu) zaman aşımına düşmesini önler
@@ -5290,7 +5303,7 @@ async def _analysis_universe(interval: str, limit: int, max_age: float = ANALYSI
     if alert_changed:
         asyncio.create_task(persist_paper_snapshot(app))
     ANALYSIS_UNIVERSE_CACHE[interval] = (time.monotonic(), results)
-    payload = {"cached": False, "interval": interval, "results": results[:limit]}
+    payload = {"cached": False, "interval": interval, "results": _cap_with_tradfi(results, limit)}
     serialization_started = time.monotonic()
     response = JSONResponse(content=payload)
     timing["serialization_total"] = time.monotonic() - serialization_started

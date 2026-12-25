@@ -5,7 +5,7 @@ import {currentLang} from './i18n'
 import './analyst-phone.css'
 
 // Telefonda analist: tek coin listesi; coine basınca o coinle ilgili her şey tam ekran açılır.
-type Market = {symbol: string; display: string; price: number; change: number; volume: number}
+type Market = {symbol: string; display: string; price: number; change: number; volume: number; category?: string}
 type Signal = [string, number | null]
 type Fallback = {symbol: string; display: string; price: number; change: number; volume: number; direction: string; confidence: number}
 type Filter = 'all' | 'fav' | 'long' | 'short'
@@ -43,7 +43,7 @@ export default function AnalystPhone({fallback, favorites, canFavorite, onToggle
     const get = async (path: string) => { const response = await fetch(`${API_BASE}${path}`, {credentials: 'include'}); return response.ok ? response.json() : null }
     const load = async () => {
       if (document.visibilityState !== 'visible') return
-      const [list, found] = await Promise.all([get('/markets?limit=500').catch(() => null), get('/market-signals').catch(() => null)])
+      const [list, found] = await Promise.all([get('/markets?limit=500&tradfi=true').catch(() => null), get('/market-signals').catch(() => null)])
       if (!alive) return
       if (Array.isArray(list) && list.length) setMarkets(list)
       if (found?.signals) {
@@ -133,7 +133,7 @@ export default function AnalystPhone({fallback, favorites, canFavorite, onToggle
         const name = row.display.replace('/USDT', '')
         return <li key={row.symbol}>
           <button type="button" className="apRow" onClick={() => show(row.symbol)}>
-            <span className="apName"><b data-i18n-skip="">{name}{favorites.includes(row.symbol) && <Star aria-hidden="true" fill="currentColor"/>}</b><small>{compact(row.volume)}</small></span>
+            <span className="apName"><b data-i18n-skip="">{name}{favorites.includes(row.symbol) && <Star aria-hidden="true" fill="currentColor"/>}</b><small>{compact(row.volume)}{row.category === 'TRADFI' ? ' · TradFi' : ''}</small></span>
             <span className="apNums"><b>{price(row.price)}</b><em data-tone={row.change >= 0 ? 'up' : 'down'}>{percent(row.change)}</em></span>
             <span className="apSignal" data-side={tone ?? 'flat'}>{!row.direction ? (preparing ? <i className="apSpin" role="img" aria-label="Yükleniyor…"/> : <b>—</b>) : <><b>{row.direction === 'LONG' ? 'Long' : row.direction === 'SHORT' ? 'Short' : 'Bekle'}</b>{row.score !== null && tone && <em>{Math.round(row.score)}</em>}</>}</span>
           </button>
