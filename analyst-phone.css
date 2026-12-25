@@ -89,3 +89,6 @@ html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#
 html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__) .apPage .apList{margin-top:8px!important;border-top:1px solid #23262d!important}
 /* Bilgisayar: telefonla aynı tasarım, ortada tek sütun. */
 @media (min-width:821px){ html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter[data-view="phone"]:not(#_):not(#__){width:100%!important;max-width:760px!important;margin:0 auto!important;padding:12px 16px 32px!important;box-sizing:border-box!important} }
+/* Sayfa sonu boşluğu tek yerden gelir (alt menü payı); eskiden iki boşluk üst üste biniyordu. */
+html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter:not(#_):not(#__):not(#___) .apPage{padding-bottom:0!important}
+@media(max-width:1023px){html body #root > main.v26App.workspaceRoute.workspaceRoute:has(> .coinAnalysisCenter .apPage):not(#_):not(#__){padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}}

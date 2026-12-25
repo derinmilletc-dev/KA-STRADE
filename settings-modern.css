@@ -1,0 +1,38 @@
+/* Profil & Ayarlar: tek renk dili, düz yüzeyler, rahat dokunma alanları. profile-settings.css'in üzerine yazar. */
+html body .accountSettings{background:#080b0d;color:#f2f5f4}
+html body .accountSettings .accountTopbar{border-bottom-color:#1e2529}
+html body .accountSettings .accountTopIdentity i{background:#10b9811f;color:#3fd39b}
+html body .accountSettings .accountWorkspace{max-width:1120px}
+html body .accountSettings .accountHeading{margin:18px 0 14px}
+html body .accountSettings .accountHeading h1{font-size:26px;font-weight:700}
+html body .accountSettings .accountHeading p{color:#a1aaa9;font-size:13px}
+html body .accountSettings .accountHeading>.accountBadge{border:0;background:#10b98114;color:#3fd39b;border-radius:999px;padding:6px 11px;font-size:12px}
+html body .accountSettings .accountJump{position:sticky;top:0;z-index:5;display:flex;gap:6px;margin:0 0 14px;padding:8px 0;background:#080b0d}
+html body .accountSettings .accountJump button{flex:1;max-width:160px;min-height:40px;border:1px solid #1e2529;border-radius:10px;background:#111619;color:#c6cecd;font-size:13px;font-weight:600}
+html body .accountSettings section[id^="acc-"]{scroll-margin-top:64px}
+html body .accountSettings .accountCard{border:1px solid #1e2529;border-radius:16px;background:#111619;padding:18px}
+html body .accountSettings .accountCard h2{font-size:15px;font-weight:650;color:#f2f5f4}
+html body .accountSettings .accountAvatar{width:56px;height:56px;border:0;background:#10b9811f;color:#3fd39b;font-size:19px}
+html body .accountSettings .accountFacts{grid-template-columns:1fr;gap:0;padding-top:0;border-top-color:#1e2529}
+html body .accountSettings .accountFacts>div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;min-height:42px;border:0;padding:0}
+html body .accountSettings .accountFacts>div+div{border-top:1px solid #1e2529;padding-left:0}
+html body .accountSettings .accountFacts dt{font-size:12.5px;color:#a1aaa9}
+html body .accountSettings .accountFacts dd{display:flex;align-items:center;gap:4px;margin:0;font-size:12.5px;text-align:right}
+html body .accountSettings .accountPlan strong{font-size:24px}
+html body .accountSettings :is(button,a.accountBack,a.accountPrimary){border-radius:10px}
+html body .accountSettings button:not(.accountPrimary){border-color:#2a3438}
+html body .accountSettings .accountPrimary{background:#0c7a58;border-color:#0c7a58;color:#fff;min-height:44px;font-size:13px}
+html body .accountSettings .accountSecurityRows>div{display:flex;flex-wrap:nowrap;align-items:center;gap:12px;min-height:64px;padding:12px 0;border-bottom-color:#1e2529}
+html body .accountSettings .accountSecurityRows>div>span{flex:1;min-width:0;gap:3px}
+html body .accountSettings .accountSecurityRows b{font-size:13.5px}
+html body .accountSettings .accountSecurityRows small{font-size:12px;color:#a1aaa9;overflow-wrap:anywhere}
+html body .accountSettings .accountSecurityRows button{flex:none;margin-left:auto;min-width:96px}
+html body .accountSettings :is(.accountPreferences input,.accountPreferences select,.accountSymbolInput input){border-color:#2a3438;border-radius:10px;background:#0b0f11}
+html body .accountSettings .accountSymbols>span{border-radius:999px;background:#1a2124;padding:0 4px 0 12px;font-size:12px}
+html body .accountSettings .accountSymbols button{min-width:34px;min-height:34px;border:0}
+html body .accountSettings .accountDanger{background:#111619;border-color:#3a2426}
+@media(max-width:480px){
+  html body .accountSettings .accountSecurityRows>div>i{width:34px;height:34px}
+  html body .accountSettings .accountSecurityRows button{min-width:88px;padding-inline:10px}
+}
+@media(max-width:360px){html body .accountSettings .accountSecurityRows>div>i{display:none}}

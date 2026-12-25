@@ -11,7 +11,6 @@ const PAGES: {view: AgentView; names: string[]; label: {tr: string; en: string}}
   {view: 'trading', names: ['islem sayfa', 'islemler', 'trading'], label: {tr: 'İşlem', en: 'Trading'}},
   {view: 'support', names: ['destek', 'yardim', 'support'], label: {tr: 'Destek', en: 'Support'}},
   {view: 'setup', names: ['ayarlar', 'ayar sayfa', 'kurulum', 'profil', 'hesabim', 'hesap sayfa', 'settings', 'profile', 'account'], label: {tr: 'Ayarlar', en: 'Settings'}},
-  {view: 'ops', names: ['operasyon', 'operations'], label: {tr: 'Operasyon', en: 'Operations'}},
   {view: 'pricing', names: ['paketler', 'paket', 'fiyatlar', 'planlar', 'abonelik', 'uyelik', 'premium', 'pricing', 'plans', 'subscription', 'membership'], label: {tr: 'Paketler', en: 'Plans'}},
   {view: 'billing', names: ['fatura', 'odeme', 'billing', 'payment'], label: {tr: 'Fatura', en: 'Billing'}},
   {view: 'dashboard', names: ['ana sayfa', 'anasayfa', 'ana ekran', 'ana menu', 'kontrol paneli', 'home', 'dashboard'], label: {tr: 'Ana sayfa', en: 'Home'}},

@@ -1,5 +1,5 @@
 import type {RefCallback} from 'react'
-import {Activity, Cable, ShieldCheck, Wallet} from 'lucide-react'
+import {Activity, Cable, Wallet} from 'lucide-react'
 import './master-trade-analysis-v2.css'
 import './live-modern.css'
 import './live-terminal.css'
@@ -17,12 +17,11 @@ import './demo-mt5.css'
 
 // Demo İşlem Masası, Master Trade sayfasının görünümünü kullanır. Yalnız görünüm: demo motoru ve
 // demo emir akışı (BinanceDemo) aynen kalır; canlı motora hiçbir istek buradan gitmez.
-export type DemoMasterTab = 'canli' | 'pozisyonlar' | 'baglanti' | 'risk'
+export type DemoMasterTab = 'canli' | 'pozisyonlar' | 'baglanti'
 export const DEMO_MASTER_TABS = [
   {id: 'canli', label: 'Demo İşlem', icon: Activity},
   {id: 'pozisyonlar', label: 'Pozisyonlar', icon: Wallet},
   {id: 'baglanti', label: 'Bağlantı', icon: Cable},
-  {id: 'risk', label: 'Risk', icon: ShieldCheck},
 ] as const
 
 // Üst kısım her sekmede Master'ın Canlı İşlem görünümünü kullanır (Master'ın Analiz düzeni demo içeriğine uymuyor).
@@ -36,7 +35,7 @@ export default function DemoMasterShell({tab, onTab, connected, lastUpdate, data
 }) {
   // Üst şerit (başlık, durum, sekmeler) tüm demo sekmelerinde Master'ın düz MT5 şeridini kullanır; bu sınıf yalnız şeridin görünümünü seçer.
   const connection = connected === null ? 'Okunuyor' : connected ? 'Bağlı' : 'Bağlı değil'
-  return <section className="masterTradePage masterTrade masterLayoutV2 demoMasterPage" data-layout-tab={tab === 'risk' ? 'baglanti' : tab} data-demo-tab={tab} aria-label="Demo İşlem Masası">
+  return <section className="masterTradePage masterTrade masterLayoutV2 demoMasterPage" data-layout-tab={tab} data-demo-tab={tab} aria-label="Demo İşlem Masası">
     <div className="masterTradeShell">
       {/* Master Trade'in Canlı İşlem başlığıyla aynı yapı; yalnız ad "Demo İşlem". */}
       <header className="masterTradeTerminalHeader">

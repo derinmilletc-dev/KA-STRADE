@@ -197,10 +197,10 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
       const days = daysUntil(subscription?.trial_end)
       return {kind: 'trial', title: t.trial, detail: subscription?.trial_end ? t.trialEnds(longDate(subscription.trial_end, t.locale)) : t.trialOn, days, progress: days === null ? 0 : Math.min(1, days / 7)}
     }
-    if ((subscription?.plan === 'MASTER_MODE' && (status === 'ACTIVE' || status === 'PAST_DUE')) || premium) {
+    if (premium || subscription?.master_trade_access) {
       const days = daysUntil(subscription?.current_period_end)
       const end = longDate(subscription?.current_period_end, t.locale)
-      return {kind: 'master', title: t.master, detail: end ? (subscription?.cancel_at_period_end ? t.ends(end) : t.renews(end)) : t.active, days, progress: days === null ? 1 : Math.min(1, days / 30)}
+      return {kind: 'master', title: subscription?.plan === 'SMART_TRADE' ? 'Smart Trade' : t.master, detail: end ? (subscription?.cancel_at_period_end ? t.ends(end) : t.renews(end)) : t.active, days, progress: days === null ? 1 : Math.min(1, days / 30)}
     }
     return {kind: 'free', title: t.free, detail: t.freeDetail, days: null, progress: 0}
   })()
@@ -280,7 +280,7 @@ export default function MobileHome({onNavigate}: {onNavigate: (target: Target) =
 
     {!settled ? <div className="mhPlan mhSkel mhSkelPlan" aria-hidden="true"><i className="big"/><i className="w60"/></div> : <button type="button" className="mhPlan khCard khPlan" onClick={() => onNavigate('billing')}>
       <span className="khPlanName"><b>{plan.title}</b>{plan.kind === 'master' && <><Check aria-hidden="true"/><span className="khSr">{t.active}</span></>}</span>
-      <span className="khPlanInfo">{plan.kind === 'master' ? (plan.detail === t.active ? t.masterDetail : plan.detail) : plan.kind === 'trial' && plan.days !== null ? t.daysLeft(plan.days) : t.upgrade}</span>
+      <span className="khPlanInfo">{plan.kind === 'master' ? (plan.detail === t.active && plan.title === t.master ? t.masterDetail : plan.detail) : plan.kind === 'trial' && plan.days !== null ? t.daysLeft(plan.days) : t.upgrade}</span>
       <ChevronRight aria-hidden="true"/>
     </button>}
 

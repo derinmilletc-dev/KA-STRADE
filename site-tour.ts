@@ -92,7 +92,7 @@ export function buildTourSteps(premium: boolean, phone = false): TourStep[] {
   }
   steps.push(
     {id: 'risk', kicker: 'RİSK VE PERFORMANS', title: 'Sınırlarını ve geçmişini izle',
-      body: `Demo İşlem’deki Risk sekmesi demo sınırlarını, Performans geçmiş sonuçlarını gösterir. ${phone ? 'Performans alttaki menüde.' : 'Performans ana sayfadaki kartlarda.'} Geçmiş sonuç, gelecek için garanti değildir.`,
+      body: `Risk ve günlük sınır işlem ekranının içinden ayarlanır; Performans geçmiş sonuçlarını gösterir. ${phone ? 'Performans alttaki menüde.' : 'Performans ana sayfadaki kartlarda.'} Geçmiş sonuç, gelecek için garanti değildir.`,
       view: 'performance'},
     {id: 'plans', kicker: 'PAKETLER', title: premium ? 'Master Mode açık' : 'Ücretsiz mi, Premium mu?',
       body: premium ? 'Premium üyeliğin aktif. Paketler sayfasından planını ve faturalarını yönetebilirsin.' : 'İkisiyle de Kais’i kullanırsın. Fark, ne kadar ve ne derinlikte baktığında:',

@@ -12,7 +12,8 @@ export default function MfaScreen({code, onCode, onSubmit, onBack, busy, error}:
   const input = useRef<HTMLInputElement>(null)
   const sent = useRef('')
   useEffect(() => {
-    if (recovery || busy || !/^\d{6}$/.test(code) || sent.current === code) return
+    if (!/^\d{6}$/.test(code)) { sent.current = ''; return }
+    if (recovery || busy || sent.current === code) return
     sent.current = code
     form.current?.requestSubmit()
   }, [code, recovery, busy])
@@ -33,7 +34,7 @@ export default function MfaScreen({code, onCode, onSubmit, onBack, busy, error}:
             }}/>
         </div>
         {error && <em className="mfaError" role="alert">{error}</em>}
-        <button className="authSubmit mfaSubmit" disabled={busy || !code.trim()} aria-busy={busy}>{busy ? <LoaderCircle className="spin" aria-label="Doğrulanıyor…"/> : 'Doğrula'}</button>
+        <button className="mfaSubmit" disabled={busy || !code.trim()} aria-busy={busy}>{busy ? <LoaderCircle className="spin" aria-label="Doğrulanıyor…"/> : 'Doğrula'}</button>
       </form>
   </AuthFocus>
 }

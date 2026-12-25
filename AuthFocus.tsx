@@ -1,5 +1,5 @@
 import type {ReactNode} from 'react'
-import {ArrowLeft} from 'lucide-react'
+import {ChevronLeft} from 'lucide-react'
 import './mfa-screen.css'
 
 /** Kod ve parola ekranlarının ortak çerçevesi: logo, başlık, tek satır açıklama, form. */
@@ -12,7 +12,7 @@ export default function AuthFocus({title, sub, children, onBack, extra}: {title:
       {sub ? <p className="mfaSub">{sub}</p> : null}
       <div className="mfaBody">{children}</div>
       {(onBack || extra) && <div className="mfaLinks">
-        {onBack ? <button type="button" aria-label="Giriş ekranına dön" onClick={onBack}><ArrowLeft aria-hidden="true"/>Geri</button> : <span/>}
+        {onBack ? <button type="button" aria-label="Giriş ekranına dön" onClick={onBack}><ChevronLeft aria-hidden="true"/>Geri</button> : <span/>}
         {extra}
       </div>}
     </section>

@@ -887,3 +887,4 @@ html body #root .ktBill .ktCheckoutAsk.ktCheckoutAsk.ktCheckoutAsk { height: aut
 
 /* Hata kutusu: üstteki genel "p { padding: 0 }" kuralı iç boşluğu siliyordu, yazı kenara yapışıyordu. */
 html body #root .ktBill.ktBill .ktBillAlert.ktBillAlert { padding: 10px 14px !important; }
+.ktBillDock[hidden]{display:none!important}

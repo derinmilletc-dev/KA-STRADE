@@ -10,3 +10,11 @@ html body #root #connection-ws .cwsConnRow[data-state="ok"] em{color:#10b981}
 html body #root #connection-ws .cwsConnRow button{display:inline-flex;flex:none;align-items:center;gap:4px;width:auto;min-width:96px;min-height:40px;justify-content:center;padding:0 14px;border:1px solid #2a3438;border-radius:8px;background:transparent;box-shadow:none;color:#f2f5f4;font-size:13px;font-weight:600;white-space:nowrap}
 html body #root #connection-ws .cwsConnRow button svg{width:15px;height:15px}
 html body #root #connection-ws .cwsConnRow[data-state="off"] button{border-color:#0c7a58;background:#0c7a58}
+html body #root #connection-ws .cwsProfile{display:flex;align-items:center;gap:12px;min-width:0;padding:14px 16px;border:1px solid #1e2529;border-radius:14px;background:#111619;color:#f2f5f4;text-decoration:none}
+html body #root #connection-ws .cwsProfile i{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:#10b9811f;color:#3fd39b;font-style:normal;font-weight:700;font-size:14px}
+html body #root #connection-ws .cwsProfile span{display:grid;flex:1;gap:2px;min-width:0}
+html body #root #connection-ws .cwsProfile b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600}
+html body #root #connection-ws .cwsProfile small{color:#a1aaa9;font-size:12px}
+html body #root #connection-ws .cwsProfile svg{width:18px;height:18px;flex:none;color:#6b7674}
+@media(min-width:900px){html body #root main.v26App:has(> #connection-ws) > :is(#connection-ws,.v26ModeBar,.cwsFoot){box-sizing:border-box;width:100%!important;max-width:760px!important;margin-left:auto!important;margin-right:auto!important}
+html body #root main.v26App:has(> #connection-ws) > .homeBackButton{align-self:flex-start;margin-left:max(16px,calc(50% - 380px))!important}}
