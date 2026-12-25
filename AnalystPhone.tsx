@@ -20,7 +20,10 @@ type Props = {
 const PAGE = 60
 const price = (value: number) => value.toLocaleString('tr-TR', {maximumFractionDigits: value >= 100 ? 2 : value >= 1 ? 4 : 8})
 const compact = (value: number) => value.toLocaleString(currentLang() === 'en' ? 'en-US' : 'tr-TR', {notation: 'compact', maximumFractionDigits: 1})
-const percent = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}%${Math.abs(value).toLocaleString('tr-TR', {maximumFractionDigits: 2})}`
+const percent = (value: number) => {
+  const sign = value > 0 ? '+' : value < 0 ? '−' : ''
+  return currentLang() === 'en' ? `${sign}${Math.abs(value).toFixed(2)}%` : `${sign}%${Math.abs(value).toLocaleString('tr-TR', {maximumFractionDigits: 2})}`
+}
 
 export default function AnalystPhone({fallback, favorites, canFavorite, onToggleFavorite, onOpen, current, onStudio, detail, watchExtra, initialSymbol}: Props) {
   const [markets, setMarkets] = useState<Market[]>([])

@@ -888,3 +888,6 @@ html body #root .ktBill .ktCheckoutAsk.ktCheckoutAsk.ktCheckoutAsk { height: aut
 /* Hata kutusu: üstteki genel "p { padding: 0 }" kuralı iç boşluğu siliyordu, yazı kenara yapışıyordu. */
 html body #root .ktBill.ktBill .ktBillAlert.ktBillAlert { padding: 10px 14px !important; }
 .ktBillDock[hidden]{display:none!important}
+
+/* "Manuel doğrulama" kutusu kaldırıldı: iki madde satırı tam doldurur. */
+html body #root .ktBill .ktBillTrust.ktBillTrust.ktBillTrust { grid-template-columns: repeat(2, minmax(0, 1fr)); }

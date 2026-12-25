@@ -307,7 +307,6 @@ export default function BillingCenter({subscription, loading, loadError, trialEn
 
     <footer className="ktBillTrust">
       <div><CreditCard/><span><b>Otomatik ücret yok</b><small>Kartın veya cüzdanın kayıtlı tutulmaz.</small></span></div>
-      <div><ShieldCheck/><span><b>Manuel doğrulama</b><small>Her ödeme yönetici tarafından kontrol edilir.</small></span></div>
       <div><Clock3/><span><b>Net süre</b><small>30 gün biter, istersen yenilersin.</small></span></div>
     </footer>
     <div className="ktBillDock" hidden={owner} role="region" aria-label="Seçili plan" data-plan={PLAN_TABS[activePlan].key}>

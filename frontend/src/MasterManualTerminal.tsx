@@ -336,14 +336,6 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
 
   // Grafik bir kez kurulur; veri, çizgiler ve tutamaçlar aşağıda güncellenir.
   // Fiyat ekseninin genişliği (coin fiyatına göre değişir); tam ekran düğmesi ve göstergeler eksenin üstüne binmesin diye CSS değişkenine yazılır.
-  useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      const width = chart.current?.priceScale('right').width()
-      const wrap = box.current?.parentElement
-      if (wrap && width && width > 0) wrap.style.setProperty('--axis', `${Math.ceil(width)}px`)
-    })
-    return () => cancelAnimationFrame(id)
-  }, [live.candles, full, showMa, showVol])
 
   useEffect(() => {
     if (!box.current) return
@@ -393,6 +385,23 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const timer = window.setInterval(bump, 500)   // dikey ölçek değişimi için olay yok; tutamaçlar buradan yerini bulur
     return () => { window.clearInterval(timer); observer?.disconnect(); instance.remove(); chart.current = null; series.current = null; lines.current = []; maSeries.current = []; volSeries.current = null }
   }, [])
+  useEffect(() => {
+    // Fiyat ekseni ilk açılışta veriden sonra genişler; zaman ekseninin boyu değişince yeniden ölçülür.
+    let frame = 0
+    const measure = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const width = chart.current?.priceScale('right').width()
+        const wrap = box.current?.parentElement
+        if (wrap && width && width > 0) wrap.style.setProperty('--axis', `${Math.ceil(width)}px`)
+      })
+    }
+    const scale = chart.current?.timeScale()
+    scale?.subscribeSizeChange(measure)
+    measure()
+    const late = window.setTimeout(measure, 600)
+    return () => { cancelAnimationFrame(frame); window.clearTimeout(late); scale?.unsubscribeSizeChange(measure) }
+  }, [live.candles, full, showMa, showVol])
   useEffect(() => {
     if (!series.current || !live.candles.length) return
     const priceFormat = chartPriceFormat(live.candles[live.candles.length - 1]?.close ?? 0)
