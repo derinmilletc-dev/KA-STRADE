@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react'
 import {Bot} from 'lucide-react'
+import {currentLang} from './i18n'
 import {API_BASE} from './api'
 import './notify-settings.css'
 import './kais-access.css'
@@ -47,9 +48,9 @@ export default function KaisAccessSetting() {
     <details className="nsHelp kaisVoiceHelp" id="kais-voice">
       <summary>Kais'i sesle kullan</summary>
       <ol>
-        <li><b>“Hey Kais”:</b> Kais sohbetini aç → sağ üstteki ⋯ → <b>“Hey Kais ile uyandır”</b>. KaisTrade ekranda açıkken “Hey Kais, bakiyem ne?” demen yeter. Telefon kapalıyken ya da başka uygulamadayken dinlemez; telefonlar buna izin vermiyor.</li>
-        <li><b>Android:</b> Ana ekrandaki KaisTrade ikonuna basılı tut → <b>“Kais'e sor”</b>. Uygulama mikrofon açık başlar.</li>
-        <li><b>iPhone (Siri):</b> Kısayollar uygulamasını aç → <b>+</b> → <b>Eylem ekle</b> → <b>“URL'leri aç”</b> → adres olarak <code>{VOICE_URL}</code> yaz → kısayolun adını <b>Kais</b> yap. Artık “Hey Siri, Kais” deyince KaisTrade mikrofon açık başlar. Siri sayfayı Safari'de açar; Safari'de de giriş yapmış olman gerekir.</li>
+        <li translate="no">{currentLang() === 'en' ? <><b>“Hey Kais”:</b> open the Kais chat → ⋯ at the top right → <b>“Wake with Hey Kais”</b>. While KaisTrade is open on screen, just say “Hey Kais, what is my balance?”. It does not listen when the phone is locked or you are in another app; phones do not allow that.</> : <><b>“Hey Kais”:</b> Kais sohbetini aç → sağ üstteki ⋯ → <b>“Hey Kais ile uyandır”</b>. KaisTrade ekranda açıkken “Hey Kais, bakiyem ne?” demen yeter. Telefon kapalıyken ya da başka uygulamadayken dinlemez; telefonlar buna izin vermiyor.</>}</li>
+        <li translate="no">{currentLang() === 'en' ? <><b>Android:</b> press and hold the KaisTrade icon on the home screen → <b>“Ask Kais”</b>. The app opens with the microphone on.</> : <><b>Android:</b> Ana ekrandaki KaisTrade ikonuna basılı tut → <b>“Kais'e sor”</b>. Uygulama mikrofon açık başlar.</>}</li>
+        <li translate="no">{currentLang() === 'en' ? <><b>iPhone (Siri):</b> open the Shortcuts app → <b>+</b> → <b>Add Action</b> → <b>“Open URLs”</b> → enter <code>{VOICE_URL}</code> as the address → name the shortcut <b>Kais</b>. Now say “Hey Siri, Kais” and KaisTrade opens with the microphone on. Siri opens the page in Safari, so you need to be signed in there too.</> : <><b>iPhone (Siri):</b> Kısayollar uygulamasını aç → <b>+</b> → <b>Eylem ekle</b> → <b>“URL'leri aç”</b> → adres olarak <code>{VOICE_URL}</code> yaz → kısayolun adını <b>Kais</b> yap. Artık “Hey Siri, Kais” deyince KaisTrade mikrofon açık başlar. Siri sayfayı Safari'de açar; Safari'de de giriş yapmış olman gerekir.</>}</li>
       </ol>
       <button type="button" className="nsTest" onClick={() => { void navigator.clipboard?.writeText(VOICE_URL).then(() => setCopied(true)).catch(() => undefined) }}>{copied ? 'Adres kopyalandı ✓' : 'Siri adresini kopyala'}</button>
     </details>
