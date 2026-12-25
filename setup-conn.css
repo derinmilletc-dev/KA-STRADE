@@ -1,0 +1,12 @@
+/* Ayarlar: borsa bağlantıları tek kartta, satır başına bir düğme. */
+html body #root #connection-ws .cwsConn{display:grid;min-width:0;padding:0 16px;border:1px solid #1e2529;border-radius:14px;background:#111619}
+html body #root #connection-ws .cwsConnRow{display:flex;align-items:center;gap:12px;min-width:0;padding:14px 0}
+html body #root #connection-ws .cwsConnRow + .cwsConnRow{border-top:1px solid #1e2529}
+html body #root #connection-ws .cwsConnRow>span{display:grid;flex:1;gap:2px;min-width:0}
+html body #root #connection-ws .cwsConnRow b{font-size:15px;font-weight:600;color:#f2f5f4}
+html body #root #connection-ws .cwsConnRow small{font-size:12px;color:#a1aaa9}
+html body #root #connection-ws .cwsConnRow em{font-style:normal;font-size:12.5px;color:#a1aaa9}
+html body #root #connection-ws .cwsConnRow[data-state="ok"] em{color:#10b981}
+html body #root #connection-ws .cwsConnRow button{display:inline-flex;flex:none;align-items:center;gap:4px;width:auto;min-width:96px;min-height:40px;justify-content:center;padding:0 14px;border:1px solid #2a3438;border-radius:8px;background:transparent;box-shadow:none;color:#f2f5f4;font-size:13px;font-weight:600;white-space:nowrap}
+html body #root #connection-ws .cwsConnRow button svg{width:15px;height:15px}
+html body #root #connection-ws .cwsConnRow[data-state="off"] button{border-color:#0c7a58;background:#0c7a58}

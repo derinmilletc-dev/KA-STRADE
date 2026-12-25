@@ -12,7 +12,6 @@ import BackButton from './BackButton'
 import {spotStream, type StreamStatus} from './market-stream'
 import CoinAnalysisCenter from './CoinAnalysisCenter'
 import MobileHome from './MobileHome'
-import ScannerCenter from './ScannerCenter'
 import AssistantChat from './AssistantChat'
 import AppReadyPrompt from './AppReadyPrompt'
 import SiteTour from './SiteTour'
@@ -24,9 +23,9 @@ import {marketDataResponseError} from './master-trade-data-error'
 import {parseRequiredMarketQuotes} from './master-market-data'
 import {useMemberAccess} from './premium-access'
 import './cws.css'
+import './setup-conn.css'
 import './cws-mobile-minimal.css'
 import './notification-panel-modern.css'
-import LiveConnectionCard from './LiveConnectionCard'
 import NotificationSettings from './NotificationSettings'
 import MarketCalendarStrip from './MarketCalendarStrip'
 import {readCoinParam, stripCoinParam} from './deeplink'
@@ -591,7 +590,7 @@ export default function TestnetFirstApp() {
   const [accessError,setAccessError] = useState('')
   const [markets,setMarkets] = useState<Market[]>([])
   const [marketsAt,setMarketsAt] = useState<number|null>(null)
-  const [demoTab,setDemoTab] = useState<DemoMasterTab>('analiz')  // Demo, Master Trade gibi Analiz ekranıyla açılır
+  const [demoTab,setDemoTab] = useState<DemoMasterTab>('canli')
   const [demoConnected,setDemoConnected] = useState<boolean|null>(null)
   const [demoPositions,setDemoPositions] = useState<readonly unknown[]>([])
   const [symbol,setSymbol] = useState(() => readCoinParam() ?? 'BTCUSDT')
@@ -678,6 +677,12 @@ export default function TestnetFirstApp() {
   },[])
 
   const memberAccess = useMemberAccess()
+  // Kaldırılan ya da taşınan sayfaların eski adresleri: Tarama → Analist, Risk → Demo İşlem, Operasyon yalnız sahibe.
+  useEffect(() => {
+    if (view === 'scanner') navigate('analyst')
+    else if (view === 'risk') { setDemoTab('risk'); navigate('trading') }
+    else if (view === 'ops' && memberAccess.ready && !memberAccess.owner) navigate('dashboard')
+  }, [view, memberAccess.ready, memberAccess.owner, navigate])
   // Abonesi olmayan canlı bağlantı için abonelik sayfasına, abone olan Master Trade > Bağlantı sekmesine gider.
   const connectLiveApi = () => {
     if (!memberAccess.ready) return
@@ -1085,7 +1090,7 @@ export default function TestnetFirstApp() {
     {view !== 'dashboard' && <BackButton onClick={() => navigate('dashboard')}/>}
 
     {view !== 'dashboard' && view !== 'trading' && view !== 'analyst' && view !== 'performance' && <section className="v26ModeBar">
-      <div><small>WORKSPACE</small><h1>{view === 'risk' ? 'Risk Kasası' : view === 'scanner' ? 'Scanner' : view === 'performance' ? 'Performance' : view === 'ops' ? 'Bulut Operasyon ve Kanıt Merkezi' : view === 'support' ? 'Destek' : view === 'pricing' ? 'Plans & Pricing' : view === 'billing' ? 'Billing & Subscription' : view === 'master-trade' ? 'Master Trade' : 'Ayarlar ve Bağlantılar'}</h1><p>{view === 'risk' ? 'Risk limiti, pozisyon boyutu ve koruma ayarları.' : view === 'scanner' ? 'Piyasadaki uygun adayları ve sinyalleri tara.' : view === 'performance' ? 'İşlem sonuçlarını, PnL ve risk ölçümlerini incele.' : view === 'ops' ? 'Otonom taramanın son kararı, pozisyonlar ve yeniden başlatmaya dayanıklı PostgreSQL kanıt defteri.' : view === 'support' ? 'Sıkça sorulan sorular, hazır cevaplar ve destek ekibine mesaj.' : view === 'pricing' || view === 'billing' ? 'Planını seç, ödemeni yap, erişimini takip et.' : 'Anahtar değerleri tarayıcıya veya GitHub’a yazılmaz; yalnızca sunucu tarafındaki şifreli kasa veya güvenli geçiş değişkenlerinde tutulur.'}</p></div>
+      <div><small>WORKSPACE</small><h1>{view === 'risk' ? 'Risk Kasası' : view === 'scanner' ? 'Scanner' : view === 'performance' ? 'Performance' : view === 'ops' ? 'Bulut Operasyon ve Kanıt Merkezi' : view === 'support' ? 'Destek' : view === 'pricing' ? 'Plans & Pricing' : view === 'billing' ? 'Billing & Subscription' : view === 'master-trade' ? 'Master Trade' : 'Ayarlar'}</h1><p>{view === 'risk' ? 'Risk limiti, pozisyon boyutu ve koruma ayarları.' : view === 'scanner' ? 'Piyasadaki uygun adayları ve sinyalleri tara.' : view === 'performance' ? 'İşlem sonuçlarını, PnL ve risk ölçümlerini incele.' : view === 'ops' ? 'Otonom taramanın son kararı, pozisyonlar ve yeniden başlatmaya dayanıklı PostgreSQL kanıt defteri.' : view === 'support' ? 'Sıkça sorulan sorular ve destek ekibine mesaj.' : view === 'pricing' || view === 'billing' ? 'Planını seç, ödemeni yap, erişimini takip et.' : 'Anahtar değerleri tarayıcıya veya GitHub’a yazılmaz; yalnızca sunucu tarafındaki şifreli kasa veya güvenli geçiş değişkenlerinde tutulur.'}</p></div>
     </section>}
 
     {view === 'dashboard' && phoneLayout && <MobileHome onNavigate={target => { if (target === 'demo-connect') { openDemoConnection(); return } navigate(target); if (target === 'master-trade') window.history.replaceState({}, '', '/master-trade?tab=canli') }}/>}
@@ -1099,22 +1104,16 @@ export default function TestnetFirstApp() {
           <button type="button" onClick={() => navigate('analyst')}><AnalystIcon/><span><b>ANALİST</b><small>Piyasa zekâsı ve sinyaller</small></span><em>→</em></button>
           <button type="button" onClick={() => navigate('performance')}><BarChart3/><span><b>PERFORMANS</b><small>Kâr, kazanma oranı ve düşüş</small></span><em>→</em></button>
           <button type="button" onClick={() => navigate('support')}><SupportIcon/><span><b>DESTEK</b><small>Sorular, cevaplar, mesaj</small></span><em>→</em></button>
-          <button type="button" onClick={() => navigate('ops')}><Cloud/><span><b>OPERASYON</b><small>Sistem operasyonları</small></span><em>→</em></button>
+          {memberAccess.owner && <button type="button" onClick={() => navigate('ops')}><Cloud/><span><b>OPERASYON</b><small>Sistem operasyonları</small></span><em>→</em></button>}
           <button type="button" onClick={() => navigate('setup')}><CloudCog/><span><b>AYARLAR</b><small>Hesap ve güvenlik</small></span><em>→</em></button>
           <button type="button" onClick={() => navigate('billing')}><Sparkles/><span><b>ABONELİK</b><small>Planlar ve abonelik</small></span><em>→</em></button>
-          <button type="button" onClick={() => navigate('risk')}><ShieldCheck/><span><b>RİSK</b><small>Pozisyon ve risk kontrolü</small></span><em>→</em></button>
         </div>
       </section>
-      <section className="v26DashboardPulse" aria-labelledby="market-pulse-title">
-          <header><div><h2 id="market-pulse-title">Piyasa Nabzı</h2><p>{markets.length ? 'Canlı piyasa özeti' : 'Piyasa verisi bekleniyor'}</p></div><small>{markets.length ? 'CANLI VERİ' : 'VERİ BEKLENİYOR'}</small></header>
-        <MobileMarketPulse markets={markets} onSelect={selectPulseSymbol}/>
-      </section>
     </section>}
-    {view === 'dashboard' && !phoneLayout && <footer className="v26Footer"><span><i className={health?.status === 'ok' ? 'ok' : health ? 'error' : 'pending'}/>{health?.status === 'ok' ? 'API bağlı' : health ? 'API bağlantısı kesildi' : 'API kontrol ediliyor'}</span><span><i className={health?.status === 'ok' ? 'ok' : health ? 'error' : 'pending'}/>{health?.status === 'ok' ? 'Sistem çevrimiçi' : health ? 'Sistem çevrimdışı' : 'Sistem kontrol ediliyor'}</span><span><i className="ok"/>Demo ve canlı işlem</span></footer>}
 
     {view === 'trading' && <>
-      <DemoMasterShell tab={demoTab} onTab={setDemoTab} connected={demoConnected} assistantSlotRef={demoTab === 'analiz' ? undefined : setMasterAssistantHost} lastUpdate={marketsAt ? new Date(marketsAt).toLocaleTimeString('tr-TR') : '--'} dataHealth={marketError ? 'HATA' : marketsAt ? 'CANLI' : 'BEKLENİYOR'}/>
-      {demoTab === 'analiz' && <Suspense fallback={<PageLoader/>}><MasterTrade embedDemo demoPositions={demoPositions} demoConnected={demoConnected} onDemoTab={setDemoTab} assistantSlotRef={setMasterAssistantHost}/></Suspense>}
+      <DemoMasterShell tab={demoTab} onTab={setDemoTab} connected={demoConnected} assistantSlotRef={setMasterAssistantHost} lastUpdate={marketsAt ? new Date(marketsAt).toLocaleTimeString('tr-TR') : '--'} dataHealth={marketError ? 'HATA' : marketsAt ? 'CANLI' : 'BEKLENİYOR'}/>
+      {demoTab === 'risk' ? <Suspense fallback={<PageLoader/>}><BinanceDemo active symbol={symbol} markets={markets} onSymbolChange={setSymbol} analysis={analysis} workspace="risk" onOpenMaster={() => navigate('master-trade')} onOpenDemo={() => navigate('trading')}/></Suspense> : <>
       <section className="v26MarketBar">
         <div className="v26MarketTitle"><Activity/><span><small>SEÇİLİ TESTNET PAZARI</small><b>{symbol.replace('USDT','/USDT')}</b></span><strong className={analysis?.direction === 'SHORT' ? 'short' : analysis?.direction === 'LONG' ? 'long' : ''}>{analysis?.direction || (analysisProgress < 0 ? 'ANALİZ HATASI' : 'HESAPLANIYOR')} <em>{analysis ? `%${analysis.confidence}` : analysisProgress < 0 ? 'TEKRAR DENEYİN' : analysisProgress > 0 ? `%${analysisProgress}` : 'BAŞLATILIYOR'}</em></strong></div>
         <div className="v26MarketPicker" ref={marketPickerRef}>
@@ -1130,14 +1129,9 @@ export default function TestnetFirstApp() {
       <Suspense fallback={<PageLoader/>}>
         <BinanceDemo active symbol={symbol} markets={markets} onSymbolChange={setSymbol} analysis={analysis} workspace="trade" masterTab={demoTab} onConnectedChange={setDemoConnected} onMasterTab={setDemoTab} onPositionsChange={setDemoPositions} chart={<TestnetMarketChart symbol={symbol} interval={interval} onAnalysis={setAnalysis} onAnalysisProgress={setAnalysisProgress} demoPresentation/>}/>
       </Suspense>
+      </>}
     </>}
 
-    {view === 'risk' && <Suspense fallback={<PageLoader/>}><BinanceDemo active symbol={symbol} markets={markets} onSymbolChange={setSymbol} analysis={analysis} workspace="risk" onOpenMaster={() => navigate('master-trade')} onOpenDemo={() => navigate('trading')}/></Suspense>}
-
-    {view === 'scanner' && <ScannerCenter
-      active markets={markets} symbol={symbol} onSymbolChange={setSymbol} analysis={analysis}
-      interval={interval} onIntervalChange={setInterval}
-      chart={<TestnetMarketChart symbol={symbol} interval={interval} onAnalysis={setAnalysis} showLevels={false}/>} />}
 
     {view === 'performance' && <>
       <div className="perfSwitch" role="tablist"><button type="button" role="tab" aria-selected={perfMode === 'live'} className={perfMode === 'live' ? 'on' : ''} onClick={() => setPerfMode('live')}>Canlı işlemler</button><button type="button" role="tab" aria-selected={perfMode === 'demo'} className={perfMode === 'demo' ? 'on' : ''} onClick={() => setPerfMode('demo')}>Demo işlemler</button></div>
@@ -1167,44 +1161,24 @@ export default function TestnetFirstApp() {
 
     {view === 'support' && <SupportCenter/>}
 
-    {view === 'ops' && <Suspense fallback={<PageLoader/>}><CloudOpsCenter/></Suspense>}
+    {view === 'ops' && memberAccess.owner && <Suspense fallback={<PageLoader/>}><CloudOpsCenter/></Suspense>}
 
     {view === 'setup' && <section id="connection-ws" className="cws">
       <header className="cwsHead">
         <p>Binance API anahtarlarını güvenle bağla. Anahtarların şifreli kasada saklanır ve ekranda hiç gösterilmez.</p>
         <button type="button" className="cwsRefresh" onClick={() => void refreshConnectionStatus()} aria-label="Bağlantı durumunu yenile"><RefreshCw/></button>
       </header>
-      {phoneLayout && <div className="cwsEmbed cwsHeroLive"><LiveConnectionCard/></div>}
-      <div className="cwsChips">
-        <span><i className={connectionStatus?.connections?.TESTNET?.configured ? 'ok' : 'pending'}/>Demo anahtarı: {connectionStatus?.connections?.TESTNET?.configured ? 'kayıtlı' : 'kayıtlı değil'}</span>
-        <span><i className={connectionStatus?.connections?.TESTNET?.active ? 'ok' : 'pending'}/>Demo bağlantısı: {connectionStatus?.connections?.TESTNET?.active ? 'bağlı' : 'bağlı değil'}</span>
-        <span><i className="locked"/>Canlı işlem: kilitli</span>
-      </div>
-      <div className="cwsGrid">
-        <article className="cwsCard cwsLive">
-          <span className="cwsTag live">Gerçek para</span>
-          <h3><LockKeyhole/>Canlı Binance Futures</h3>
-          <p>Gerçek parayla işlem için canlı API anahtarını bağla. Bağlantı, Master Trade içindeki Bağlantı sekmesinden yapılır; güvenlik kapılarından geçmeden işlem açılmaz.</p>
-          <button type="button" className="cwsPrimary" onClick={connectLiveApi}><KeyRound/>Canlı API anahtarı bağla</button>
-          <small>{memberAccess.premium ? 'Seni Master Trade içindeki Bağlantı sekmesine götürür.' : 'Canlı işlem aboneliğe dahildir. Aboneliğin yoksa seni abonelik sayfasına götürür.'}</small>
-        </article>
-        {/* Demo anahtarı tek yerden girilir: Demo > Bağlantı. Burada yalnız o ekrana gidilir. */}
-        <article className="cwsCard cwsDemo">
-          <span className="cwsTag demo">Demo / Testnet</span>
-          <h3><TestTube2/>Binance Futures Demo</h3>
-          <p>Gerçek para kullanılmaz. Demo anahtarını Demo İşlem içindeki Bağlantı sekmesinden bağlarsın.</p>
-          <button type="button" className="cwsPrimary" onClick={openDemoConnection}><KeyRound/>Demo API anahtarı bağla</button>
-        </article>
-      </div>
-      {!phoneLayout && <div className="cwsEmbed"><LiveConnectionCard/></div>}
+      {/* Bağlantılar tek kartta: her hesap için bir satır, bir düğme. Demo anahtarı yalnız Demo İşlem > Bağlantı'da girilir. */}
+      <article className="cwsConn" aria-label="Borsa bağlantısı">
+        {([['LIVE','Canlı hesap','Gerçek para',connectionStatus?.connections?.LIVE,connectLiveApi,'Canlı API anahtarı bağla'],
+          ['TESTNET','Demo hesap','Gerçek para kullanılmaz',connectionStatus?.connections?.TESTNET,openDemoConnection,'Demo API anahtarı bağla']] as const).map(([key,title,note,item,open,label]) =>
+          <div key={key} className="cwsConnRow" data-state={item?.active ? 'ok' : 'off'}>
+            <span><b>{title}</b><small>{note}</small><em>{!connectionStatus ? 'Okunuyor' : item?.active ? 'Bağlı' : item?.configured ? 'Anahtar kayıtlı, bağlı değil' : 'Bağlı değil'}</em></span>
+            <button type="button" aria-label={item?.active ? `${title} bağlantısını aç` : label} onClick={open}>{item?.active ? 'Yönet' : 'Bağla'}<ChevronRight/></button>
+          </div>)}
+      </article>
       <SettingsFold enabled={phoneLayout} icon={<Bell/>} title="Bildirimler"><div className="cwsEmbed"><NotificationSettings/></div></SettingsFold>
       <SettingsFold enabled={phoneLayout} icon={<LockKeyhole/>} title="Açık oturumlar"><div className="cwsEmbed"><ActiveSessionsCard/></div></SettingsFold>
-      <SettingsFold enabled={phoneLayout} icon={<ShieldCheck/>} title="Güvenlik" status="6 / 6" tone="ok">
-      <article className="cwsCard cwsSafe">
-        <h3><ShieldCheck/>Güvenlik</h3>
-        <div>{['Anahtarlar sunucuda şifreli saklanır','Anahtarlar ekranda hiç gösterilmez','Canlı işlem varsayılan olarak kilitlidir','Demo ve canlı anahtarlar ayrı tutulur','Emirler güvenlik kapılarından geçmeden açılmaz','Açılışta otomatik canlı emir verilmez'].map(item => <span key={item}><CheckCircle2/>{item}</span>)}</div>
-      </article>
-      </SettingsFold>
     </section>}
 
     <nav className="v26MobileBottomNav" aria-label="Mobil ana navigasyon">
@@ -1229,10 +1203,9 @@ export default function TestnetFirstApp() {
         <div className="v26MobileMenuChoices">
           {!phoneLayout && <button type="button" onClick={() => navigate('performance')}><BarChart3/><span><b>Performans</b><small>Kâr ve kazanma oranı</small></span></button>}
           <button type="button" onClick={() => navigate('support')}><SupportIcon/><span><b>Destek</b><small>Sorular ve mesaj</small></span></button>
-          <button type="button" onClick={() => navigate('ops')}><Cloud/><span><b>Operasyon</b><small>Sistem merkezi</small></span></button>
-          <button type="button" onClick={() => navigate('setup')}><CloudCog/><span><b>Bağlantılar</b><small>API ve kasa</small></span></button>
+          {memberAccess.owner && <button type="button" onClick={() => navigate('ops')}><Cloud/><span><b>Operasyon</b><small>Sistem merkezi</small></span></button>}
+          <button type="button" onClick={() => navigate('setup')}><CloudCog/><span><b>Ayarlar</b><small>Hesap ve bağlantı</small></span></button>
           <button type="button" onClick={() => navigate('billing')}><Sparkles/><span><b>Abonelik</b><small>Plan ve faturalama</small></span></button>
-          <button type="button" onClick={() => navigate('risk')}><ShieldCheck/><span><b>Risk</b><small>Pozisyon kontrolleri</small></span></button>
         </div>
       </section>
     </div>}

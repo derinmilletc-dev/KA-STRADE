@@ -97,15 +97,6 @@ export default function DemoConnection({connected, configured, busy, error, last
       </section>
       <section className="liveWsSection masterTradeLiveSafety"><SafetySummary items={safety}/></section>
     </section>
-    <div className="masterTradeDataGrid">
-      <section className="masterTradePanel riskMonitorPanel" data-i18n-skip>
-        <div className="panelHeader"><div><h3>{tx('Bugünkü risk durumu', "Today's risk")}</h3></div><Gauge className="panelHeaderIcon"/></div>
-        <div className="riskMonitorGrid">
-          {metrics.map(metric => <div key={metric.label}><small>{metric.label}</small><strong className={metric.tone}>{metric.value}</strong></div>)}
-          {!metrics.length && <div><small>{tx('Durum', 'Status')}</small><strong className="muted">{tx('Hesap bağlanınca görünür', 'Shown after you connect')}</strong></div>}
-        </div>
-      </section>
-    </div>
     {guide && createPortal(<div className="positionActionBackdrop" role="presentation" onClick={() => setGuide(false)}>
       <section className="positionActionModal" role="dialog" aria-modal="true" aria-label="Demo bağlantı rehberi" onClick={event => event.stopPropagation()}>
         <header><div><span>DEMO</span><h2>Nasıl bağlarım?</h2></div><button type="button" aria-label="Kapat" onClick={() => setGuide(false)}><X aria-hidden="true"/></button></header>

@@ -42,6 +42,7 @@ export function parseNavigation(message: string, language: 'tr' | 'en'): {view: 
   // Master Trade sekmesi: yalnızca "master" geçiyorsa (ör. "master trade pozisyonlar sekmesini aç").
   if (/\bmaster/.test(text)) {
     const tab = TABS.find(item => item.re.test(text))
+    if (tab?.tab === 'analiz') return {view: 'analyst', label: language === 'en' ? 'Analyst' : 'Analist'}
     if (tab) return {view: 'master-trade', label: tab.label[language], tab: tab.tab}
   }
   if (core.split(' ').length > 7) return null

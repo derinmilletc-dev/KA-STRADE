@@ -87,6 +87,14 @@ export function consumeStudioRequest(now = Date.now()): boolean {
   return pending
 }
 
+// Stüdyo kapanınca nereye dönüleceği: Analiz ekranı sekmelerde yok, açık kalmamalı.
+let studioReturn: 'analyst' | 'canli' | null = null
+export function takeStudioReturn() {
+  const value = studioReturn
+  studioReturn = null
+  return value
+}
+
 // Başka sayfadan (Analist) açılırken coin, Master Trade yüklenince bir kez alınır.
 let studioSymbol: {symbol: string; at: number} | null = null
 export function takeStudioSymbol(now = Date.now()): string | null {
@@ -101,12 +109,14 @@ export function openStudioFromElsewhere(symbol: string) {
   if (!clean) return
   studioRequestAt = Date.now()
   studioSymbol = {symbol: clean, at: Date.now()}
+  studioReturn = 'analyst'
   window.dispatchEvent(new CustomEvent('protrebot-navigate', {detail: 'master-trade'}))
 }
 
 /** Emir sonrası "Grafikte canlı takip et": paneli kapatır, analiz stüdyosunu bu coinle açar. */
 export function followSymbol(symbol: string) {
   studioRequestAt = Date.now()
+  studioReturn = 'canli'
   window.dispatchEvent(new CustomEvent(MANUAL_CLOSE_EVENT))
   window.dispatchEvent(new CustomEvent(FOLLOW_SYMBOL_EVENT, {detail: {symbol, tab: 'analiz'}}))
   window.dispatchEvent(new CustomEvent(OPEN_STUDIO_EVENT))

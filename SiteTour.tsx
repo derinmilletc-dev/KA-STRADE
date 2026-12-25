@@ -39,7 +39,7 @@ function save(userId: string, kind: TourMemory) { try { localStorage.setItem(tou
 
 const FREE_ITEMS = [
   'Kais’le sohbet ve sorular (günlük sınırlı)',
-  'Analist ve Tarama: her analiz günlük krediden düşer',
+  'Analist: her analiz günlük krediden düşer',
   'Piyasa özeti ve coin karşılaştırma: günde birkaç kez, kredili',
   'Master Trade canlı işlem alanı yok',
 ]
