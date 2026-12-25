@@ -46,7 +46,7 @@ const COPY = {
     signals: 'Sinyal dağılımı', signalsSub: '15 dk’lık grafik', wait: 'Bekle', realTitle: 'Gerçek hareket · 24 saat', real: (u: number, d: number) => `${u} coin yükseldi, ${d} coin düştü`,
     stamp: (n: number, at: string) => `15 dk · ${n} coin${at ? ` · ${at}` : ''}`, masterDetail: 'Tam erişim',
     goLive: 'Canlı işlem', goLiveSub: (n: number | null) => n === null ? 'Gerçek hesap' : `Gerçek hesap · ${n} açık işlem`, goDemo: 'Demo işlem', goDemoSub: 'Gerçek para kullanmadan dene',
-    emptyCoinbase: 'Bakiyen boş. Coinbase hesabına para aktar.', score: 'puan / 100', today: 'bugün', week: '7 gün', fund: 'Para ekle'},
+    emptyCoinbase: 'Bakiyen boş. Coinbase hesabına para aktar.', score: 'puan / 100', platforms: 'Platform bağla', soon: 'Çok yakında', offTip: (demoTab: boolean) => demoTab ? 'Demoda gerçek para kullanmadan deneyebilirsin.' : 'Canlıya geçmeden planını demoda dene.', today: 'bugün', week: '7 gün', fund: 'Para ekle'},
   en: {greet: (h: number) => h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening', home: 'Home',
     liveTitle: 'Total balance · Binance Futures', coinbaseTitle: 'Balance · Coinbase (futures + spot)', exchange: 'Exchange', demoTitle: 'Demo account balance', account: 'Account', live: 'Live', demo: 'Demo',
     unrealized: 'Unrealized', open: (n: number) => `${n} open ${n === 1 ? 'trade' : 'trades'}`, liveOff: 'Live account not connected', demoOff: 'Demo account not connected',
@@ -64,7 +64,7 @@ const COPY = {
     signals: 'Signal spread', signalsSub: '15m chart', wait: 'Wait', realTitle: 'Actual move · 24 hours', real: (u: number, d: number) => `${u} coins up, ${d} down`,
     stamp: (n: number, at: string) => `15m · ${n} coins${at ? ` · ${at}` : ''}`, masterDetail: 'Full access',
     goLive: 'Live trade', goLiveSub: (n: number | null) => n === null ? 'Real account' : `Real account · ${n} open ${n === 1 ? 'trade' : 'trades'}`, goDemo: 'Demo trade', goDemoSub: 'Practice without real money',
-    emptyCoinbase: 'Your balance is empty. Add funds to Coinbase.', score: 'score / 100', today: 'today', week: '7 days', fund: 'Add funds'},
+    emptyCoinbase: 'Your balance is empty. Add funds to Coinbase.', score: 'score / 100', platforms: 'Connect a platform', soon: 'Coming soon', offTip: (demoTab: boolean) => demoTab ? 'Demo lets you practise without real money.' : 'Try your plan in demo before going live.', today: 'today', week: '7 days', fund: 'Add funds'},
 }
 const EVENT_NAMES = {fomc: {tr: 'Fed faiz kararı', en: 'Fed rate decision'}, cpi: {tr: 'ABD enflasyon verisi', en: 'US inflation data'}, jobs: {tr: 'ABD istihdam verisi', en: 'US jobs report'}}
 const money = (value: number) => value.toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2})
@@ -101,6 +101,19 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
   const [loaded, setLoaded] = useState({session: false, subscription: false, live: false, demo: false})
   const [timedOut, setTimedOut] = useState(false)
   const [tipIndex, setTipIndex] = useState(0)
+  const [soon, setSoon] = useState(false)
+  useEffect(() => { if (!soon) return; const timer = window.setTimeout(() => setSoon(false), 2500); return () => window.clearTimeout(timer) }, [soon])
+  // Sayfa tek ekrana sığmıyorsa en az önemli bölüm (en çok yükselenler) gizlenir; yer varsa görünür.
+  const page = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const element = page.current
+    if (!element) return
+    const fit = () => { element.removeAttribute('data-tight'); if (element.scrollHeight > element.clientHeight + 1) element.setAttribute('data-tight', '') }
+    const resize = new ResizeObserver(fit), content = new MutationObserver(fit)
+    resize.observe(element); content.observe(element, {childList: true, subtree: true})
+    fit()
+    return () => { resize.disconnect(); content.disconnect() }
+  }, [])
   useEffect(() => { const timer = window.setInterval(() => setTipIndex(index => index + 1), 20_000); return () => window.clearInterval(timer) }, [])
   const settled = homeCache.ready === true || timedOut || (ready && loaded.session && loaded.subscription && loaded.live && loaded.demo)
   const markLoaded = (key: keyof typeof loaded) => setLoaded(current => current[key] ? current : {...current, [key]: true})
@@ -206,14 +219,20 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
     coins: (homeCache.coins ?? []) as {display: string; change: number; direction: string; score: number | null}[],
     event: next && EVENT_NAMES[next.kind] ? {name: EVENT_NAMES[next.kind][lang], minutes: next.minutes} : null,
     trialDays: plan.kind === 'trial' ? plan.days : null,
-  }) : []
+  }) : shownReady ? [] : [t.offTip(active === 'demo')]
 
   const idle = openCount === 0 && shownReady && (shown?.wallet_balance ?? 1) <= 0
 
   // Coinbase için kapanan işlem kaydı burada yok: çizgi gösterilmez.
   const trend = active === 'demo' ? profitTrend(demoClosed) : onCoinbase ? null : profitTrend(live?.journal)
 
-  return <section className="mobileHome" aria-label={t.home} data-i18n-skip="">
+  const platforms = (target: 'live' | 'demo') => <div className="khPlatforms">
+    <b>{t.platforms}</b>
+    <button type="button" onClick={() => onNavigate(target === 'demo' ? 'demo-connect' : 'setup')}><span>Binance</span><em><ChevronRight aria-hidden="true"/></em></button>
+    <button type="button" onClick={() => setSoon(true)}><span>Coinbase</span><em aria-live="polite">{soon ? t.soon : <ChevronRight aria-hidden="true"/>}</em></button>
+  </div>
+
+  return <section ref={page} className="mobileHome" aria-label={t.home} data-i18n-skip="">
     <div className="khTop">
       <p className="mhHello">{t.greet(new Date().getHours())}{name ? <>, <b>{name}</b></> : null}</p>
       {settled && <button type="button" className="khBadge" data-on={plan.kind !== 'free' || undefined} aria-label={`${t.subscriptionLabel}: ${plan.title}`} onClick={() => onNavigate('billing')}>
@@ -224,9 +243,7 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
     {!settled ? <div className="mhCard mhSkel" aria-busy="true" aria-hidden="true"><i className="w40"/><i className="big"/><i className="w60"/></div>
     : <div className="mhCard khCard">
       {!liveReady && !demoReady && !coinbaseReady ? <>
-        <b className="khTitle">{t.setupTitle}</b>
-        <p className="khMuted">{t.setupText}</p>
-        <button type="button" className="khPrimary" onClick={() => onNavigate('setup')}>{t.setupLive}</button>
+        {platforms('live')}
         <button type="button" className="khLink" onClick={() => onNavigate('demo-connect')}>{t.setupDemo}</button>
       </> : <>
         <div className="khRow">
@@ -259,10 +276,7 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
           {active === 'live' && onCoinbase && (shown as Account).today && !hidden ? <p className="khMuted">{(shown as Account).today}</p> : null}
           {active === 'live' && (shown.wallet_balance as number) <= 0 && onCoinbase && <p className="khMuted khEmpty">{t.emptyCoinbase}</p>}
           {active === 'live' && !onCoinbase && (shown.wallet_balance as number) <= 0 && <a className="khFund" href="https://www.binance.com" target="_blank" rel="noopener noreferrer">{t.fund}</a>}
-        </> : <div className="khRow">
-          <span className="khMuted">{t.selectedOff}</span>
-          <button type="button" className="khLink" onClick={() => onNavigate(active === 'demo' ? 'demo-connect' : 'setup')}>{t.connect}</button>
-        </div>}
+        </> : platforms(active)}
       </>}
     </div>}
 
