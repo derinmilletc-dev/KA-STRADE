@@ -124,8 +124,9 @@ html body #root main.v26App .kc .kcBar i { display: block; height: 100%; backgro
 html body #root main.v26App .kc .kcPerks .kcHave { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 html body #root main.v26App .kc .kcPerks .kcHave b { color: #e8edf3; }
 html body #root main.v26App .kc .kcName { width: 100%; height: 40px; margin: 0; padding: 0 12px !important; border-radius: 10px !important; border: 1px solid rgba(255,255,255,.1) !important; background: transparent !important; color: #e8edf3 !important; font-size: 16px; outline: 0; box-shadow: none !important; }
-html body #root main.v26App .kc .kcCardButtons { display: flex; gap: 8px; }
-html body #root main.v26App .kc .kcCardButtons .kcMain { flex: 1; min-width: 0; }
-html body #root main.v26App .kc .kcCardButtons .kcIcon { flex: none; width: 46px; display: grid; place-items: center; border-radius: 10px !important; border: 1px solid rgba(255,255,255,.12) !important; background: transparent !important; color: #e8edf3 !important; }
+html body #root main.v26App .kc .kcShare { display: flex; align-items: stretch; gap: 8px; }
+html body #root main.v26App .kc .kcShare .kcMain { flex: 1; min-width: 0; margin: 0; }
+html body #root main.v26App .kc .kcShare .kcIcon { flex: none; width: 46px; min-width: 0; padding: 0 !important; margin: 0; box-shadow: none !important; display: grid; place-items: center; border-radius: 10px !important; border: 1px solid rgba(255,255,255,.12) !important; background: transparent !important; color: #e8edf3 !important; }
+html body #root main.v26App .kc .kcPreview { display: block; width: 100%; height: auto; border-radius: 10px; -webkit-touch-callout: default; user-select: auto; -webkit-user-select: auto; }
 html body #root main.v26App .kc .kcPerks svg { width: 17px; height: 17px; }
 html body #root main.v26App .kc .kcPerks button.kcLink { justify-self: start; min-height: 0; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: #8b98a8 !important; font-size: 12px; text-decoration: underline; }
