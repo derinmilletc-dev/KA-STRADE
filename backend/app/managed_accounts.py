@@ -25,12 +25,21 @@ router = APIRouter(prefix="/api/v22/managed", tags=["Kais Yönetsin"])
 MAX_AMOUNT = 1_000_000.0
 CONTRACT_PATH = Path(__file__).with_name("legal") / "managed-contract.json"
 TERM_FIELDS = ("daily_profit_target", "stop_at_target", "daily_loss_limit", "monthly_loss_limit", "max_leverage")
+# Gerçekçi olmayan beklentiyi sistem yakalar: sınırlar bağlı Binance Futures bakiyesine göre hesaplanır.
+MIN_BALANCE = 100.0            # bunun altında ekip yönetimi başlamaz
+TARGET_OK_PCT = 2.0            # günlük hedef bakiyenin en çok %2'si: makul
+TARGET_MAX_PCT = 4.0           # %2-%4 arası: yüksek (ayrı onay); %4 üstü: kabul edilmez (100 USDT için günlük 4 USDT)
+DAILY_LOSS_MAX_PCT = 5.0
+MONTHLY_LOSS_MAX_PCT = 20.0
+LEVERAGE_TIERS = ((500.0, 3), (2000.0, 5), (10000.0, 10))   # bakiye altında izin verilen en yüksek kaldıraç; üstü 20x
+_BALANCE_CACHE: dict[str, tuple[float, float]] = {}
 DEFAULTS: dict[str, Any] = {
     "daily_profit_target": None,    # USDT: günlük hedef (yalnız üyenin kendi seçimi)
     "stop_at_target": True,         # hedefe ulaşınca o gün yeni işlem açılmasın
     "daily_loss_limit": None,       # USDT: günlük en çok kayıp
     "monthly_loss_limit": None,     # USDT: aylık en çok kayıp
     "max_leverage": 5,              # üyenin kabul ettiği en yüksek kaldıraç
+    "high_ack_target": None,        # üyenin "yüksek bölge" uyarısını onayladığı hedef tutarı
     "status": "draft",              # draft = yalnız kayıt; ekip yönetimi henüz açık değil
     "updated_at": None,
 }
@@ -43,6 +52,7 @@ class Terms(BaseModel):
     daily_loss_limit: float | None = Field(default=None, allow_inf_nan=False)
     monthly_loss_limit: float | None = Field(default=None, allow_inf_nan=False)
     max_leverage: int | None = Field(default=None, strict=True, ge=1, le=20)
+    acknowledge_high_target: bool | None = Field(default=None, strict=True)
 
     @field_validator("daily_profit_target", "daily_loss_limit", "monthly_loss_limit")
     @classmethod
@@ -88,6 +98,79 @@ def check_consistency(terms: dict) -> None:
         raise HTTPException(422, "Aylık kayıp limiti günlük kayıp limitinden küçük olamaz.")
 
 
+def leverage_cap(balance: float) -> int:
+    for limit, cap in LEVERAGE_TIERS:
+        if balance < limit:
+            return cap
+    return 20
+
+
+def rules_view(balance: float | None) -> dict:
+    """Arayüz için: bakiyeye göre tavanlar (USDT)."""
+    if balance is None:
+        return {"balance": None, "min_balance": MIN_BALANCE}
+    return {
+        "balance": round(balance, 2), "min_balance": MIN_BALANCE, "below_min": balance < MIN_BALANCE,
+        "target_ok_max": round(balance * TARGET_OK_PCT / 100, 2), "target_max": round(balance * TARGET_MAX_PCT / 100, 2),
+        "daily_loss_max": round(balance * DAILY_LOSS_MAX_PCT / 100, 2), "monthly_loss_max": round(balance * MONTHLY_LOSS_MAX_PCT / 100, 2),
+        "leverage_max": leverage_cap(balance),
+    }
+
+
+def assess(terms: dict, balance: float | None) -> dict:
+    """Şartları bakiyeye göre değerlendirir. errors: kabul edilmez; needs_ack: yüksek bölge, ayrı onay gerekir."""
+    errors: list[str] = []
+    needs_ack = False
+    if balance is None:
+        return {"errors": errors, "needs_ack": False, "known": False}
+    caps = rules_view(balance)
+    target, daily, monthly, leverage = (terms.get(key) for key in ("daily_profit_target", "daily_loss_limit", "monthly_loss_limit", "max_leverage"))
+    if target is not None:
+        if target > caps["target_max"]:
+            errors.append(f"Günlük hedef bakiyene göre gerçekçi değil. {money_text(balance)} USDT bakiyeyle günlük hedef en çok {money_text(caps['target_max'])} USDT olabilir.")
+        elif target > caps["target_ok_max"]:
+            needs_ack = True
+    if daily is not None and daily > caps["daily_loss_max"]:
+        errors.append(f"Günlük kayıp limiti en çok {money_text(caps['daily_loss_max'])} USDT olabilir (bakiyenin %{DAILY_LOSS_MAX_PCT:g}'i).")
+    if monthly is not None and monthly > caps["monthly_loss_max"]:
+        errors.append(f"Aylık kayıp limiti en çok {money_text(caps['monthly_loss_max'])} USDT olabilir (bakiyenin %{MONTHLY_LOSS_MAX_PCT:g}'i).")
+    if leverage is not None and leverage > caps["leverage_max"]:
+        errors.append(f"Bu bakiyede en yüksek kaldıraç {caps['leverage_max']}x olabilir.")
+    return {"errors": errors, "needs_ack": needs_ack, "known": True}
+
+
+def money_text(value: float) -> str:
+    return f"{value:,.2f}".rstrip("0").rstrip(".")
+
+
+async def live_balance(request: Request, user_id: str) -> float | None:
+    """Bağlı canlı Binance Futures hesabının güncel bakiyesi; bağlı değilse veya okunamazsa None."""
+    cached = _BALANCE_CACHE.get(user_id)
+    if cached and time.monotonic() - cached[0] < 30:
+        return cached[1]
+    try:
+        from . import exchange_connections as exchange
+        await exchange.ensure_exchange_vault(request.app)
+        await exchange.ensure_session_cache(request)
+        key, secret = exchange.session_credentials(request, "LIVE")
+        if not key or not secret:
+            return None
+        info = await exchange._verify_request_credentials(request, "LIVE", key, secret)
+        value = float(info.get("wallet_balance"))
+        if not math.isfinite(value) or value < 0:
+            return None
+        _BALANCE_CACHE[user_id] = (time.monotonic(), value)
+        return value
+    except Exception:
+        return None
+
+
+@router.get("/rules")
+async def read_rules(request: Request):
+    user = await auth.authenticated_user_async(request)
+    return rules_view(await live_balance(request, user["id"]))
+
+
 @router.get("/terms")
 async def read_terms(request: Request):
     user = await auth.authenticated_user_async(request)
@@ -99,8 +182,22 @@ async def read_terms(request: Request):
 async def save_terms(payload: Terms, request: Request):
     user = await auth.authenticated_user_async(request)
     fields = payload.model_dump(exclude_unset=True)
+    acknowledge = bool(fields.pop("acknowledge_high_target", False))
+    balance = await live_balance(request, user["id"])
     async with store.edit(request, user["id"]) as doc:
         merged = {**view(doc), **fields}
+        if balance is not None and "max_leverage" not in fields and merged.get("max_leverage", 0) > leverage_cap(balance):
+            merged["max_leverage"] = leverage_cap(balance)     # üye dokunmadıysa varsayılan kaldıraç bakiyeye göre düşürülür
+        verdict = assess(merged, balance)
+        if verdict["errors"]:
+            raise HTTPException(422, " ".join(verdict["errors"]))
+        if verdict["needs_ack"]:
+            if acknowledge:
+                merged["high_ack_target"] = merged.get("daily_profit_target")
+            elif merged.get("high_ack_target") != merged.get("daily_profit_target"):
+                raise HTTPException(409, "Bu hedef yüksek bölgede: zarar etme riskin belirgin artar. Devam etmek için aşağıdaki onay kutusunu işaretle.")
+        elif verdict["known"]:
+            merged["high_ack_target"] = None
         # Boş bırakılan (null gönderilen) alan "kaldır" anlamına gelir; durum alanı üye tarafından değiştirilemez.
         merged["updated_at"] = int(time.time())
         check_consistency(merged)
@@ -155,13 +252,23 @@ async def accept_contract(payload: Accept, request: Request):
         raise HTTPException(422, "Sözleşmeyi ve zarar riskini onaylamalısın.")
     if not await live_key_ready(request):
         raise HTTPException(409, "Önce Binance anahtarını bağla; para çekme izni kapalı olarak doğrulanmalı.")
+    balance = await live_balance(request, user["id"])
+    if balance is None:
+        raise HTTPException(409, "Bakiyen okunamadı; bağlantını kontrol edip tekrar dene.")
+    if balance < MIN_BALANCE:
+        raise HTTPException(409, f"Ekip yönetimi için Futures hesabında en az {money_text(MIN_BALANCE)} USDT olmalı (şu an {money_text(balance)} USDT).")
     async with store.edit(request, user["id"]) as doc:
         terms = view(doc)
         if terms.get("daily_loss_limit") is None:
             raise HTTPException(409, "Önce günlük kayıp limitini belirle ve şartlarını kaydet.")
+        verdict = assess(terms, balance)
+        if verdict["errors"]:
+            raise HTTPException(422, " ".join(verdict["errors"]))
+        if verdict["needs_ack"] and terms.get("high_ack_target") != terms.get("daily_profit_target"):
+            raise HTTPException(409, "Yüksek bölgedeki hedefini onaylaman gerekiyor; şartlarını kaydederken onay kutusunu işaretle.")
         doc["managed_contract"] = {
             "version": contract["version"], "accepted_at": int(time.time()), "withdrawn_at": None, "terms_hash": terms_hash(terms),
-            "terms": {key: terms.get(key) for key in TERM_FIELDS}, "ip": client_ip(request),
+            "terms": {key: terms.get(key) for key in TERM_FIELDS}, "balance_at_accept": round(balance, 2), "high_ack": bool(verdict["needs_ack"]), "ip": client_ip(request),
             "user_agent": hashlib.sha256((request.headers.get("user-agent") or "").encode()).hexdigest()[:32],
         }
         return view(doc)

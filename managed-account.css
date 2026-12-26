@@ -108,6 +108,7 @@ html body #root main.v26App .mg .mgCheck input{flex:none!important;width:18px!im
 html body #root main.v26App .mg .mgCheck span{color:#d7d9de!important;font-size:13px!important;line-height:1.45!important}
 html body #root main.v26App .mg .mgRow{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
 html body #root main.v26App .mg ol.mgSteps{margin:0!important;padding:0!important}
+html body #root main.v26App .mg .mgSeg button:disabled{opacity:.3!important;cursor:not-allowed!important}
 /* takvim: düz, çizgili tablo görünümü */
 html body #root main.v26App .mg .mgGrid{gap:0!important;border:1px solid #23262e!important;border-radius:8px!important;overflow:hidden!important;background:#23262e!important;grid-gap:1px!important;gap:1px!important}
 html body #root main.v26App .mg .mgWd{padding:7px 0!important;background:#14171d!important;color:#7d808a!important;font-size:10.5px!important;font-weight:600!important;letter-spacing:.04em!important;text-transform:uppercase!important}
@@ -129,3 +130,4 @@ html body #root main.v26App .mg .mgLegend .tick{border-bottom:2px solid #2ebd85!
 html body #root main.v26App .mg .mgLegend .lim{border-bottom:2px solid #f6465d!important}
 html body #root main.v26App .mg .mgLegend .up{color:#2ebd85!important}
 html body #root main.v26App .mg .mgLegend .down{color:#f6465d!important}
+html body #root main.v26App .mg .mgField em{flex:none!important;white-space:nowrap!important}

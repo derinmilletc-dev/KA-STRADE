@@ -6,12 +6,13 @@ import {accountRequest} from './account-settings-api'
 import './managed-account.css'
 
 type Row = {id: string; symbol: string; direction?: string; created_at?: string; realized_pnl: number}
-type Terms = {daily_profit_target: number | null; stop_at_target: boolean; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number; status: string; updated_at: number | null}
+type Terms = {daily_profit_target: number | null; stop_at_target: boolean; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number; high_ack_target?: number | null; status: string; updated_at: number | null}
+type Rules = {balance: number | null; min_balance: number; below_min?: boolean; target_ok_max?: number; target_max?: number; daily_loss_max?: number; monthly_loss_max?: number; leverage_max?: number}
 type Mode = 'live' | 'demo'
 type Contract = {enabled: boolean; version: string; title: string; clauses: {title: string; text: string}[]; accepted: boolean; accepted_at: number | null; key_ready: boolean; terms_ready: boolean}
 
 const LEVERAGES = [1, 2, 3, 5, 10, 20]
-const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
+const weekdays = () => Array.from({length: 7}, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString('tr-TR', {weekday: 'short'}))   // site dili İngilizceyse otomatik İngilizce
 const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 const dayKey = (d: Date) => `${monthKey(d)}-${String(d.getDate()).padStart(2, '0')}`
 const monthTitle = (d: Date) => d.toLocaleDateString('tr-TR', {month: 'long', year: 'numeric'})
@@ -41,6 +42,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
   const [target, setTarget] = useState(''); const [dailyLoss, setDailyLoss] = useState(''); const [monthlyLoss, setMonthlyLoss] = useState('')
   const [stopAtTarget, setStopAtTarget] = useState(true); const [leverage, setLeverage] = useState(5)
   const [contract, setContract] = useState<Contract | null>(null)
+  const [rules, setRules] = useState<Rules | null>(null); const [ackHigh, setAckHigh] = useState(false)
   const [reading, setReading] = useState(false); const [agreeRead, setAgreeRead] = useState(false); const [agreeLoss, setAgreeLoss] = useState(false)
   const [signing, setSigning] = useState(false); const [signMsg, setSignMsg] = useState('')
   const [saving, setSaving] = useState(false); const [message, setMessage] = useState<{kind: 'ok' | 'error'; text: string} | null>(null)
@@ -53,6 +55,16 @@ export default function ManagedAccount({active}: {active: boolean}) {
     if (!active) return
     accountRequest<Terms>('/managed/terms').then(fill).catch(() => setMessage({kind: 'error', text: 'Şartların okunamadı. Sayfayı yenileyip tekrar dene.'}))
   }, [active])
+
+  useEffect(() => {
+    if (!active) return
+    accountRequest<Rules>('/managed/rules').then(setRules).catch(() => setRules(null))
+  }, [active, terms?.updated_at])
+
+  useEffect(() => {
+    const cap = rules?.balance !== null && rules?.balance !== undefined ? rules.leverage_max : undefined
+    if (cap !== undefined && leverage > cap) setLeverage(cap)
+  }, [rules, leverage])
 
   const loadContract = useCallback(() => {
     accountRequest<Contract>('/managed/contract').then(setContract).catch(() => undefined)
@@ -129,21 +141,34 @@ export default function ManagedAccount({active}: {active: boolean}) {
   const monthLimitHit = !!terms?.monthly_loss_limit && monthLoss >= terms.monthly_loss_limit
   const detail = selected ? days.get(selected) : undefined
 
+  const targetValue = parseAmount(target)
+  const rulesKnown = !!rules && rules.balance !== null && rules.target_max !== undefined
+  const targetHigh = rulesKnown && targetValue !== null && !Number.isNaN(targetValue) && targetValue > (rules!.target_ok_max ?? 0) && targetValue <= (rules!.target_max ?? 0)
+  const targetAcked = !!terms && terms.high_ack_target !== null && terms.high_ack_target !== undefined && terms.high_ack_target === targetValue
   const problem = (() => {
     const values = [target, dailyLoss, monthlyLoss].map(parseAmount)
     if (values.some(v => v !== null && (Number.isNaN(v) || v <= 0))) return 'Tutarlar 0\'dan büyük bir sayı olmalı.'
-    const [, daily, monthly] = values
+    const [tgt, daily, monthly] = values
     if (daily && monthly && monthly < daily) return 'Aylık kayıp limiti, günlük kayıp limitinden küçük olamaz.'
+    if (rulesKnown && rules) {
+      if (tgt && tgt > (rules.target_max ?? 0)) return `Günlük hedef bakiyene göre gerçekçi değil. ${money(rules.balance ?? 0)} USDT bakiyeyle günlük hedef en çok ${money(rules.target_max ?? 0)} USDT olabilir.`
+      if (daily && daily > (rules.daily_loss_max ?? 0)) return `Günlük kayıp limiti en çok ${money(rules.daily_loss_max ?? 0)} USDT olabilir.`
+      if (monthly && monthly > (rules.monthly_loss_max ?? 0)) return `Aylık kayıp limiti en çok ${money(rules.monthly_loss_max ?? 0)} USDT olabilir.`
+      if (leverage > (rules.leverage_max ?? 20)) return `Bu bakiyede en yüksek kaldıraç ${rules.leverage_max}x olabilir.`
+    }
+    if (targetHigh && !targetAcked && !ackHigh) return ''
     return ''
   })()
-  const dirty = !terms || toText(terms.daily_profit_target) !== target.trim() || toText(terms.daily_loss_limit) !== dailyLoss.trim() || toText(terms.monthly_loss_limit) !== monthlyLoss.trim() || terms.stop_at_target !== stopAtTarget || terms.max_leverage !== leverage
+  const needsAck = targetHigh && !targetAcked && !ackHigh
+  const dirty = !terms || toText(terms.daily_profit_target) !== target.trim() || toText(terms.daily_loss_limit) !== dailyLoss.trim() || toText(terms.monthly_loss_limit) !== monthlyLoss.trim() || terms.stop_at_target !== stopAtTarget || terms.max_leverage !== leverage || (targetHigh && !targetAcked)
 
   const save = async () => {
-    if (saving || problem) return
+    if (saving || problem || needsAck) return
     setSaving(true); setMessage(null)
     try {
-      const body = {daily_profit_target: parseAmount(target), daily_loss_limit: parseAmount(dailyLoss), monthly_loss_limit: parseAmount(monthlyLoss), stop_at_target: stopAtTarget, max_leverage: leverage}
+      const body = {daily_profit_target: parseAmount(target), daily_loss_limit: parseAmount(dailyLoss), monthly_loss_limit: parseAmount(monthlyLoss), stop_at_target: stopAtTarget, max_leverage: leverage, ...(targetHigh && ackHigh ? {acknowledge_high_target: true} : {})}
       fill(await accountRequest<Terms>('/managed/terms', {method: 'PUT', body: JSON.stringify(body)}))
+      setAckHigh(false)
       setMessage({kind: 'ok', text: 'Şartların kaydedildi.'})
     } catch (error) {
       setMessage({kind: 'error', text: error instanceof Error ? error.message : 'Kaydedilemedi.'})
@@ -168,17 +193,19 @@ export default function ManagedAccount({active}: {active: boolean}) {
 
     <section className="mgCard" aria-labelledby="mg-terms">
       <h3 id="mg-terms">Şartlarım</h3>
-      {field('Günlük hedef', target, setTarget, 'Bir günde kazanmak istediğin tutar. Bu bir söz değil, senin seçtiğin hedeftir.')}
+      {field('Günlük hedef', target, setTarget, rulesKnown && rules ? `Bakiyen ${money(rules.balance ?? 0)} USDT. Günlük hedef en çok ${money(rules.target_max ?? 0)} USDT olabilir; ${money(rules.target_ok_max ?? 0)} USDT üstü yüksek sayılır. Bu bir söz değil, senin seçtiğin hedeftir.` : 'Bir günde kazanmak istediğin tutar. Bu bir söz değil, senin seçtiğin hedeftir. Bakiyene göre sınırlar, Binance anahtarını bağlayınca burada görünür.')}
+      {targetHigh && !targetAcked && <label className="mgCheck"><input type="checkbox" checked={ackHigh} onChange={event => setAckHigh(event.target.checked)}/><span>Bu hedef yüksek: zarar etme riskimin belirgin arttığını anladım.</span></label>}
+      {rules?.below_min && <p className="mgMsg bad" role="status">Ekip yönetimi için Futures hesabında en az {money(rules.min_balance, 0)} USDT olmalı. Şu an {money(rules.balance ?? 0)} USDT.</p>}
       <label className="mgSwitch"><input type="checkbox" checked={stopAtTarget} onChange={event => setStopAtTarget(event.target.checked)}/><span aria-hidden="true"><i/></span><b>Hedefe ulaşınca o gün dursun</b></label>
       {field('Günlük kayıp limiti', dailyLoss, setDailyLoss, 'Bir günde en fazla kaybetmeyi kabul ettiğin tutar.')}
       {field('Aylık kayıp limiti', monthlyLoss, setMonthlyLoss, 'Bir ayda en fazla kaybetmeyi kabul ettiğin toplam tutar.')}
       <div className="mgField">
         <span>En yüksek kaldıraç</span>
-        <div className="mgSeg" role="group" aria-label="En yüksek kaldıraç">{LEVERAGES.map(item => <button key={item} type="button" aria-pressed={leverage === item} onClick={() => setLeverage(item)}>{item}x</button>)}</div>
-        <small>Kaldıraç yükseldikçe kâr da zarar da hızlı büyür.</small>
+        <div className="mgSeg" role="group" aria-label="En yüksek kaldıraç">{LEVERAGES.map(item => <button key={item} type="button" aria-pressed={leverage === item} disabled={rulesKnown && item > (rules?.leverage_max ?? 20)} onClick={() => setLeverage(item)}>{item}x</button>)}</div>
+        <small>Kaldıraç yükseldikçe kâr da zarar da hızlı büyür.{rulesKnown && rules ? ` Bu bakiyede en çok ${rules.leverage_max}x.` : ''}</small>
       </div>
       {(problem || message) && <p className={`mgMsg ${problem || message?.kind === 'error' ? 'bad' : 'good'}`} role="status">{problem || message?.text}</p>}
-      <button type="button" className="mgSave" disabled={saving || !!problem || !dirty} onClick={() => void save()}>{saving ? 'Kaydediliyor…' : !dirty && terms ? <><Check aria-hidden="true"/>Kayıtlı</> : 'Şartlarımı kaydet'}</button>
+      <button type="button" className="mgSave" disabled={saving || !!problem || needsAck || !dirty} onClick={() => void save()}>{saving ? 'Kaydediliyor…' : !dirty && terms ? <><Check aria-hidden="true"/>Kayıtlı</> : 'Şartlarımı kaydet'}</button>
     </section>
 
     <section className="mgCard" aria-labelledby="mg-steps">
@@ -215,7 +242,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
       {monthLimitHit && <p className="mgMsg bad" role="status">Bu ay kaybın, belirlediğin aylık limite ulaştı ({money(terms!.monthly_loss_limit!)} USDT).</p>}
       {loadError && <p className="mgMsg bad" role="status">{loadError}</p>}
       <div className="mgGrid" role="grid" aria-label="Günlük sonuç takvimi">
-        {WEEKDAYS.map(name => <span key={name} className="mgWd" role="columnheader">{name}</span>)}
+        {weekdays().map(name => <span key={name} className="mgWd" role="columnheader">{name}</span>)}
         {cells.map((day, index) => {
           if (day === null) return <span key={`e${index}`} className="mgDay empty" aria-hidden="true"/>
           const key = `${monthKey(cursor)}-${String(day).padStart(2, '0')}`
