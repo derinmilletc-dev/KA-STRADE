@@ -18,21 +18,19 @@ export async function cardBlob({en, name, wallet, balance, discount}: CardInfo):
   g.fillStyle = green; g.fillRect(0, 0, W, 8)
   g.strokeStyle = line; g.lineWidth = 1; g.strokeRect(56.5, 64.5, W - 113, H - 121)
 
-  // Logo (ortalı).
-  g.font = `700 42px ${sans}`
-  const word = g.measureText('kaistrade').width, start = MID - (word + 72) / 2
-  g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 5
-  g.strokeStyle = green; g.beginPath(); g.arc(start + 27, 176, 26, 0, Math.PI * 2); g.stroke()
-  g.strokeStyle = white; g.beginPath()
-  for (const [i, [x, y]] of [[-16, 0], [-8, 0], [-3, -12], [4, 12], [9, 0], [16, 0]].entries()) i ? g.lineTo(start + 27 + x, 176 + y) : g.moveTo(start + 27 + x, 176 + y)
-  g.stroke()
-  text('kais', start + 72, 190, 42, white, 700, 'left')
-  text('trade', start + 72 + g.measureText('kais').width, 190, 42, green, 700, 'left')
+  // Sitedeki özgün logo dosyası; yeniden çizilmez.
+  const logo = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image()
+    image.onload = () => resolve(image); image.onerror = () => reject(new Error('logo'))
+    image.src = '/kaistrade-logo-trim.png'
+  })
+  const logoWidth = 440, logoHeight = logoWidth * logo.naturalHeight / logo.naturalWidth
+  g.drawImage(logo, MID - logoWidth / 2, 176 - logoHeight / 2, logoWidth, logoHeight)
 
   text(en ? 'MEMBERSHIP CERTIFICATE' : 'ÜYELİK BELGESİ', MID, 312, 26, grey, 600)
   g.fillStyle = green; g.fillRect(MID - 32, 344, 64, 3)
   text(name || `${wallet.slice(0, 4)}…${wallet.slice(-4)}`, MID, 484, 66, white, 700)
-  text(en ? 'is a verified KAIS holder of KaisTrade.' : 'KaisTrade doğrulanmış KAIS üyesidir.', MID, 548, 30, grey)
+  text(en ? 'is a verified member of KaisTrade.' : 'KaisTrade doğrulanmış üyesidir.', MID, 548, 30, grey)
 
   const row = (label: string, value: string, y: number, color = white) => {
     text(label, X, y, 28, grey, 500, 'left', 380)
