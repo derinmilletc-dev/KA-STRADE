@@ -19,7 +19,12 @@ export function toUnits(text: string, decimals: number): string | null {
 }
 export const fromUnits = (units: string, decimals: number) => Number(units) / 10 ** decimals
 
-export type Order = {inUsdValue?: number; inputMint: string; outputMint: string; inAmount: string; outAmount: string; otherAmountThreshold: string; priceImpact: number; transaction: string; requestId: string; lastValidBlockHeight?: string; errorCode?: number}
+export type Order = {inUsdValue?: number; inputMint: string; outputMint: string; inAmount: string; outAmount: string; otherAmountThreshold: string; priceImpact: number | null; transaction: string; requestId: string; lastValidBlockHeight?: string; errorCode?: number}
+/** Havuzdan hesaplanan fiyat etkisi (%): sabit çarpımlı havuzda tutar / (bir tarafın değeri + tutar). */
+export function poolImpact(usd: number | null, liquidity: number | null): number | null {
+  if (!usd || !liquidity || usd <= 0 || liquidity <= 0) return null
+  return usd / (liquidity / 2 + usd) * 100
+}
 export type TokenInfo = {holders: number | null}
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
@@ -46,8 +51,10 @@ export async function order(side: Side, amount: string, taker?: string): Promise
   const data = await call(`${API}/swap/v2/order?${query}`) as Record<string, any>
   // İstenenden farklı bir coin ya da tutar dönerse hiçbir şey imzalatılmaz.
   if (data.inputMint !== inputMint || data.outputMint !== outputMint || data.inAmount !== amount || !/^\d+$/.test(data.outAmount ?? '')) throw new Error('mismatch')
-  const impact = num(data.priceImpact) ?? (num(data.priceImpactPct) ?? 0) * 100
-  return {...data, priceImpact: Math.abs(impact), transaction: data.transaction ?? ''} as Order
+  // Jupiter KAIS'in dolar fiyatını bilmediğinde etkiyi -%100 döndürüyor; o sayıya yalnız iki taraf da fiyatlıysa güvenilir.
+  const priced = (num(data.inUsdValue) ?? 0) > 0 && (num(data.outUsdValue) ?? 0) > 0
+  const impact = num(data.priceImpact) ?? (num(data.priceImpactPct) ?? NaN) * 100
+  return {...data, priceImpact: priced && Number.isFinite(impact) ? Math.abs(impact) : null, transaction: data.transaction ?? ''} as Order
 }
 
 export async function execute(signedTransaction: string, requestId: string, lastValidBlockHeight?: string): Promise<{status: string; signature?: string; code?: number}> {
