@@ -108,6 +108,8 @@ ACCEPT = {"version": FINAL["version"], "understands_loss": True, "confirm": True
 
 def test_contract_closed_while_draft_even_with_flag(client, monkeypatch):
     monkeypatch.setenv("KAISTRADE_MANAGED_CONTRACT_ENABLED", "1")          # bayrak açık ama metin hâlâ taslak
+    draft = {**managed.load_contract(), "draft": True}
+    monkeypatch.setattr(managed, "load_contract", lambda: draft)
     client.put("/api/v22/managed/terms", headers=head(), json={"managed_amount": 1000, "daily_loss_limit": 15})
     assert client.get("/api/v22/managed/contract", headers=head()).json()["enabled"] is False
     assert client.post("/api/v22/managed/contract/accept", headers=head(), json=ACCEPT).status_code == 403
@@ -155,10 +157,10 @@ def test_withdraw_returns_to_draft(client, open_contract):
     assert client.delete("/api/v22/managed/contract/accept", headers=head()).json()["status"] == "draft"
 
 
-def test_contract_file_is_complete_but_still_gated_as_draft():
+def test_contract_file_is_complete_and_published():
     raw = managed.CONTRACT_PATH.read_text(encoding="utf-8")
     data = _json.loads(raw)
-    assert data["draft"] is True                               # yayın anahtarı ayrıca açılır
+    assert data["draft"] is False and "taslak" not in data["version"]          # yayında; onay yine KAISTRADE_MANAGED_CONTRACT_ENABLED bayrağına bağlı
     assert "AVUKAT" not in raw and "TBD" not in raw and not [c for c in data["clauses"] if "[" in c["text"] or any("[" in i for i in c.get("items", []))]          # boş yer / yer tutucu kalmadı
     assert "privacykais@gmail.com" in raw and "Cape Town" in raw and "NOWPayments" in raw
 
