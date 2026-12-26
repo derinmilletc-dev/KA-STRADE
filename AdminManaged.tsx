@@ -1,6 +1,8 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import {Copy, RefreshCw, Search} from 'lucide-react'
 import {accountRequest} from './account-settings-api'
+import {API_BASE} from './api'
+import {fetchWithTimeout} from './master-trade-request'
 import './admin-managed.css'
 
 type Member = {member_no: string; name: string; accepted_at: number | null; balance_at_accept: number | null; high_ack: boolean; managed_amount: number | null; daily_profit_target: number | null; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number}
@@ -21,7 +23,8 @@ const sign = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${n(
 const when = (seconds: number | null | undefined) => seconds ? new Date(seconds * 1000).toLocaleString('tr-TR', {day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : '—'
 const clock = (seconds: number) => new Date(seconds * 1000).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit', second: '2-digit'})
 const tone = (value: number) => value > 0 ? 'up' : value < 0 ? 'down' : ''
-const ACTIONS: Record<string, string> = {view: 'Hesap görüntülendi', order_test: 'Emir ön kontrolü (kuru deneme)', close_test: 'Kapatma ön kontrolü (kuru deneme)', order_open: 'Emir açıldı', order_close: 'Pozisyon kapatıldı'}
+const ACTIONS: Record<string, string> = {view: 'Hesap görüntülendi', order_test: 'Emir ön kontrolü (kuru deneme)', close_test: 'Kapatma ön kontrolü (kuru deneme)', order_open: 'Emir açıldı', order_close: 'Pozisyon kapatıldı', contract_copy: 'Sözleşme kaydı indirildi'}
+type Archived = {n: number; version: string; accepted_at: number; withdrawn_at: number | null; managed_amount: number | null; sha256: string}
 const nonce = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}${Math.random().toString(16).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32)
 
 function Meter({label, value, max, text, calm}: {label: string; value: number; max: number; text: string; calm?: boolean}) {
@@ -46,6 +49,17 @@ export default function AdminManaged() {
   const [tradeBusy, setTradeBusy] = useState(false); const [tradeError, setTradeError] = useState('')
   const [confirmClose, setConfirmClose] = useState<string | null>(null)
   const ticketNonce = useRef(nonce())
+  const [archive, setArchive] = useState<Archived[] | null>(null); const [archiveError, setArchiveError] = useState('')
+  const downloadContract = async (number: string, item: Archived) => {
+    setArchiveError('')
+    try {
+      const response = await fetchWithTimeout(`${API_BASE}/v22/managed/admin/members/${number}/contracts/${item.n}/copy`, {credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}}, 30000)
+      if (!response.ok) throw new Error('İndirilemedi.')
+      const url = URL.createObjectURL(await response.blob()); const link = document.createElement('a')
+      link.href = url; link.download = `${number}-sozlesme-${item.n}.html`; document.body.appendChild(link); link.click(); link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 2000)
+    } catch (reason) { setArchiveError(reason instanceof Error ? reason.message : 'İndirilemedi.') }
+  }
 
   const loadMembers = useCallback(() => {
     accountRequest<{members: Member[]}>('/managed/admin/members').then(body => { setMembers(body.members); setClosed('') })
@@ -55,8 +69,11 @@ export default function AdminManaged() {
 
   const select = useCallback(async (number: string, force = false) => {
     if (busy || (!force && open === number)) return
-    setBusy(true); setError(''); setOpen(number); if (open !== number) { setDetail(null); setPlan(null); setSent(null); setTradeError(''); setConfirmClose(null) }
-    try { setDetail(await accountRequest<Detail>(`/managed/admin/members/${number}`)) }
+    setBusy(true); setError(''); setOpen(number); if (open !== number) { setDetail(null); setArchive(null); setPlan(null); setSent(null); setTradeError(''); setConfirmClose(null) }
+    try {
+      setDetail(await accountRequest<Detail>(`/managed/admin/members/${number}`))
+      accountRequest<{contracts: Archived[]}>(`/managed/admin/members/${number}/contracts`).then(body => setArchive(body.contracts)).catch(() => setArchive([]))
+    }
     catch (reason) { setError(reason instanceof Error ? reason.message : 'Üye hesabı okunamadı.') }
     finally { setBusy(false) }
     if (window.matchMedia('(max-width: 900px)').matches) window.setTimeout(() => detailRef.current?.scrollIntoView({behavior: 'smooth', block: 'start'}), 60)
@@ -213,6 +230,13 @@ export default function AdminManaged() {
                   <div><dt>Aylık kayıp limiti</dt><dd>{n(detail.terms.monthly_loss_limit)} USDT</dd></div>
                   <div><dt>En yüksek kaldıraç</dt><dd>{detail.terms.max_leverage}x</dd></div>
                 </dl>
+                <h4 className="amSub">Onaylanan sözleşmeler</h4>
+                {archive === null && <p className="amMuted">Yükleniyor…</p>}
+                {archive !== null && archive.length === 0 && <p className="amMuted">Arşivde kayıt yok. Bu üyenin onayı arşiv açılmadan önce verilmiş olabilir.</p>}
+                {archive !== null && archive.length > 0 && <ul className="amArchive">{archive.map(item => <li key={item.n}>
+                  <span><b>Sürüm {item.version}</b><small>{when(item.accepted_at)} · {n(item.managed_amount)} USDT · {item.withdrawn_at ? `Geri çekildi ${when(item.withdrawn_at)}` : 'Geçerli'}</small></span>
+                  <button type="button" onClick={() => void downloadContract(detail.member_no, item)}>İndir</button></li>)}</ul>}
+                {archiveError && <p className="amError" role="status">{archiveError}</p>}
               </section>
               <section className="amSection" aria-label="Erişim kaydı">
                 <h4>Erişim kaydı</h4>

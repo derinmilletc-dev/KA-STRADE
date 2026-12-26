@@ -185,6 +185,22 @@ async def live_balance(request: Request, user_id: str) -> float | None:
         return None
 
 
+ARCHIVE_LIMIT = 200
+
+
+def archive_acceptance(doc: dict, contract: dict, record: dict) -> dict:
+    """Onaylanan sözleşmenin değişmez kopyası: metnin kendisi, sürüm, şartlar ve özet (SHA-256). Üye onayı geri çekse de silinmez."""
+    snapshot = {key: contract.get(key) for key in ("version", "title", "intro", "summary", "clauses")}
+    digest = hashlib.sha256(json.dumps(snapshot, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    archive = doc.setdefault("managed_contract_archive", [])
+    entry = {"n": (archive[-1]["n"] + 1) if archive else 1, "version": contract["version"], "accepted_at": record["accepted_at"], "withdrawn_at": None,
+             "terms": dict(record["terms"]), "balance_at_accept": record.get("balance_at_accept"), "contract_sha256": digest,
+             "ip": record.get("ip"), "user_agent": record.get("user_agent"), "contract": snapshot}
+    archive.append(entry)
+    del archive[:-ARCHIVE_LIMIT]
+    return entry
+
+
 @router.get("/access-log")
 async def read_access_log(request: Request):
     """Üyenin kendi hesabına ekibin ne zaman eriştiğini görmesi için."""
@@ -304,6 +320,7 @@ async def accept_contract(payload: Accept, request: Request):
             "terms": {key: terms.get(key) for key in TERM_FIELDS}, "balance_at_accept": round(balance, 2), "high_ack": bool(verdict["needs_ack"]), "ip": client_ip(request),
             "user_agent": hashlib.sha256((request.headers.get("user-agent") or "").encode()).hexdigest()[:32],
         }
+        archive_acceptance(doc, contract, doc["managed_contract"])
         return view(doc)
 
 
@@ -314,4 +331,8 @@ async def withdraw_contract(request: Request):
         record = doc.get("managed_contract")
         if record and not record.get("withdrawn_at"):
             record["withdrawn_at"] = int(time.time())
+            for entry in reversed(doc.get("managed_contract_archive") or []):
+                if entry.get("accepted_at") == record.get("accepted_at") and not entry.get("withdrawn_at"):
+                    entry["withdrawn_at"] = record["withdrawn_at"]
+                    break
         return view(doc)

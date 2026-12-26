@@ -66,6 +66,19 @@ async def find_member(request: Request, member_no: str):
     return found[0]
 
 
+async def find_archive_owner(request: Request, member_no: str):
+    """Arşiv için: onayı geri çekilmiş veya şartları değişmiş üyeler de bulunur (kayıt silinmez)."""
+    code = member_no.strip().upper()
+    if not NO_PATTERN.match(code):
+        raise HTTPException(422, "Üye numarası geçersiz.")
+    for user in all_users(request):
+        if user.get("id") and managed.member_no(str(user["id"])) == code:
+            doc = await store.read(request, str(user["id"])) or {}
+            if doc.get("managed_contract_archive"):
+                return user, doc
+    raise HTTPException(404, "Bu numarayla kayıtlı bir sözleşme arşivi yok.")
+
+
 async def write_log(request: Request, user_id: str, actor: dict[str, Any], action: str, detail: str = "") -> None:
     async with store.edit(request, user_id) as doc:
         log = doc.setdefault("managed_log", [])
@@ -193,3 +206,30 @@ async def member_detail(member_no: str, request: Request):
         "log": [{"at": row.get("at"), "by": row.get("by"), "action": row.get("action")} for row in (fresh.get("managed_log") or [])[:15]],
         "checked_at": int(time.time()), "orders_enabled": _orders_flag(), "orders_live": _orders_live(),
     }
+
+
+def archive_row(entry: dict) -> dict:
+    return {"n": entry.get("n"), "version": entry.get("version"), "accepted_at": entry.get("accepted_at"), "withdrawn_at": entry.get("withdrawn_at"),
+            "managed_amount": (entry.get("terms") or {}).get("managed_amount"), "sha256": entry.get("contract_sha256")}
+
+
+@router.get("/members/{member_no}/contracts")
+async def member_contracts(member_no: str, request: Request):
+    """Üyenin onayladığı tüm sözleşmelerin arşivi (en yeni önce). Metin değişmez; geri çekilen onaylar da burada kalır."""
+    await owner_only(request)
+    _, doc = await find_archive_owner(request, member_no)
+    return {"member_no": member_no, "contracts": [archive_row(e) for e in reversed(doc.get("managed_contract_archive") or [])]}
+
+
+@router.get("/members/{member_no}/contracts/{n}/copy")
+async def member_contract_copy(member_no: str, n: int, request: Request):
+    actor = await owner_only(request)
+    user, doc = await find_archive_owner(request, member_no)
+    entry = next((e for e in (doc.get("managed_contract_archive") or []) if e.get("n") == n), None)
+    if not entry:
+        raise HTTPException(404, "Böyle bir sözleşme kaydı yok.")
+    from .managed_member import contract_copy_html
+    page = contract_copy_html({**entry["contract"], "sha256": entry.get("contract_sha256"), "withdrawn_at": entry.get("withdrawn_at")}, entry, member_no)
+    await write_log(request, str(user["id"]), actor, "contract_copy", f"sözleşme kaydı #{n} indirildi")
+    from fastapi import Response
+    return Response(page, media_type="text/html; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{member_no}-sozlesme-{n}.html"', "Cache-Control": "no-store"})
