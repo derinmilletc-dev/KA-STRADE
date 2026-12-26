@@ -5,6 +5,7 @@ import {DECIMALS, KAIS_MINT, poolInfo, type Pool, execute, fromUnits, mintsFor, 
 import {watchWallets, signSwap, type Wallet} from './kais-wallet'
 import KaisChart from './KaisChart'
 import KaisWallets from './KaisWallets'
+import KaisGuide from './KaisGuide'
 import './kais-coin.css'
 
 const QUICK = ['0.01', '0.05', '0.1', '0.5']
@@ -170,6 +171,8 @@ export default function KaisCoin() {
       {address && <p className="kcAddr">{wallet?.name}: {address.slice(0, 4)}…{address.slice(-4)} <button type="button" disabled={Boolean(busy)} onClick={leave}>{L('Değiştir', 'Change')}</button></p>}
       {message && <p className={`kcNote ${message.tone === 'ok' ? 'ok' : message.tone === 'bad' ? 'bad' : 'warn'}`} role="status">{message.text}{message.link && <> <a href={message.link} target="_blank" rel="noopener noreferrer">{L('İşlemi gör', 'View transaction')}</a></>}</p>}
     </div>
+
+    <KaisGuide en={en} open={!address}/>
 
     <button type="button" className="kcCopy" onClick={copy}><span><small>{L('Coin adresi', 'Token address')}</small><b>{KAIS_MINT.slice(0, 8)}…{KAIS_MINT.slice(-8)}</b></span>{copied ? <Check aria-label={L('Kopyalandı', 'Copied')}/> : <Copy aria-label={L('Kopyala', 'Copy')}/>}</button>
     <p className="kcFoot">{L('Jupiter ile, kendi cüzdanından.', 'Via Jupiter, from your own wallet.')} <a href="/terms" target="_blank" rel="noopener noreferrer">{L('Riskler ve koşullar', 'Risks and terms')}</a></p>

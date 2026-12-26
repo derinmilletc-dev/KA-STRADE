@@ -77,3 +77,29 @@ html body #root main.v26App .kc .kcFoot { padding: 0 14px !important; color: #5f
   html body #root main.v26App .kcCanvas, html body #root main.v26App .kc .kcChartEmpty { height: 320px; }
 }
 html body #root main.v26App .kc .kcFoot a { color: #aab6c4 !important; text-decoration: underline; }
+
+
+/* Nasıl alınır? */
+html body #root main.v26App .kc .kcGuide { padding: 0 !important; overflow: hidden; }
+html body #root main.v26App .kcGuide > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 10px 14px; list-style: none; cursor: pointer; }
+html body #root main.v26App .kcGuide > summary::-webkit-details-marker { display: none; }
+html body #root main.v26App .kcGuide > summary span { display: grid; gap: 2px; min-width: 0; }
+html body #root main.v26App .kcGuide > summary b { font-size: 14px; font-weight: 600; color: #e8edf3; }
+html body #root main.v26App .kcGuide > summary small { font-size: 12px; color: #748496; }
+html body #root main.v26App .kcGuide > summary svg { flex: none; width: 18px; height: 18px; color: #748496; transition: transform .15s; }
+html body #root main.v26App .kcGuide[open] > summary svg { transform: rotate(180deg); }
+html body #root main.v26App .kcGuide > ol { counter-reset: kgs; display: grid; gap: 0; margin: 0; padding: 0 14px; list-style: none; border-top: 1px solid rgba(255,255,255,.06); }
+html body #root main.v26App .kcGuide > ol > li { counter-increment: kgs; position: relative; display: grid; gap: 6px; padding: 14px 0 14px 34px; border-bottom: 1px solid rgba(255,255,255,.06); }
+html body #root main.v26App .kcGuide > ol > li:last-child { border-bottom: 0; }
+html body #root main.v26App .kcGuide > ol > li::before { content: counter(kgs); position: absolute; left: 0; top: 13px; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 1px solid #2a3340; border-radius: 50%; color: #9aa8b6; font-size: 11.5px; font-weight: 600; }
+html body #root main.v26App .kcGuide > ol > li > b { font-size: 13.5px; font-weight: 600; color: #e8edf3; }
+html body #root main.v26App .kcGuide > ol > li > ul { display: grid; gap: 7px; }
+html body #root main.v26App .kcGuide > ol > li > ul > li { position: relative; padding-left: 12px; font-size: 12.5px; line-height: 1.5; color: #9aa8b6; }
+html body #root main.v26App .kcGuide > ol > li > ul > li::before { content: ""; position: absolute; left: 0; top: .6em; width: 4px; height: 4px; border-radius: 50%; background: #4a5666; }
+html body #root main.v26App .kcGuide h4 { margin: 0; padding: 12px 14px 6px; border-top: 1px solid rgba(255,255,255,.06); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #748496; }
+html body #root main.v26App .kcGuide dl { display: grid; gap: 0; margin: 0; padding: 0 14px 6px; }
+html body #root main.v26App .kcGuide dl > div { display: grid; gap: 2px; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.05); }
+html body #root main.v26App .kcGuide dl > div:first-child { border-top: 0; }
+html body #root main.v26App .kcGuide dt { font-size: 12.5px; font-weight: 600; color: #cdd5de; }
+html body #root main.v26App .kcGuide dd { margin: 0; font-size: 12.5px; line-height: 1.5; color: #9aa8b6; }
+html body #root main.v26App .kcGuide > p { margin: 0; padding: 10px 14px 14px; font-size: 11.5px; line-height: 1.5; color: #748496; }
