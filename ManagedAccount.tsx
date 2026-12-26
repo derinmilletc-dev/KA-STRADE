@@ -235,6 +235,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
     <small>{hint}</small>
   </label>
 
+  const stepNow = !contract?.key_ready ? 0 : !contract.terms_ready ? 1 : !contract.accepted ? 2 : 3
   const needBalance = !!contract?.key_ready && !!rules?.below_min
   const gated = !!contract && !contract.accepted && (!contract.key_ready || needBalance)
   const recheck = async () => { try { setRules(await accountRequest<Rules>('/managed/rules')) } catch { setRules(null) } loadContract() }
@@ -264,9 +265,9 @@ export default function ManagedAccount({active}: {active: boolean}) {
       <h3 id="mg-steps">Başlamak için</h3>
       {terms?.member_no && <MemberNo no={terms.member_no}/>}
       <ol className="mgSteps">
-        <li className={contract?.key_ready ? 'done' : ''}><i aria-hidden="true">{contract?.key_ready ? <Check/> : '1'}</i><span><b>Binance anahtarını bağla</b><small>{contract?.key_ready ? 'Canlı anahtarın bağlı; para çekme izni kapalı olarak doğrulandı.' : 'Master Trade > Bağlantı bölümünden bağla. Para çekme izni açıksa kabul edilmez.'}</small>{!contract?.key_ready && <button type="button" className="mgLink" onClick={openGuide}>Anahtarı nasıl açarım?</button>}</span></li>
-        <li className={contract?.terms_ready ? 'done' : ''}><i aria-hidden="true">{contract?.terms_ready ? <Check/> : '2'}</i><span><b>Şartlarını kaydet</b><small>{contract?.terms_ready ? 'Günlük kayıp limitin kayıtlı.' : needBalance ? 'Önce Futures cüzdanında yeterli bakiye olmalı.' : 'En az günlük kayıp limitini belirle.'}</small></span></li>
-        <li className={contract?.accepted ? 'done' : ''}><i aria-hidden="true">{contract?.accepted ? <Check/> : '3'}</i><span><b>Sözleşmeyi onayla</b><small>{contract?.accepted ? 'Onaylandı. Şartlarını değiştirirsen yeniden onaylaman gerekir.' : contract && !contract.enabled ? 'Sözleşme onayı henüz açılmadı.' : 'Metni oku, riski anladığını onayla.'}</small></span></li>
+        <li className={contract?.key_ready ? 'done' : ''}><i aria-hidden="true">{contract?.key_ready ? <Check/> : '1'}</i><span><b>Binance anahtarını bağla</b><small>{contract?.key_ready ? 'Canlı anahtarın bağlı; para çekme izni kapalı olarak doğrulandı.' : 'Master Trade > Bağlantı bölümünden bağla. Para çekme izni açıksa kabul edilmez.'}</small>{!contract?.key_ready && <button type="button" className="mgLink" onClick={openGuide}>Anahtarı nasıl açarım?</button>}</span><em className={`mgStat${stepNow === 0 ? ' now' : ''}`}>{stepNow > 0 ? 'Tamamlandı' : stepNow === 0 ? 'Sırada' : 'Bekliyor'}</em></li>
+        <li className={contract?.terms_ready ? 'done' : ''}><i aria-hidden="true">{contract?.terms_ready ? <Check/> : '2'}</i><span><b>Şartlarını kaydet</b><small>{contract?.terms_ready ? 'Günlük kayıp limitin kayıtlı.' : needBalance ? 'Önce Futures cüzdanında yeterli bakiye olmalı.' : 'En az günlük kayıp limitini belirle.'}</small></span><em className={`mgStat${stepNow === 1 ? ' now' : ''}`}>{stepNow > 1 ? 'Tamamlandı' : stepNow === 1 ? 'Sırada' : 'Bekliyor'}</em></li>
+        <li className={contract?.accepted ? 'done' : ''}><i aria-hidden="true">{contract?.accepted ? <Check/> : '3'}</i><span><b>Sözleşmeyi onayla</b><small>{contract?.accepted ? 'Onaylandı. Şartlarını değiştirirsen yeniden onaylaman gerekir.' : contract && !contract.enabled ? 'Sözleşme onayı henüz açılmadı.' : 'Metni oku, riski anladığını onayla.'}</small></span><em className={`mgStat${stepNow === 2 ? ' now' : ''}`}>{stepNow > 2 ? 'Tamamlandı' : stepNow === 2 ? 'Sırada' : 'Bekliyor'}</em></li>
       </ol>
       {contract?.enabled && !contract.accepted && !reading && contract.terms_ready && contract.key_ready && <button type="button" className="mgSave" onClick={() => { setAtEnd(false); setAgreeRead(false); setAgreeLoss(false); setReading(true) }}>Sözleşmeyi oku ve onayla</button>}
       {contract?.enabled && !contract.accepted && !reading && !contract.key_ready && <button type="button" className="mgSave" onClick={() => window.location.assign('/master-trade?tab=baglanti')}>Binance anahtarını bağla</button>}
