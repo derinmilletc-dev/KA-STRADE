@@ -24,6 +24,7 @@ export default function KaisPerks({en, wallet, address}: {en: boolean; wallet: W
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [name, setName] = useState('')
+  const [preview, setPreview] = useState('')
 
   // Sunucu henüz güncellenmediyse bölüm hiç görünmez.
   useEffect(() => { perksRequest<Perks>().then(setPerks).catch(() => undefined) }, [])
@@ -45,15 +46,32 @@ export default function KaisPerks({en, wallet, address}: {en: boolean; wallet: W
     const signature = await signText(wallet!, message)
     return perksRequest<Perks>('/wallet', {method: 'POST', body: JSON.stringify({address, issued, signature})})
   })
+  // iPhone'da dosya bağlantısıyla indirme hata verir: paylaşım menüsü ("Görseli Kaydet") açılır,
+  // o da yoksa belge ekranda gösterilir ve basılı tutularak kaydedilir.
   const card = async (share: boolean) => {
-    const blob = await cardBlob({en, name: name.trim(), wallet: perks.wallet!, balance: perks.balance ?? perks.min_kais, discount: perks.discount_pct})
-    const file = new File([blob], 'kais-uyelik-belgesi.png', {type: 'image/png'})
-    if (share && navigator.canShare?.({files: [file]})) { await navigator.share({files: [file]}).catch(() => undefined); return }
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(blob)
-    link.download = file.name
-    link.click()
-    window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+    setError(''); setPreview('')
+    try {
+      const blob = await cardBlob({en, name: name.trim(), wallet: perks.wallet!, balance: perks.balance ?? perks.min_kais, discount: perks.discount_pct})
+      const file = new File([blob], 'kais-uyelik-belgesi.png', {type: 'image/png'})
+      const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+      if ((share || ios) && navigator.canShare?.({files: [file]})) {
+        try { await navigator.share({files: [file]}); return }
+        catch (failure) { if ((failure as Error).name === 'AbortError') return }
+      }
+      if (ios) {
+        const reader = new FileReader()
+        reader.onload = () => setPreview(String(reader.result))
+        reader.readAsDataURL(blob)
+        return
+      }
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(blob)
+      link.download = file.name
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+    } catch { setError(L('Belge hazırlanamadı. Tekrar dene.', 'Could not create the certificate. Try again.')) }
   }
   const progress = Math.min(100, ((perks.balance ?? 0) / perks.min_kais) * 100)
 
@@ -68,11 +86,12 @@ export default function KaisPerks({en, wallet, address}: {en: boolean; wallet: W
       {perks.eligible ? <>
         <p className={`kcNote ${perks.ready ? 'ok' : 'warn'}`}>{perks.ready ? L('İndirimin açık. Abonelik ödemesinde kendiliğinden uygulanır.', 'Your discount is on. It applies automatically when you pay.')
           : L('Şartı sağlıyorsun. İndirim ödemede çok yakında açılacak.', 'You qualify. The discount will be switched on at checkout very soon.')}</p>
-        <input className="kcName" value={name} maxLength={28} onChange={event => setName(event.target.value)} placeholder={L('Belgeye yazılacak adın (isteğe bağlı)', 'Name (optional)')} aria-label={L('Belgedeki ad', 'Name on certificate')}/>
-        <div className="kcCardButtons">
+        <input className="kcName" value={name} maxLength={28} onChange={event => setName(event.target.value)} placeholder={L('Adın (isteğe bağlı)', 'Name (optional)')} aria-label={L('Belgedeki ad', 'Name on certificate')}/>
+        <div className="kcShare">
           <button type="button" className="kcMain" onClick={() => void card(true)}><Share2 aria-hidden="true"/>{L('Üyelik belgesini paylaş', 'Share your certificate')}</button>
           <button type="button" className="kcIcon" onClick={() => void card(false)} aria-label={L('Belgeyi indir', 'Download certificate')}><Download aria-hidden="true"/></button>
         </div>
+        {preview && <><img className="kcPreview" src={preview} alt={L('Üyelik belgen', 'Your certificate')}/><p className="kcHint">{L('Kaydetmek için görsele basılı tut.', 'Press and hold the image to save it.')}</p></>}
       </> : <p className="kcNote warn">{L(`İndirim için ${fmt(Math.ceil(perks.min_kais - (perks.balance ?? 0)))} KAIS daha gerekiyor.`, `${fmt(Math.ceil(perks.min_kais - (perks.balance ?? 0)))} more KAIS needed for the discount.`)}</p>}
       <button type="button" className="kcLink" disabled={busy} onClick={() => void run(() => perksRequest<Perks>('/wallet', {method: 'DELETE'}))}>{L('Cüzdanı kaldır', 'Remove wallet')}</button>
     </> : address

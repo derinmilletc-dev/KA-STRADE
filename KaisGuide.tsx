@@ -19,13 +19,14 @@ export default function KaisGuide({en, open}: {en: boolean; open: boolean}) {
       ],
     },
     {
-      title: L('SOL satın al ve cüzdanına gönder', 'Buy SOL and send it to your wallet'),
+      title: L('Cüzdanına SOL koy (iki yoldan biri)', 'Put SOL in your wallet (either way)'),
       lines: [
-        L('KAIS, SOL ile alınır. Ayrıca her işlemde küçük bir ağ ücreti için biraz SOL kalması gerekir (yaklaşık 0.005 SOL).', 'KAIS is bought with SOL. A little SOL must also stay for the small network fee on each swap (about 0.005 SOL).'),
-        L('Binance’te SOL satın al. Sonra Çekim (Withdraw) bölümüne gir, SOL’u seç.', 'Buy SOL on Binance. Then open Withdraw and choose SOL.'),
-        L('Ağ olarak mutlaka “Solana (SOL)” seç. Yanlış ağ seçersen para kaybolur.', 'Choose “Solana (SOL)” as the network. A wrong network means the money is lost.'),
-        L('Adres kutusuna cüzdanındaki SOL adresini yapıştır (cüzdanda “Al” veya “Receive” bölümünden kopyalarsın).', 'Paste your wallet’s SOL address into the address box (copy it from “Receive” in your wallet).'),
-        L('İlk seferde önce küçük bir tutar gönder. Geldiğini görünce gerisini gönder. Birkaç dakika sürebilir.', 'The first time, send a small amount first. When it arrives, send the rest. It can take a few minutes.'),
+        L('KAIS, SOL ile alınır. İşlem ücreti için de biraz SOL ayrılır (yaklaşık 0.005 SOL).', 'KAIS is bought with SOL. Keep a little extra for network fees (about 0.005 SOL).'),
+        L('Kolay yol, kartla: cüzdan uygulamasında “Al” (Buy) düğmesine bas, SOL’u seç, banka kartı ya da uygulamanın gösterdiği başka bir yöntemle öde. SOL doğrudan cüzdanına gelir.', 'Easiest, by card: tap “Buy” in your wallet app, choose SOL and pay by debit card or another method it offers. The SOL arrives in your wallet.'),
+        L('Bu satışı cüzdanın anlaştığı ayrı bir şirket yapar; kimlik isteyebilir, ücret alır ve her ülkede ya da her bankada çalışmayabilir.', 'A separate company handles that purchase. It may ask for ID, charges a fee and may not work in every country or with every bank.'),
+        L('Borsadan: Binance ya da kullandığın borsada SOL al, “Çekim” de, ağ olarak “Solana (SOL)” seç ve cüzdanındaki “Al / Receive” adresine gönder.', 'From an exchange: buy SOL on Binance or your own exchange, choose “Withdraw”, pick the “Solana (SOL)” network and send it to the “Receive” address in your wallet.'),
+        L('Yanlış ağ ya da yanlış adres paranı geri gelmeyecek şekilde kaybettirir. İlk seferde küçük bir tutar dene.', 'A wrong network or address loses the money for good. Try a small amount the first time.'),
+        L('Cüzdanında USDC veya başka bir coin varsa, cüzdanın “Takas” (Swap) bölümünden SOL’a çevirebilirsin.', 'If your wallet already holds USDC or another coin, use its “Swap” button to turn it into SOL.'),
       ],
     },
     {
@@ -47,8 +48,9 @@ export default function KaisGuide({en, open}: {en: boolean; open: boolean}) {
         L('“Vereceğin” kutusuna SOL miktarını yaz ya da hazır tutarlardan birini seç.', 'Type the SOL amount in “You pay” or pick one of the quick amounts.'),
         L('“Alacağın” ve “En az alacağın” satırlarına bak.', 'Check the “You get” and “Minimum received” lines.'),
         L('“Fiyata etkin” yüksekse tutarı küçült. Havuz küçük olduğu için büyük alım fiyatı oynatır ve paranın bir kısmı bu farka gider.', 'If “Price impact” is high, lower the amount. The pool is small, so a big buy moves the price and part of your money is lost to the gap.'),
-        L('Alttaki risk kutusunu oku, işaretle ve “KAIS al”a bas. Cüzdanın onay ister, onayla.', 'Read the risk box below, tick it and press “Buy KAIS”. Your wallet asks for approval; approve it.'),
+        L('“KAIS al”a bas. Cüzdanın onay ister, onayla.', 'Press “Buy KAIS”. Your wallet asks for approval; approve it.'),
         L('Birkaç saniye içinde “İşlem tamamlandı” yazar. Bakiyen kutuda güncellenir.', 'Within a few seconds it says “Swap completed”. Your balance updates in the box.'),
+        L('İstersen siteye bağlanmadan, cüzdanın kendi “Takas” (Swap) bölümünden de alabilirsin: aşağıdaki coin adresini yapıştır, KAIS’i seç. Aynı adres olduğunu kontrol et.', 'You can also buy inside your wallet without connecting here: open its “Swap”, paste the token address below and pick KAIS. Check the address matches.'),
       ],
     },
     {
@@ -61,12 +63,13 @@ export default function KaisGuide({en, open}: {en: boolean; open: boolean}) {
   ]
   const problems: [string, string][] = [
     [L('“Yetersiz SOL” yazıyor', '“Not enough SOL” shows'), L('Ağ ücreti için biraz SOL daha gerekir. Cüzdana biraz daha gönder.', 'You need a little more SOL for the network fee. Send a bit more to your wallet.')],
+    [L('Kartla alım olmuyor', 'Card purchase fails'), L('Bankan kripto alımını engelliyor olabilir ya da hizmet ülkende yoktur. Borsadan alıp cüzdanına gönder.', 'Your bank may block crypto purchases or the service is not offered in your country. Buy on an exchange and send it to your wallet.')],
     [L('“Tutar çok büyük” yazıyor', '“Amount too large” shows'), L('Havuz küçük. Daha küçük bir tutarla dene.', 'The pool is small. Try a smaller amount.')],
     [L('“İşlem gerçekleşmedi” yazıyor', '“The swap did not go through” shows'), L('Cüzdanındaki geçmişe bak. Paran kesilmediyse tekrar dene.', 'Check your wallet history. If no money was taken, try again.')],
     [L('Cüzdanım listede yok', 'My wallet is not in the list'), L('Bilgisayarda eklentinin kurulu ve açık olduğundan emin ol, sayfayı yenile.', 'On a computer, make sure the extension is installed and unlocked, then refresh the page.')],
   ]
   return <details className="kcCard kcGuide" open={open}>
-    <summary><span><b>{L('Nasıl alınır?', 'How to buy')}</b><small>{L('5 adımda, cüzdan kurmaktan başlayarak', '5 steps, starting from creating a wallet')}</small></span><ChevronDown aria-hidden="true"/></summary>
+    <summary><span><b>{L('Nasıl alınır?', 'How to buy')}</b><small>{L('Kartla ya da borsadan, adım adım', 'By card or from an exchange, step by step')}</small></span><ChevronDown aria-hidden="true"/></summary>
     <ol>{steps.map(step => <li key={step.title}><b>{step.title}</b><ul>{step.lines.map(line => <li key={line}>{line}</li>)}</ul></li>)}</ol>
     <h4>{L('Sık karşılaşılan sorunlar', 'Common problems')}</h4>
     <dl>{problems.map(([question, answer]) => <div key={question}><dt>{question}</dt><dd>{answer}</dd></div>)}</dl>
