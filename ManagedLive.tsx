@@ -1,12 +1,14 @@
 import {useCallback, useEffect, useState} from 'react'
-import {ChevronDown, Download, FileSpreadsheet, FileText, KeyRound, OctagonX, RefreshCw} from 'lucide-react'
+import {ChevronDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, FileText, KeyRound, OctagonX, RefreshCw} from 'lucide-react'
 import {API_BASE} from './api'
+import {currentLang} from './i18n'
 import {fetchWithTimeout} from './master-trade-request'
 import {accountRequest} from './account-settings-api'
 
 type Position = {symbol: string; side: 'LONG' | 'SHORT'; amount: number; entry_price: number; mark_price: number; notional: number; unrealized_pnl: number; leverage: number | null}
 type Live = {balance: number; available: number; unrealized_pnl: number; positions: Position[]; today_realized: number; today_net: number; limits: {daily_loss_limit: number | null; daily_profit_target: number | null; loss_used: number; loss_ratio: number | null; target_ratio: number | null; loss_limit_hit: boolean; target_hit: boolean}; rules: {balance_over?: boolean}; checked_at: number}
 
+export const dateLocale = () => currentLang() === 'en' ? 'en-US' : 'tr-TR'
 const money = (n: number, digits = 2) => n.toLocaleString('en-US', {minimumFractionDigits: digits, maximumFractionDigits: digits})
 const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${money(Math.abs(n))}`
 const percent = (ratio: number | null) => Math.min(100, Math.max(0, Math.round((ratio ?? 0) * 100)))
@@ -28,7 +30,7 @@ async function download(path: string, fallbackName: string) {
 }
 
 type Fee = {enabled: boolean; required: boolean; monthly_fee: number | null; paid_until: number | null; active: boolean; open_invoice_url: string | null; history: {at: number; amount: string; status: string; period_end: number | null}[]}
-const dateText = (seconds: number) => new Date(seconds * 1000).toLocaleDateString('tr-TR', {day: '2-digit', month: 'long', year: 'numeric'})
+const dateText = (seconds: number) => new Date(seconds * 1000).toLocaleDateString(dateLocale(), {day: '2-digit', month: 'long', year: 'numeric'})
 
 export function FeeCard({accepted}: {accepted: boolean}) {
   const [fee, setFee] = useState<Fee | null>(null)
@@ -102,7 +104,7 @@ export function LiveStatus({enabled}: {enabled: boolean}) {
       {limits?.target_hit && <p className="mgMsg" role="status">Günlük hedefe ulaşıldı.</p>}
       {live.rules.balance_over && <p className="mgMsg bad" role="status">Hesabındaki para emanet tutarının çok üstünde. Fazlasını çekmezsen ekip yeni işlem açmaz.</p>}
       {live.positions.length > 0 && <ul className="mgTrades">{live.positions.map(row => <li key={row.symbol}><span><b>{row.symbol.replace('USDT', '')}/USDT</b><small>{row.side === 'LONG' ? 'Long' : 'Short'} · {row.leverage ?? '—'}x · {money(row.notional)} USDT</small></span><em className={tone(row.unrealized_pnl)}>{signed(row.unrealized_pnl)}</em></li>)}</ul>}
-      <p className="mgxStamp">Son kontrol: {new Date(live.checked_at * 1000).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'})}</p>
+      <p className="mgxStamp">Son kontrol: {new Date(live.checked_at * 1000).toLocaleTimeString(dateLocale(), {hour: '2-digit', minute: '2-digit'})}</p>
     </>}
   </section>
 }
@@ -127,10 +129,15 @@ export function StopTeam({accepted, onStopped}: {accepted: boolean; onStopped: (
   </section>
 }
 
+const monthKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+const shiftMonth = (key: string, step: number) => { const [year, mon] = key.split('-').map(Number); return monthKey(new Date(year, mon - 1 + step, 1)) }
+const monthLabel = (key: string) => { const [year, mon] = key.split('-').map(Number); const text = new Date(year, mon - 1, 1).toLocaleDateString(dateLocale(), {month: 'long', year: 'numeric'}); return text.charAt(0).toLocaleUpperCase(dateLocale()) + text.slice(1) }
+
 export function Documents({accepted, version}: {accepted: boolean; version?: string}) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
-  const [month, setMonth] = useState(() => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}` })
+  const thisMonth = monthKey(new Date())
+  const [month, setMonth] = useState(thisMonth)
   const run = async (key: string, path: string, name: string) => {
     setBusy(key); setError('')
     try { await download(path, name) } catch (caught) { setError(caught instanceof Error ? caught.message : 'İndirilemedi.') } finally { setBusy('') }
@@ -140,7 +147,11 @@ export function Documents({accepted, version}: {accepted: boolean; version?: str
     <div className="mgxDoc">
       <i aria-hidden="true"><FileSpreadsheet/></i>
       <div className="mgxDocText"><b>Aylık rapor</b><small>Seçtiğin ayın günlük sonuçları: kazanç, komisyon ve net tutar (CSV dosyası).</small></div>
-      <label className="mgxDocMonth"><span>Ay</span><input type="month" aria-label="Rapor ayı" value={month} max={new Date().toISOString().slice(0, 7)} onChange={event => event.target.value && setMonth(event.target.value)}/></label>
+      <div className="mgxDocMonth" role="group" aria-label="Rapor ayı">
+        <button type="button" aria-label="Önceki ay" onClick={() => setMonth(shiftMonth(month, -1))}><ChevronLeft aria-hidden="true"/></button>
+        <output aria-live="polite">{monthLabel(month)}</output>
+        <button type="button" aria-label="Sonraki ay" disabled={month >= thisMonth} onClick={() => setMonth(shiftMonth(month, 1))}><ChevronRight aria-hidden="true"/></button>
+      </div>
       <button type="button" className="mgxDocBtn" disabled={!!busy} onClick={() => void run('report', `/managed/report?month=${encodeURIComponent(month)}&format=csv`, `kais-yonetsin-${month}.csv`)}><Download aria-hidden="true"/>{busy === 'report' ? 'Hazırlanıyor…' : 'İndir'}</button>
     </div>
     <div className="mgxDoc">

@@ -254,3 +254,22 @@ html body #root main.v26App .mg .mgScope b{display:block!important;margin-bottom
 html body #root main.v26App .mg .mgSubTitle{margin:6px 0 0!important;color:#8e8e93!important;font-size:12px!important;font-weight:600!important;text-transform:uppercase!important;letter-spacing:.04em!important}
 html body #root main.v26App .mg .mgDayStats{grid-template-columns:1fr!important}
 html body #root main.v26App .mg .mgDayStats div:nth-child(2){border-top:1px solid #1f222a!important}
+/* Belgeler: ay seçici, kapalı kart boşluğu */
+html body #root main.v26App .mg .mgxDocMonth{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;align-items:center!important;gap:6px!important;grid-column:1/3!important;margin:4px 0 0!important;padding:0!important;background:none!important}
+html body #root main.v26App .mg .mgxDocMonth button{display:flex!important;align-items:center!important;justify-content:center!important;width:44px!important;height:44px!important;margin:0!important;padding:0!important;border:0!important;border-radius:10px!important;background:#1f232b!important;color:#d7d9de!important;cursor:pointer!important}
+html body #root main.v26App .mg .mgxDocMonth button:disabled{opacity:.35!important;cursor:default!important}
+html body #root main.v26App .mg .mgxDocMonth button svg{width:18px!important;height:18px!important}
+html body #root main.v26App .mg .mgxDocMonth output{display:flex!important;align-items:center!important;justify-content:center!important;min-height:44px!important;border-radius:10px!important;background:#1f232b!important;color:#fff!important;font-size:14px!important;font-weight:600!important;white-space:nowrap!important}
+html body #root main.v26App .mg .mgxGuide{display:block!important}
+html body #root main.v26App .mg .mgxGuide>summary{min-height:44px!important}
+html body #root main.v26App .mg .mgxFaq summary{min-height:44px!important}
+/* Üye numarası + kopyala, engel açıklaması */
+html body #root main.v26App .mg .mgNo{grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"l l" "n c" "s s"!important;gap:6px 10px!important;padding:12px!important}
+html body #root main.v26App .mg .mgNo>span:first-child{grid-area:l!important}
+html body #root main.v26App .mg .mgNo>b{grid-area:n!important;min-width:0!important;overflow-wrap:anywhere!important;font-size:17px!important}
+html body #root main.v26App .mg .mgNo>small{grid-area:s!important}
+html body #root main.v26App .mg .mgNo .mgCopy{grid-area:c!important;display:inline-flex!important;align-items:center!important;gap:6px!important;min-height:40px!important;margin:0!important;padding:0 14px!important;border:0!important;border-radius:10px!important;background:#222731!important;color:#e6e8ec!important;font:inherit!important;font-size:13px!important;font-weight:600!important;cursor:pointer!important}
+html body #root main.v26App .mg .mgNo .mgCopy span{color:inherit!important;font-size:13px!important}
+html body #root main.v26App .mg .mgNo .mgCopy svg{width:16px!important;height:16px!important;color:#2ebd85!important}
+html body #root main.v26App .mg .mgBlock{margin:10px 0 0!important;padding:10px 12px!important;border-radius:10px!important;background:rgba(227,179,65,.09)!important;color:#e3b341!important;font-size:12.5px!important;line-height:1.5!important}
+html body #root main.v26App .mg .mgSave:disabled{background:#232731!important;color:#a1a5ad!important}
