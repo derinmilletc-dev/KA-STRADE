@@ -1,9 +1,9 @@
 {
-  "version": "2026-12-26-taslak-3",
+  "version": "2026-12-26-taslak-4",
   "draft": true,
   "title": "Kais Yönetsin Hizmet Sözleşmesi",
-  "notice": "TASLAK: Bu metin henüz bir avukat tarafından incelenmedi. Avukat onaylı metin buraya konup \"draft\" alanı false yapılmadan üyeler sözleşmeyi onaylayamaz.",
-  "intro": "Bu sözleşme, Binance Futures hesabında işlem açma ve kapatma yetkisini KaisTrade ekibine vermek isteyen üye ile ekip arasındaki kuralları açıkça yazar. Onaylamadan önce tamamını oku.",
+  "notice": "TASLAK: Metin tamamlandı; yayına alınması için bu alan false yapılır ve KAISTRADE_MANAGED_CONTRACT_ENABLED açılır. O zamana kadar üyeler sözleşmeyi onaylayamaz.",
+  "intro": "Bu sözleşme, KaisTrade Kullanıcı Sözleşmesi'ne ek olarak, Binance Futures hesabında işlem açma ve kapatma yetkisini KaisTrade ekibine vermek isteyen üye ile ekip arasındaki kuralları açıkça yazar. Kais Yönetsin hizmetine ilişkin konularda bu sözleşme, diğer konularda Kullanıcı Sözleşmesi geçerlidir. Onaylamadan önce tamamını oku.",
   "summary": [
     "Hesap ve para her zaman sende kalır; ekip para çekemez ve transfer edemez.",
     "Günlük hedef, kayıp limitleri ve kaldıraç senin seçimindir; ekip bunları aşamaz.",
@@ -20,7 +20,7 @@
         "Ekip: KaisTrade'in bu hizmet için yetkilendirdiği kişiler.",
         "Hesap: üyenin kendi adına açtığı Binance Futures hesabı.",
         "Emanet tutar: üyenin ekibin kullanımına ayırdığı tutar (USDT).",
-        "[AVUKAT: hizmeti sunan kişi veya şirketin unvanı, adresi ve iletişim bilgisi burada yazılacak]"
+        "Hizmet sağlayıcı: KaisTrade (https://kaistrade.com), adres: Florida, ABD, e-posta: privacykais@gmail.com."
       ]
     },
     {
@@ -72,19 +72,19 @@
     },
     {
       "title": "Ücret",
-      "text": "Hizmet için sabit aylık ücret alınır. Kâr payı alınmaz. Ücret değişirse yeni onay istenir."
+      "text": "Hizmet için sabit aylık ücret alınır; kâr payı alınmaz. Ücretin tutarı ve dönemi satın alma ekranında açıkça gösterilir. Ödeme, Kullanıcı Sözleşmesi'nin 10. maddesindeki şartlarla tahsil edilir: kripto para ile NOWPayments üzerinden, 30 günlük dönemler için, otomatik yenileme olmadan. Kripto ödemeler geri alınamaz; iade yalnızca KaisTrade'in kendi kusurundan doğan bir ödeme veya üyelik hatasında ve zorunlu tüketici hakları saklı kalmak üzere değerlendirilir. Ücret değişirse yeni onay istenir."
     },
     {
       "title": "Durdurma ve sona erme",
-      "text": "Üye istediği an onayı geri çekebilir veya Binance'teki API anahtarını silebilir. Onay geri çekilince ekip yeni işlem açamaz. [AVUKAT: sona ermede açık pozisyonların akıbeti ve ücret iadesi burada belirlenecek]"
+      "text": "Üye istediği an onayı geri çekebilir veya Binance'teki API anahtarını silebilir. Onay geri çekilince ekip yeni işlem açamaz. Onayın geri çekilmesi veya hesabın kapatılması, borsa hesabındaki açık pozisyonları kendiliğinden kapatmaz; üye bu pozisyonları ve bekleyen emirlerini kendi hesabında kontrol eder ve yönetir. Ekip de güvenlik tehdidi, yetkisiz erişim şüphesi veya ciddi sözleşme ihlali halinde yeni işlem açmayı durdurabilir; koşullar elverdiği ölçüde üyeye bildirim yapılır."
     },
     {
       "title": "Teknik kesintiler ve sorumluluk",
-      "text": "Borsa, internet veya sistem kesintilerinden doğan gecikme ve zararlar için KaisTrade'in sorumluluğu, hukukun izin verdiği ölçüde sınırlıdır. [AVUKAT: sorumluluk sınırı burada belirlenecek]"
+      "text": "Borsa, internet veya sistem kesintilerinden ve ödeme sağlayıcısı sorunlarından doğan gecikme ve zararlar ile üyenin kendi seçtiği şartlardan ve öngörülemeyen piyasa hareketlerinden doğan zararlar için KaisTrade'in sorumluluğu, yürürlükteki mevzuatın izin verdiği ölçüde sınırlıdır. Kasıt, ağır ihmal ve kanunen sınırlandırılamayan sorumluluklar ile zorunlu tüketici hakları saklıdır. Hiçbir emir için belirli bir fiyattan veya sürede gerçekleşeceği garanti edilmez."
     },
     {
       "title": "Uyuşmazlık ve uygulanacak hukuk",
-      "text": "[AVUKAT: uygulanacak hukuk ve yetkili mahkeme veya tahkim yeri burada belirlenecek]"
+      "text": "Bu sözleşmeye Güney Afrika Cumhuriyeti hukuku uygulanır; üyenin bulunduğu ülkedeki emredici hükümler saklıdır. Taraflar uyuşmazlıkları önce iyi niyetli iletişimle çözmeye çalışır. Çözülemezse Cape Town (Güney Afrika) mahkemeleri yetkilidir; üyenin zorunlu mevzuattan doğan başvuru hakları saklıdır. Bildirim ve talepler privacykais@gmail.com adresine iletilir."
     }
   ]
 }
