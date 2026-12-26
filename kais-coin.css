@@ -106,3 +106,7 @@ html body #root main.v26App .kcCopy b { font-size: 13px; font-weight: 600; lette
 html body #root main.v26App .kc .kcCopy em { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 36px; padding: 0 14px; border: 1px solid #2ebd85; border-radius: 10px; color: #2ebd85; font-size: 13px; font-style: normal; font-weight: 600; }
 html body #root main.v26App .kc .kcCopy em.ok { background: #2ebd85; color: #07130d; }
 html body #root main.v26App .kc .kcCopy em svg { width: 15px; height: 15px; color: currentColor; }
+html body #root main.v26App .kc .kcCopy:hover:not(:disabled), html body #root main.v26App .kc .kcCopy:focus, html body #root main.v26App .kc .kcCopy:active { background: #0f1319 !important; border-color: rgba(255,255,255,.12) !important; color: #e8edf3 !important; transform: none; }
+html body #root main.v26App .kc .kcCopy em { color: #2ebd85 !important; opacity: 1 !important; }
+html body #root main.v26App .kc .kcCopy em.ok { background: #2ebd85 !important; color: #06150d !important; }
+html body #root main.v26App .kc .kcCopy em.ok svg { color: #06150d !important; }
