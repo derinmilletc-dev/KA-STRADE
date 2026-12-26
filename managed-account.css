@@ -190,3 +190,8 @@ html body #root main.v26App .mg .mgx dl.mgxStats dd.loss{color:#e2554f!important
 html body #root main.v26App .mg .mgxFaq{gap:0!important}
 html body #root main.v26App .mg .mgxFaq h3{margin-bottom:6px!important}
 html body #root main.v26App .mg .mgxFaq details{padding:12px 0!important}
+html body #root main.v26App .mg .mgFee{display:grid!important;grid-template-columns:1fr auto!important;align-items:baseline!important;gap:4px 12px!important;padding:12px!important;border-radius:10px!important;background:#1a1d24!important}
+html body #root main.v26App .mg .mgFee span{font-size:13px!important;color:#9a9da6!important}
+html body #root main.v26App .mg .mgFee b{font-size:16px!important;font-weight:600!important;color:#fff!important;font-variant-numeric:tabular-nums!important}
+html body #root main.v26App .mg .mgFee small{font-size:11px!important;color:#9a9da6!important;font-weight:400!important}
+html body #root main.v26App .mg .mgFee p{grid-column:1/-1!important;margin:0!important;font-size:12px!important;line-height:1.5!important;color:#8a8d96!important}
