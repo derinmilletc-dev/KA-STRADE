@@ -3,7 +3,7 @@ import {currentLang} from './i18n'
 import { Fragment, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {AnalystIcon, SupportIcon} from './MenuIcons'
 import { CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, type IPriceLine } from 'lightweight-charts'
-import { Activity, BarChart3, Bell, BrainCircuit, ChevronRight, Settings, Trash2, CheckCircle2, CircleDollarSign, CloudCog, Home, KeyRound, LifeBuoy, LockKeyhole, Menu, RefreshCw, ShieldCheck, Sparkles, TestTube2, UsersRound, X } from 'lucide-react'
+import { Activity, BarChart3, Bell, BrainCircuit, ChevronRight, Settings, Trash2, CheckCircle2, CircleDollarSign, CloudCog, Home, KeyRound, LifeBuoy, LockKeyhole, Menu, RefreshCw, ShieldCheck, Sparkles, TestTube2, UsersRound, Coins, X } from 'lucide-react'
 import { API_BASE, userSessionToken } from './api'
 import {connectionFailureMessage, connectionHttpMessage} from './frontend/src/exchange-connection-errors'
 import {loadWorkspaceWithDeadline, withRequestDeadline} from './browser-request'
@@ -55,15 +55,16 @@ const BinanceDemo = preloadable(() => loadWorkspaceWithDeadline(() => retryImpor
 )))
 const CommercialHub = preloadable(() => loadWorkspaceWithDeadline(() => import('./CommercialHub')))
 const ManagedAccount = preloadable(() => loadWorkspaceWithDeadline(() => import('./ManagedAccount')))
+const KaisCoin = preloadable(() => loadWorkspaceWithDeadline(() => import('./KaisCoin')))
 const SubscriptionCenter = preloadable(() => loadWorkspaceWithDeadline(() => import('./SubscriptionCenter')))
 const MasterTrade = preloadable(() => loadWorkspaceWithDeadline(() => import('./MasterTrade')))
 // Uygulama açıldıktan kısa süre sonra sık kullanılan ekranların kodu arka planda indirilir.
 const preloadScreens = () => [MasterTrade, BinanceDemo, SubscriptionCenter].forEach(screen => screen.preload())
 const BUILD_COMMIT = import.meta.env.VITE_BUILD_COMMIT
-type View = 'dashboard'|'trading'|'risk'|'analyst'|'scanner'|'performance'|'testnet'|'ops'|'support'|'setup'|'pricing'|'billing'|'master-trade'|'managed'
+type View = 'dashboard'|'trading'|'risk'|'analyst'|'scanner'|'performance'|'testnet'|'ops'|'support'|'setup'|'pricing'|'billing'|'master-trade'|'managed'|'kais'
 // Her ekranın kendi adresi var: geri tuşu, yenileme ve paylaşılan bağlantı doğru ekranı açar.
 // /risk yasal sayfa olduğu için Risk Kasası /risk-kasasi adresini kullanır.
-const VIEW_PATHS: Partial<Record<View,string>> = {trading:'/demo',analyst:'/analist',scanner:'/tarama',performance:'/performans',ops:'/operasyon',support:'/support',setup:'/ayarlar',risk:'/risk-kasasi',pricing:'/pricing',billing:'/billing','master-trade':'/master-trade',managed:'/kais-yonetsin'}
+const VIEW_PATHS: Partial<Record<View,string>> = {trading:'/demo',analyst:'/analist',scanner:'/tarama',performance:'/performans',ops:'/operasyon',support:'/support',setup:'/ayarlar',risk:'/risk-kasasi',pricing:'/pricing',billing:'/billing','master-trade':'/master-trade',managed:'/kais-yonetsin',kais:'/kais'}
 function viewForPath(pathname:string):View {
   const clean = pathname.replace(/\/+$/,'') || '/'
   const hit = (Object.entries(VIEW_PATHS) as [View,string][]).find(([,path]) => path === clean)
@@ -1085,7 +1086,7 @@ export default function TestnetFirstApp() {
     {view !== 'billing' && <FoundingResume onBilling={() => navigate('billing')}/>}
     {view !== 'dashboard' && <BackButton onClick={() => navigate('dashboard')}/>}
 
-    {view !== 'dashboard' && view !== 'trading' && view !== 'analyst' && view !== 'performance' && view !== 'managed' && <section className="v26ModeBar">
+    {view !== 'dashboard' && view !== 'trading' && view !== 'analyst' && view !== 'performance' && view !== 'managed' && view !== 'kais' && <section className="v26ModeBar">
       <div>{view !== 'support' && <small>WORKSPACE</small>}<h1>{view === 'risk' ? 'Risk Kasası' : view === 'scanner' ? 'Scanner' : view === 'performance' ? 'Performance' : view === 'ops' ? 'Bulut Operasyon ve Kanıt Merkezi' : view === 'support' ? 'Destek' : view === 'pricing' ? 'Plans & Pricing' : view === 'billing' ? 'Billing & Subscription' : view === 'master-trade' ? 'Master Trade' : 'Ayarlar'}</h1><p>{view === 'risk' ? 'Risk limiti, pozisyon boyutu ve koruma ayarları.' : view === 'scanner' ? 'Piyasadaki uygun adayları ve sinyalleri tara.' : view === 'performance' ? 'İşlem sonuçlarını, PnL ve risk ölçümlerini incele.' : view === 'ops' ? 'Otonom taramanın son kararı, pozisyonlar ve yeniden başlatmaya dayanıklı PostgreSQL kanıt defteri.' : view === 'support' ? '' : view === 'pricing' || view === 'billing' ? 'Planını seç, ödemeni yap, erişimini takip et.' : ''}</p></div>
     </section>}
 
@@ -1100,6 +1101,7 @@ export default function TestnetFirstApp() {
           <button type="button" onClick={() => navigate('analyst')}><AnalystIcon/><span><b>ANALİST</b><small>Piyasa zekâsı ve sinyaller</small></span><em>→</em></button>
           <button type="button" onClick={() => navigate('performance')}><BarChart3/><span><b>PERFORMANS</b><small>Kâr, kazanma oranı ve düşüş</small></span><em>→</em></button>
           <button type="button" onClick={() => navigate('managed')}><UsersRound/><span><b>KAİS YÖNETSİN</b><small>Hesabını ekibe emanet et</small></span><em>→</em></button>
+          <button type="button" onClick={() => navigate('kais')}><Coins/><span><b>KAIS COIN</b><small>Cüzdanınla al ve sat</small></span><em>→</em></button>
           <button type="button" onClick={() => navigate('support')}><SupportIcon/><span><b>DESTEK</b><small>Sorular, cevaplar, mesaj</small></span><em>→</em></button>
           <button type="button" onClick={() => navigate('setup')}><CloudCog/><span><b>AYARLAR</b><small>Hesap ve güvenlik</small></span><em>→</em></button>
           <button type="button" onClick={() => navigate('billing')}><Sparkles/><span><b>ABONELİK</b><small>Planlar ve abonelik</small></span><em>→</em></button>
@@ -1136,6 +1138,7 @@ export default function TestnetFirstApp() {
       <LivePerformance key={perfMode} active mode={perfMode}/>
     </>}
 
+    {view === 'kais' && <Suspense fallback={<PageLoader/>}><KaisCoin/></Suspense>}
     {view === 'managed' && <Suspense fallback={<PageLoader/>}><ManagedAccount active/></Suspense>}
 
     {view === 'analyst' && <CoinAnalysisCenter interval={interval} onIntervalChange={setInterval} onOpenTrade={selectPulseSymbol} chart={(selectedSymbol,selectedInterval,showLevels,showEma) => <TestnetMarketChart symbol={selectedSymbol} interval={selectedInterval} showLevels={showLevels} showEma={showEma} onAnalysis={() => undefined}/>}/>}
@@ -1207,6 +1210,7 @@ export default function TestnetFirstApp() {
         <div className="v26MobileMenuChoices">
           {!phoneLayout && <button type="button" onClick={() => navigate('performance')}><BarChart3/><span><b>Performans</b><small>Kâr ve kazanma oranı</small></span></button>}
           <button type="button" onClick={() => navigate('managed')}><UsersRound/><span><b>Kais Yönetsin</b><small>Hesabını ekibe emanet et</small></span></button>
+          <button type="button" onClick={() => navigate('kais')}><Coins/><span><b>KAIS Coin</b><small>Cüzdanınla al ve sat</small></span></button>
           <button type="button" onClick={() => navigate('support')}><SupportIcon/><span><b>Destek</b><small>Sorular ve mesaj</small></span></button>
           <button type="button" onClick={() => navigate('billing')}><Sparkles/><span><b>Abonelik</b><small>Plan ve faturalama</small></span></button>
         </div>
