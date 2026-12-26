@@ -276,3 +276,36 @@ async def close_position(member_no: str, body: CloseOrder, request: Request):
     from .managed_member import notify_member
     await notify_member(request, user_id, "Ekip hesabında pozisyon kapattı", f"Kais ekibi hesabında {body.symbol} pozisyonunu kapattı ({quantity} adet). Ayrıntılar Kais Yönetsin sayfasındaki erişim kaydında.")
     return result_view("live", True, summary, (placed or {}).get("orderId") if isinstance(placed, dict) else None)
+
+
+class CloseAll(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    nonce: str | None = None
+
+
+@router.post("/members/{member_no}/close-all")
+async def close_all(member_no: str, body: CloseAll, request: Request):
+    """Üyenin tüm açık pozisyonlarını azaltma-yönlü piyasa emriyle kapatır. Biri başarısız olsa diğerleri denenir; sonuç ayrı ayrı döner."""
+    actor, user_id, _, key, secret, offset, ctx, _ = await load_context(request, member_no)
+    nonce = _use_nonce(body.nonce)
+    if not ctx["positions"]:
+        _SEEN.pop(nonce, None)
+        raise HTTPException(409, "Üyenin açık pozisyonu yok.")
+    live = orders_live()
+    results = []
+    for index, held in enumerate(ctx["positions"]):
+        symbol, side, quantity = held["symbol"], ("SELL" if held["amount"] > 0 else "BUY"), abs(held["amount"])
+        params = {"symbol": symbol, "side": side, "type": "MARKET", "quantity": quantity, "reduceOnly": "true", "newClientOrderId": f"ky-{nonce[:26]}-{index}"[:36]}
+        try:
+            await signed(request, "POST", "/fapi/v1/order/test", key, secret, offset, params)
+            if live:
+                await signed(request, "POST", "/fapi/v1/order", key, secret, offset, params)
+            results.append({"symbol": symbol, "side": side, "quantity": quantity, "ok": True})
+        except HTTPException as exc:
+            results.append({"symbol": symbol, "side": side, "quantity": quantity, "ok": False, "error": str(exc.detail)[:160]})
+    done = [r for r in results if r["ok"]]
+    await team.write_log(request, user_id, actor, "close_all" if live else "close_test", f"hepsini kapat: {len(done)}/{len(results)} pozisyon" + ("" if live else " (kuru deneme)"))
+    if live and done:
+        from .managed_member import notify_member
+        await notify_member(request, user_id, "Ekip hesabındaki pozisyonları kapattı", f"Kais ekibi hesabındaki {len(done)} pozisyonu kapattı: " + ", ".join(r["symbol"] for r in done) + ". Ayrıntılar Kais Yönetsin sayfasındaki erişim kaydında.")
+    return {"mode": "live" if live else "dry_run", "sent": live, "results": results}

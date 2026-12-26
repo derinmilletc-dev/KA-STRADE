@@ -438,3 +438,34 @@ def test_orders_blocked_without_paid_fee_when_required():
     assert plan["blocked"] and any("ücreti ödenmemiş" in c["text"] for c in plan["checks"] if not c["ok"])
     assert not orders.plan_open(order(), TERMS, ctx(fee_required=True, fee_paid=True), MARKET)["blocked"]
     assert not orders.plan_open(order(), TERMS, ctx(), MARKET)["blocked"]                        # bayrak kapalıyken eski davranış
+
+
+def test_close_all_closes_every_position_reduce_only_and_logs(client, monkeypatch):
+    calls, info = prepare(client, monkeypatch, live=True)
+    url = f"/api/v22/managed/admin/members/{managed.member_no('m1')}/close-all"
+    with info:
+        out = client.post(url, json={"nonce": "closeall-nonce-1"}, headers=OWNER())
+        again = client.post(url, json={"nonce": "closeall-nonce-1"}, headers=OWNER())
+        denied = client.post(url, json={"nonce": "closeall-nonce-2"}, headers=M1())
+    assert out.status_code == 200 and out.json()["sent"] is True and out.json()["results"][0] == {"symbol": "BTCUSDT", "side": "SELL", "quantity": 0.01, "ok": True}
+    assert again.status_code == 409 and denied.status_code == 403                                    # çift tıklama ve OWNER dışı
+    sent = [params for method, path, params in calls if method == "POST" and path == "/fapi/v1/order"]
+    assert len(sent) == 1 and sent[0]["reduceOnly"] == "true"
+    assert client.get("/api/v22/managed/access-log", headers=M1()).json()["entries"][0]["action"] == "close_all"
+
+
+def test_close_all_dry_run_sends_nothing_real(client, monkeypatch):
+    calls, info = prepare(client, monkeypatch, live=False)
+    with info:
+        out = client.post(f"/api/v22/managed/admin/members/{managed.member_no('m1')}/close-all", json={"nonce": "closeall-dry-01"}, headers=OWNER())
+    assert out.status_code == 200 and out.json()["sent"] is False
+    assert not [1 for method, path, _ in calls if method == "POST" and path == "/fapi/v1/order"]
+
+
+def test_members_list_shows_fee_state(client, monkeypatch):
+    monkeypatch.setenv("KAISTRADE_MANAGED_TEAM_ENABLED", "1")
+    make_ready(client, monkeypatch, "m1")
+    row = client.get("/api/v22/managed/admin/members", headers=OWNER()).json()["members"][0]
+    assert row["fee_state"] == "unpaid" and row["monthly_fee"] == 120.0 and row["fee_paid_until"] is None
+    assert team.fee_state({"managed_fee": {"payments": [{"status": "finished", "period_end": 1}]}}) == "expired"
+    assert team.fee_state({"managed_fee": {"payments": [{"status": "finished", "period_end": int(time.time()) + 100}]}}) == "paid"
