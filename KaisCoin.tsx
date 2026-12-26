@@ -2,7 +2,7 @@ import {useEffect, useRef, useState} from 'react'
 import {ArrowUpRight, Check, Copy, Wallet as WalletIcon} from 'lucide-react'
 import {currentLang} from './i18n'
 import {DECIMALS, KAIS_MINT, KAIS_POOL, execute, fromUnits, mintsFor, order, toUnits, tokenInfo, balances, type Balances, type Order, type Side, type TokenInfo} from './kais-swap'
-import {findWallet, signSwap} from './kais-wallet'
+import {watchWallets, signSwap, type Wallet} from './kais-wallet'
 import KaisChart, {price} from './KaisChart'
 import './kais-coin.css'
 
@@ -24,7 +24,10 @@ export default function KaisCoin() {
   const [message, setMessage] = useState<{tone: 'ok' | 'bad' | 'info'; text: string; link?: string} | null>(null)
   const [copied, setCopied] = useState(false)
   const [held, setHeld] = useState<Balances | null>(null)
+  const [wallets, setWallets] = useState<Wallet[]>([])
+  const [wallet, setWallet] = useState<Wallet | null>(null)
   const run = useRef(0)
+  useEffect(() => watchWallets(setWallets), [])
 
   const {inputMint, outputMint} = mintsFor(side)
   const inSymbol = side === 'buy' ? 'SOL' : 'KAIS'
@@ -54,21 +57,18 @@ export default function KaisCoin() {
     return () => window.clearTimeout(timer)
   }, [side, units])
 
-  const connect = async () => {
-    const wallet = findWallet()
-    if (!wallet) return
+  const connect = async (chosen: Wallet) => {
     setMessage(null)
     try {
-      await wallet.connect()
-      const key = wallet.publicKey?.toString()
-      if (key) setAddress(key)
+      setAddress(await chosen.connect())
+      setWallet(chosen)
     } catch {
       setMessage({tone: 'bad', text: L('Cüzdan bağlanmadı.', 'The wallet was not connected.')})
     }
   }
+  const leave = () => { setWallet(null); setAddress(''); setHeld(null); setMessage(null) }
 
   const swap = async () => {
-    const wallet = findWallet()
     if (!wallet || !units || !quote || !address) return
     setMessage(null)
     setBusy(L('Hazırlanıyor…', 'Preparing…'))
@@ -112,9 +112,12 @@ export default function KaisCoin() {
   }
 
   const copy = () => { void navigator.clipboard?.writeText(KAIS_MINT).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000) }) }
-  const wallet = findWallet()
   const phone = /iPhone|iPad|Android/i.test(navigator.userAgent)
   const here = encodeURIComponent(`${window.location.origin}/kais`)
+  const ref = encodeURIComponent(window.location.origin)
+  const apps = phone
+    ? [['Phantom', `https://phantom.app/ul/browse/${here}?ref=${ref}`], ['Solflare', `https://solflare.com/ul/v1/browse/${here}?ref=${ref}`], ['Backpack', `https://backpack.app/ul/v1/browse/${here}?ref=${ref}`]]
+    : [['Phantom', 'https://phantom.app/download'], ['Solflare', 'https://solflare.com/download'], ['Backpack', 'https://backpack.app/download']]
   const impact = quote?.priceImpact ?? 0
   const share = info?.topHolders
   const receive = quote ? fromUnits(quote.outAmount, DECIMALS[outputMint]) : null
@@ -170,15 +173,18 @@ export default function KaisCoin() {
 
       {address
         ? <button type="button" className="kcMain" data-side={side} disabled={Boolean(busy) || !accepted || !quote || short || impact > MAX_IMPACT} onClick={() => void swap()}>{action}</button>
-        : wallet
-          ? <button type="button" className="kcMain" onClick={() => void connect()}><WalletIcon aria-hidden="true"/>{L('Cüzdanı bağla', 'Connect wallet')}</button>
-          : <a className="kcMain" href={phone ? `https://phantom.app/ul/browse/${here}?ref=${encodeURIComponent(window.location.origin)}` : 'https://phantom.app/download'} target="_blank" rel="noopener noreferrer"><WalletIcon aria-hidden="true"/>{phone ? L('Phantom’da aç', 'Open in Phantom') : L('Phantom cüzdanı kur', 'Install Phantom wallet')}</a>}
+        : <div className="kcWallets">
+            <p>{wallets.length ? L('Cüzdanını seç', 'Choose your wallet') : phone ? L('Cüzdanında aç', 'Open in your wallet') : L('Bir Solana cüzdanı kur', 'Install a Solana wallet')}</p>
+            {wallets.length
+              ? wallets.map(item => <button key={item.name} type="button" onClick={() => void connect(item)}>{item.icon ? <img src={item.icon} alt=""/> : <WalletIcon aria-hidden="true"/>}<span>{item.name}</span></button>)
+              : apps.map(([name, href]) => <a key={name} href={href} target="_blank" rel="noopener noreferrer"><WalletIcon aria-hidden="true"/><span>{name}</span></a>)}
+          </div>}
       <label className="kcAccept"><input type="checkbox" checked={accepted} onChange={event => setAccepted(event.target.checked)}/>
         <span>{L('KAIS, KaisTrade kurucusunun coinidir ve coinlerin büyük kısmı ondadır. Havuz çok küçük; paramın tamamını kaybedebileceğimi biliyorum.',
           'KAIS is the KaisTrade founder’s own coin and he holds most of the supply. The pool is very small; I understand I can lose all my money.')}</span></label>
 
-      {address && <p className="kcAddr">{L('Cüzdan', 'Wallet')}: {address.slice(0, 4)}…{address.slice(-4)}</p>}
-      {!address && !wallet && phone && <p className="kcAddr">{L('Phantom içinde KaisTrade’e bir kez daha giriş yapman gerekir.', 'You will need to sign in to KaisTrade once more inside Phantom.')}</p>}
+      {address && <p className="kcAddr">{wallet?.name}: {address.slice(0, 4)}…{address.slice(-4)} <button type="button" disabled={Boolean(busy)} onClick={leave}>{L('Değiştir', 'Change')}</button></p>}
+      {!address && !wallets.length && phone && <p className="kcAddr">{L('Cüzdanın içinde KaisTrade’e bir kez daha giriş yapman gerekir.', 'You will need to sign in to KaisTrade once more inside the wallet.')}</p>}
       {message && <p className={`kcNote ${message.tone === 'ok' ? 'ok' : message.tone === 'bad' ? 'bad' : 'warn'}`} role="status">{message.text}{message.link && <> <a href={message.link} target="_blank" rel="noopener noreferrer">{L('İşlemi gör', 'View transaction')}</a></>}</p>}
     </div>
 
