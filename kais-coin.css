@@ -66,11 +66,6 @@ html body #root main.v26App .kcList span { flex: 1; min-width: 0; }
 html body #root main.v26App .kcList em { display: flex; align-items: center; gap: 4px; font-style: normal; font-size: 11.5px; color: #748496; }
 html body #root main.v26App .kc .kcList em svg { width: 12px; height: 12px; }
 html body #root main.v26App .kcWallets > p { font-size: 11.5px; color: #748496 !important; text-align: center; }
-html body #root main.v26App .kc .kcCopy { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; padding: 4px 14px !important; border: 0 !important; background: transparent !important; color: #aab6c4 !important; text-align: left; }
-html body #root main.v26App .kcCopy span { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; min-width: 0; }
-html body #root main.v26App .kcCopy small { color: #748496; font-size: 11.5px; }
-html body #root main.v26App .kcCopy b { font-size: 12px; font-weight: 600; }
-html body #root main.v26App .kc .kcCopy svg { width: 15px; height: 15px; color: #748496; flex: none; }
 html body #root main.v26App .kc .kcFoot { padding: 0 14px !important; color: #5f6d7e !important; font-size: 11.5px; line-height: 1.55; text-align: center; }
 @media (min-width: 900px) {
   html body #root main.v26App section.kc { grid-template-columns: minmax(0, 1fr) 380px; max-width: 980px; align-items: start; }
@@ -103,3 +98,11 @@ html body #root main.v26App .kcGuide dl > div:first-child { border-top: 0; }
 html body #root main.v26App .kcGuide dt { font-size: 12.5px; font-weight: 600; color: #cdd5de; }
 html body #root main.v26App .kcGuide dd { margin: 0; font-size: 12.5px; line-height: 1.5; color: #9aa8b6; }
 html body #root main.v26App .kcGuide > p { margin: 0; padding: 10px 14px 14px; font-size: 11.5px; line-height: 1.5; color: #748496; }
+
+html body #root main.v26App .kc .kcCopy { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 62px; padding: 10px 12px 10px 14px !important; border: 1px solid rgba(255,255,255,.12) !important; border-radius: 16px; background: #0f1319 !important; color: #e8edf3 !important; text-align: left; cursor: pointer; }
+html body #root main.v26App .kcCopy span { display: grid; gap: 3px; min-width: 0; }
+html body #root main.v26App .kcCopy small { color: #748496; font-size: 11.5px; }
+html body #root main.v26App .kcCopy b { font-size: 13px; font-weight: 600; letter-spacing: .02em; color: #e8edf3; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #root main.v26App .kc .kcCopy em { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 36px; padding: 0 14px; border: 1px solid #2ebd85; border-radius: 10px; color: #2ebd85; font-size: 13px; font-style: normal; font-weight: 600; }
+html body #root main.v26App .kc .kcCopy em.ok { background: #2ebd85; color: #07130d; }
+html body #root main.v26App .kc .kcCopy em svg { width: 15px; height: 15px; color: currentColor; }
