@@ -57,9 +57,10 @@ if (adminHost) {
   const publicPolicy = publicPolicyForPath(window.location.pathname)
   // KAIS al-sat girişsiz de açılır (cüzdanın kendi tarayıcısında tekrar şifre istenmesin). Girişliyse uygulama açılır.
   const guestKais = /^\/kais\/?$/i.test(window.location.pathname) && !userSessionToken()
+  const guestWallet = /^\/cuzdan\/?$/i.test(window.location.pathname) && !userSessionToken()
   const application = publicPolicy
     ? <><PublicPolicyPage policy={publicPolicy}/><LanguageToggle/></>
-    : guestKais ? <><KaisPublic/><LanguageToggle/></>
+    : guestKais || guestWallet ? <><KaisPublic wallet={guestWallet}/><LanguageToggle/></>
     : <><CopyProtection/><BackToTop/><WebAccessGate><AuthGate><MemberAccessProvider><TestnetFirstApp/></MemberAccessProvider></AuthGate></WebAccessGate><InstallPrompt/><UpdateBanner/></>
   void initI18n().then(() => {
     applyNotificationExchange()   // bildirimden gelindiyse o borsa seçili açılsın

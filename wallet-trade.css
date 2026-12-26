@@ -1,0 +1,40 @@
+html body #root main.v26App section.wt { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 0 24px !important; display: grid; gap: 12px; width: 100%; max-width: 1080px; margin: 4px auto 0; min-width: 0; padding: 0 0 24px !important; color: #e8edf3; }
+html body #root main.v26App .wt .wtTest { margin: 0; padding: 9px 12px; border-radius: 10px; background: rgba(231,194,90,.1); color: #e7c25a; font-size: 12.5px; line-height: 1.5; }
+html body #root main.v26App .wt .wtMain { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+html body #root main.v26App .wt .wtBox { display: grid; gap: 10px; min-width: 0; padding: 14px; border-radius: 14px; background: #0f121a; border: 1px solid rgba(255,255,255,.07); }
+html body #root main.v26App .wt h2 { margin: 0; font-size: 15px; }
+html body #root main.v26App .wt p { margin: 0; color: #8b98a8; font-size: 13px; line-height: 1.5; }
+html body #root main.v26App .wt a { color: #aab6c4; }
+html body #root main.v26App .wt .wtTop { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+html body #root main.v26App .wt .wtTop b { font-size: 22px; }
+html body #root main.v26App .wt :is(select, input:not([type=range])) { width: 100%; min-width: 0; height: 42px; margin: 0; padding: 0 12px !important; border-radius: 10px; background: #090b10 !important; border: 1px solid rgba(255,255,255,.09) !important; color: #e8edf3 !important; font-size: 16px; }
+html body #root main.v26App .wt .wtTop select { width: auto; max-width: 60%; font-weight: 700; }
+html body #root main.v26App .wt .wtFrames { display: flex; gap: 6px; }
+html body #root main.v26App .wt button { min-height: 0; margin: 0; box-shadow: none !important; cursor: pointer; }
+html body #root main.v26App .wt button:disabled { opacity: .5; }
+html body #root main.v26App .wt .wtFrames button { padding: 6px 12px !important; border-radius: 8px; border: 1px solid rgba(255,255,255,.08) !important; background: transparent !important; color: #aab6c4 !important; font-size: 12px; font-weight: 700; }
+html body #root main.v26App .wt .wtFrames button[aria-pressed="true"] { border-color: rgba(255,255,255,.35) !important; color: #fff !important; }
+html body #root main.v26App .wt .wtChart { height: 320px; min-width: 0; }
+html body #root main.v26App .wt label { display: grid; gap: 5px; margin: 0; min-width: 0; }
+html body #root main.v26App .wt label span { display: flex; justify-content: space-between; gap: 8px; color: #748496; font-size: 12px; }
+html body #root main.v26App .wt label em { font-style: normal; }
+html body #root main.v26App .wt input[type=range] { width: 100%; accent-color: #2ebd85; }
+html body #root main.v26App .wt .wtTwo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+html body #root main.v26App .wt :is(.wtPrimary, .wtBuy, .wtSell) { display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px !important; border: 0 !important; border-radius: 10px; font-size: 15px; font-weight: 700; text-decoration: none; background: #2ebd85 !important; color: #06140e !important; }
+html body #root main.v26App .wt .wtSell { background: #f6465d !important; color: #fff !important; }
+html body #root main.v26App .wt .wtPrimary img { width: 20px; height: 20px !important; }
+html body #root main.v26App .wt .wtRow { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+html body #root main.v26App .wt .wtLink { padding: 0 !important; border: 0 !important; background: transparent !important; color: #8b98a8 !important; font-size: 12px; text-decoration: underline; }
+html body #root main.v26App .wt .wtStats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+html body #root main.v26App .wt .wtStats dt { color: #748496; font-size: 11.5px; }
+html body #root main.v26App .wt .wtStats dd { margin: 0; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+html body #root main.v26App .wt .wtNote.ok { color: #2ebd85; }
+html body #root main.v26App .wt .wtNote.bad { color: #f08a8f; overflow-wrap: anywhere; }
+html body #root main.v26App .wt .wtItem { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.06); }
+html body #root main.v26App .wt .wtItem span { display: grid; gap: 2px; min-width: 0; }
+html body #root main.v26App .wt .wtItem b { font-size: 13.5px; }
+html body #root main.v26App .wt .wtItem small { color: #748496; font-size: 12px; }
+html body #root main.v26App .wt .wtItem em { font-style: normal; font-size: 13px; font-weight: 700; color: #2ebd85; }
+html body #root main.v26App .wt .wtItem em[data-down] { color: #f6465d; }
+html body #root main.v26App .wt .wtItem button { padding: 7px 12px !important; border-radius: 8px; border: 1px solid rgba(255,255,255,.14) !important; background: transparent !important; color: #e8edf3 !important; font-size: 12.5px; font-weight: 700; }
+@media (min-width: 860px) { html body #root main.v26App .wt .wtMain { grid-template-columns: minmax(0, 1fr) 360px; } html body #root main.v26App .wt .wtChart { height: 440px; } }

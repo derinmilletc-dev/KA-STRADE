@@ -1,0 +1,15 @@
+html body #root .wp.wp { position: fixed; inset: 0; z-index: 2147483600; display: flex; align-items: flex-end; justify-content: center; background: rgba(2,4,7,.72) !important; }
+html body #root .wp.wp section { box-sizing: border-box; width: 100%; max-width: 420px; max-height: 86dvh; overflow-y: auto; margin: 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)) !important; border: 1px solid #232b30 !important; border-radius: 18px 18px 0 0 !important; background: #0f1317 !important; box-shadow: none !important; }
+html body #root .wp.wp header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; padding: 0 !important; background: none !important; border: 0 !important; }
+html body #root .wp.wp h2 { margin: 0; font-size: 16px !important; font-weight: 700; color: #f2f5f4 !important; }
+html body #root .wp.wp header button { display: grid; place-items: center; width: 34px; height: 34px !important; min-height: 0 !important; margin: 0; padding: 0 !important; border: 0 !important; border-radius: 9px; background: none !important; color: #9aa4ad !important; box-shadow: none !important; }
+html body #root .wp.wp header svg { width: 18px; height: 18px; }
+html body #root .wp.wp ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+html body #root .wp.wp li button, html body #root .wp.wp li a { box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px !important; height: auto !important; margin: 0; padding: 0 12px !important; border: 1px solid #232b30 !important; border-radius: 12px; background: #13181c !important; box-shadow: none !important; color: #f2f5f4 !important; font-size: 14.5px; font-weight: 600; text-decoration: none; }
+html body #root .wp.wp img, html body #root .wp.wp li i { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 8px; display: grid; place-items: center; }
+html body #root .wp.wp li span { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #root .wp.wp li em { display: flex; align-items: center; gap: 5px; font-style: normal; font-size: 12.5px; font-weight: 500; color: #9aa4ad !important; }
+html body #root .wp.wp li em svg { width: 13px; height: 13px; }
+html body #root .wp.wp p { margin: 10px 2px 0; font-size: 12px; text-align: center; color: #748496 !important; }
+html body #root .wp.wp p.bad { color: #f6465d !important; }
+@media (min-width: 701px) { html body #root .wp.wp { align-items: center; } html body #root .wp.wp section { border-radius: 18px !important; } }
