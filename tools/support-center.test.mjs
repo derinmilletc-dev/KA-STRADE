@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {suggestFaqs} from '../support-suggest.ts'
+import {guessTopic, suggestFaqs} from '../support-suggest.ts'
 import {diagnosticText} from '../support-diagnostics.ts'
 
 test('yazılan soruya ilgili cevap önerilir', async () => {
@@ -13,4 +13,12 @@ test('teknik bilgi anahtar benzeri dizileri gizler', async () => {
   const text = diagnosticText({plan: 'PRO', userAgent: 'Mozilla/5.0 (iPhone) Safari', lang: 'tr', connections: {LIVE: {last_error: `hata ${'A1b2'.repeat(16)}`}}})
   assert.match(text, /iPhone · Safari/)
   assert.match(text, /Canlı bağlantı hatası: hata \*\*\*/)
+})
+
+test('konu yazılan metinden tahmin edilir', () => {
+  assert.equal(guessTopic('API anahtarım bağlanmıyor'), 'Binance bağlantısı')
+  assert.equal(guessTopic('I want a refund for my subscription'), 'Abonelik ve ödeme')
+  assert.equal(guessTopic('Bot neden işlem açmıyor'), 'İşlem ve strateji')
+  assert.equal(guessTopic('Şifremi unuttum'), 'Hesap ve giriş')
+  assert.equal(guessTopic('Merhaba'), 'Diğer')
 })

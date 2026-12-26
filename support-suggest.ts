@@ -12,3 +12,15 @@ export function suggestFaqs(message: string, faqs: Faq[], locale: 'tr' | 'en', t
     return {faq, score: words.reduce((sum, word) => sum + (title.has(word) ? 3 : body.has(word) ? 1 : 0), 0)}
   }).filter(item => item.score >= 3).sort((a, b) => b.score - a.score).slice(0, limit).map(item => item.faq)
 }
+
+// Yazılan metne göre konu tahmini; eşleşme yoksa "Diğer" kalır. Sıra önemli: özel olan önce.
+const TOPIC_WORDS: [string, RegExp][] = [
+  ['Abonelik ve ödeme', /abonelik|ödeme|odeme|fatura|üyelik|uyelik|iade|ücret|subscri|payment|invoice|refund|billing/],
+  ['Binance bağlantısı', /binance|\bapi\b|\bapı\b|anahtar|bağlan|baglan|connect|\bkey\b/],
+  ['Hesap ve giriş', /şifre|sifre|parola|giriş yap|doğrulama kodu|hesabım|password|log ?in|sign ?in|verification/],
+  ['İşlem ve strateji', /işlem|islem|\bbot\b|emir|strateji|pozisyon|kaldıraç|stop|trade|order|strategy|position/],
+]
+export function guessTopic(text: string): string {
+  const value = `${text.toLocaleLowerCase('tr')} ${text.toLowerCase()}`
+  return TOPIC_WORDS.find(([, words]) => words.test(value))?.[0] ?? 'Diğer'
+}

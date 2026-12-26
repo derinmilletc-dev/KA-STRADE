@@ -6,7 +6,7 @@ import {ACCEPT, MAX_FILES, formatSize, prepare, toBase64, type Picked} from './s
 import {SupportIcon} from './MenuIcons'
 import {currentLang, translateText} from './i18n'
 import {FAQS} from './support-faq'
-import {suggestFaqs} from './support-suggest'
+import {guessTopic, suggestFaqs} from './support-suggest'
 import {diagnosticText, type DiagnosticInput} from './support-diagnostics'
 import './support-card.css'
 
@@ -18,11 +18,11 @@ const solvedKey = (id: string) => `kt-support-solved-${id}`
 const wasSolved = (id: string) => { try { return localStorage.getItem(solvedKey(id)) === '1' } catch { return false } }
 
 const TOPICS = [
-  {name: 'Abonelik ve ödeme', hint: 'Fatura, üyelik', Icon: CreditCard},
-  {name: 'Binance bağlantısı', hint: 'API, bağlanamıyorum', Icon: KeyRound},
-  {name: 'İşlem ve strateji', hint: 'Bot, emir, sonuçlar', Icon: LineChart},
-  {name: 'Hesap ve giriş', hint: 'Şifre, güvenlik', Icon: UserRound},
-  {name: 'Diğer', hint: 'Başka bir konu', Icon: MessageCircle},
+  {name: 'Abonelik ve ödeme', short: 'Ödeme', Icon: CreditCard},
+  {name: 'Binance bağlantısı', short: 'Binance', Icon: KeyRound},
+  {name: 'İşlem ve strateji', short: 'İşlem', Icon: LineChart},
+  {name: 'Hesap ve giriş', short: 'Hesap', Icon: UserRound},
+  {name: 'Diğer', short: 'Diğer', Icon: MessageCircle},
 ]
 const STATUS: Record<string, string> = {OPEN: 'Alındı', IN_PROGRESS: 'İnceleniyor', RESOLVED: 'Çözüldü', CLOSED: 'Kapandı'}
 const STEP: Record<string, number> = {OPEN: 1, IN_PROGRESS: 2, RESOLVED: 3, CLOSED: 3}
@@ -43,7 +43,7 @@ export default function SupportCard({search, faq, writing, setWriting}: Props) {
   const [suggestion, setSuggestion] = useState<string | null>(null)
   const [solved, setSolved] = useState<string[]>([])
   const [tickets, setTickets] = useState<Ticket[] | null>(null)
-  const [topic, setTopic] = useState(TOPICS[0].name)
+  const [picked, setTopic] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
@@ -143,7 +143,7 @@ export default function SupportCard({search, faq, writing, setWriting}: Props) {
       }
       files.forEach(item => item.preview && URL.revokeObjectURL(item.preview))
       setFiles([]); setFileError('')
-      setMessage(''); setDone(true); setWarn(attachWarning); setWriting(false)
+      setMessage(''); setTopic(''); setDone(true); setWarn(attachWarning); setWriting(false)
       await load()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Talep gönderilemedi, tekrar dene.')
@@ -198,12 +198,55 @@ export default function SupportCard({search, faq, writing, setWriting}: Props) {
     try { localStorage.setItem(solvedKey(id), '1') } catch { /* yalnız bu cihazda soruyu bir daha göstermemek için */ }
     setSolved(current => [...current, id])
   }
+  // Kullanıcı kendisi seçmediyse konu yazdığı metinden tahmin edilir.
+  const topic = picked || guessTopic(message)
   const lang = currentLang() === 'en' ? 'en' : 'tr'
   const details = diagnosticText({plan, userAgent: navigator.userAgent, lang, connections})
   const suggestions = writing ? suggestFaqs(message, FAQS, lang, translateText) : []
   const room = 2000 - (attach ? details.length : 0)
   const active = open ? tickets?.find(item => item.id === open) ?? null : null
   const ready = message.trim().length >= 5
+  const form = <div className="spForm">
+    <div className="spFormHead">
+      <button type="button" aria-label="Formu kapat" onClick={() => setWriting(false)}><ChevronLeft aria-hidden="true"/></button>
+      <h3>Destek ekibine yaz</h3>
+    </div>
+    <div className="spPick" role="radiogroup" aria-label="Konu">
+      {TOPICS.map(({name, short, Icon}) => <button type="button" role="radio" aria-checked={name === topic} aria-label={translateText(name)} key={name} onClick={() => setTopic(name)}>
+        <Icon aria-hidden="true"/><span>{short}</span>
+      </button>)}
+    </div>
+    <div className={`spEditor${drag ? ' drag' : ''}`} onDragOver={e => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)} onDrop={onDrop}>
+      <textarea value={message} maxLength={room} rows={5} aria-label="Mesajın" placeholder="Sorununu kısaca anlat…" onChange={e => setMessage(e.target.value)} onPaste={onPaste}/>
+      {files.length > 0 && <ul className="spFiles" aria-label="Eklenen dosyalar">
+        {files.map(item => <li key={item.key}>
+          {item.preview ? <img src={item.preview} alt=""/> : <span className="spFileIcon"><FileText aria-hidden="true"/></span>}
+          <span><b title={item.file.name}>{item.file.name}</b><small>{formatSize(item.file.size)}</small></span>
+          <button type="button" aria-label={`${item.file.name} dosyasını kaldır`} onClick={() => removeFile(item.key)}><X aria-hidden="true"/></button>
+        </li>)}
+      </ul>}
+      <div className="spTools">
+        <input ref={input} type="file" accept={ACCEPT} multiple hidden onChange={e => void addFiles(e.target.files)}/>
+        <button type="button" disabled={files.length >= MAX_FILES} onClick={() => input.current?.click()}><Paperclip aria-hidden="true"/>Dosya ekle</button>
+        <small data-i18n-skip>{message.length}/{room}</small>
+      </div>
+    </div>
+    {fileError && <p className="spError" role="alert">{fileError}</p>}
+    {suggestions.length > 0 && <div className="spSuggest">
+      <small>Belki cevabı burada:</small>
+      {suggestions.map(item => <div key={item.id}>
+        <button type="button" aria-expanded={suggestion === item.id} onClick={() => setSuggestion(suggestion === item.id ? null : item.id)}>{item.q}</button>
+        {suggestion === item.id && <p>{item.a}</p>}
+      </div>)}
+    </div>}
+    <div className="spDiag">
+      <label><span>Teknik bilgileri ekle</span><input type="checkbox" role="switch" checked={attach} onChange={e => setAttach(e.target.checked)}/></label>
+      <details><summary>Ne gönderiliyor?</summary><pre data-i18n-skip>{details.trim()}</pre></details>
+    </div>
+    {error && <p className="spError" role="alert">{error}</p>}
+    <button type="button" className="spSubmit" disabled={busy || !ready} onClick={() => void send()}><Send aria-hidden="true"/>{busy ? 'Gönderiliyor' : 'Gönder'}</button>
+    <p className="spNote">PNG, JPG, WEBP, PDF · en fazla 3 dosya, her biri 2 MB. Şifreni veya API gizli anahtarını paylaşma.</p>
+  </div>
   return <section className="accountCard" id="support-card">
     {active ? (() => {
       const item = active
@@ -252,7 +295,7 @@ export default function SupportCard({search, faq, writing, setWriting}: Props) {
         {replyError?.id === item.id && <p className="spError" role="alert">{replyError.text}</p>}
         <p className="spNote">Yanıtlar burada, e-postanda ve bildirimlerinde görünür.</p>
       </div>
-    })() : <>
+    })() : writing ? form : <>
       {search}
       {tickets !== null && tickets.length > 0 && <div className="spMine">
         <h3>Taleplerim</h3>
@@ -275,51 +318,10 @@ export default function SupportCard({search, faq, writing, setWriting}: Props) {
       </div>}
       {done && <div className="spDone" role="status"><span><Check aria-hidden="true"/></span><b>Talebin alındı</b><small>{warn ? `Talebin kaydedildi ancak dosyalar eklenemedi: ${warn}` : 'En kısa sürede dönüş yapacağız.'}</small></div>}
       {faq}
-      {!writing
-        ? <div className="spAsk">
-          <span><b>Cevabını bulamadın mı?</b><small>Ekibimiz buradan ve e-postayla yanıtlar.</small></span>
-          <button type="button" className="spOpen" onClick={() => { setDone(false); setWriting(true) }}><MessageCircle aria-hidden="true"/>Destek ekibine yaz</button>
-        </div>
-        : <div className="spForm">
-          <div className="spFormHead"><h3>Destek ekibine yaz</h3><button type="button" aria-label="Formu kapat" onClick={() => setWriting(false)}><X aria-hidden="true"/></button></div>
-          <div className="spTopics" role="radiogroup" aria-label="Konu">
-            {TOPICS.map(({name, hint, Icon}) => <button type="button" role="radio" aria-checked={name === topic} key={name} className={name === topic ? 'on' : ''} onClick={() => setTopic(name)}>
-              <Icon aria-hidden="true"/><b>{name}</b><small>{hint}</small>
-            </button>)}
-          </div>
-          <div className={`spBox${drag ? ' drag' : ''}`} onDragOver={e => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)} onDrop={onDrop}>
-            <textarea value={message} maxLength={room} rows={3} placeholder="Sorununu kısaca anlat…" onChange={e => setMessage(e.target.value)} onPaste={onPaste}/>
-            {suggestions.length > 0 && <div className="spSuggest">
-              <small>Belki cevabı burada:</small>
-              {suggestions.map(item => <div key={item.id}>
-                <button type="button" aria-expanded={suggestion === item.id} onClick={() => setSuggestion(suggestion === item.id ? null : item.id)}>{item.q}</button>
-                {suggestion === item.id && <p>{item.a}</p>}
-              </div>)}
-            </div>}
-            {files.length > 0 && <ul className="spFiles" aria-label="Eklenen dosyalar">
-              {files.map(item => <li key={item.key}>
-                {item.preview ? <img src={item.preview} alt=""/> : <span className="spFileIcon"><FileText aria-hidden="true"/></span>}
-                <span><b title={item.file.name}>{item.file.name}</b><small>{formatSize(item.file.size)}</small></span>
-                <button type="button" aria-label={`${item.file.name} dosyasını kaldır`} onClick={() => removeFile(item.key)}><X aria-hidden="true"/></button>
-              </li>)}
-            </ul>}
-            <div className="spAttach">
-              <input ref={input} type="file" accept={ACCEPT} multiple hidden onChange={e => void addFiles(e.target.files)}/>
-              <button type="button" className="spAddFile" disabled={files.length >= MAX_FILES} onClick={() => input.current?.click()}><Paperclip aria-hidden="true"/>Fotoğraf veya dosya ekle</button>
-              <small>PNG, JPG, WEBP, PDF · en fazla {MAX_FILES} dosya · her biri 2 MB · sürükleyip bırakabilir veya ekran görüntüsünü yapıştırabilirsin</small>
-            </div>
-            <div className="spDiag">
-              <label><input type="checkbox" checked={attach} onChange={e => setAttach(e.target.checked)}/><span>Teknik bilgileri ekle</span></label>
-              <details><summary>Ne gönderiliyor?</summary><pre data-i18n-skip>{details.trim()}</pre></details>
-            </div>
-            <div className="spBar">
-              <small>Şifreni, API gizli anahtarını yazma veya görselde gösterme · {message.length}/{room}</small>
-              <button type="button" className="spSend" disabled={busy || !ready} onClick={() => void send()}><Send aria-hidden="true"/>{busy ? 'Gönderiliyor' : 'Gönder'}</button>
-            </div>
-          </div>
-          {fileError && <p className="spError" role="alert">{fileError}</p>}
-          {error && <p className="spError" role="alert">{error}</p>}
-        </div>}
+      <div className="spAsk">
+        <span><b>Cevabını bulamadın mı?</b><small>Ekibimiz buradan ve e-postayla yanıtlar.</small></span>
+        <button type="button" className="spOpen" onClick={() => { setDone(false); setWriting(true) }}><MessageCircle aria-hidden="true"/>Destek ekibine yaz</button>
+      </div>
     </>}
   </section>
 }
