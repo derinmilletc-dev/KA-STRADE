@@ -311,3 +311,10 @@ html body #root main.v26App .mg .mgSteps+.mgSave,html body #root main.v26App .mg
 html body #root main.v26App .mg .mgEmptyCard p{color:#8e8e93!important;font-size:13px!important;line-height:1.55!important}
 html body #root main.v26App .mg .mgFee{padding:12px 0!important;border-radius:0!important;background:none!important;border-top:1px solid #1d2028!important;border-bottom:1px solid #1d2028!important}
 html body #root main.v26App .mg .mgBlock{margin:4px 0 6px!important}
+/* Kısa bildirim: alt menünün üstünde, 3 sn sonra kaybolur */
+html body #root main.v26App .mg .mgToast{position:fixed!important;left:50%!important;bottom:calc(104px + env(safe-area-inset-bottom))!important;z-index:60!important;transform:translateX(-50%)!important;box-sizing:border-box!important;width:max-content!important;max-width:calc(100vw - 32px)!important;padding:11px 16px!important;border-radius:10px!important;background:#1d2128!important;border:1px solid #2a2f3a!important;box-shadow:0 8px 24px rgba(0,0,0,.45)!important;color:#e6e8ec!important;font-size:13px!important;line-height:1.4!important;text-align:center!important;animation:mgToastIn .18s ease-out!important}
+html body #root main.v26App .mg .mgToast.ok{border-color:rgba(46,189,133,.5)!important}
+html body #root main.v26App .mg .mgToast.warn{border-color:rgba(184,147,47,.6)!important}
+html body #root main.v26App .mg .mgToast.bad{border-color:rgba(226,85,79,.6)!important}
+@keyframes mgToastIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (min-width:900px){html body #root main.v26App .mg .mgToast{bottom:32px!important}}
