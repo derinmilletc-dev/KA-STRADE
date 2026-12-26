@@ -30,6 +30,12 @@ html body #root main.v26App .kcSides { display: grid; grid-template-columns: 1fr
 html body #root main.v26App .kc .kcSides button { min-height: 40px; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; background: transparent !important; color: #748496 !important; font-size: 14px; font-weight: 700; }
 html body #root main.v26App .kc .kcSides button[aria-pressed="true"] { color: #e8edf3 !important; border-bottom-color: #2ebd85 !important; }
 html body #root main.v26App .kc .kcSides button[aria-pressed="true"]:last-child { border-bottom-color: #f6465d !important; }
+html body #root main.v26App .kc .kcCoins { display: flex; align-items: center; gap: 6px; }
+html body #root main.v26App .kc .kcCoins span { flex: 1; min-width: 0; color: #748496; font-size: 12px; }
+html body #root main.v26App .kc .kcCoins button { min-height: 30px; min-width: 56px; margin: 0; padding: 0 10px !important; border: 1px solid rgba(255,255,255,.08) !important; border-radius: 8px; background: transparent !important; box-shadow: none !important; color: #aab6c4 !important; font-size: 12px; font-weight: 700; }
+html body #root main.v26App .kc .kcCoins button[aria-pressed="true"] { border-color: rgba(255,255,255,.3) !important; color: #fff !important; }
+html body #root main.v26App .kc .kcBox p.kcHint { margin: 0; color: #748496; font-size: 11.5px; line-height: 1.5; text-align: center; }
+html body #root main.v26App .kc .kcHint a { color: #aab6c4; text-decoration: underline; }
 html body #root main.v26App .kcField { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 10px; margin: 0; padding: 9px 12px !important; border-radius: 12px; background: #090b10 !important; border: 1px solid rgba(255,255,255,.06) !important; }
 html body #root main.v26App .kcField > span { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; color: #748496; font-size: 12px; }
 html body #root main.v26App .kcField em { font-style: normal; }
@@ -130,3 +136,8 @@ html body #root main.v26App .kc .kcShare .kcIcon { flex: none; width: 46px; min-
 html body #root main.v26App .kc .kcPreview { display: block; width: 100%; height: auto; border-radius: 10px; -webkit-touch-callout: default; user-select: auto; -webkit-user-select: auto; }
 html body #root main.v26App .kc .kcPerks svg { width: 17px; height: 17px; }
 html body #root main.v26App .kc .kcPerks button.kcLink { justify-self: start; min-height: 0; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: #8b98a8 !important; font-size: 12px; text-decoration: underline; }
+/* Girişsiz sayfanın çerçevesi */
+html body #root main.v26App.kaisPublic { display: block; min-height: 100dvh; margin: 0; padding: 0 12px 24px !important; }
+html body #root main.v26App.kaisPublic > header { display: flex; position: static; align-items: center; justify-content: space-between; gap: 12px; max-width: 980px; height: auto; min-height: 0; margin: 0 auto 8px; padding: 14px 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+html body #root main.v26App.kaisPublic > header img { height: 28px; width: auto; }
+html body #root main.v26App.kaisPublic .kaisPublicLogin { color: #e8edf3; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid rgba(255,255,255,.14); border-radius: 8px; padding: 8px 14px; }

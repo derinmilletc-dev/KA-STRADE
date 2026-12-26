@@ -1,7 +1,8 @@
 import {useEffect, useRef, useState} from 'react'
 import {Check, Copy} from 'lucide-react'
 import {currentLang} from './i18n'
-import {poolImpact, DECIMALS, KAIS_MINT, poolInfo, type Pool, execute, fromUnits, mintsFor, order, toUnits, tokenInfo, balances, type Balances, type Order, type Side, type TokenInfo} from './kais-swap'
+import {poolImpact, COINS, type Coin, DECIMALS, KAIS_MINT, poolInfo, type Pool, execute, fromUnits, mintsFor, order, toUnits, tokenInfo, balances, type Balances, type Order, type Side, type TokenInfo} from './kais-swap'
+import {userSessionToken} from './api'
 import {watchWallets, signSwap, type Wallet} from './kais-wallet'
 import KaisChart from './KaisChart'
 import KaisWallets from './KaisWallets'
@@ -9,7 +10,7 @@ import KaisGuide from './KaisGuide'
 import KaisPerks from './KaisPerks'
 import './kais-coin.css'
 
-const QUICK = ['0.01', '0.05', '0.1', '0.5']
+const QUICK: Record<Coin, string[]> = {SOL: ['0.01', '0.05', '0.1', '0.5'], USDC: ['1', '5', '10', '50'], USDT: ['1', '5', '10', '50']}
 const WARN_IMPACT = 5
 const MAX_IMPACT = 30
 
@@ -19,6 +20,8 @@ export default function KaisCoin() {
   const fmt = (n: number, digits = 2) => n.toLocaleString(en ? 'en-US' : 'tr-TR', {maximumFractionDigits: digits})
   const [info, setInfo] = useState<TokenInfo | null>(null)
   const [side, setSide] = useState<Side>('buy')
+  const [coin, setCoin] = useState<Coin>('SOL')     // alırken ödenen, satarken alınan coin
+  const guest = !userSessionToken()
   const [amount, setAmount] = useState('')
   const [quote, setQuote] = useState<Order | null>(null)
   const [address, setAddress] = useState('')
@@ -32,9 +35,10 @@ export default function KaisCoin() {
   const run = useRef(0)
   useEffect(() => watchWallets(setWallets), [])
 
-  const {inputMint, outputMint} = mintsFor(side)
-  const inSymbol = side === 'buy' ? 'SOL' : 'KAIS'
-  const outSymbol = side === 'buy' ? 'KAIS' : 'SOL'
+  const {inputMint, outputMint} = mintsFor(side, coin)
+  const inSymbol = side === 'buy' ? coin : 'KAIS'
+  const outSymbol = side === 'buy' ? 'KAIS' : coin
+  const outDigits = side === 'buy' ? 0 : coin === 'SOL' ? 6 : 2
   const units = toUnits(amount, DECIMALS[inputMint])
 
   const errorText = (error: unknown) => {
@@ -54,11 +58,11 @@ export default function KaisCoin() {
     setQuote(null)
     if (!units) return
     const timer = window.setTimeout(() => {
-      order(side, units).then(value => { if (run.current === id) setQuote(value) })
+      order(side, units, undefined, coin).then(value => { if (run.current === id) setQuote(value) })
         .catch(error => { if (run.current === id) setMessage({tone: 'bad', text: errorText(error)}) })
     }, 700)
     return () => window.clearTimeout(timer)
-  }, [side, units])
+  }, [side, coin, units])
 
   const connect = async (chosen: Wallet) => {
     setMessage(null)
@@ -80,7 +84,7 @@ export default function KaisCoin() {
     setMessage(null)
     setBusy(L('Hazırlanıyor…', 'Preparing…'))
     try {
-      const fresh = await order(side, units, address)
+      const fresh = await order(side, units, address, coin)
       if (!fresh.transaction) {
         setMessage({tone: 'bad', text: fresh.errorCode === 1 || fresh.errorCode === 2
           ? L('Cüzdanında yeterli bakiye yok. İşlem ücreti için biraz SOL da gerekir.', 'Not enough balance in your wallet. You also need a little SOL for the network fee.')
@@ -126,7 +130,7 @@ export default function KaisCoin() {
   const receive = quote ? fromUnits(quote.outAmount, DECIMALS[outputMint]) : null
   const have = held ? held[inSymbol] : null
   // SOL'ün tamamı kullanılmaz; ağ ücreti için biraz bırakılır.
-  const max = have != null ? Math.max(0, have - (side === 'buy' ? 0.005 : 0)) : 0
+  const max = have != null ? Math.max(0, have - (side === 'buy' && coin === 'SOL' ? 0.005 : 0)) : 0
   const short = have != null && Number(amount.replace(',', '.')) > have
   const pick = (value: string) => { setAmount(value); setMessage(null) }
   // Tek düğme sıradaki adımı söyler.
@@ -152,20 +156,25 @@ export default function KaisCoin() {
         {(['buy', 'sell'] as const).map(value => <button key={value} type="button" aria-pressed={side === value} disabled={Boolean(busy)}
           onClick={() => { setSide(value); setAmount(''); setMessage(null) }}>{value === 'buy' ? L('Al', 'Buy') : L('Sat', 'Sell')}</button>)}
       </div>
-      <label className="kcField"><span>{L('Vereceğin', 'You pay')}{have != null && <em>{L('Bakiye', 'Balance')}: {fmt(have, side === 'buy' ? 4 : 0)}</em>}</span>
+      <div className="kcCoins" role="group" aria-label={side === 'buy' ? L('Ödeme coini', 'Pay with') : L('Alacağın coin', 'Receive in')}>
+        <span>{side === 'buy' ? L('Ödeme', 'Pay with') : L('Karşılığında', 'Receive')}</span>
+        {(Object.keys(COINS) as Coin[]).map(value => <button key={value} type="button" aria-pressed={coin === value} disabled={Boolean(busy)}
+          onClick={() => { setCoin(value); setQuote(null); setAmount(''); setMessage(null) }}>{value}</button>)}
+      </div>
+      <label className="kcField"><span>{L('Vereceğin', 'You pay')}{have != null && <em>{L('Bakiye', 'Balance')}: {fmt(have, side === 'sell' ? 0 : coin === 'SOL' ? 4 : 2)}</em>}</span>
         <input inputMode="decimal" placeholder="0" value={amount} disabled={Boolean(busy)} onChange={event => { setAmount(event.target.value); setMessage(null) }}/>
         <b>{inSymbol}</b>
       </label>
       <div className="kcQuick">{side === 'buy'
-        ? QUICK.map(value => <button key={value} type="button" aria-pressed={amount === value} disabled={Boolean(busy)} onClick={() => pick(value)}>{value}</button>)
+        ? QUICK[coin].map(value => <button key={value} type="button" aria-pressed={amount === value} disabled={Boolean(busy)} onClick={() => pick(value)}>{value}</button>)
         : [25, 50, 75, 100].map(part => <button key={part} type="button" disabled={Boolean(busy) || !max} onClick={() => pick(String(Math.floor(max * part) / 100))}>%{part}</button>)}</div>
       <div className="kcField kcOut"><span>{L('Alacağın', 'You get')}</span>
-        <output>{receive != null ? fmt(receive, side === 'buy' ? 0 : 6) : units ? '…' : '0'}</output>
+        <output>{receive != null ? fmt(receive, outDigits) : units ? '…' : '0'}</output>
         <b>{outSymbol}</b>
       </div>
       {quote && <ul className="kcDetail">
         {quote.inUsdValue != null && <li><span>{L('Yaklaşık değeri', 'Approx. value')}</span><b>${fmt(quote.inUsdValue, 2)}</b></li>}
-        <li><span>{L('En az alacağın', 'Minimum received')}</span><b>{fmt(fromUnits(quote.otherAmountThreshold, DECIMALS[outputMint]), side === 'buy' ? 0 : 6)} {outSymbol}</b></li>
+        <li><span>{L('En az alacağın', 'Minimum received')}</span><b>{fmt(fromUnits(quote.otherAmountThreshold, DECIMALS[outputMint]), outDigits)} {outSymbol}</b></li>
         <li data-high={impact > WARN_IMPACT || undefined}><span>{L('Fiyata etkin', 'Price impact')}</span><b>{known == null ? '—' : en ? `${fmt(impact)}%` : `%${fmt(impact)}`}</b></li>
       </ul>}
       {impact > MAX_IMPACT ? <p className="kcNote bad">{L('Bu tutar küçük havuz için çok büyük. Daha küçük bir tutar gir.', 'This amount is too large for the small pool. Enter a smaller amount.')}</p>
@@ -174,6 +183,8 @@ export default function KaisCoin() {
       {address
         ? <button type="button" className="kcMain" data-side={side} disabled={Boolean(busy) || !quote || short || known == null || impact > MAX_IMPACT} onClick={() => void swap()}>{action}</button>
         : <KaisWallets en={en} wallets={wallets} onPick={item => void connect(item)}/>}
+
+      {guest && <p className="kcHint">{L('İşlem yaparak ', 'By trading you accept the ')}<a href="/terms" target="_blank" rel="noopener noreferrer">{L('Kullanım Şartları’nı ve riskleri', 'Terms and the risks')}</a>{L(' kabul etmiş olursun.', '.')}</p>}
 
       {address && <p className="kcAddr">{wallet?.name}: {address.slice(0, 4)}…{address.slice(-4)} <button type="button" disabled={Boolean(busy)} onClick={leave}>{L('Değiştir', 'Change')}</button></p>}
       {message && <p className={`kcNote ${message.tone === 'ok' ? 'ok' : message.tone === 'bad' ? 'bad' : 'warn'}`} role="status">{message.text}{message.link && <> <a href={message.link} target="_blank" rel="noopener noreferrer">{L('İşlemi gör', 'View transaction')}</a></>}</p>}
