@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
 import {Check, Copy} from 'lucide-react'
 import {currentLang} from './i18n'
-import {DECIMALS, KAIS_MINT, poolInfo, type Pool, execute, fromUnits, mintsFor, order, toUnits, tokenInfo, balances, type Balances, type Order, type Side, type TokenInfo} from './kais-swap'
+import {poolImpact, DECIMALS, KAIS_MINT, poolInfo, type Pool, execute, fromUnits, mintsFor, order, toUnits, tokenInfo, balances, type Balances, type Order, type Side, type TokenInfo} from './kais-swap'
 import {watchWallets, signSwap, type Wallet} from './kais-wallet'
 import KaisChart from './KaisChart'
 import KaisWallets from './KaisWallets'
@@ -70,6 +70,10 @@ export default function KaisCoin() {
   }
   const leave = () => { setWallet(null); setAddress(''); setHeld(null); setMessage(null) }
 
+  const impactOf = (value: Order) => value.priceImpact ?? poolImpact(
+    value.inputMint === KAIS_MINT ? fromUnits(value.inAmount, DECIMALS[KAIS_MINT]) * (pool?.price ?? 0) : value.inUsdValue ?? null,
+    pool?.liquidity ?? null)
+
   const swap = async () => {
     if (!wallet || !units || !quote || !address) return
     setMessage(null)
@@ -83,7 +87,7 @@ export default function KaisCoin() {
         return
       }
       // Fiyat bu arada belirgin kötüleştiyse yeni rakam gösterilir, kullanıcı tekrar basar.
-      if (Number(fresh.outAmount) < Number(quote.outAmount) * 0.97 || fresh.priceImpact > MAX_IMPACT) {
+      if (Number(fresh.outAmount) < Number(quote.outAmount) * 0.97 || (impactOf(fresh) ?? Infinity) > MAX_IMPACT) {
         setQuote(fresh)
         setMessage({tone: 'info', text: L('Fiyat değişti. Yeni tutara bakıp tekrar bas.', 'The price changed. Check the new amount and press again.')})
         return
@@ -115,7 +119,9 @@ export default function KaisCoin() {
 
   const copy = () => { void navigator.clipboard?.writeText(KAIS_MINT).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000) }) }
 
-  const impact = quote?.priceImpact ?? 0
+  // Etki hesaplanamıyorsa işlem kapalı kalır.
+  const known = quote ? impactOf(quote) : null
+  const impact = known ?? 0
   const receive = quote ? fromUnits(quote.outAmount, DECIMALS[outputMint]) : null
   const have = held ? held[inSymbol] : null
   // SOL'ün tamamı kullanılmaz; ağ ücreti için biraz bırakılır.
@@ -124,7 +130,7 @@ export default function KaisCoin() {
   const pick = (value: string) => { setAmount(value); setMessage(null) }
   // Tek düğme sıradaki adımı söyler.
   const action = busy || (!units ? L('Tutar yaz', 'Enter an amount') : short ? L(`Yetersiz ${inSymbol}`, `Not enough ${inSymbol}`)
-    : !quote ? L('Fiyat alınıyor…', 'Getting the price…') : impact > MAX_IMPACT ? L('Tutar çok büyük', 'Amount too large')
+    : !quote ? L('Fiyat alınıyor…', 'Getting the price…') : known == null ? L('Havuz bilgisi alınamadı', 'Pool data unavailable') : impact > MAX_IMPACT ? L('Tutar çok büyük', 'Amount too large')
     : side === 'buy' ? L('KAIS al', 'Buy KAIS') : L('KAIS sat', 'Sell KAIS'))
 
   return <section className="kc" data-i18n-skip>
@@ -159,13 +165,13 @@ export default function KaisCoin() {
       {quote && <ul className="kcDetail">
         {quote.inUsdValue != null && <li><span>{L('Yaklaşık değeri', 'Approx. value')}</span><b>${fmt(quote.inUsdValue, 2)}</b></li>}
         <li><span>{L('En az alacağın', 'Minimum received')}</span><b>{fmt(fromUnits(quote.otherAmountThreshold, DECIMALS[outputMint]), side === 'buy' ? 0 : 6)} {outSymbol}</b></li>
-        <li data-high={impact > WARN_IMPACT || undefined}><span>{L('Fiyata etkin', 'Price impact')}</span><b>{en ? `${fmt(impact)}%` : `%${fmt(impact)}`}</b></li>
+        <li data-high={impact > WARN_IMPACT || undefined}><span>{L('Fiyata etkin', 'Price impact')}</span><b>{known == null ? '—' : en ? `${fmt(impact)}%` : `%${fmt(impact)}`}</b></li>
       </ul>}
       {impact > MAX_IMPACT ? <p className="kcNote bad">{L('Bu tutar küçük havuz için çok büyük. Daha küçük bir tutar gir.', 'This amount is too large for the small pool. Enter a smaller amount.')}</p>
         : impact > WARN_IMPACT && <p className="kcNote warn">{L('Bu işlem fiyatı belirgin şekilde oynatır; paranın bir kısmı bu farka gider.', 'This trade moves the price noticeably; part of your money is lost to that difference.')}</p>}
 
       {address
-        ? <button type="button" className="kcMain" data-side={side} disabled={Boolean(busy) || !quote || short || impact > MAX_IMPACT} onClick={() => void swap()}>{action}</button>
+        ? <button type="button" className="kcMain" data-side={side} disabled={Boolean(busy) || !quote || short || known == null || impact > MAX_IMPACT} onClick={() => void swap()}>{action}</button>
         : <KaisWallets en={en} wallets={wallets} onPick={item => void connect(item)}/>}
 
       {address && <p className="kcAddr">{wallet?.name}: {address.slice(0, 4)}…{address.slice(-4)} <button type="button" disabled={Boolean(busy)} onClick={leave}>{L('Değiştir', 'Change')}</button></p>}

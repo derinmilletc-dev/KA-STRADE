@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {fillDays, fromUnits, mintsFor, toUnits, KAIS_MINT, SOL_MINT} from '../kais-swap.ts'
+import {poolImpact, fillDays, fromUnits, mintsFor, toUnits, KAIS_MINT, SOL_MINT} from '../kais-swap.ts'
 
 test('tutar en küçük birime hatasız çevrilir', () => {
   assert.equal(toUnits('0.01', 9), '10000000')
@@ -18,4 +18,10 @@ test('al ve sat doğru yönde', () => {
 test('grafik işlemsiz günleri son fiyatla düz geçer', () => {
   const candles = fillDays([[172800, 3, 4, 3, 4, 0], [0, 2, 2, 2, 2, 0]], 259200)
   assert.deepEqual(candles.map(candle => [candle.time, candle.open, candle.close]), [[0, 2, 2], [86400, 2, 2], [172800, 2, 4], [259200, 4, 4]])
+})
+
+test('havuzdan fiyat etkisi', () => {
+  assert.equal(Math.round(poolImpact(3, 108) * 10) / 10, 5.3)
+  assert.equal(poolImpact(3, null), null)
+  assert.equal(poolImpact(0, 108), null)
 })
