@@ -174,7 +174,7 @@ export default function KaisCoin() {
 
     <KaisGuide en={en} open={!address}/>
 
-    <button type="button" className="kcCopy" onClick={copy}><span><small>{L('Coin adresi', 'Token address')}</small><b>{KAIS_MINT.slice(0, 8)}…{KAIS_MINT.slice(-8)}</b></span>{copied ? <Check aria-label={L('Kopyalandı', 'Copied')}/> : <Copy aria-label={L('Kopyala', 'Copy')}/>}</button>
+    <button type="button" className="kcCopy" onClick={copy}><span><small>{L('Coin adresi', 'Token address')}</small><b>{KAIS_MINT.slice(0, 10)}…{KAIS_MINT.slice(-10)}</b></span><em className={copied ? 'ok' : ''}>{copied ? <Check aria-hidden="true"/> : <Copy aria-hidden="true"/>}{copied ? L('Kopyalandı', 'Copied') : L('Kopyala', 'Copy')}</em></button>
     <p className="kcFoot">{L('Jupiter ile, kendi cüzdanından.', 'Via Jupiter, from your own wallet.')} <a href="/terms" target="_blank" rel="noopener noreferrer">{L('Riskler ve koşullar', 'Risks and terms')}</a></p>
     </div>
   </section>
