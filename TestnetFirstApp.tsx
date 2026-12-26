@@ -1106,7 +1106,6 @@ export default function TestnetFirstApp() {
           <button type="button" onClick={() => navigate('performance')}><BarChart3/><span><b>PERFORMANS</b><small>Kâr, kazanma oranı ve düşüş</small></span><em>→</em></button>
           <button type="button" onClick={() => navigate('managed')}><UsersRound/><span><b>KAİS YÖNETSİN</b><small>Hesabını ekibe emanet et</small></span><em>→</em></button>
           <button type="button" onClick={() => navigate('kais')}><Coins/><span><b>KAIS COIN</b><small>Cüzdanınla al ve sat</small></span><em>→</em></button>
-          <button type="button" onClick={() => navigate('wallet')}><Activity/><span><b>CÜZDANLA İŞLEM</b><small>Deneme modu</small></span><em>→</em></button>
           <button type="button" onClick={() => navigate('support')}><SupportIcon/><span><b>DESTEK</b><small>Sorular, cevaplar, mesaj</small></span><em>→</em></button>
           <button type="button" onClick={() => navigate('setup')}><CloudCog/><span><b>AYARLAR</b><small>Hesap ve güvenlik</small></span><em>→</em></button>
           <button type="button" onClick={() => navigate('billing')}><Sparkles/><span><b>ABONELİK</b><small>Planlar ve abonelik</small></span><em>→</em></button>
@@ -1222,7 +1221,6 @@ export default function TestnetFirstApp() {
           {!phoneLayout && <button type="button" onClick={() => navigate('performance')}><BarChart3/><span><b>Performans</b><small>Kâr ve kazanma oranı</small></span></button>}
           <button type="button" onClick={() => navigate('managed')}><UsersRound/><span><b>Kais Yönetsin</b><small>Hesabını ekibe emanet et</small></span></button>
           <button type="button" onClick={() => navigate('kais')}><Coins/><span><b>KAIS Coin</b><small>Cüzdanınla al ve sat</small></span></button>
-          <button type="button" onClick={() => navigate('wallet')}><Activity/><span><b>Cüzdanla İşlem</b><small>Deneme modu</small></span></button>
           <button type="button" onClick={() => navigate('support')}><SupportIcon/><span><b>Destek</b><small>Sorular ve mesaj</small></span></button>
           <button type="button" onClick={() => navigate('billing')}><Sparkles/><span><b>Abonelik</b><small>Plan ve faturalama</small></span></button>
         </div>
