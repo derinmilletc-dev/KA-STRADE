@@ -219,9 +219,17 @@ async def member_detail(member_no: str, request: Request):
         "contract": {"accepted_at": record.get("accepted_at"), "version": record.get("version"), "balance_at_accept": record.get("balance_at_accept")},
         "positions": positions, "alerts": build_alerts(terms, balance, record.get("balance_at_accept"), positions, unrealized),
         "log": [{"at": row.get("at"), "by": row.get("by"), "action": row.get("action")} for row in (fresh.get("managed_log") or [])[:15]],
-        "fee": {**_fee_view(fresh, terms), "state": fee_state(fresh)},
+        "fee": {**_fee_view(fresh, terms), "state": fee_state(fresh), "history": fee_history(fresh)},
         "checked_at": int(time.time()), "orders_enabled": _orders_flag(), "orders_live": _orders_live(),
     }
+
+
+def fee_history(doc: dict) -> list[dict]:
+    """Üyenin ücret ödemeleri, en yeni üstte (en çok 24 kayıt)."""
+    rows = (doc.get("managed_fee") or {}).get("payments") or []
+    return [{"at": p.get("created_at"), "amount": p.get("amount"), "managed_amount": p.get("managed_amount"), "status": p.get("status"),
+             "period_start": p.get("period_start"), "period_end": p.get("period_end"), "completed_at": p.get("completed_at"), "note": str(p.get("note") or "")[:120] or None}
+            for p in reversed(rows[-24:])]
 
 
 def archive_row(entry: dict) -> dict:

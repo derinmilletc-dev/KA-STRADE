@@ -8,12 +8,15 @@ import './admin-managed.css'
 type Member = {member_no: string; name: string; accepted_at: number | null; balance_at_accept: number | null; high_ack: boolean; managed_amount: number | null; daily_profit_target: number | null; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number; fee_state?: 'paid' | 'expired' | 'unpaid'; fee_paid_until?: number | null; monthly_fee?: number | null}
 type Position = {symbol: string; side: 'LONG' | 'SHORT'; amount: number; entry_price: number; mark_price: number; notional: number; unrealized_pnl: number; leverage: number | null; liquidation_price: number | null}
 type Alert = {level: 'bad' | 'warn' | 'info'; text: string}
+type FeePayment = {at: number | null; amount: string | null; status: string; period_start: number | null; period_end: number | null; completed_at: number | null; note: string | null}
+const PAY_LABEL: Record<string, string> = {created: 'Fatura açıldı', waiting: 'Ödeme bekleniyor', confirming: 'Onaylanıyor', confirmed: 'Onaylanıyor', sending: 'İşleniyor', partially_paid: 'Eksik ödeme', finished: 'Ödendi', failed: 'Başarısız', expired: 'Süresi doldu', refunded: 'İade edildi', mismatch: 'Tutar uyuşmadı'}
+const payTone = (status: string) => status === 'finished' ? 'paid' : ['failed', 'expired', 'mismatch', 'partially_paid', 'refunded'].includes(status) ? 'bad' : 'wait'
 type Detail = {
   member_no: string; name: string; balance: number; available: number; unrealized_pnl: number; withdrawal_check: string; hedge_mode: boolean | null
   rules: {balance_max?: number; target_max?: number; daily_loss_max?: number; monthly_loss_max?: number; leverage_max?: number}
   terms: {managed_amount?: number | null; daily_profit_target: number | null; stop_at_target: boolean; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number}
   contract: {accepted_at: number | null; version: string | null; balance_at_accept: number | null}
-  fee?: {monthly_fee: number | null; paid_until: number | null; active: boolean; required: boolean}
+  fee?: {monthly_fee: number | null; paid_until: number | null; active: boolean; required: boolean; history?: FeePayment[]}
   positions: Position[]; alerts: Alert[]; log: {at: number; by: string; action: string}[]; checked_at: number; orders_enabled: boolean; orders_live?: boolean
 }
 type Plan = {summary: {symbol: string; side: string; quantity: number; price: number | null; notional: number; margin: number | null; leverage: number | null}; checks: {ok: boolean; text: string}[]; blocked: boolean; mode: 'live' | 'dry_run'}
@@ -250,6 +253,10 @@ export default function AdminManaged() {
                   <div><dt>En yüksek kaldıraç</dt><dd>{detail.terms.max_leverage}x</dd></div>
                   {detail.fee && <div><dt>Aylık ücret</dt><dd>{n(detail.fee.monthly_fee)} USDT · {detail.fee.active ? `ödendi (${when(detail.fee.paid_until)} sonuna kadar)` : 'ödenmedi'}</dd></div>}
                 </dl>
+                <h4 className="amSubHead">Ücret geçmişi</h4>
+                {(detail.fee?.history ?? []).length === 0 ? <p className="amMuted">Henüz ücret ödemesi yok.</p> : <ul className="amArchive amPays">{(detail.fee?.history ?? []).map((item, index) => <li key={`${item.at}-${index}`}>
+                  <span><b>{n(Number(item.amount))} USDT</b><small>{when(item.completed_at ?? item.at)}{item.status === 'finished' && item.period_end ? ` · ${when(item.period_end)} tarihine kadar` : ''}{item.note && item.note !== PAY_LABEL[item.status] ? ` · ${item.note}` : ''}</small></span>
+                  <em className={`amPay ${payTone(item.status)}`}>{PAY_LABEL[item.status] ?? item.status}</em></li>)}</ul>}
                 <h4 className="amSubHead">Onaylanan sözleşmeler</h4>
                 {archive === null && <p className="amMuted">Yükleniyor…</p>}
                 {archive !== null && archive.length === 0 && <p className="amMuted">Arşivde kayıt yok. Bu üyenin onayı arşiv açılmadan önce verilmiş olabilir.</p>}

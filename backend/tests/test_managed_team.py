@@ -141,6 +141,7 @@ def test_detail_is_read_only_logged_and_verifies_withdrawal(client, monkeypatch)
     texts = " | ".join(alert["text"] for alert in body["alerts"])
     assert "sınırını (5x) aşıyor" in texts and "günlük kayıp limitinin %90" in texts          # kaldıraç ve kayıp limiti uyarıları
     assert body["contract"]["balance_at_accept"] == 1000.0
+    assert body["fee"]["history"] == []                                       # ödeme yoksa geçmiş boş
     assert body["rules"]["target_max"] == 40.0                                # 1000 USDT için %4
     log = client.get("/api/v22/managed/access-log", headers=M1()).json()["entries"]
     assert log and log[0]["by"] == "Kais ekibi" and log[0]["action"] == "view"
@@ -469,3 +470,38 @@ def test_members_list_shows_fee_state(client, monkeypatch):
     assert row["fee_state"] == "unpaid" and row["monthly_fee"] == 120.0 and row["fee_paid_until"] is None
     assert team.fee_state({"managed_fee": {"payments": [{"status": "finished", "period_end": 1}]}}) == "expired"
     assert team.fee_state({"managed_fee": {"payments": [{"status": "finished", "period_end": int(time.time()) + 100}]}}) == "paid"
+
+
+def test_owner_is_emailed_on_accept_pay_withdraw_and_sees_fee_history(client, monkeypatch):
+    import hashlib, hmac, json as _json
+    from app import managed_member as member_mod
+    sent = []
+    monkeypatch.setattr(member_mod.auth, "send_auth_email", lambda **kw: sent.append((kw["to_email"], kw["title"], kw["security_notice"])))
+    pay_env(monkeypatch)
+    async def fake_invoice(order_id, amount):
+        return "inv1", "https://nowpayments.io/payment/?iid=inv1"
+    monkeypatch.setattr(fee_api, "request_invoice", fake_invoice)
+    make_ready(client, monkeypatch, "m1")
+    owner_mails = [row for row in sent if row[0] == "o@example.test"]
+    assert len(owner_mails) == 1 and owner_mails[0][1] == "Yeni Kais Yönetsin sözleşmesi" and managed.member_no("m1") in owner_mails[0][2]
+    assert not [row for row in sent if row[0] == "m2@example.test"]                              # başka üyeye gitmez
+    client.post("/api/v22/managed/fee/invoice", headers=M1())
+    from app import account_store as store_mod
+    request = type("R", (), {"app": client.app})()
+    oid = asyncio.run(store_mod.read(request, "m1"))["managed_fee"]["payments"][0]["order_id"]
+    def post(payload):
+        raw = _json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+        sig = hmac.new(b"s", raw, hashlib.sha512).hexdigest()
+        return client.post("/api/v22/payments/nowpayments/ipn", content=raw, headers={"x-nowpayments-sig": sig, "content-type": "application/json"}).json()
+    base = {"order_id": oid, "price_currency": "usd", "payment_status": "finished", "actually_paid": 120, "pay_amount": 120}
+    assert post({**base, "price_amount": 10})["result"] == "mismatch"
+    assert any(row[0] == "o@example.test" and row[1] == "Kais Yönetsin ödemesi uyuşmuyor" for row in sent)
+    assert post({**base, "price_amount": 120})["result"] == "granted"
+    assert any(row[0] == "o@example.test" and row[1] == "Kais Yönetsin ücreti ödendi" for row in sent)
+    assert post({**base, "price_amount": 120})["result"] == "duplicate"
+    before = len(sent)
+    assert client.delete("/api/v22/managed/contract/accept", headers=M1()).status_code == 200
+    assert any(row[0] == "o@example.test" and row[1] == "Kais Yönetsin onayı geri çekildi" for row in sent[before:])
+    again = len(sent)
+    client.delete("/api/v22/managed/contract/accept", headers=M1())                              # ikinci çekme yeni e-posta üretmez
+    assert len(sent) == again

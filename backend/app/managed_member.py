@@ -233,3 +233,18 @@ async def notify_member(request: Request, user_id: str, title: str, text: str) -
     except Exception as exc:  # noqa: BLE001
         logger.warning("MANAGED_NOTIFY failed type=%s", type(exc).__name__)
         return False
+
+
+async def notify_owners(request: Request, title: str, text: str) -> int:
+    """Sahip (OWNER) hesaplarına bilgi e-postası. En iyi çaba: hata işlemi bozmaz; gönderilen sayıyı döner."""
+    sent = 0
+    users = [u for u in (auth.runtime(request).get("state") or {}).get("users") or [] if u.get("role") == "OWNER" and u.get("active", True) and u.get("email")]
+    for user in users:
+        try:
+            await asyncio.wait_for(asyncio.to_thread(
+                auth.send_auth_email, to_email=user["email"], display_name=user.get("display_name", ""), subject="KaisTrade · " + title, title=title,
+                action_url=auth.app_base_url(), action_label="KaisTrade'i aç", information_only=True, security_notice=text, language="tr"), timeout=8.0)
+            sent += 1
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("MANAGED_OWNER_NOTIFY failed type=%s", type(exc).__name__)
+    return sent

@@ -146,6 +146,13 @@ async def process_ipn(request: Request, data: dict[str, Any]) -> str:
                 p.update(status="finished", completed_at=now, period_start=start, period_end=start + PERIOD_SECONDS)
                 result = "granted"
             break
+    if result in {"granted", "mismatch"}:
+        from .managed_member import notify_owners
+        who = f"{managed.member_no(str(owner['id']))} ({str(owner.get('display_name') or '')[:40]})"
+        if result == "granted":
+            await notify_owners(request, "Kais Yönetsin ücreti ödendi", f"{who} aylık hizmet ücretini ödedi; 30 günlük dönem başladı.")
+        else:
+            await notify_owners(request, "Kais Yönetsin ödemesi uyuşmuyor", f"{who} için gelen ödeme tutarı beklenenle uyuşmadı; dönem verilmedi. Ödeme kaydını NOWPayments panelinden kontrol et.")
     if result == "granted":
         from .managed_member import notify_member
         await notify_member(request, str(owner["id"]), "Kais Yönetsin ücretin alındı", "Aylık hizmet ücretin alındı. Teşekkürler; bir sonraki dönem için süre bitmeden yeniden ödeyebilirsin.")
