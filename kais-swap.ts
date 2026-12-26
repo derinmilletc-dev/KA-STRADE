@@ -20,7 +20,7 @@ export function toUnits(text: string, decimals: number): string | null {
 export const fromUnits = (units: string, decimals: number) => Number(units) / 10 ** decimals
 
 export type Order = {inUsdValue?: number; inputMint: string; outputMint: string; inAmount: string; outAmount: string; otherAmountThreshold: string; priceImpact: number; transaction: string; requestId: string; lastValidBlockHeight?: string; errorCode?: number}
-export type TokenInfo = {usdPrice: number | null; liquidity: number | null; holders: number | null; topHolders: number | null}
+export type TokenInfo = {holders: number | null}
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 // Anahtarsız kullanımda sınır düşük (iki saniyede bir istek); 429 gelirse bir kez daha denenir.
@@ -37,7 +37,7 @@ export async function tokenInfo(): Promise<TokenInfo> {
   const list = await call(`${API}/tokens/v2/search?query=${KAIS_MINT}`) as Record<string, any>[]
   const token = list.find(item => item.id === KAIS_MINT)
   if (!token) throw new Error('network')
-  return {usdPrice: num(token.usdPrice), liquidity: num(token.liquidity), holders: num(token.holderCount), topHolders: num(token.audit?.topHoldersPercentage)}
+  return {holders: num(token.holderCount)}
 }
 
 export async function order(side: Side, amount: string, taker?: string): Promise<Order> {
@@ -61,20 +61,30 @@ export async function balances(address: string): Promise<Balances> {
   return {SOL: num(data.uiAmount) ?? 0, KAIS: kais.reduce((sum, item) => sum + (num(item.uiAmount) ?? 0), 0)}
 }
 
-export type Point = {time: number; value: number}
-/** Saatlik kapanışlar; işlem olmayan saatler son fiyatla doldurulur, böylece zaman ekseni doğru kalır. */
-export function fillHours(rows: number[][], now: number): Point[] {
+export type Candle = {time: number; open: number; high: number; low: number; close: number}
+/** Günlük mumlar; işlem olmayan günler son fiyatla düz geçer, böylece zaman ekseni doğru kalır. */
+export function fillDays(rows: number[][], now: number): Candle[] {
   const trades = rows.filter(row => Number.isFinite(row[0]) && row[4] > 0).sort((a, b) => a[0] - b[0])
-  const points: Point[] = []
-  const end = Math.floor(now / 3600) * 3600
-  trades.forEach((row, index) => {
-    const start = Math.floor(row[0] / 3600) * 3600
-    const until = index + 1 < trades.length ? Math.floor(trades[index + 1][0] / 3600) * 3600 : end + 3600
-    for (let time = start; time < until; time += 3600) points.push({time, value: row[4]})
-  })
-  return points
+  if (!trades.length) return []
+  const day = (time: number) => Math.floor(time / 86400) * 86400
+  const byDay = new Map(trades.map(row => [day(row[0]), row]))
+  const candles: Candle[] = []
+  let last = trades[0][1]
+  for (let time = day(trades[0][0]); time <= day(now); time += 86400) {
+    const row = byDay.get(time)
+    candles.push(row ? {time, open: last, high: Math.max(last, row[2]), low: Math.min(last, row[3]), close: row[4]} : {time, open: last, high: last, low: last, close: last})
+    if (row) last = row[4]
+  }
+  return candles
 }
-export async function history(): Promise<Point[]> {
-  const data = await call(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${KAIS_POOL}/ohlcv/hour?limit=1000&currency=usd&token=${KAIS_MINT}`) as Record<string, any>
-  return fillHours(data.data?.attributes?.ohlcv_list ?? [], Date.now() / 1000)
+const GECKO = `https://api.geckoterminal.com/api/v2/networks/solana/pools/${KAIS_POOL}`
+export async function history(): Promise<Candle[]> {
+  const data = await call(`${GECKO}/ohlcv/day?limit=365&currency=usd&token=${KAIS_MINT}`) as Record<string, any>
+  return fillDays(data.data?.attributes?.ohlcv_list ?? [], Date.now() / 1000)
+}
+export type Pool = {price: number | null; liquidity: number | null; volume: number | null}
+export async function poolInfo(): Promise<Pool> {
+  const data = await call(GECKO) as Record<string, any>
+  const attributes = data.data?.attributes ?? {}
+  return {price: num(attributes.base_token_price_usd), liquidity: num(attributes.reserve_in_usd), volume: num(attributes.volume_usd?.h24)}
 }
