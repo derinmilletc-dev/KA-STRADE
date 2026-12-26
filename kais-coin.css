@@ -53,8 +53,6 @@ html body #root main.v26App .kc .kcMain { display: flex; align-items: center; ju
 html body #root main.v26App .kc button.kcMain[data-side="sell"] { background: #f6465d !important; color: #fff !important; }
 html body #root main.v26App .kc button.kcMain:disabled { background: rgba(255,255,255,.06) !important; color: #6b7a8c !important; cursor: default; }
 html body #root main.v26App .kc .kcMain svg { width: 17px; height: 17px; }
-html body #root main.v26App .kc .kcAccept { display: flex; gap: 9px; align-items: flex-start; margin: 0; padding: 0 2px; font-size: 11.5px; line-height: 1.5; color: #748496; cursor: pointer; }
-html body #root main.v26App .kc .kcAccept input { flex: 0 0 16px; width: 16px; height: 16px; min-height: 0; margin: 1px 0 0; padding: 0; accent-color: #2ebd85; border: 0 !important; background: transparent !important; box-shadow: none !important; outline: 0 !important; min-width: 0; }
 html body #root main.v26App .kc .kcAddr { text-align: center; color: #748496; font-size: 12px; }
 html body #root main.v26App .kc .kcAddr button { border: 0 !important; background: transparent !important; color: #2ebd85 !important; font-size: 12px; font-weight: 700; padding: 0 4px !important; min-height: 0; }
 html body #root main.v26App .kcWallets { display: grid; gap: 8px; min-width: 0; }
@@ -78,3 +76,4 @@ html body #root main.v26App .kc .kcFoot { padding: 0 14px !important; color: #5f
   html body #root main.v26App section.kc { grid-template-columns: minmax(0, 1fr) 380px; max-width: 980px; align-items: start; }
   html body #root main.v26App .kcCanvas, html body #root main.v26App .kc .kcChartEmpty { height: 320px; }
 }
+html body #root main.v26App .kc .kcFoot a { color: #aab6c4 !important; text-decoration: underline; }

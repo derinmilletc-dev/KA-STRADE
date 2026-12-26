@@ -1,9 +1,9 @@
 {
-  "version": "2026-11-28.3",
+  "version": "2026-12-26.1",
   "title": "KaisTrade Kullanıcı Sözleşmesi ve Hizmet Kullanım Şartları",
   "paragraphs": [
     "KAISTRADE KULLANICI SÖZLEŞMESİ VE HİZMET KULLANIM ŞARTLARI",
-    "Son güncelleme: 28 Kasım 2026\nYürürlük tarihi: 28 Kasım 2026\nPlatform: https://kaistrade.com",
+    "Son güncelleme: 26 Aralık 2026\nYürürlük tarihi: 26 Aralık 2026\nPlatform: https://kaistrade.com",
     "1. TARAFLAR VE SÖZLEŞMENİN KABULÜ",
     "İşbu Kullanıcı Sözleşmesi (“Sözleşme”), KaisTrade markası ve kaistrade.com internet sitesi üzerinden hizmet sunan KaisTrade (“KaisTrade” veya “Hizmet Sağlayıcı”) ile platforma kayıt olan, platformu ziyaret eden veya platformun herhangi bir hizmetinden yararlanan gerçek ya da tüzel kişi (“Kullanıcı”) arasında akdedilmiştir.",
     "KaisTrade ve Kullanıcı ayrı ayrı “Taraf”, birlikte “Taraflar” olarak anılabilir.",
@@ -43,6 +43,15 @@
     "5.5. Hiçbir yapay zekâ modeli, algoritma, sinyal, strateji veya otomatik işlem sistemi kâr garantisi vermez.",
     "5.6. Kullanıcı, yalnızca kaybetmeyi göze alabileceği sermayeyle işlem yapmalı; borç alınan, temel yaşam ihtiyaçları için gereken veya kaybedilmesi ciddi mali sonuçlar doğuracak kaynakları riskli işlemlerde kullanmaktan kaçınmalıdır.",
     "5.7. Kullanıcı, işlem yapmadan önce işlem ücretleri, fonlama maliyetleri, vergiler, kaldıraç koşulları ve ilgili borsanın işlem kuralları hakkında bilgi edinmekle sorumludur.",
+    "KAIS COIN'E İLİŞKİN ÖZEL RİSK BİLDİRİMİ",
+    "5.8. KAIS Coin (“KAIS”), Solana ağında bulunan ve KaisTrade kurucusu tarafından çıkarılmış bir kripto varlıktır. Kurucu, arzın önemli bir bölümünü elinde bulundurabilir ve KAIS fiyatından ve alım satımından doğrudan etkilenir. Kullanıcı bu çıkar çatışmasını bilerek işlem yapar.",
+    "5.9. KAIS bir pay, menkul kıymet, mevduat veya ödeme garantisi değildir; sahibine KaisTrade üzerinde ortaklık, gelir, temettü, oy veya hizmet hakkı vermez. Platform'u kullanmak için KAIS satın almak gerekmez.",
+    "5.10. KaisTrade, KAIS'in değeri, fiyatının yükseleceği, talep göreceği veya herhangi bir borsada listeleneceği konusunda söz vermez. KAIS'e ilişkin hiçbir bilgi yatırım tavsiyesi, alım teklifi veya satın alma çağrısı değildir.",
+    "5.11. KAIS'in likidite havuzu çok küçüktür. Küçük tutarlı işlemler dahi fiyatı büyük ölçüde değiştirebilir; Kullanıcı istediği anda veya istediği fiyattan satış yapamayabilir. Kurucunun veya diğer büyük sahiplerin satışı fiyatı sert biçimde düşürebilir. KAIS'in değeri sıfıra inebilir ve ödenen tutarın tamamı kaybedilebilir.",
+    "5.12. KAIS alım satımı, Kullanıcı'nın kendi cüzdanından Jupiter ve Raydium gibi üçüncü taraf protokoller üzerinden gerçekleşir. KaisTrade Kullanıcı'nın parasını veya özel anahtarlarını tutmaz. Onaylanan işlemler geri alınamaz, iptal edilemez ve KaisTrade tarafından iade edilemez; ağ ücreti, fiyat kayması ve fiyat etkisi Kullanıcı'ya aittir.",
+    "5.13. Cüzdanın, cihazın ve kurtarma ifadesinin güvenliğinden Kullanıcı sorumludur. KaisTrade hiçbir zaman kurtarma ifadesi veya özel anahtar istemez. Kullanıcı, işlem yapmadan önce token adresinin 8QPkvwZCZ3yhgkbK1ksRcXRnpYhNshyewnebCeGvAKmC olduğunu kontrol etmelidir; aynı adı taşıyan sahte tokenlar bulunabilir.",
+    "5.14. Fiyat, grafik ve havuz bilgileri GeckoTerminal ve Jupiter gibi üçüncü taraflardan alınır; gecikmeli, eksik veya hatalı olabilir. KAIS sayfası kullanıldığında tarayıcı bu hizmetlere doğrudan bağlanır ve bu taraflar IP adresi ile herkese açık cüzdan adresini kendi koşullarına göre işleyebilir. Cüzdanlar veya diğer hizmetler KAIS'i doğrulanmamış ya da şüpheli olarak işaretleyebilir.",
+    "5.15. Kripto varlıklara ilişkin kurallar ülkeden ülkeye değişir. Kullanıcı, bulunduğu yerde KAIS alıp satmasının yasal olduğunu kontrol etmekle ve doğabilecek vergi yükümlülüklerini yerine getirmekle sorumludur; yasak olan yerlerde bu özellik kullanılamaz. KaisTrade KAIS sayfasını değiştirebilir, durdurabilir veya kaldırabilir. Bu bölümdeki hükümler, Kullanıcı'nın kanundan doğan ve sözleşmeyle kaldırılamayan haklarını ortadan kaldırmaz.",
     "6. YAPAY ZEKÂ, VERİLER VE ANALİZ SONUÇLARI",
     "6.1. Platform'da kullanılan yapay zekâ sistemleri ve algoritmalar olasılıksal sonuçlar üretebilir. Bu sonuçlar hatalı, eksik, güncelliğini yitirmiş, tutarsız veya yanıltıcı olabilir.",
     "6.2. Piyasa verileri üçüncü taraf sağlayıcılardan, borsalardan veya diğer teknik kaynaklardan elde edilebilir. Bu verilerin gecikmesi, kesilmesi, hatalı olması veya kaynaklar arasında farklılık göstermesi mümkündür.",
@@ -179,11 +188,11 @@
     "---",
     "24. KULLANICI ONAYI",
     "Kullanıcı, kayıt işlemini tamamlayarak:",
-    "1. Bu Kullanıcı Sözleşmesi'ni okuyup inceleme fırsatı bulduğunu ve kabul ettiğini,\n2. Platform'un sunduğu hizmetlerin kapsamını ve sınırlamalarını anladığını,\n3. Kripto varlık ve özellikle kaldıraçlı işlemlerin yüksek risk taşıdığını,\n4. Yapay zekâ analizlerinin, sinyallerin ve geçmiş test sonuçlarının kesin veya garantili yatırım sonucu sunmadığını,\n5. Canlı işlem ve API bağlantısı özelliklerinin ayrıca izin ve güvenlik ayarları gerektirebileceğini,\n6. Hesap güvenliği ve işlem ayarları konusunda kendisine düşen sorumlulukları anladığını,\n7. Gizlilik Politikası hakkında bilgilendirildiğini ve kişisel verilerinin ilgili politika ile yürürlükteki mevzuata uygun olarak işlenebileceğini",
+    "1. Bu Kullanıcı Sözleşmesi'ni okuyup inceleme fırsatı bulduğunu ve kabul ettiğini,\n2. Platform'un sunduğu hizmetlerin kapsamını ve sınırlamalarını anladığını,\n3. Kripto varlık ve özellikle kaldıraçlı işlemlerin yüksek risk taşıdığını,\n4. Yapay zekâ analizlerinin, sinyallerin ve geçmiş test sonuçlarının kesin veya garantili yatırım sonucu sunmadığını,\n5. Canlı işlem ve API bağlantısı özelliklerinin ayrıca izin ve güvenlik ayarları gerektirebileceğini,\n6. Hesap güvenliği ve işlem ayarları konusunda kendisine düşen sorumlulukları anladığını,\n7. Gizlilik Politikası hakkında bilgilendirildiğini ve kişisel verilerinin ilgili politika ile yürürlükteki mevzuata uygun olarak işlenebileceğini,\n8. KAIS Coin’e ilişkin 5.8–5.15 maddelerindeki çıkar çatışmasını, tüm parasını kaybedebileceği riskini ve işlemlerin geri alınamayacağını okuyup anladığını",
     "kabul ve beyan eder.",
     "Bu Sözleşme'nin kabul edilmesi; canlı işlem ve otomatik işlem izinlerini de kapsar. Pazarlama izni ise bu Sözleşme'den bağımsız olarak, ayrı bir onay ile alınır.",
     "KaisTrade İletişim Bilgileri",
-    "Hizmet sağlayıcı: KaisTrade\nAdres: Florida, ABD\nE-posta: privacykais@gmail.com\nYürürlük tarihi: 28 Kasım 2026"
+    "Hizmet sağlayıcı: KaisTrade\nAdres: Florida, ABD\nE-posta: privacykais@gmail.com\nYürürlük tarihi: 26 Aralık 2026"
   ],
   "marketing_version": "2026-10-14.1",
   "marketing_text": "KaisTrade'in kampanya, indirim, yeni özellik ve tanıtım iletilerini almak istiyorum. Bu onayı istediğim zaman geri çekebilirim."
