@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
-import {ChevronLeft, ChevronRight, Check, ShieldCheck} from 'lucide-react'
+import {ChevronLeft, ChevronRight, Check, UsersRound, Settings2, Wallet, CalendarDays, FileText} from 'lucide-react'
 import {API_BASE} from './api'
 import {fetchWithTimeout} from './master-trade-request'
 import {accountRequest} from './account-settings-api'
@@ -11,6 +11,8 @@ type Row = {id: string; symbol: string; direction?: string; created_at?: string;
 type Terms = {managed_amount?: number | null; daily_profit_target: number | null; stop_at_target: boolean; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number; member_no?: string; high_ack_target?: number | null; status: string; updated_at: number | null}
 type Rules = {balance: number | null; min_balance: number; below_min?: boolean; target_ok_max?: number; target_max?: number; daily_loss_max?: number; monthly_loss_max?: number; leverage_max?: number; base?: number; balance_max?: number; balance_over?: boolean}
 type Mode = 'live' | 'demo'
+type Tab = 'setup' | 'account' | 'calendar' | 'docs'
+const TABS: {id: Tab; label: string; Icon: typeof Settings2}[] = [{id: 'setup', label: 'Kurulum', Icon: Settings2}, {id: 'account', label: 'Hesabım', Icon: Wallet}, {id: 'calendar', label: 'Takvim', Icon: CalendarDays}, {id: 'docs', label: 'Belgeler', Icon: FileText}]
 type Contract = {enabled: boolean; version: string; title: string; clauses: {title: string; text: string; items?: string[]; after?: string}[]; intro?: string | null; summary?: string[]; accepted: boolean; accepted_at: number | null; key_ready: boolean; terms_ready: boolean}
 
 const LEVERAGES = [1, 2, 3, 5, 10, 20]
@@ -35,6 +37,7 @@ const toText = (value: number | null) => value === null || value === undefined ?
 
 export default function ManagedAccount({active}: {active: boolean}) {
   const [mode, setMode] = useState<Mode>('live')
+  const [tab, setTab] = useState<Tab | null>(null)
   const [rows, setRows] = useState<Row[] | null>(null)
   const [loadError, setLoadError] = useState('')
   const [cursor, setCursor] = useState(() => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), 1) })
@@ -149,7 +152,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
     const trades = entries.reduce((sum, [, v]) => sum + v.count, 0)
     const nets = entries.map(([, v]) => v.net)
     const hits = terms?.daily_profit_target ? nets.filter(v => v >= terms.daily_profit_target!).length : null
-    return {net, trades, up: nets.filter(v => v > 0).length, down: nets.filter(v => v < 0).length, best: nets.length ? Math.max(...nets) : null, worst: nets.length ? Math.min(...nets) : null, hits}
+    return {net, trades, up: nets.filter(v => v > 0).length, down: nets.filter(v => v < 0).length, best: nets.some(v => v > 0) ? Math.max(...nets) : null, worst: nets.some(v => v < 0) ? Math.min(...nets) : null, hits}
   }, [days, cursor, terms])
 
   const cells = useMemo(() => {
@@ -211,37 +214,26 @@ export default function ManagedAccount({active}: {active: boolean}) {
     <small>{hint}</small>
   </label>
 
+  const stepsDone = [contract?.terms_ready, contract?.key_ready, contract?.accepted].filter(Boolean).length
+  const current: Tab = tab ?? (contract?.accepted ? 'account' : 'setup')
+  const pickTab = (next: Tab) => { setTab(next); window.scrollTo({top: 0, behavior: 'smooth'}) }
   return <div className="mg">
     <header className="mgHead">
-      <h2>Kais Yönetsin</h2>
-      <p>Hedefini ve sınırlarını kendin belirle, günlük sonucunu takvimden izle.</p>
+      <span className="mgHeadIcon" aria-hidden="true"><UsersRound/></span>
+      <div><h2>Kais Yönetsin</h2><p>Hesabını ekibe emanet et; sınırlarını sen belirle, sonucu buradan izle.</p></div>
+      <span className={`mgPill ${contract?.accepted ? 'on' : ''}`}>{contract === null ? 'Yükleniyor' : contract.accepted ? 'Aktif' : `${stepsDone}/3 adım`}</span>
     </header>
 
-    <section className="mgNote" aria-label="Durum">
-      <ShieldCheck aria-hidden="true"/>
-      <p><b>Ekip yönetimi henüz başlamadı.</b> {terms?.status === 'ready' ? 'Sözleşmeni onayladın; ekip başlayana kadar hesabında kimse işlem açmaz.' : 'Burada belirlediğin şartlar yalnız kaydedilir; hesabında kimse işlem açmaz.'} Kâr garantisi verilmez, zarar olabilir.</p>
+    <section className={`mgNote ${contract?.accepted ? 'on' : ''}`} aria-label="Durum">
+      <Check aria-hidden="true"/>
+      <p>{contract?.accepted ? <><b>Sözleşmen onaylı.</b> Ekip, belirlediğin sınırlar içinde hesabında işlem açıp kapatabilir. Para çekme izni kapalıdır; kâr garantisi yoktur, zarar olabilir.</> : <><b>Ekip henüz hesabına erişemez.</b> Aşağıdaki 3 adımı tamamlayınca sözleşmeyi onaylayabilirsin. Kâr garantisi yoktur, zarar olabilir.</>}</p>
     </section>
 
-    <section className="mgCard" aria-labelledby="mg-terms">
-      <h3 id="mg-terms">Şartlarım</h3>
-      {field('Ekibe emanet edeceğim tutar', managedAmount, setManagedAmount, rulesKnown && rules ? `Futures hesabında ${money(rules.balance ?? 0)} USDT var. Ekip yalnızca bu tutarla çalışır; hesapta en çok ${money(rules.balance_max ?? (rules.balance ?? 0) * 1.2)} USDT (%20 fazlası) olmalı. Örnek: 100 USDT emanet edersen hesapta en çok 120 USDT olmalı; böylece kayıpta fazladan para gitmez.` : 'Ekibin kullanacağı tutar. Hesabındaki para bu tutarın en çok %20 fazlası olabilir (100 USDT için en çok 120 USDT). Fazlasını başka cüzdana aktar.')}
-      {feeValue !== null && <div className="mgFee"><span>Aylık hizmet ücreti</span><b>{money(feeValue)} <small>USDT</small></b><p>Emanet tutarının %12'si. Ücret kâr ya da zarardan bağımsızdır; ekip işlem sonucundan pay almaz.</p></div>}
-      {rules?.balance_over && <p className="mgMsg bad" role="status">Hesabında {money(rules.balance ?? 0)} USDT var; emanet tutarının en çok %20 fazlası ({money(rules.balance_max ?? 0)} USDT) olabilir. Fazlasını başka cüzdana aktar ya da tutarı yükselt.</p>}
-      {field('Günlük hedef', target, setTarget, rulesKnown && rules ? `Hesaplama tutarı ${money(rules.base ?? rules.balance ?? 0)} USDT. Günlük hedef en çok ${money(rules.target_max ?? 0)} USDT olabilir; ${money(rules.target_ok_max ?? 0)} USDT üstü yüksek sayılır. Bu bir söz değil, senin seçtiğin hedeftir.` : 'Bir günde kazanmak istediğin tutar. Bu bir söz değil, senin seçtiğin hedeftir. Bakiyene göre sınırlar, Binance anahtarını bağlayınca burada görünür.')}
-      {targetHigh && !targetAcked && <label className="mgCheck"><input type="checkbox" checked={ackHigh} onChange={event => setAckHigh(event.target.checked)}/><span>Bu hedef yüksek: zarar etme riskimin belirgin arttığını anladım.</span></label>}
-      {rules?.below_min && <p className="mgMsg bad" role="status">Ekip yönetimi için Futures hesabında en az {money(rules.min_balance, 0)} USDT olmalı. Şu an {money(rules.balance ?? 0)} USDT.</p>}
-      <label className="mgSwitch"><input type="checkbox" checked={stopAtTarget} onChange={event => setStopAtTarget(event.target.checked)}/><span aria-hidden="true"><i/></span><b>Hedefe ulaşınca o gün dursun</b></label>
-      {field('Günlük kayıp limiti', dailyLoss, setDailyLoss, 'Bir günde en fazla kaybetmeyi kabul ettiğin tutar.')}
-      {field('Aylık kayıp limiti', monthlyLoss, setMonthlyLoss, 'Bir ayda en fazla kaybetmeyi kabul ettiğin toplam tutar.')}
-      <div className="mgField">
-        <span>En yüksek kaldıraç</span>
-        <div className="mgSeg" role="group" aria-label="En yüksek kaldıraç">{LEVERAGES.map(item => <button key={item} type="button" aria-pressed={leverage === item} disabled={rulesKnown && item > (rules?.leverage_max ?? 20)} onClick={() => setLeverage(item)}>{item}x</button>)}</div>
-        <small>Kaldıraç yükseldikçe kâr da zarar da hızlı büyür.{rulesKnown && rules ? ` Bu tutarda en çok ${rules.leverage_max}x.` : ''}</small>
-      </div>
-      {(problem || message) && <p className={`mgMsg ${problem || message?.kind === 'error' ? 'bad' : 'good'}`} role="status">{problem || message?.text}</p>}
-      <button type="button" className="mgSave" disabled={saving || !!problem || needsAck || !dirty} onClick={() => void save()}>{saving ? 'Kaydediliyor…' : !dirty && terms ? <><Check aria-hidden="true"/>Kayıtlı</> : 'Şartlarımı kaydet'}</button>
-    </section>
+    <nav className="mgTabs" role="tablist" aria-label="Bölümler">
+      {TABS.map(({id, label, Icon}) => <button key={id} type="button" role="tab" aria-selected={current === id} className={current === id ? 'on' : ''} onClick={() => pickTab(id)}><Icon aria-hidden="true"/><span>{label}</span></button>)}
+    </nav>
 
+    {current === 'setup' && <>
     <section className="mgCard" aria-labelledby="mg-steps">
       <h3 id="mg-steps">Başlamak için</h3>
       {terms?.member_no && <p className="mgNo"><span>Üye numaran</span><b>{terms.member_no}</b><small>Ekip seni bu numarayla bulur. Bu bir şifre değildir; kimseyle anahtarını paylaşma.</small></p>}
@@ -272,17 +264,46 @@ export default function ManagedAccount({active}: {active: boolean}) {
       {signMsg && <p className="mgMsg bad" role="status">{signMsg}</p>}
     </section>
 
+    <section className="mgCard" aria-labelledby="mg-terms">
+      <h3 id="mg-terms">Şartlarım</h3>
+      {field('Ekibe emanet edeceğim tutar', managedAmount, setManagedAmount, rulesKnown && rules ? `Futures hesabında ${money(rules.balance ?? 0)} USDT var. Ekip yalnızca bu tutarla çalışır; hesapta en çok ${money(rules.balance_max ?? (rules.balance ?? 0) * 1.2)} USDT (%20 fazlası) olmalı. Örnek: 100 USDT emanet edersen hesapta en çok 120 USDT olmalı; böylece kayıpta fazladan para gitmez.` : 'Ekibin kullanacağı tutar. Hesabındaki para bu tutarın en çok %20 fazlası olabilir (100 USDT için en çok 120 USDT). Fazlasını başka cüzdana aktar.')}
+      {feeValue !== null && <div className="mgFee"><span>Aylık hizmet ücreti</span><b>{money(feeValue)} <small>USDT</small></b><p>Emanet tutarının %12'si. Ücret kâr ya da zarardan bağımsızdır; ekip işlem sonucundan pay almaz.</p></div>}
+      {rules?.balance_over && <p className="mgMsg bad" role="status">Hesabında {money(rules.balance ?? 0)} USDT var; emanet tutarının en çok %20 fazlası ({money(rules.balance_max ?? 0)} USDT) olabilir. Fazlasını başka cüzdana aktar ya da tutarı yükselt.</p>}
+      {field('Günlük hedef', target, setTarget, rulesKnown && rules ? `Hesaplama tutarı ${money(rules.base ?? rules.balance ?? 0)} USDT. Günlük hedef en çok ${money(rules.target_max ?? 0)} USDT olabilir; ${money(rules.target_ok_max ?? 0)} USDT üstü yüksek sayılır. Bu bir söz değil, senin seçtiğin hedeftir.` : 'Bir günde kazanmak istediğin tutar. Bu bir söz değil, senin seçtiğin hedeftir. Bakiyene göre sınırlar, Binance anahtarını bağlayınca burada görünür.')}
+      {targetHigh && !targetAcked && <label className="mgCheck"><input type="checkbox" checked={ackHigh} onChange={event => setAckHigh(event.target.checked)}/><span>Bu hedef yüksek: zarar etme riskimin belirgin arttığını anladım.</span></label>}
+      {rules?.below_min && <p className="mgMsg bad" role="status">Ekip yönetimi için Futures hesabında en az {money(rules.min_balance, 0)} USDT olmalı. Şu an {money(rules.balance ?? 0)} USDT.</p>}
+      <label className="mgSwitch"><input type="checkbox" checked={stopAtTarget} onChange={event => setStopAtTarget(event.target.checked)}/><span aria-hidden="true"><i/></span><b>Hedefe ulaşınca o gün dursun</b></label>
+      {field('Günlük kayıp limiti', dailyLoss, setDailyLoss, 'Bir günde en fazla kaybetmeyi kabul ettiğin tutar.')}
+      {field('Aylık kayıp limiti', monthlyLoss, setMonthlyLoss, 'Bir ayda en fazla kaybetmeyi kabul ettiğin toplam tutar.')}
+      <div className="mgField">
+        <span>En yüksek kaldıraç</span>
+        <div className="mgSeg" role="group" aria-label="En yüksek kaldıraç">{LEVERAGES.map(item => <button key={item} type="button" aria-pressed={leverage === item} disabled={rulesKnown && item > (rules?.leverage_max ?? 20)} onClick={() => setLeverage(item)}>{item}x</button>)}</div>
+        <small>Kaldıraç yükseldikçe kâr da zarar da hızlı büyür.{rulesKnown && rules ? ` Bu tutarda en çok ${rules.leverage_max}x.` : ''}</small>
+      </div>
+      {(problem || message) && <p className={`mgMsg ${problem || message?.kind === 'error' ? 'bad' : 'good'}`} role="status">{problem || message?.text}</p>}
+      <button type="button" className="mgSave" disabled={saving || !!problem || needsAck || !dirty} onClick={() => void save()}>{saving ? 'Kaydediliyor…' : !dirty && terms ? <><Check aria-hidden="true"/>Kayıtlı</> : 'Şartlarımı kaydet'}</button>
+    </section>
+
+    </>}
+
+    {current === 'account' && <>
+    {!contract?.accepted && <section className="mgCard mgEmptyCard"><h3>Hesabın henüz bağlı değil</h3><p>Ekip yönetimi başlayınca bakiyen, açık pozisyonların ve günlük sınırların burada görünür.</p><button type="button" className="mgSave" onClick={() => pickTab('setup')}>Kuruluma git</button></section>}
     <FeeCard accepted={!!contract?.accepted}/>
     <LiveStatus enabled={!!contract?.accepted}/>
-    {!contract?.key_ready && <KeyGuide/>}
-    <StopTeam accepted={!!contract?.accepted} onStopped={() => { void accountRequest<Terms>('/managed/terms').then(fill); loadContract() }}/>
-    <Documents accepted={!!contract?.accepted} version={contract?.version}/>
-    <ManagedFaq items={FAQS.filter(item => item.category === 'managed')}/>
     {accessLog.length > 0 && <section className="mgCard" aria-labelledby="mg-log">
       <h3 id="mg-log">Ekip erişim kaydı</h3>
       <ul className="mgTrades">{accessLog.slice(0, 5).map((entry, index) => <li key={`${entry.at}-${index}`}><span><b>{entry.by}</b><small>Hesabın görüntülendi</small></span><em>{new Date(entry.at * 1000).toLocaleString('tr-TR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</em></li>)}</ul>
     </section>}
+    <StopTeam accepted={!!contract?.accepted} onStopped={() => { void accountRequest<Terms>('/managed/terms').then(fill); loadContract() }}/>
+    </>}
 
+    {current === 'docs' && <>
+    <Documents accepted={!!contract?.accepted} version={contract?.version}/>
+    <KeyGuide/>
+    <ManagedFaq items={FAQS.filter(item => item.category === 'managed')}/>
+    </>}
+
+    {current === 'calendar' && <>
     <div className="mgMode" role="tablist" aria-label="Hesap türü">
       <button type="button" role="tab" aria-selected={mode === 'live'} className={mode === 'live' ? 'on' : ''} onClick={() => setMode('live')}>Canlı</button>
       <button type="button" role="tab" aria-selected={mode === 'demo'} className={mode === 'demo' ? 'on' : ''} onClick={() => setMode('demo')}>Demo</button>
@@ -337,5 +358,6 @@ export default function ManagedAccount({active}: {active: boolean}) {
       {rows !== null && rows.length === 0 && <p className="mgEmpty">Bu hesapta henüz kapanmış işlem yok. İşlem kapandıkça takvim dolar.</p>}
       {rows === null && !loadError && <p className="mgEmpty">Sonuçlar yükleniyor…</p>}
     </section>
+    </>}
   </div>
 }

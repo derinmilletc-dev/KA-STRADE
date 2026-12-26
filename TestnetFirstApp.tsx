@@ -3,7 +3,7 @@ import {currentLang} from './i18n'
 import { Fragment, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {AnalystIcon, SupportIcon} from './MenuIcons'
 import { CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, type IPriceLine } from 'lightweight-charts'
-import { Activity, BarChart3, Bell, BrainCircuit, ChevronRight, Settings, Trash2, CheckCircle2, CircleDollarSign, CloudCog, Home, KeyRound, LifeBuoy, LockKeyhole, Menu, RefreshCw, ShieldCheck, Sparkles, TestTube2, X } from 'lucide-react'
+import { Activity, BarChart3, Bell, BrainCircuit, ChevronRight, Settings, Trash2, CheckCircle2, CircleDollarSign, CloudCog, Home, KeyRound, LifeBuoy, LockKeyhole, Menu, RefreshCw, ShieldCheck, Sparkles, TestTube2, UsersRound, X } from 'lucide-react'
 import { API_BASE, userSessionToken } from './api'
 import {connectionFailureMessage, connectionHttpMessage} from './frontend/src/exchange-connection-errors'
 import {loadWorkspaceWithDeadline, withRequestDeadline} from './browser-request'
@@ -1101,7 +1101,7 @@ export default function TestnetFirstApp() {
           <button type="button" onClick={() => navigate('master-trade')}><ShieldCheck/><span><b>MASTER TRADE</b><small>Profesyonel işlem alanı</small></span><em>→</em></button>
           <button type="button" onClick={() => navigate('analyst')}><AnalystIcon/><span><b>ANALİST</b><small>Piyasa zekâsı ve sinyaller</small></span><em>→</em></button>
           <button type="button" onClick={() => navigate('performance')}><BarChart3/><span><b>PERFORMANS</b><small>Kâr, kazanma oranı ve düşüş</small></span><em>→</em></button>
-          <button type="button" onClick={() => navigate('managed')}><ShieldCheck/><span><b>KAİS YÖNETSİN</b><small>Hedef, limit ve günlük takvim</small></span><em>→</em></button>
+          <button type="button" onClick={() => navigate('managed')}><UsersRound/><span><b>KAİS YÖNETSİN</b><small>Hesabını ekibe emanet et</small></span><em>→</em></button>
           <button type="button" onClick={() => navigate('support')}><SupportIcon/><span><b>DESTEK</b><small>Sorular, cevaplar, mesaj</small></span><em>→</em></button>
           <button type="button" onClick={() => navigate('setup')}><CloudCog/><span><b>AYARLAR</b><small>Hesap ve güvenlik</small></span><em>→</em></button>
           <button type="button" onClick={() => navigate('billing')}><Sparkles/><span><b>ABONELİK</b><small>Planlar ve abonelik</small></span><em>→</em></button>
@@ -1208,7 +1208,7 @@ export default function TestnetFirstApp() {
         </a>
         <div className="v26MobileMenuChoices">
           {!phoneLayout && <button type="button" onClick={() => navigate('performance')}><BarChart3/><span><b>Performans</b><small>Kâr ve kazanma oranı</small></span></button>}
-          <button type="button" onClick={() => navigate('managed')}><ShieldCheck/><span><b>Kais Yönetsin</b><small>Hedefin, limitlerin ve takvimin</small></span></button>
+          <button type="button" onClick={() => navigate('managed')}><UsersRound/><span><b>Kais Yönetsin</b><small>Hesabını ekibe emanet et</small></span></button>
           <button type="button" onClick={() => navigate('support')}><SupportIcon/><span><b>Destek</b><small>Sorular ve mesaj</small></span></button>
           <button type="button" onClick={() => navigate('billing')}><Sparkles/><span><b>Abonelik</b><small>Plan ve faturalama</small></span></button>
         </div>

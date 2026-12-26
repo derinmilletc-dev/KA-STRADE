@@ -202,3 +202,24 @@ html body #root main.v26App .mg .mgx dl.mgxFacts dt{font-size:13px!important;col
 html body #root main.v26App .mg .mgx dl.mgxFacts dd{margin:0!important;font-size:14px!important;font-weight:600!important;color:#fff!important;text-align:right!important;font-variant-numeric:tabular-nums!important}
 html body #root main.v26App .mg .mgx dl.mgxFacts dd.win{color:#2ebd85!important}
 html body #root main.v26App .mg .mgx dl.mgxFacts dd small{font-size:11px!important;color:#9a9da6!important;font-weight:400!important}
+
+/* üst başlık, durum notu ve sekmeler */
+html body #root main.v26App .mg .mgHead{display:flex!important;align-items:center!important;gap:12px!important;padding:2px 0 4px!important}
+html body #root main.v26App .mg .mgHead>div{flex:1 1 auto!important;min-width:0!important}
+html body #root main.v26App .mg .mgHeadIcon{flex:none!important;display:flex!important;align-items:center!important;justify-content:center!important;width:42px!important;height:42px!important;border-radius:12px!important;background:rgba(46,189,133,.12)!important;color:#2ebd85!important}
+html body #root main.v26App .mg .mgHeadIcon svg{width:22px!important;height:22px!important}
+html body #root main.v26App .mg .mgPill{flex:none!important;align-self:flex-start!important;padding:4px 10px!important;border-radius:999px!important;background:#1a1d24!important;color:#b4b7bf!important;font-size:11.5px!important;font-weight:600!important;white-space:nowrap!important}
+html body #root main.v26App .mg .mgPill.on{background:rgba(46,189,133,.14)!important;color:#2ebd85!important}
+html body #root main.v26App .mg .mgNote.on svg{color:#2ebd85!important}
+html body #root main.v26App .mg .mgNote.on{background:rgba(46,189,133,.06)!important}
+html body #root main.v26App .mg .mgTabs{position:sticky!important;top:0!important;z-index:5!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px!important;padding:3px!important;border-radius:12px!important;background:#111318!important;box-shadow:0 0 0 6px #0b0d11!important}
+html body #root main.v26App .mg .mgTabs button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;min-width:0!important;min-height:50px!important;margin:0!important;padding:6px 2px!important;border:0!important;border-radius:9px!important;background:transparent!important;color:#8e8e93!important;font:inherit!important;font-size:11.5px!important;font-weight:600!important;cursor:pointer!important}
+html body #root main.v26App .mg .mgTabs button svg{width:18px!important;height:18px!important}
+html body #root main.v26App .mg .mgTabs button span{max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+html body #root main.v26App .mg .mgTabs button.on{background:#2a2d35!important;color:#fff!important}
+html body #root main.v26App .mg .mgTabs button.on svg{color:#2ebd85!important}
+html body #root main.v26App .mg .mgTabs button:focus-visible{outline:2px solid #2ebd85!important;outline-offset:1px!important}
+html body #root main.v26App .mg .mgEmptyCard p{color:#8e8e93!important;font-size:12.5px!important;line-height:1.5!important}
+@media (min-width:700px){html body #root main.v26App .mg .mgTabs button{flex-direction:row!important;gap:8px!important;font-size:13px!important}}
+
+html body #root main.v26App .mg .mgTrades em:not(.win):not(.loss){color:#b4b7bf!important}
