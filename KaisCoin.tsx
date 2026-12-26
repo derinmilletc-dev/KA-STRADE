@@ -128,17 +128,15 @@ export default function KaisCoin() {
     : !accepted ? L('Alttaki kutuyu onayla', 'Tick the box below') : side === 'buy' ? L('KAIS al', 'Buy KAIS') : L('KAIS sat', 'Sell KAIS'))
 
   return <section className="kc" data-i18n-skip>
-    <header className="kcHead">
-      <div><h1>KAIS Coin</h1><small>KAIS / SOL · Solana</small></div>
-    </header>
 
     <div className="kcLeft">
-      <KaisChart en={en} current={pool?.price ?? null}/>
-      <dl className="kcCard kcStats">
+      <KaisChart en={en} current={pool?.price ?? null}>
+      <dl className="kcStats">
         <div><dt>{L('Havuz', 'Pool')}</dt><dd>{pool?.liquidity != null ? `$${fmt(pool.liquidity, 0)}` : '—'}</dd></div>
         <div><dt>{L('24s hacim', '24h volume')}</dt><dd>{pool?.volume != null ? `$${fmt(pool.volume, 2)}` : '—'}</dd></div>
         <div><dt>{L('Sahip', 'Holders')}</dt><dd>{info?.holders != null ? fmt(info.holders, 0) : '—'}</dd></div>
       </dl>
+      </KaisChart>
     </div>
 
     <div className="kcRight">
@@ -154,7 +152,7 @@ export default function KaisCoin() {
       <div className="kcQuick">{side === 'buy'
         ? QUICK.map(value => <button key={value} type="button" aria-pressed={amount === value} disabled={Boolean(busy)} onClick={() => pick(value)}>{value}</button>)
         : [25, 50, 75, 100].map(part => <button key={part} type="button" disabled={Boolean(busy) || !max} onClick={() => pick(String(Math.floor(max * part) / 100))}>%{part}</button>)}</div>
-      <div className="kcField kcOut"><span>{L('Alacağın (yaklaşık)', 'You get (approx.)')}</span>
+      <div className="kcField kcOut"><span>{L('Alacağın', 'You get')}</span>
         <output>{receive != null ? fmt(receive, side === 'buy' ? 0 : 6) : units ? '…' : '0'}</output>
         <b>{outSymbol}</b>
       </div>
@@ -170,16 +168,16 @@ export default function KaisCoin() {
         ? <button type="button" className="kcMain" data-side={side} disabled={Boolean(busy) || !accepted || !quote || short || impact > MAX_IMPACT} onClick={() => void swap()}>{action}</button>
         : <KaisWallets en={en} wallets={wallets} onPick={item => void connect(item)}/>}
       <label className="kcAccept"><input type="checkbox" checked={accepted} onChange={event => setAccepted(event.target.checked)}/>
-        <span>{L('KAIS, KaisTrade kurucusunun coinidir ve kurucu büyük bir pay tutuyor. Havuz çok küçük; paramın tamamını kaybedebileceğimi biliyorum.',
-          'KAIS is the KaisTrade founder’s own coin and he holds a large share of it. The pool is very small; I understand I can lose all my money.')}</span></label>
+        <span>{L('KAIS kurucunun coinidir, büyük bir pay ondadır. Havuz çok küçük; paramın tamamını kaybedebilirim.',
+          'KAIS is the founder’s coin and he holds a large share. The pool is very small; I can lose all my money.')}</span></label>
 
       {address && <p className="kcAddr">{wallet?.name}: {address.slice(0, 4)}…{address.slice(-4)} <button type="button" disabled={Boolean(busy)} onClick={leave}>{L('Değiştir', 'Change')}</button></p>}
       {message && <p className={`kcNote ${message.tone === 'ok' ? 'ok' : message.tone === 'bad' ? 'bad' : 'warn'}`} role="status">{message.text}{message.link && <> <a href={message.link} target="_blank" rel="noopener noreferrer">{L('İşlemi gör', 'View transaction')}</a></>}</p>}
     </div>
 
-    <button type="button" className="kcCard kcCopy" onClick={copy}><span><small>{L('Coin adresi', 'Token address')}</small><b>{KAIS_MINT.slice(0, 8)}…{KAIS_MINT.slice(-8)}</b></span>{copied ? <Check aria-label={L('Kopyalandı', 'Copied')}/> : <Copy aria-label={L('Kopyala', 'Copy')}/>}</button>
-    <p className="kcFoot">{L('Al-sat Jupiter üzerinden, kendi cüzdanınla yapılır. KaisTrade paranı tutmaz, işlem geri alınamaz. Yatırım tavsiyesi değildir.',
-      'Swaps go through Jupiter with your own wallet. KaisTrade never holds your funds and swaps cannot be reversed. This is not investment advice.')}</p>
+    <button type="button" className="kcCopy" onClick={copy}><span><small>{L('Coin adresi', 'Token address')}</small><b>{KAIS_MINT.slice(0, 8)}…{KAIS_MINT.slice(-8)}</b></span>{copied ? <Check aria-label={L('Kopyalandı', 'Copied')}/> : <Copy aria-label={L('Kopyala', 'Copy')}/>}</button>
+    <p className="kcFoot">{L('Jupiter ile, kendi cüzdanından. İşlem geri alınamaz. Yatırım tavsiyesi değildir.',
+      'Via Jupiter, from your own wallet. Swaps cannot be reversed. Not investment advice.')}</p>
     </div>
   </section>
 }
