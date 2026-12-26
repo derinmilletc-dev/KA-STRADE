@@ -3,10 +3,11 @@ import {ChevronLeft, ChevronRight, Check, ShieldCheck} from 'lucide-react'
 import {API_BASE} from './api'
 import {fetchWithTimeout} from './master-trade-request'
 import {accountRequest} from './account-settings-api'
+import ManagedTeam from './ManagedTeam'
 import './managed-account.css'
 
 type Row = {id: string; symbol: string; direction?: string; created_at?: string; realized_pnl: number}
-type Terms = {daily_profit_target: number | null; stop_at_target: boolean; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number; high_ack_target?: number | null; status: string; updated_at: number | null}
+type Terms = {daily_profit_target: number | null; stop_at_target: boolean; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number; member_no?: string; high_ack_target?: number | null; status: string; updated_at: number | null}
 type Rules = {balance: number | null; min_balance: number; below_min?: boolean; target_ok_max?: number; target_max?: number; daily_loss_max?: number; monthly_loss_max?: number; leverage_max?: number}
 type Mode = 'live' | 'demo'
 type Contract = {enabled: boolean; version: string; title: string; clauses: {title: string; text: string}[]; accepted: boolean; accepted_at: number | null; key_ready: boolean; terms_ready: boolean}
@@ -42,6 +43,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
   const [target, setTarget] = useState(''); const [dailyLoss, setDailyLoss] = useState(''); const [monthlyLoss, setMonthlyLoss] = useState('')
   const [stopAtTarget, setStopAtTarget] = useState(true); const [leverage, setLeverage] = useState(5)
   const [contract, setContract] = useState<Contract | null>(null)
+  const [accessLog, setAccessLog] = useState<{at: number; by: string; action: string}[]>([])
   const [rules, setRules] = useState<Rules | null>(null); const [ackHigh, setAckHigh] = useState(false)
   const [reading, setReading] = useState(false); const [agreeRead, setAgreeRead] = useState(false); const [agreeLoss, setAgreeLoss] = useState(false)
   const [signing, setSigning] = useState(false); const [signMsg, setSignMsg] = useState('')
@@ -65,6 +67,11 @@ export default function ManagedAccount({active}: {active: boolean}) {
     const cap = rules?.balance !== null && rules?.balance !== undefined ? rules.leverage_max : undefined
     if (cap !== undefined && leverage > cap) setLeverage(cap)
   }, [rules, leverage])
+
+  useEffect(() => {
+    if (!active) return
+    accountRequest<{entries: {at: number; by: string; action: string}[]}>('/managed/access-log').then(body => setAccessLog(body.entries)).catch(() => setAccessLog([]))
+  }, [active])
 
   const loadContract = useCallback(() => {
     accountRequest<Contract>('/managed/contract').then(setContract).catch(() => undefined)
@@ -210,6 +217,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
 
     <section className="mgCard" aria-labelledby="mg-steps">
       <h3 id="mg-steps">Başlamak için</h3>
+      {terms?.member_no && <p className="mgNo"><span>Üye numaran</span><b>{terms.member_no}</b><small>Ekip seni bu numarayla bulur. Bu bir şifre değildir; kimseyle anahtarını paylaşma.</small></p>}
       <ol className="mgSteps">
         <li className={contract?.terms_ready ? 'done' : ''}><i aria-hidden="true">{contract?.terms_ready ? <Check/> : '1'}</i><span><b>Şartlarını kaydet</b><small>{contract?.terms_ready ? 'Günlük kayıp limitin kayıtlı.' : 'En az günlük kayıp limitini belirle.'}</small></span></li>
         <li className={contract?.key_ready ? 'done' : ''}><i aria-hidden="true">{contract?.key_ready ? <Check/> : '2'}</i><span><b>Binance anahtarını bağla</b><small>{contract?.key_ready ? 'Canlı anahtarın bağlı; para çekme izni kapalı olarak doğrulandı.' : 'Master Trade > Bağlantı bölümünden bağla. Para çekme izni açıksa kabul edilmez.'}</small></span></li>
@@ -226,6 +234,13 @@ export default function ManagedAccount({active}: {active: boolean}) {
       </div>}
       {signMsg && <p className="mgMsg bad" role="status">{signMsg}</p>}
     </section>
+
+    {accessLog.length > 0 && <section className="mgCard" aria-labelledby="mg-log">
+      <h3 id="mg-log">Ekip erişim kaydı</h3>
+      <ul className="mgTrades">{accessLog.slice(0, 5).map((entry, index) => <li key={`${entry.at}-${index}`}><span><b>{entry.by}</b><small>Hesabın görüntülendi</small></span><em>{new Date(entry.at * 1000).toLocaleString('tr-TR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</em></li>)}</ul>
+    </section>}
+
+    <ManagedTeam active={active}/>
 
     <div className="mgMode" role="tablist" aria-label="Hesap türü">
       <button type="button" role="tab" aria-selected={mode === 'live'} className={mode === 'live' ? 'on' : ''} onClick={() => setMode('live')}>Canlı</button>

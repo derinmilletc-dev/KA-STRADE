@@ -98,6 +98,11 @@ def check_consistency(terms: dict) -> None:
         raise HTTPException(422, "Aylık kayıp limiti günlük kayıp limitinden küçük olamaz.")
 
 
+def member_no(user_id: str) -> str:
+    """Herkese açık üye numarası (şifre değil, yalnız kimlik): kullanıcı kimliğinden türetilir, ayrıca saklanmaz."""
+    return "KT-" + hashlib.sha256(("kt-member:" + str(user_id)).encode()).hexdigest()[:8].upper()
+
+
 def leverage_cap(balance: float) -> int:
     for limit, cap in LEVERAGE_TIERS:
         if balance < limit:
@@ -165,6 +170,14 @@ async def live_balance(request: Request, user_id: str) -> float | None:
         return None
 
 
+@router.get("/access-log")
+async def read_access_log(request: Request):
+    """Üyenin kendi hesabına ekibin ne zaman eriştiğini görmesi için."""
+    user = await auth.authenticated_user_async(request)
+    doc = await store.read(request, user["id"]) or {}
+    return {"entries": [{"at": row.get("at"), "by": row.get("by"), "action": row.get("action"), "detail": row.get("detail")} for row in (doc.get("managed_log") or [])[:20]]}
+
+
 @router.get("/rules")
 async def read_rules(request: Request):
     user = await auth.authenticated_user_async(request)
@@ -175,7 +188,7 @@ async def read_rules(request: Request):
 async def read_terms(request: Request):
     user = await auth.authenticated_user_async(request)
     doc = await store.read(request, user["id"]) or {}
-    return view(doc)
+    return {**view(doc), "member_no": member_no(user["id"])}
 
 
 @router.put("/terms")
@@ -202,7 +215,7 @@ async def save_terms(payload: Terms, request: Request):
         merged["updated_at"] = int(time.time())
         check_consistency(merged)
         doc["managed"] = merged
-        result = view(doc)
+        result = {**view(doc), "member_no": member_no(user["id"])}
     return result
 
 

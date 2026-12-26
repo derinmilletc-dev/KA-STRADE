@@ -1,0 +1,132 @@
+"""Kais Yönetsin: yalnız OWNER'ın göreceği ekip paneli (1. aşama: HAZIR üyeleri listele ve hesabını SALT OKUNUR göster).
+
+Bu modül emir AÇMAZ. Üyenin Binance anahtarını yalnız okuma için kullanır, her erişimde para çekme iznini yeniden doğrular
+ve her erişimi üyenin kendi kaydına yazar. Tüm uç noktalar KAISTRADE_MANAGED_TEAM_ENABLED bayrağı kapalıyken 403 döner.
+Emir açma/kapama ayrı bir sonraki aşamadır (önce Binance Demo'da denenecek).
+"""
+from __future__ import annotations
+
+import logging
+import os
+import re
+import time
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Request
+
+from . import account_store as store
+from . import managed_accounts as managed
+from . import v22_commercial as auth
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/api/v22/managed/admin", tags=["Kais Yönetsin ekip"])
+LOG_LIMIT = 200
+NO_PATTERN = re.compile(r"^KT-[0-9A-F]{8}$")
+
+
+def team_enabled() -> bool:
+    return os.getenv("KAISTRADE_MANAGED_TEAM_ENABLED", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+async def owner_only(request: Request) -> dict[str, Any]:
+    user = await auth.authenticated_user_async(request)
+    if user.get("role") != "OWNER":
+        raise HTTPException(403, "Bu bölüm yalnız OWNER hesabına açıktır.")
+    if not team_enabled():
+        raise HTTPException(403, "Ekip paneli henüz açılmadı.")
+    return user
+
+
+def all_users(request: Request) -> list[dict[str, Any]]:
+    return list((auth.runtime(request).get("state") or {}).get("users") or [])
+
+
+async def ready_members(request: Request) -> list[tuple[dict[str, Any], dict[str, Any], dict[str, Any]]]:
+    """(kullanıcı, belge, şartlar) — yalnız geçerli sözleşme onayı olan, aktif hesaplar."""
+    rows = []
+    for user in all_users(request):
+        if not user.get("active", True) or not user.get("id"):
+            continue
+        doc = await store.read(request, str(user["id"])) or {}
+        terms = managed.view(doc)
+        if terms.get("status") == "ready":
+            rows.append((user, doc, terms))
+    return rows
+
+
+async def find_member(request: Request, member_no: str):
+    code = member_no.strip().upper()
+    if not NO_PATTERN.match(code):
+        raise HTTPException(422, "Üye numarası geçersiz.")
+    found = [row for row in await ready_members(request) if managed.member_no(str(row[0]["id"])) == code]
+    if not found:
+        raise HTTPException(404, "Bu numarayla hazır bir üye yok (sözleşme onaylı olmalı).")
+    if len(found) > 1:
+        raise HTTPException(409, "Üye numarası çakışıyor; yönetici kaydı kontrol etmeli.")
+    return found[0]
+
+
+async def write_log(request: Request, user_id: str, actor: dict[str, Any], action: str, detail: str = "") -> None:
+    async with store.edit(request, user_id) as doc:
+        log = doc.setdefault("managed_log", [])
+        log.insert(0, {"at": int(time.time()), "by": "Kais ekibi", "actor_id": str(actor.get("id")), "action": action, "detail": detail[:200]})
+        del log[LOG_LIMIT:]
+    logger.info("MANAGED_TEAM action=%s member=%s actor=%s", action, managed.member_no(user_id), actor.get("id"))
+
+
+@router.get("/members")
+async def list_members(request: Request):
+    await owner_only(request)
+    return {"members": [
+        {"member_no": managed.member_no(str(user["id"])), "name": str(user.get("display_name") or "")[:60],
+         "accepted_at": (doc.get("managed_contract") or {}).get("accepted_at"),
+         "daily_profit_target": terms.get("daily_profit_target"), "daily_loss_limit": terms.get("daily_loss_limit"),
+         "monthly_loss_limit": terms.get("monthly_loss_limit"), "max_leverage": terms.get("max_leverage")}
+        for user, doc, terms in await ready_members(request)]}
+
+
+async def member_credentials(request: Request, user_id: str) -> tuple[str, str]:
+    from . import exchange_connections as exchange
+    pool = getattr(request.app.state, "db_pool", None)
+    if pool is None or not await exchange.ensure_exchange_vault(request.app):
+        raise HTTPException(503, "Anahtar kasası şu an kullanılamıyor.")
+    row = await exchange._read_live_vault_record(pool, user_id)
+    if row is None:
+        raise HTTPException(409, "Üyenin canlı anahtarı bağlı değil.")
+    meta = exchange._row_meta(row)
+    if not (meta.get("active") and meta.get("last_test_ok")):
+        raise HTTPException(409, "Üyenin canlı anahtarı aktif değil veya para çekme izni doğrulanmamış.")
+    try:
+        return exchange.decrypt_credentials(bytes(row["encrypted_payload"]), mode="LIVE")
+    except exchange.VaultError as exc:
+        raise HTTPException(503, "Üyenin anahtar kaydı açılamadı.") from exc
+
+
+@router.get("/members/{member_no}")
+async def member_detail(member_no: str, request: Request):
+    actor = await owner_only(request)
+    user, _doc, terms = await find_member(request, member_no)
+    user_id = str(user["id"])
+    key, secret = await member_credentials(request, user_id)
+    from . import exchange_connections as exchange
+    http = request.app.state.http
+    try:
+        # Her erişimde para çekme izni yeniden doğrulanır (açıksa anahtar reddedilir).
+        info = await exchange.test_binance_credentials(http, "LIVE", key, secret)
+        offset = int(info.get("clock_offset_ms") or 0)
+        account = await exchange._signed_get(http, exchange.HOSTS["LIVE"], "/fapi/v3/account", key, secret, offset)
+    except exchange.VaultError as exc:
+        raise HTTPException(409, f"Üye hesabı okunamadı: {exc}") from exc
+    positions = [
+        {"symbol": str(row.get("symbol")), "amount": float(row.get("positionAmt") or 0), "entry_price": float(row.get("entryPrice") or 0),
+         "unrealized_pnl": float(row.get("unrealizedProfit") or 0), "leverage": row.get("leverage")}
+        for row in (account.get("positions") or []) if isinstance(row, dict) and abs(float(row.get("positionAmt") or 0)) > 0]
+    await write_log(request, user_id, actor, "view", "hesap görüntülendi")
+    return {
+        "member_no": managed.member_no(user_id), "name": str(user.get("display_name") or "")[:60],
+        "balance": info.get("wallet_balance"), "available": info.get("available_balance"), "unrealized_pnl": info.get("unrealized_pnl"),
+        "withdrawal_check": (info.get("api_permissions") or {}).get("withdrawal_check"),
+        "rules": managed.rules_view(float(info.get("wallet_balance") or 0)),
+        "terms": {key_: terms.get(key_) for key_ in managed.TERM_FIELDS}, "positions": positions,
+        "orders_enabled": False,
+    }
