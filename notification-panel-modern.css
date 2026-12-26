@@ -52,3 +52,16 @@
   #root#root main.v26App .v26NotificationPanel .v26NotificationList { max-height: none !important; scrollbar-width: thin !important; scrollbar-color: #2a3438 transparent !important; }
   #root#root main.v26App .v26NotificationPanel .v26NotificationItem { cursor: pointer; }
 }
+
+/* Sola kaydırarak silme */
+.v26NotificationSwipe { position: relative; overflow: hidden; touch-action: pan-y; border-bottom: 1px solid #1e2529; }
+.v26NotificationSwipe:last-of-type { border-bottom: 0; }
+.v26NotificationSwipeBg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding-right: 18px; background: #c0392b; color: #fff; font-size: 13px; font-weight: 600; }
+.v26NotificationSwipeBg svg { width: 16px; height: 16px; }
+.v26NotificationSwipeFg { position: relative; background: #111619; transition: transform .18s ease; will-change: transform; }
+.v26NotificationSwipe.dragging .v26NotificationSwipeFg { transition: none; }
+.v26NotificationSwipe.leaving { max-height: 0; opacity: 0; transition: max-height .18s ease .1s, opacity .18s ease .1s; border-bottom-width: 0; }
+.v26NotificationHint { margin: 0; padding: 10px 0 12px; text-align: center; font-size: 11.5px; color: #6f7a79; }
+@media all {
+  #root#root main.v26App .v26NotificationPanel .v26NotificationSwipe .v26NotificationItem { border-bottom: 0 !important; user-select: none; -webkit-user-select: none; }
+}
