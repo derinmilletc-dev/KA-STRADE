@@ -189,6 +189,8 @@ export default function ManagedAccount({active}: {active: boolean}) {
     return ''
   })()
   const needsAck = targetHigh && !targetAcked && !ackHigh
+  const feeAmount = parseAmount(managedAmount)
+  const feeValue = feeAmount !== null && Number.isFinite(feeAmount) && feeAmount > 0 ? Math.round(feeAmount * 12) / 100 : null
   const dirty = !terms || toText(terms.daily_profit_target) !== target.trim() || toText(terms.daily_loss_limit) !== dailyLoss.trim() || toText(terms.monthly_loss_limit) !== monthlyLoss.trim() || toText(terms.managed_amount ?? null) !== managedAmount.trim() || terms.stop_at_target !== stopAtTarget || terms.max_leverage !== leverage || (targetHigh && !targetAcked)
 
   const save = async () => {
@@ -223,6 +225,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
     <section className="mgCard" aria-labelledby="mg-terms">
       <h3 id="mg-terms">Şartlarım</h3>
       {field('Ekibe emanet edeceğim tutar', managedAmount, setManagedAmount, rulesKnown && rules ? `Futures hesabında ${money(rules.balance ?? 0)} USDT var. Ekip yalnızca bu tutarla çalışır; hesapta en çok ${money(rules.balance_max ?? (rules.balance ?? 0) * 1.2)} USDT (%20 fazlası) olmalı. Örnek: 100 USDT emanet edersen hesapta en çok 120 USDT olmalı; böylece kayıpta fazladan para gitmez.` : 'Ekibin kullanacağı tutar. Hesabındaki para bu tutarın en çok %20 fazlası olabilir (100 USDT için en çok 120 USDT). Fazlasını başka cüzdana aktar.')}
+      {feeValue !== null && <div className="mgFee"><span>Aylık hizmet ücreti</span><b>{money(feeValue)} <small>USDT</small></b><p>Emanet tutarının %12'si. Ücret kâr ya da zarardan bağımsızdır; ekip işlem sonucundan pay almaz.</p></div>}
       {rules?.balance_over && <p className="mgMsg bad" role="status">Hesabında {money(rules.balance ?? 0)} USDT var; emanet tutarının en çok %20 fazlası ({money(rules.balance_max ?? 0)} USDT) olabilir. Fazlasını başka cüzdana aktar ya da tutarı yükselt.</p>}
       {field('Günlük hedef', target, setTarget, rulesKnown && rules ? `Hesaplama tutarı ${money(rules.base ?? rules.balance ?? 0)} USDT. Günlük hedef en çok ${money(rules.target_max ?? 0)} USDT olabilir; ${money(rules.target_ok_max ?? 0)} USDT üstü yüksek sayılır. Bu bir söz değil, senin seçtiğin hedeftir.` : 'Bir günde kazanmak istediğin tutar. Bu bir söz değil, senin seçtiğin hedeftir. Bakiyene göre sınırlar, Binance anahtarını bağlayınca burada görünür.')}
       {targetHigh && !targetAcked && <label className="mgCheck"><input type="checkbox" checked={ackHigh} onChange={event => setAckHigh(event.target.checked)}/><span>Bu hedef yüksek: zarar etme riskimin belirgin arttığını anladım.</span></label>}

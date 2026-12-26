@@ -238,3 +238,10 @@ def test_accept_blocks_absurd_saved_terms_and_small_balance(client, open_contrac
     monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=50.0))
     small = client.post("/api/v22/managed/contract/accept", json=body, headers=head())
     assert small.status_code == 409 and "en az 100" in small.json()["detail"]
+
+
+def test_monthly_fee_is_twelve_percent_of_entrusted_amount():
+    assert managed.monthly_fee(100) == 12.0 and managed.monthly_fee(1000) == 120.0 and managed.monthly_fee(1200) == 144.0
+    assert managed.rules_view(1000.0, 1000.0)["monthly_fee"] == 120.0 and "monthly_fee" not in managed.rules_view(1000.0)
+    text = " ".join(c["text"] for c in managed.load_contract()["clauses"])
+    assert "%12" in text and "kâr payı alınmaz" in text

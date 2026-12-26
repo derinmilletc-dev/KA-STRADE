@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-26",
+  "version": "2026-12-26.2",
   "draft": false,
   "title": "Kais Yönetsin Hizmet Sözleşmesi",
   "intro": "Bu sözleşme, KaisTrade Kullanıcı Sözleşmesi'ne ek olarak, Binance Futures hesabında işlem açma ve kapatma yetkisini KaisTrade ekibine vermek isteyen üye ile ekip arasındaki kuralları açıkça yazar. Kais Yönetsin hizmetine ilişkin konularda bu sözleşme, diğer konularda Kullanıcı Sözleşmesi geçerlidir. Onaylamadan önce tamamını oku.",
@@ -71,7 +71,7 @@
     },
     {
       "title": "Ücret",
-      "text": "Hizmet için sabit aylık ücret alınır; kâr payı alınmaz. Ücretin tutarı ve dönemi satın alma ekranında açıkça gösterilir. Ödeme, Kullanıcı Sözleşmesi'nin 10. maddesindeki şartlarla tahsil edilir: kripto para ile NOWPayments üzerinden, 30 günlük dönemler için, otomatik yenileme olmadan. Kripto ödemeler geri alınamaz; iade yalnızca KaisTrade'in kendi kusurundan doğan bir ödeme veya üyelik hatasında ve zorunlu tüketici hakları saklı kalmak üzere değerlendirilir. Ücret değişirse yeni onay istenir."
+      "text": "Hizmet için, ekibe emanet edilen tutarın %12'si kadar sabit bir aylık ücret alınır (örnek: 100 USDT için 12 USDT, 1.000 USDT için 120 USDT). Ücret işlem sonucundan bağımsızdır: kâr da zarar da olsa ödenir ve kâr payı alınmaz. Ücretin tutarı ve dönemi satın alma ekranında açıkça gösterilir. Ödeme, Kullanıcı Sözleşmesi'nin 10. maddesindeki şartlarla tahsil edilir: kripto para ile NOWPayments üzerinden, 30 günlük dönemler için, otomatik yenileme olmadan. Kripto ödemeler geri alınamaz; iade yalnızca KaisTrade'in kendi kusurundan doğan bir ödeme veya üyelik hatasında ve zorunlu tüketici hakları saklı kalmak üzere değerlendirilir. Emanet tutarın değişirse ücret bir sonraki dönemde yeni tutara göre hesaplanır ve yeni onay istenir."
     },
     {
       "title": "Durdurma ve sona erme",

@@ -27,7 +27,8 @@ CONTRACT_PATH = Path(__file__).with_name("legal") / "managed-contract.json"
 TERM_FIELDS = ("managed_amount", "daily_profit_target", "stop_at_target", "daily_loss_limit", "monthly_loss_limit", "max_leverage")
 # Gerçekçi olmayan beklentiyi sistem yakalar: sınırlar bağlı Binance Futures bakiyesine göre hesaplanır.
 MIN_BALANCE = 100.0            # bunun altında ekip yönetimi başlamaz
-BALANCE_OVER_PCT = 20.0        # Futures bakiyesi, üyenin ekibe emanet ettiği tutarın en çok %20 fazlası olabilir (100 → en çok 120)
+BALANCE_OVER_PCT = 20.0
+FEE_PCT = 12.0   # aylık sabit ücret: emanet tutarın yüzdesi (kâr payı değil)        # Futures bakiyesi, üyenin ekibe emanet ettiği tutarın en çok %20 fazlası olabilir (100 → en çok 120)
 TARGET_OK_PCT = 2.0            # günlük hedef bakiyenin en çok %2'si: makul
 TARGET_MAX_PCT = 4.0           # %2-%4 arası: yüksek (ayrı onay); %4 üstü: kabul edilmez (100 USDT için günlük 4 USDT)
 DAILY_LOSS_MAX_PCT = 5.0
@@ -113,6 +114,11 @@ def leverage_cap(balance: float) -> int:
     return 20
 
 
+def monthly_fee(managed_amount: float) -> float:
+    """Aylık sabit ücret (USDT): emanet edilen tutarın FEE_PCT yüzdesi; sonuçtan bağımsızdır."""
+    return round(float(managed_amount) * FEE_PCT / 100, 2)
+
+
 def rules_view(balance: float | None, managed_amount: float | None = None) -> dict:
     """Arayüz için: tavanlar (USDT). Oranlar, ekibe emanet edilen tutara (yoksa bakiyeye); bakiye daha azsa bakiyeye göre hesaplanır."""
     if balance is None:
@@ -128,6 +134,7 @@ def rules_view(balance: float | None, managed_amount: float | None = None) -> di
         out["managed_amount"] = round(managed_amount, 2)
         out["balance_max"] = round(managed_amount * (1 + BALANCE_OVER_PCT / 100), 2)
         out["balance_over"] = balance > out["balance_max"]
+        out["monthly_fee"] = monthly_fee(managed_amount)
     return out
 
 
