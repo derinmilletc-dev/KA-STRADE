@@ -74,8 +74,10 @@ export default function AnalystPhone({fallback, favorites, canFavorite, onToggle
     const term = query.trim().toUpperCase()
     const list = all.filter(row => (!term || row.display.toUpperCase().includes(term) || row.symbol.includes(term))
       && (filter === 'all' || (filter === 'fav' ? favorites.includes(row.symbol) : row.direction === filter.toUpperCase())))
-    return list.sort((a, b) => sort === 'up' ? b.change - a.change : sort === 'down' ? a.change - b.change
-      : sort === 'score' ? (b.score ?? -1) - (a.score ?? -1) || b.volume - a.volume : b.volume - a.volume)
+    // Long ve Short sekmelerinde varsayılan sıra puana göre yüksekten düşüğe; başka sıralama seçilirse o geçerli.
+    const order: Sort = sort === 'volume' && (filter === 'long' || filter === 'short') ? 'score' : sort
+    return list.sort((a, b) => order === 'up' ? b.change - a.change : order === 'down' ? a.change - b.change
+      : order === 'score' ? (b.score ?? -1) - (a.score ?? -1) || b.volume - a.volume : b.volume - a.volume)
   }, [all, query, filter, sort, favorites])
 
   useEffect(() => { setShown(PAGE) }, [query, filter, sort])
