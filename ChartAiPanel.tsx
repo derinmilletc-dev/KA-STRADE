@@ -234,7 +234,7 @@ export default function ChartAiPanel(props: Props) {
           <span className="chartAiWallIcon" aria-hidden="true"><Lock/></span>
           <strong>{wallCopy.title}</strong>
           <p>{wallCopy.text}</p>
-          {(wallCopy.upgrade || accessDenied) && <a className="chartAiPrimary chartAiWallAction" href="/pricing">MASTER MODE'a geç</a>}
+          {(wallCopy.upgrade || accessDenied) && <a className="chartAiPrimary chartAiWallAction" href="/pricing">MASTER TRADE'e geç</a>}
         </div>
       </div>}
       <div className="chartAiBody" inert={wall}>

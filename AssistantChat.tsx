@@ -1064,7 +1064,7 @@ function LockedKais({launcherTarget, onNavigate, language}: {launcherTarget?: HT
       <span className="kaisLockedToastEye" aria-hidden="true"><KaisEye size={34} state="idle"/></span>
       <span className="kaisLockedToastText">
         <b>{en ? 'Kais AI is included in the plans' : 'KAIS AI planlarla açılır'}</b>
-        <small>{en ? 'Use it with Smart Trade, Master Mode or the free trial. Opening Subscription…' : 'Smart Trade, Master Mode veya ücretsiz denemeyle kullanabilirsin. Abonelik ekranı açılıyor…'}</small>
+        <small>{en ? 'Use it with Smart Trade, Master Trade or the free trial. Opening Subscription…' : 'Smart Trade, Master Trade veya ücretsiz denemeyle kullanabilirsin. Abonelik ekranı açılıyor…'}</small>
       </span>
       <button type="button" className="kaisLockedToastGo" onClick={go}>{en ? 'Go' : 'Git'}</button>
       <i className="kaisLockedToastBar" aria-hidden="true"/>

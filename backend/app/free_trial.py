@@ -14,7 +14,7 @@ from . import binance_manual_payments as payments
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v22/free-trial", tags=["Payment-free trial"])
-LIVE_MESSAGE = "LIVE işlem MASTER MODE ile açılır"
+LIVE_MESSAGE = "LIVE işlem MASTER TRADE ile açılır"
 
 
 def enabled() -> bool:
@@ -88,7 +88,7 @@ async def start(conn, user):
                WHERE p.user_id=$1 AND r.user_id=$1 AND r.status='approved' AND r.erased_at IS NULL
                  AND p.revoked_at IS NULL AND p.period_end>clock_timestamp())""", user["id"],
         ):
-            raise HTTPException(409, "MASTER MODE döneminiz zaten mevcut.")
+            raise HTTPException(409, "MASTER TRADE döneminiz zaten mevcut.")
         from . import nowpayments_payments as nowpay
         if nowpay.enabled() and await nowpay.active_period(conn, user["id"]) is not None:
             raise HTTPException(409, "Üyeliğiniz zaten aktif.")
@@ -172,7 +172,7 @@ async def require_background_entry(application, user_id: str, *, live: bool, tri
                     raise HTTPException(403, live_access.TRIAL_LIVE_LIMIT_MESSAGE)
                 raise HTTPException(403, LIVE_MESSAGE)
             if not live and not rights["canExecuteMasterTrade"]:
-                raise HTTPException(403, "Deneme sona erdi. MASTER MODE'a geçin.")
+                raise HTTPException(403, "Deneme sona erdi. MASTER TRADE'e geçin.")
             return False
     except (PostgresError, OSError, RuntimeError) as exc:
         logger.warning("Background entry entitlement failed type=%s", type(exc).__name__)

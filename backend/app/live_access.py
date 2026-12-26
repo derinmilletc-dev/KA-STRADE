@@ -16,7 +16,7 @@ from fastapi import HTTPException, Request
 from . import live_registry
 
 logger = logging.getLogger(__name__)
-LIVE_MESSAGE = "LIVE işlem Smart Trade veya Master Mode ile açılır"
+LIVE_MESSAGE = "LIVE işlem Smart Trade veya Master Trade ile açılır"
 
 
 def role_ok(role: Any) -> bool:
@@ -25,15 +25,15 @@ def role_ok(role: Any) -> bool:
 
 
 def entitled(subscription: dict[str, Any]) -> bool:
-    """Yalnız ücretli plan (Smart Trade / Master Mode). Ücretsiz deneme canlı işlem açamaz; demo kullanır."""
+    """Yalnız ücretli plan (Smart Trade / Master Trade). Ücretsiz deneme canlı işlem açamaz; demo kullanır."""
     return bool(subscription.get("master_trade_access") and subscription.get("plan") in {"MASTER_MODE", "SMART_TRADE"}
                 and subscription.get("status") in {"ACTIVE", "PAST_DUE"})
 
 
 TRIAL_LIVE_DAILY_LIMIT = 5
 TRIAL_LIVE_LIMIT_MESSAGE = ("Deneme süresince günde 5 canlı işlem açabilirsin ve bugünkü hakkın doldu. "
-                            "Hak gece 00:00'da (UTC) yenilenir; sınırsız için Smart Trade veya Master Mode'a geç.")
-TRIAL_AUTOMATION_MESSAGE = "Canlı otomatik işlem Master Mode ile açılır; denemede elle canlı işlem açabilirsin."
+                            "Hak gece 00:00'da (UTC) yenilenir; sınırsız için Smart Trade veya Master Trade'e geç.")
+TRIAL_AUTOMATION_MESSAGE = "Canlı otomatik işlem Master Trade ile açılır; denemede elle canlı işlem açabilirsin."
 
 
 def trial_live_enabled() -> bool:

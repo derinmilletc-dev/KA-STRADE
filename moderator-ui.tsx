@@ -41,7 +41,7 @@ export function ModResourceView({resource}: {resource: CustomerResource}) {
   if (kind === 'subscription') return <ModCard title="Abonelik özeti">
     <p className="mod-secondary">{data.user_id}</p>
     {data.plan === null && data.subscription_status === null ? <ModEmpty/> : <>
-      <p className="mod-primary">{data.plan === 'TRIAL' ? 'Deneme' : data.plan === 'MASTER_MODE' ? 'Master Mode' : 'veri yok'}</p>
+      <p className="mod-primary">{data.plan === 'TRIAL' ? 'Deneme' : data.plan === 'MASTER_MODE' ? 'Master Trade' : 'veri yok'}</p>
       <div className="mod-badges"><ModBadge tone={data.subscription_status === 'ACTIVE' ? 'positive' : 'neutral'}>{data.subscription_status ? subscriptionLabels[data.subscription_status] : 'veri yok'}</ModBadge>
         {data.cancel_at_period_end === true && <ModBadge tone="warning">İptal bekliyor</ModBadge>}</div>
     </>}

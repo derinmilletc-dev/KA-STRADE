@@ -1117,7 +1117,7 @@ export default function App() {
   const workspaceViews: {key:WorkspaceView;parent:WorkspaceTab;label:string;version:string;title:string;description:string}[] = [
     {key:'dashboard',parent:'dashboard',label:'Ana Kokpit',version:'V20',title:'Ultimate Unified Kokpit',description:'Canlı piyasa, grafik, yapay zekâ kararı ve Paper hesap özeti.'},
     {key:'v22-commercial',parent:'dashboard',label:'V25 Yönetim & Canlı Kasa',version:'V25',title:'Live Guard, Satış, Lisans ve Robot Operasyon Merkezi',description:'Yerel DPAPI anahtar kasası, 30 gün/100 Demo yayın kapısı, kullanıcı risk limitleri, süreli canlı emir kilidi, otomatik karar ve acil durdurma.'},
-    {key:'pricing',parent:'dashboard',label:'Master Trade Aboneliği',version:'BILL',title:'Master Trade aboneliği',description:'7 günlük deneme veya Master Mode ile güvenli Stripe erişimi.'},
+    {key:'pricing',parent:'dashboard',label:'Master Trade Aboneliği',version:'BILL',title:'Master Trade aboneliği',description:'7 günlük deneme veya Master Trade ile güvenli Stripe erişimi.'},
     {key:'billing',parent:'dashboard',label:'Abonelik Yönetimi',version:'BILL',title:'Abonelik yönetimi',description:'Deneme, ödeme, yenileme ve Master Trade erişim durumunu yönet.'},
     {key:'v20-demo',parent:'dashboard',label:'V21 Demo Complete',version:'V21',title:'Binance Futures Demo Komuta Merkezi',description:'İşlem Masası, Risk Kasası, Canlı Günlük, kontrollü otomasyon, backtest ve Demo sertifikası; gerçek hesap kanalı yok.'},
     {key:'v20-limit',parent:'dashboard',label:'Limit & Pozisyon Haritası',version:'V20.2',title:'Manuel Limit ve Pozisyon Haritası',description:'Kendi limit, stop, hedef ve grid kademelerini ayarla; bekleyen ve açık Paper planını grafikte izle.'},

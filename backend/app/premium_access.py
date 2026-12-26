@@ -162,7 +162,7 @@ def requires_premium(path: str, method: str) -> bool:
 SMART_TRADE_AUTOMATION_PATHS = frozenset({
     "/api/v25/auto/start", "/api/v25/original-v2/start", "/api/v25/original-v2/extend-session",
 })
-AUTOMATION_LOCKED_MESSAGE = "Canlı otomatik stratejiler MASTER MODE ile açılır. Smart Trade'de canlı işlem elle yapılır; stratejileri demo hesapta kullanabilirsin."
+AUTOMATION_LOCKED_MESSAGE = "Canlı otomatik stratejiler MASTER TRADE ile açılır. Smart Trade'de canlı işlem elle yapılır; stratejileri demo hesapta kullanabilirsin."
 
 
 def automation_locked(path: str, method: str) -> bool:

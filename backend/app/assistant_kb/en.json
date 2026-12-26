@@ -85,7 +85,7 @@
   },
   {
     "id": "plans",
-    "title": "Plans and prices: Trial, Smart Trade, Master Mode",
+    "title": "Plans and prices: Trial, Smart Trade, Master Trade",
     "keywords": [
       "plan",
       "plans",
@@ -100,7 +100,7 @@
       "package",
       "membership"
     ],
-    "content": "There are three options. The {TRIAL_DAYS}-day Free Trial needs no payment details, can be used once per account and trades freely on the Demo account; manual live trading is open up to five new positions per day. SMART TRADE: {SMART_PRICE} {CURRENCY} for {PAID_PERIOD_DAYS} days. It includes Demo and live manual trading, Grid trading, the full Master Trade screen, stop/target/position protection, AI Analyst, Analysis Studio, KAIS Guide and KAIS AI; KAIS strategies and Auto Trade are not available on the live account but all of them work on the Demo account. MASTER MODE: {MASTER_PRICE} {CURRENCY} for {PAID_PERIOD_DAYS} days. Everything in Smart Trade plus KAIS strategies and Auto Trade on the live account and priority support. Daily allowances: Smart Trade KAIS AI {KAIS_SMART_DAILY} messages, Chart AI {CHART_SMART_DAILY} analyses, AI Analyst {ANALYST_SMART_DAILY} analyses; Master Mode KAIS AI {KAIS_PAID_DAILY} messages, Chart AI {CHART_PAID_DAILY} analyses, AI Analyst {ANALYST_PAID_DAILY} analyses. Payment is made in crypto, is approved automatically, and there is no automatic renewal. See the plans under Home → SUBSCRIPTION (mobile: Menu → Subscription).",
+    "content": "There are three options. The {TRIAL_DAYS}-day Free Trial needs no payment details, can be used once per account and trades freely on the Demo account; manual live trading is open up to five new positions per day. SMART TRADE: {SMART_PRICE} {CURRENCY} for {PAID_PERIOD_DAYS} days. It includes Demo and live manual trading, Grid trading, the full Master Trade screen, stop/target/position protection, AI Analyst, Analysis Studio, KAIS Guide and KAIS AI; KAIS strategies and Auto Trade are not available on the live account but all of them work on the Demo account. MASTER TRADE: {MASTER_PRICE} {CURRENCY} for {PAID_PERIOD_DAYS} days. Everything in Smart Trade plus KAIS strategies and Auto Trade on the live account and priority support. Daily allowances: Smart Trade KAIS AI {KAIS_SMART_DAILY} messages, Chart AI {CHART_SMART_DAILY} analyses, AI Analyst {ANALYST_SMART_DAILY} analyses; Master Trade KAIS AI {KAIS_PAID_DAILY} messages, Chart AI {CHART_PAID_DAILY} analyses, AI Analyst {ANALYST_PAID_DAILY} analyses. Payment is made in crypto, is approved automatically, and there is no automatic renewal. See the plans under Home → SUBSCRIPTION (mobile: Menu → Subscription).",
     "code_sources": [
       "BillingCenter.tsx",
       "BinanceManualPayment.tsx",
@@ -126,7 +126,7 @@
       "downgrade",
       "period"
     ],
-    "content": "Paid plans last {PAID_PERIOD_DAYS} days and do not renew automatically; when they end nothing is charged and the plan simply closes, so you do not need to cancel. To continue, pay again before or after the end date. If a payment completes while your plan is still running, the new {PAID_PERIOD_DAYS} days are added after the current end date, so you keep your remaining days. If you want to move from Smart Trade to Master Mode immediately, write to Support before paying. Your current plan, status and end date are shown at the top of Home → SUBSCRIPTION. For refunds, payment or invoice problems, send a request from the Support section. KAIS AI cannot change your subscription or take payments.",
+    "content": "Paid plans last {PAID_PERIOD_DAYS} days and do not renew automatically; when they end nothing is charged and the plan simply closes, so you do not need to cancel. To continue, pay again before or after the end date. If a payment completes while your plan is still running, the new {PAID_PERIOD_DAYS} days are added after the current end date, so you keep your remaining days. If you want to move from Smart Trade to Master Trade immediately, write to Support before paying. Your current plan, status and end date are shown at the top of Home → SUBSCRIPTION. For refunds, payment or invoice problems, send a request from the Support section. KAIS AI cannot change your subscription or take payments.",
     "code_sources": [
       "BillingCenter.tsx",
       "NowPaymentsPay.tsx",
@@ -135,7 +135,7 @@
   },
   {
     "id": "plan-compare",
-    "title": "What is the difference between Smart Trade and Master Mode?",
+    "title": "What is the difference between Smart Trade and Master Trade?",
     "keywords": [
       "difference",
       "compare",
@@ -150,7 +150,7 @@
       "auto trade",
       "strategy"
     ],
-    "content": "Both plans let you trade with real money (live), include the full Master Trade screen. Daily AI allowances: Smart Trade KAIS AI {KAIS_SMART_DAILY} messages, Chart AI {CHART_SMART_DAILY} analyses, AI Analyst {ANALYST_SMART_DAILY} analyses; Master Mode KAIS AI {KAIS_PAID_DAILY} messages, Chart AI {CHART_PAID_DAILY} analyses, AI Analyst {ANALYST_PAID_DAILY} analyses. The other difference is automation. With Smart Trade you open live trades manually; KAIS strategies and Auto Trade run only on the Demo account. With Master Mode you can also use KAIS strategies and Auto Trade on the live account, and your support requests are prioritised. Smart Trade costs {SMART_PRICE} {CURRENCY} and Master Mode {MASTER_PRICE} {CURRENCY}; both last {PAID_PERIOD_DAYS} days. KAIS AI is the same assistant on every plan. If you press a live strategy or live Auto Trade button on Smart Trade, the Master Mode card opens so you can upgrade.",
+    "content": "Both plans let you trade with real money (live), include the full Master Trade screen. Daily AI allowances: Smart Trade KAIS AI {KAIS_SMART_DAILY} messages, Chart AI {CHART_SMART_DAILY} analyses, AI Analyst {ANALYST_SMART_DAILY} analyses; Master Trade KAIS AI {KAIS_PAID_DAILY} messages, Chart AI {CHART_PAID_DAILY} analyses, AI Analyst {ANALYST_PAID_DAILY} analyses. The other difference is automation. With Smart Trade you open live trades manually; KAIS strategies and Auto Trade run only on the Demo account. With Master Trade you can also use KAIS strategies and Auto Trade on the live account, and your support requests are prioritised. Smart Trade costs {SMART_PRICE} {CURRENCY} and Master Trade {MASTER_PRICE} {CURRENCY}; both last {PAID_PERIOD_DAYS} days. KAIS AI is the same assistant on every plan. If you press a live strategy or live Auto Trade button on Smart Trade, the Master Trade card opens so you can upgrade.",
     "code_sources": [
       "BillingCenter.tsx",
       "backend/app/product_catalog.py"
@@ -169,7 +169,7 @@
       "included",
       "not included"
     ],
-    "content": "The free trial lasts {TRIAL_DAYS} days and needs no payment details. It can be used once per account and requires a verified email; start it under Home → SUBSCRIPTION with “Start the free trial”. The trial includes the Master Trade analysis screen, manual and Grid trading on the Demo account, KAIS strategies and Auto Trade on the Demo account, position protection. Daily allowances: KAIS AI {KAIS_TRIAL_DAILY} messages, Chart AI {CHART_TRIAL_DAILY} analyses, AI Analyst {ANALYST_TRIAL_DAILY} analyses. During the trial you can open real-money (live) trades manually, up to five new positions per day (resets at midnight UTC); closing and stops do not count. Live KAIS strategies and live Auto Trade are not in the trial and need Master Mode. Unlimited manual live trading needs Smart Trade or Master Mode. When the trial ends nothing is charged and it does not turn into a paid plan; to continue, choose a plan and pay. If you pay during the trial, the paid {PAID_PERIOD_DAYS} days start after the trial ends, so you keep your remaining trial days.",
+    "content": "The free trial lasts {TRIAL_DAYS} days and needs no payment details. It can be used once per account and requires a verified email; start it under Home → SUBSCRIPTION with “Start the free trial”. The trial includes the Master Trade analysis screen, manual and Grid trading on the Demo account, KAIS strategies and Auto Trade on the Demo account, position protection. Daily allowances: KAIS AI {KAIS_TRIAL_DAILY} messages, Chart AI {CHART_TRIAL_DAILY} analyses, AI Analyst {ANALYST_TRIAL_DAILY} analyses. During the trial you can open real-money (live) trades manually, up to five new positions per day (resets at midnight UTC); closing and stops do not count. Live KAIS strategies and live Auto Trade are not in the trial and need Master Trade. Unlimited manual live trading needs Smart Trade or Master Trade. When the trial ends nothing is charged and it does not turn into a paid plan; to continue, choose a plan and pay. If you pay during the trial, the paid {PAID_PERIOD_DAYS} days start after the trial ends, so you keep your remaining trial days.",
     "code_sources": [
       "BillingCenter.tsx",
       "backend/app/product_catalog.py"
@@ -201,7 +201,7 @@
       "address",
       "nowpayments"
     ],
-    "content": "Payment is currently accepted only in crypto and is approved automatically; your card or wallet details are not stored. There is no manual Binance Pay payment and no transaction number to enter. Under Home → SUBSCRIPTION (mobile: Menu → Subscription) choose a plan and press “Pay with crypto”. Steps: a secure payment page opens; there you choose the crypto coin and network, and the page shows the address and amount to send. The plan price (Smart Trade {SMART_PRICE}, Master Mode {MASTER_PRICE}, in USD) is converted to the coin you choose; Send the full amount shown on the page. Once the network confirms the payment, your membership opens automatically and you do not enter a transaction number; this usually takes a few minutes, no exact time is guaranteed. If it has not opened, press “Durumu yenile” (Refresh status) on the same screen. If the payment page closes, press “Pay with crypto” again. If you sent too little, paid but the membership did not open, or sent on the wrong network, send a request from the Support section. There is no automatic renewal; you pay again for each {PAID_PERIOD_DAYS}-day period.",
+    "content": "Payment is currently accepted only in crypto and is approved automatically; your card or wallet details are not stored. There is no manual Binance Pay payment and no transaction number to enter. Under Home → SUBSCRIPTION (mobile: Menu → Subscription) choose a plan and press “Pay with crypto”. Steps: a secure payment page opens; there you choose the crypto coin and network, and the page shows the address and amount to send. The plan price (Smart Trade {SMART_PRICE}, Master Trade {MASTER_PRICE}, in USD) is converted to the coin you choose; Send the full amount shown on the page. Once the network confirms the payment, your membership opens automatically and you do not enter a transaction number; this usually takes a few minutes, no exact time is guaranteed. If it has not opened, press “Durumu yenile” (Refresh status) on the same screen. If the payment page closes, press “Pay with crypto” again. If you sent too little, paid but the membership did not open, or sent on the wrong network, send a request from the Support section. There is no automatic renewal; you pay again for each {PAID_PERIOD_DAYS}-day period.",
     "code_sources": [
       "BillingCenter.tsx",
       "NowPaymentsPay.tsx",
@@ -227,7 +227,7 @@
       "renew",
       "remaining"
     ],
-    "content": "On Smart Trade: KAIS AI {KAIS_SMART_DAILY} messages a day, Chart AI {CHART_SMART_DAILY} chart analyses, AI Analyst {ANALYST_SMART_DAILY} analyses. On Master Mode: KAIS AI {KAIS_PAID_DAILY} messages a day, Chart AI {CHART_PAID_DAILY} analyses, AI Analyst {ANALYST_PAID_DAILY} analyses. On the free trial: KAIS AI {KAIS_TRIAL_DAILY} messages, Chart AI {CHART_TRIAL_DAILY} analyses, AI Analyst {ANALYST_TRIAL_DAILY} analyses a day. Members without a plan can use Chart AI {CHART_FREE_TOTAL} times in total. The KAIS AI message allowance renews every day at {KAIS_RESET_TIME} Turkey time and the Chart AI allowance at midnight Turkey time. The AI Analyst allowance renews when the {CREDIT_WINDOW_HOURS}-hour window that starts with your first analysis ends. You can see the remaining KAIS AI allowance on the chat counter and the Chart AI allowance at the top of its panel; you can also ask me for your remaining analyses. Chart AI is the “Kais AI” (Ask Kais AI) button on the Master Trade → Analysis tab: upload a chart image and KAIS explains it; it never places trades.",
+    "content": "On Smart Trade: KAIS AI {KAIS_SMART_DAILY} messages a day, Chart AI {CHART_SMART_DAILY} chart analyses, AI Analyst {ANALYST_SMART_DAILY} analyses. On Master Trade: KAIS AI {KAIS_PAID_DAILY} messages a day, Chart AI {CHART_PAID_DAILY} analyses, AI Analyst {ANALYST_PAID_DAILY} analyses. On the free trial: KAIS AI {KAIS_TRIAL_DAILY} messages, Chart AI {CHART_TRIAL_DAILY} analyses, AI Analyst {ANALYST_TRIAL_DAILY} analyses a day. Members without a plan can use Chart AI {CHART_FREE_TOTAL} times in total. The KAIS AI message allowance renews every day at {KAIS_RESET_TIME} Turkey time and the Chart AI allowance at midnight Turkey time. The AI Analyst allowance renews when the {CREDIT_WINDOW_HOURS}-hour window that starts with your first analysis ends. You can see the remaining KAIS AI allowance on the chat counter and the Chart AI allowance at the top of its panel; you can also ask me for your remaining analyses. Chart AI is the “Kais AI” (Ask Kais AI) button on the Master Trade → Analysis tab: upload a chart image and KAIS explains it; it never places trades.",
     "code_sources": [
       "BillingCenter.tsx",
       "backend/app/product_catalog.py"
@@ -250,7 +250,7 @@
       "ai analyst",
       "allowance"
     ],
-    "content": "Each fresh AI Analyst analysis uses {ANALYSIS_COST} credits. On Smart Trade the daily allowance is {ANALYST_SMART_DAILY} analyses and on Master Mode {ANALYST_PAID_DAILY}. On the trial and without a plan it is {ANALYST_TRIAL_DAILY} analyses ({ANALYST_BUDGET} credits in total). The window starts with your first analysis and lasts {CREDIT_WINDOW_HOURS} hours; when it ends your allowance refills (not at midnight) and unused analyses do not carry over. Opening the same coin and timeframe again within {ANALYST_CACHE_MINUTES} minutes is free. If an analysis fails, its credits are refunded once. Viewing the Master Trade screen spends no credits. When you ask KAIS AI for a fresh analysis, it asks for your confirmation first.",
+    "content": "Each fresh AI Analyst analysis uses {ANALYSIS_COST} credits. On Smart Trade the daily allowance is {ANALYST_SMART_DAILY} analyses and on Master Trade {ANALYST_PAID_DAILY}. On the trial and without a plan it is {ANALYST_TRIAL_DAILY} analyses ({ANALYST_BUDGET} credits in total). The window starts with your first analysis and lasts {CREDIT_WINDOW_HOURS} hours; when it ends your allowance refills (not at midnight) and unused analyses do not carry over. Opening the same coin and timeframe again within {ANALYST_CACHE_MINUTES} minutes is free. If an analysis fails, its credits are refunded once. Viewing the Master Trade screen spends no credits. When you ask KAIS AI for a fresh analysis, it asks for your confirmation first.",
     "code_sources": [
       "backend/app/analyst_credits.py",
       "backend/app/product_catalog.py",
@@ -272,7 +272,7 @@
       "access",
       "lock"
     ],
-    "content": "Members without a plan can view Master Trade, use AI Analyst within the daily limit and try Chart AI {CHART_FREE_TOTAL} times in total. Entry/SL/TP levels, decision reasons, Long/Short case details, Trigger Monitor and top-opportunity details open on the trial and the paid plans. Placing orders, connecting an account and unlimited real-money (live) trading need Smart Trade or Master Mode (the trial allows manual live trading up to five new positions per day). A paid plan does not skip the safety steps (connection, risk acknowledgement, Consent, ARM, protection). On every plan KAIS AI never gives entry/stop/target levels for an analysis in chat; they are shown on the Master Trade screen.",
+    "content": "Members without a plan can view Master Trade, use AI Analyst within the daily limit and try Chart AI {CHART_FREE_TOTAL} times in total. Entry/SL/TP levels, decision reasons, Long/Short case details, Trigger Monitor and top-opportunity details open on the trial and the paid plans. Placing orders, connecting an account and unlimited real-money (live) trading need Smart Trade or Master Trade (the trial allows manual live trading up to five new positions per day). A paid plan does not skip the safety steps (connection, risk acknowledgement, Consent, ARM, protection). On every plan KAIS AI never gives entry/stop/target levels for an analysis in chat; they are shown on the Master Trade screen.",
     "code_sources": [
       "backend/app/premium_access.py",
       "backend/app/v22_commercial.py",
@@ -591,7 +591,7 @@
       "preview",
       "order"
     ],
-    "content": "Dry-run checks quantity/direction/SL/TP and balance in the form, then uses Binance's test-order feature to validate the order without creating a real order. It does not mean all LIVE entry gates passed, protection orders were installed or a later order can be opened. It requires Smart Trade or Master Mode.",
+    "content": "Dry-run checks quantity/direction/SL/TP and balance in the form, then uses Binance's test-order feature to validate the order without creating a real order. It does not mean all LIVE entry gates passed, protection orders were installed or a later order can be opened. It requires Smart Trade or Master Trade.",
     "code_sources": [
       "backend/app/v25_execution.py",
       "frontend/src/LiveTradingPanel.tsx"

@@ -26,7 +26,7 @@ const TRIAL_FEATURES: Feat[] = [{t: 'Master Trade analiz'}, {t: 'KAIS AI asistan
 const SMART_FEATURES: Feat[] = [{t: 'Manuel işlem · Demo ve Canlı'}, {t: 'KAIS Rehber'}, {t: 'KAIS AI asistanı', tag: 'Günde 30'}, {t: 'Analiz Stüdyosu'}, {t: 'AI Analist ve Tarayıcı'}, {t: 'Stop, hedef ve pozisyon koruması'}, {t: 'Grid işlemleri'}, {t: 'Demo hesapta tüm stratejiler'}, {t: '7/24 destek'}]
 const featureIcon = (text: string) => /Grid/.test(text) ? <Grid3X3/> : /LIVE|canlı/.test(text) ? <Zap/> : /koruma|Stop/.test(text) ? <ShieldCheck/> : /analiz|grafik/i.test(text) ? <BarChart3/> : /AI|Kais/.test(text) ? <Bot/> : <Check/>
 const FeatureList = ({items, locked}: {items: readonly Feat[]; locked?: string}) => <ul className="ktBillFeatures">{items.map(feature => <li key={feature.t} className={feature.hot ? 'isHot' : undefined}><i>{featureIcon(feature.t)}</i><span className="ktBillFeatText">{feature.t}</span>{feature.tag && <small className="ktBillFeatTag">{feature.tag}</small>}<em aria-label="Dahil"><Check/></em></li>)}{locked && <li className="isLocked"><i><Lock/></i><span className="ktBillFeatText">{locked}</span><em className="srOnly">Bu planda yok</em></li>}</ul>
-const PLAN_TABS = [{key: 'trial', label: 'Deneme', icon: <Sparkles/>}, {key: 'smart', label: 'Smart Trade', icon: <BarChart3/>}, {key: 'master', label: 'Master Mode', icon: <Crown/>}] as const
+const PLAN_TABS = [{key: 'trial', label: 'Deneme', icon: <Sparkles/>}, {key: 'smart', label: 'Smart Trade', icon: <BarChart3/>}, {key: 'master', label: 'Master Trade', icon: <Crown/>}] as const
 const MASTER_FEATURES: Feat[] = [{t: 'Master Trade analiz'}, {t: 'Canlı işlem'}, {t: 'Manuel ve Grid işlemler'}, {t: 'KAIS Rehber'}, {t: 'Analiz Stüdyosu'}, {t: 'AI Analist ve Tarayıcı'}, {t: 'KAIS stratejileri ve Auto Trade'}, {t: 'Stop, hedef ve pozisyon koruması'}, {t: 'KAIS AI asistanı', tag: 'Günde 40'}, {t: 'Öncelikli ve hızlı 7/24 destek', tag: 'Öncelikli', hot: true}]
 
 export default function BillingCenter({subscription, loading, loadError, trialEnabled, binanceEnabled, methodsLoading, methodsError, onRetry, onMasterTrade}: {
@@ -133,7 +133,7 @@ export default function BillingCenter({subscription, loading, loadError, trialEn
   const expiry = subscription?.current_period_end || subscription?.trial_end
   const smartTrade = subscription?.plan === 'SMART_TRADE'
   const ownerNoPlan = owner && !onTrial && !subscription?.plan
-  const planName = onTrial ? '1 Hafta Ücretsiz Deneme' : smartTrade ? 'SMART TRADE' : subscription?.plan ? 'MASTER MODE' : ownerNoPlan ? 'Sahip hesabı · tam erişim' : 'Aktif plan yok'
+  const planName = onTrial ? '1 Hafta Ücretsiz Deneme' : smartTrade ? 'SMART TRADE' : subscription?.plan ? 'MASTER TRADE' : ownerNoPlan ? 'Sahip hesabı · tam erişim' : 'Aktif plan yok'
   const noPlan = !hasAccess && !onTrial && !subscription?.plan && !owner
   const badge = loading ? 'Yükleniyor' : loadError ? 'Bilgi alınamadı' : ownerNoPlan ? 'Sahip' : hasAccess ? (onTrial ? 'Deneme aktif' : 'Aktif') : noPlan ? 'Abonelik yok' : STATUS_TR[status] || 'Kapalı'
   const badgeTone = loading || loadError || noPlan ? 'neutral' : hasAccess || ownerNoPlan ? 'positive' : 'warning'
@@ -220,7 +220,7 @@ export default function BillingCenter({subscription, loading, loadError, trialEn
         <button type="button" className="ktBillMore" onClick={() => openSheet(0)}>+{TRIAL_FEATURES.length + 1 - 4} özellik daha · Tümünü gör<ChevronRight aria-hidden="true"/></button>
         <p className="ktBillNote ktBillLockNote"><Lock/>Canlı işlem ücretli planlarla açılır.</p>
         {trialActive && <p className="ktBillInfo" role="status"><Clock3/>Kalan süre: <b>{trialDays} gün</b></p>}
-        {trialUsed && !trialActive && <p className="ktBillInfo" role="status">Deneme sona erdi. Devam etmek için SMART TRADE ya da MASTER MODE’a geç.</p>}
+        {trialUsed && !trialActive && <p className="ktBillInfo" role="status">Deneme sona erdi. Devam etmek için SMART TRADE ya da MASTER TRADE’e geç.</p>}
         <button type="button" className="ktBillButton" onClick={() => void startTrial()} disabled={trialDisabled}>{trialLabel}</button>
         {trialError && <p className="ktBillAlert" role="alert">{trialError} <button type="button" onClick={() => setTrialAttempt(value => value + 1)}>Yeniden dene</button></p>}
         <small className="ktBillTerms">Hesap başına bir deneme. E-posta doğrulaması gerekir.</small>
@@ -246,7 +246,7 @@ export default function BillingCenter({subscription, loading, loadError, trialEn
         <span className="ktBillRibbon">ÖNERİLEN</span>
         <header>
           <div className="ktBillPlanIcon"><Crown/></div>
-          <div><span className="ktBillTag">TAM ERİŞİM</span><h3>MASTER MODE</h3></div>
+          <div><span className="ktBillTag">TAM ERİŞİM</span><h3>MASTER TRADE</h3></div>
         </header>
         <p className="ktBillPlanLead">Yapay zekâ ve canlı işlem dahil tüm premium çalışma alanı.</p>
         <div className="ktBillPrice"><strong>{PLAN_BY_CODE.MASTER_MODE.monthlyPrice.toFixed(2)}</strong><span className="ktBillCurrency">USDT</span><span className="ktBillPer">/ 30 gün</span></div>
@@ -266,7 +266,7 @@ export default function BillingCenter({subscription, loading, loadError, trialEn
         <button type="button" className="ktCheckoutClose" onClick={closeSheet} aria-label="Kapat"><X/></button>
         <header className="ktCheckoutHead">
           <span className="ktBillEyebrow">NELER DAHİL</span>
-          <h2 id="ktSheetTitle">{sheetPlan === 0 ? '1 Hafta Ücretsiz Deneme' : sheetPlan === 1 ? 'SMART TRADE' : 'MASTER MODE'}</h2>
+          <h2 id="ktSheetTitle">{sheetPlan === 0 ? '1 Hafta Ücretsiz Deneme' : sheetPlan === 1 ? 'SMART TRADE' : 'MASTER TRADE'}</h2>
           <div className="ktCheckoutPrice"><strong>{sheetPlan === 0 ? '0' : sheetPlan === 1 ? PAID_PLAN_AMOUNT.SMART_TRADE : PLAN_BY_CODE.MASTER_MODE.monthlyPrice.toFixed(2)}</strong><span>USDT</span><em>/ {sheetPlan === 0 ? '7' : '30'} gün</em></div>
         </header>
         {sheetPlan === 0 ? <FeatureList items={TRIAL_FEATURES} locked="Canlı işlem · ücretli planlarda açılır"/> : sheetPlan === 1 ? <FeatureList items={SMART_FEATURES} locked="Canlıda KAIS stratejileri ve Auto Trade bu planda yok"/> : <FeatureList items={MASTER_FEATURES}/>}
@@ -311,7 +311,7 @@ export default function BillingCenter({subscription, loading, loadError, trialEn
     </footer>
     <div className="ktBillDock" hidden={owner} role="region" aria-label="Seçili plan" data-plan={PLAN_TABS[activePlan].key}>
       <div>
-        <small>{activePlan === 0 ? 'ÜCRETSİZ DENEME' : activePlan === 1 ? 'SMART TRADE' : 'MASTER MODE'}</small>
+        <small>{activePlan === 0 ? 'ÜCRETSİZ DENEME' : activePlan === 1 ? 'SMART TRADE' : 'MASTER TRADE'}</small>
         <strong>{activePlan === 0 ? '0' : activePlan === 1 ? PAID_PLAN_AMOUNT.SMART_TRADE : PLAN_BY_CODE.MASTER_MODE.monthlyPrice.toFixed(2)} <span>USDT / {activePlan === 0 ? '7' : '30'} gün</span></strong>
       </div>
       {activePlan === 0

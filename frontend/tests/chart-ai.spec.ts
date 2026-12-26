@@ -63,7 +63,7 @@ async function prepare(page: Page, options: {customer?: boolean; free?: boolean;
       if (options.noEntitlement) {
         usageReplies++
         return route.fulfill({status: 403, json: {error: {
-          code: 'access_denied', message: 'Kais AI için aktif deneme veya MASTER MODE üyeliği gerekir.',
+          code: 'access_denied', message: 'Kais AI için aktif deneme veya MASTER TRADE üyeliği gerekir.',
         }}})
       }
       const accessType = options.moderator ? 'subscriber' : options.free ? 'free' : options.customer ? 'trial' : 'owner'
@@ -147,13 +147,13 @@ for (const account of ['CUSTOMER', 'MODERATOR'] as const) test(`${account} can a
   expect(state.generations).toHaveLength(1)
 })
 
-test('account without trial or MASTER MODE sees access guidance and pricing link', async ({page}) => {
+test('account without trial or MASTER TRADE sees access guidance and pricing link', async ({page}) => {
   const state = await prepare(page, {customer: true, noEntitlement: true})
   await expect(page.getByRole('button', {name: "Kais AI'a Sor", exact: true})).toBeVisible()
   await page.getByRole('button', {name: "Kais AI'a Sor", exact: true}).click()
   const dialog = page.getByRole('dialog', {name: 'Kais AI', exact: true})
   await expect(dialog.getByRole('status')).toContainText('Ücretsiz hakkınız bitmiştir')
-  await expect(dialog.getByRole('link', {name: "MASTER MODE'a geç"})).toHaveAttribute('href', '/pricing')
+  await expect(dialog.getByRole('link', {name: "MASTER TRADE'e geç"})).toHaveAttribute('href', '/pricing')
   await expect(dialog.getByRole('button', {name: 'Grafiği yakala', exact: true})).toHaveCount(0)
   await expect(dialog.getByText('Bu analiz yatırım tavsiyesi değildir.')).toBeVisible()
   expect(state.generations).toHaveLength(0)
@@ -164,7 +164,7 @@ test('exhausted free quota shows the frosted premium wall without sending analys
   await page.getByRole('button', {name: "Kais AI'a Sor", exact: true}).click()
   const dialog = page.getByRole('dialog', {name: 'Kais AI', exact: true})
   await expect(dialog.getByRole('status')).toContainText('Ücretsiz hakkınız bitmiştir')
-  await expect(dialog.getByRole('link', {name: "MASTER MODE'a geç"})).toHaveAttribute('href', '/pricing')
+  await expect(dialog.getByRole('link', {name: "MASTER TRADE'e geç"})).toHaveAttribute('href', '/pricing')
   expect(state.generations).toHaveLength(0)
 })
 
@@ -173,7 +173,7 @@ test('exhausted daily trial quota explains the daily renewal without pushing an 
   await page.getByRole('button', {name: "Kais AI'a Sor", exact: true}).click()
   const dialog = page.getByRole('dialog', {name: 'Kais AI', exact: true})
   await expect(dialog.getByRole('status')).toContainText('Bugünkü hakkınız bitti')
-  await expect(dialog.getByRole('link', {name: "MASTER MODE'a geç"})).toHaveCount(0)
+  await expect(dialog.getByRole('link', {name: "MASTER TRADE'e geç"})).toHaveCount(0)
   expect(state.generations).toHaveLength(0)
 })
 

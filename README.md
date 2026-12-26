@@ -207,7 +207,7 @@ Auto Trade. AI Analyst retains its existing finite credits and saved-result
 behavior; it does not become unlimited. Kais chat, assistant tools and proactive
 messages are denied server-side and the assistant UI is hidden. Trial expiry
 blocks new entries; position reads, reduce-only closes and protection continue.
-LIVE entry orders, test orders, ARM and LIVE Auto Trade require paid MASTER MODE
+LIVE entry orders, test orders, ARM and LIVE Auto Trade require paid MASTER TRADE
 and retain all existing risk/consent/2FA guards; OWNER operational authority
 is preserved. Trial users may open manual LIVE entries (max 5 new positions per UTC day, TRIAL_LIVE_ENABLED, default on); live automation stays Master-only.
 Binance approval extends from the latest of now, the trial end or existing
@@ -227,7 +227,7 @@ The subscription screen reads `/api/v22/subscription/config`; Stripe plan/trial
 cards and billing controls are shown only when the existing Stripe configuration
 guard passes. No Stripe checkout/webhook behavior is changed. With only Binance
 configured, its card advertises a paid 30-day period, not a free trial. With both
-methods disabled, pricing and billing retain a Turkish MASTER MODE preview with
+methods disabled, pricing and billing retain a Turkish MASTER TRADE preview with
 the catalog price (119.90 USD / month), features and a disabled
 "Ödeme yakında açılacak" button. The preview never grants access, creates a trial,
 or invokes payment APIs. Stripe-configured screens remain unchanged. Configuration API
@@ -283,7 +283,7 @@ unchanged. Never reuse sandbox settings/accounts in production.
 4. In this sandbox only, tick the simulated payment-check confirmation and
    approve. OWNER role checks and the normal transaction/audit still execute.
 5. Refresh the customer's billing page. It must show **Binance ile ödendi**,
-   a 30-day end date and enabled MASTER MODE access. Approval must not introduce
+   a 30-day end date and enabled MASTER TRADE access. Approval must not introduce
    a free trial. Zil notifications appear; email entries remain queued.
 6. Use a new unique transaction number for each further test. The automatically
    verified smoke-test payment belongs to a separate probe user, not the manual

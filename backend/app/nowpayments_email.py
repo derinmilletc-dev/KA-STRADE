@@ -10,7 +10,7 @@ from .binance_notifications import recipient_language
 
 logger = logging.getLogger("kaistrade.nowpayments")
 
-PLAN_NAMES = {"SMART_TRADE": "Smart Trade", "MASTER_MODE": "Master Mode"}
+PLAN_NAMES = {"SMART_TRADE": "Smart Trade", "MASTER_MODE": "Master Trade"}
 MONTHS = {
     "tr": ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"],
     "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],

@@ -83,7 +83,7 @@ test('Unavailable billing data is explicit, never fabricated as expired, and can
   await expect(page.locator('.subscriptionStatusCard')).not.toContainText('No active plan')
   unavailable = false
   await page.getByRole('button', {name: 'Retry subscription', exact: true}).click()
-  await expect(page.locator('.subscriptionStatusCard')).toContainText('Master Mode')
+  await expect(page.locator('.subscriptionStatusCard')).toContainText('Master Trade')
   await expect(page.locator('.subscriptionStatusCard')).toContainText('ACTIVE')
   await expect(page.locator('.subscriptionFeedbackError')).toHaveCount(0)
   await expect(page.locator('.subscriptionHistoryPanel')).not.toContainText('No billing activity yet')
@@ -100,7 +100,7 @@ test('Checkout failure is visible and cookie-session metadata never becomes an a
     await route.fulfill({status: 503, json: {detail: 'Payment provider unavailable'}})
   })
   await page.goto(`${root}/pricing`)
-  await page.getByRole('button', {name: 'START MASTER MODE', exact: true}).click()
+  await page.getByRole('button', {name: 'START MASTER TRADE', exact: true}).click()
   await expect(page.locator('.subscriptionFeedbackError')).toHaveText('Payment provider unavailable')
   await expect(page).toHaveURL(`${root}/pricing`)
   expect(checkouts).toHaveLength(1)

@@ -1,4 +1,4 @@
--- Smart Trade (39.90 USDT, yalnız elle işlem) planı: ödeme talebi tutarı 119.90 (Master Mode) YA DA 39.90 (Smart Trade) olabilir.
+-- Smart Trade (39.90 USDT, yalnız elle işlem) planı: ödeme talebi tutarı 119.90 (Master Trade) YA DA 39.90 (Smart Trade) olabilir.
 -- Plan ayrı bir sütunda tutulmaz; ödenen tutardan çıkar (uygulama: binance_manual_payments.plan_for_amount).
 -- Tek işlem: herhangi bir adım hata verirse hiçbir şey değişmez. Mevcut satırlar (hepsi 119.90) etkilenmez.
 BEGIN;

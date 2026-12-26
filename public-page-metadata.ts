@@ -39,7 +39,7 @@ export const PAGE_METADATA = {
   ops: {title:'Operasyon Durumu | KaisTrade',description:'KaisTrade bağlantılarını, çalışma alanı durumunu ve operasyon kontrollerini görüntüleyin.'},
   live: {title:'Canlı İşlem | KaisTrade',description:'Yetkilendirilmiş canlı işlem hesabınızın bağlantı, emir ve güvenlik kontrol durumlarını takip edin.'},
   setup: {title:'Borsa Bağlantısı | KaisTrade',description:'KaisTrade borsa bağlantılarınızı yapılandırın ve demo ile canlı hesap bağlantı durumlarını inceleyin.'},
-  pricing: {title:'Abonelik Planları | KaisTrade',description:'KaisTrade deneme ve MASTER MODE planlarını karşılaştırın; özellikleri ve güncel abonelik fiyatını inceleyin.'},
+  pricing: {title:'Abonelik Planları | KaisTrade',description:'KaisTrade deneme ve MASTER TRADE planlarını karşılaştırın; özellikleri ve güncel abonelik fiyatını inceleyin.'},
   billing: {title:'Abonelik ve Ödemeler | KaisTrade',description:'KaisTrade abonelik durumunuzu, erişim sürenizi ve kullanılabilir ödeme seçeneklerini görüntüleyin.'},
   'master-trade': {title:'Master Trade Analiz | KaisTrade',description:'Kripto grafiklerini, analiz sonuçlarını ve pozisyon yönetimi araçlarını Master Trade çalışma alanında inceleyin.'},
   login: {title:'Giriş Yap | KaisTrade',description:'Piyasa analizlerinize ve işlem çalışma alanınıza ulaşmak için KaisTrade hesabınıza güvenli giriş yapın.'},

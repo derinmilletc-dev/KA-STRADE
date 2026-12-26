@@ -205,7 +205,7 @@ def test_email_error_cannot_undo_approval_or_block_bell_and_retry_does_not_dupli
     email = next(r for r in conn.outbox.values() if r["kind"] == notices.EMAIL)
     assert email["status"] == "failed" and email["last_error_code"] == "provider_timeout"
     items = run(notices.bell_items(conn,"user-a",100))
-    assert len(items) == 1 and "MASTER MODE" in items[0]["message"]
+    assert len(items) == 1 and "MASTER TRADE" in items[0]["message"]
     conn.now = email["next_attempt_at"]
     with patch.object(worker,"send_notification") as send:
         deliver(conn);deliver(conn)
@@ -301,7 +301,7 @@ def test_turkish_email_uses_existing_design_escape_and_resend_idempotency(event,
     if event == "pending":
         assert "119.90 USDT" in body["text"] and row.reference_code in body["text"] and "&payment=" in body["text"]
     if event == "approved":
-        assert "Ödemen onaylandı, MASTER MODE" in body["text"]
+        assert "Ödemen onaylandı, MASTER TRADE" in body["text"]
     if event == "rejected":
         assert "özel gerekçe" in body["text"] and "&lt;script&gt;" in body["html"]
     if event == "renewal":

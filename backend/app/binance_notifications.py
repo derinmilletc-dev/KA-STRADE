@@ -162,7 +162,7 @@ def presentation(row):
     english = row.get("language") == "en"
     event = row["event"]
     reference = row["reference_code"]
-    plan_name = payments.PLAN_NAMES.get(payments.plan_for_amount(row.get("amount")), "MASTER MODE")
+    plan_name = payments.PLAN_NAMES.get(payments.plan_for_amount(row.get("amount")), "MASTER TRADE")
     end = row["period_end"].astimezone(timezone.utc).strftime("%d.%m.%Y %H:%M UTC") if row.get("period_end") else None
     if event == "pending":
         who = f"{row.get('customer_name') or row.get('customer_email') or row['user_id']} · {row['amount']:.2f} USDT · {plan_name} · {reference}."

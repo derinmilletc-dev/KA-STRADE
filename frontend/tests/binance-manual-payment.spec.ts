@@ -41,7 +41,7 @@ async function setup(page:Page,{enabled=true,stripeEnabled=true,submitFails=fals
     await respond(row)
   })
   await page.goto('/pricing',{waitUntil:'domcontentloaded'})
-  if (stripeEnabled) await expect(page.getByRole('button',{name:'START MASTER MODE'})).toBeVisible()
+  if (stripeEnabled) await expect(page.getByRole('button',{name:'START MASTER TRADE'})).toBeVisible()
   else if (enabled) await expect(page.getByRole('region',{name:'Binance ile ödeme'})).toBeVisible()
   else await expect(page.getByRole('button',{name:'Ödeme yakında açılacak',exact:true})).toBeVisible()
   return {calls,assistant}
@@ -51,18 +51,18 @@ test('Missing Pay ID hides the method and preserves Stripe buttons',async ({page
   const {calls} = await setup(page,{enabled:false})
   await expect(page.getByRole('button',{name:'Binance ile öde',exact:true})).toHaveCount(0)
   await expect(page.getByRole('button',{name:'START FREE TRIAL'})).toBeVisible()
-  await expect(page.getByRole('button',{name:'START MASTER MODE'})).toBeVisible()
+  await expect(page.getByRole('button',{name:'START MASTER TRADE'})).toBeVisible()
   expect(calls).toEqual([])
 })
 
-test('Unconfigured Stripe shows Turkish MASTER MODE preview without Stripe trial; Binance offers 30 days',async ({page}) => {
+test('Unconfigured Stripe shows Turkish MASTER TRADE preview without Stripe trial; Binance offers 30 days',async ({page}) => {
   const {calls,assistant} = await setup(page,{stripeEnabled:false})
-  await expect(page.getByRole('region',{name:'MASTER MODE planı'})).toBeVisible()
+  await expect(page.getByRole('region',{name:'MASTER TRADE planı'})).toBeVisible()
   await expect(page.getByText('119.90 USDT',{exact:true})).toBeVisible()
   await expect(page.getByRole('button',{name:'START FREE TRIAL'})).toHaveCount(0)
-  await expect(page.getByRole('button',{name:'START MASTER MODE'})).toHaveCount(0)
+  await expect(page.getByRole('button',{name:'START MASTER TRADE'})).toHaveCount(0)
   await expect(page.locator('.subscriptionSecurityNote')).toHaveCount(0)
-  await expect(page.getByText('30 günlük MASTER MODE · Ücretsiz deneme yok. Otomatik yenileme yok.')).toBeVisible()
+  await expect(page.getByText('30 günlük MASTER TRADE · Ücretsiz deneme yok. Otomatik yenileme yok.')).toBeVisible()
   await page.getByRole('button',{name:'Binance ile öde',exact:true}).click()
   expect(calls.map(call => call.body)).toEqual([null])
   expect(assistant.requests.filter(path => /^POST .*subscription/.test(path))).toEqual([])
@@ -76,14 +76,14 @@ test('Unconfigured Stripe shows Turkish MASTER MODE preview without Stripe trial
 test('No configured method retains a priced Turkish plan with disabled payment in pricing and billing',async ({page}) => {
   const {calls,assistant} = await setup(page,{stripeEnabled:false,enabled:false})
   await expect(page.locator('.subscriptionPlan')).toHaveCount(1)
-  const card = page.getByRole('region',{name:'MASTER MODE planı'})
+  const card = page.getByRole('region',{name:'MASTER TRADE planı'})
   await expect(card.getByText('119.90 USDT',{exact:true})).toBeVisible()
   await expect(card.getByText('/ ay',{exact:true})).toBeVisible()
   await expect(card.getByRole('listitem')).toHaveCount(4)
   await expect(card.getByRole('button',{name:'Ödeme yakında açılacak',exact:true})).toBeDisabled()
   await expect(page.getByRole('region',{name:'Binance ile ödeme'})).toHaveCount(0)
   await expect(page.getByRole('alert')).toHaveCount(0)
-  await expect(page.getByRole('heading',{name:'MASTER MODE ile çalışma alanını aç.'})).toBeVisible()
+  await expect(page.getByRole('heading',{name:'MASTER TRADE ile çalışma alanını aç.'})).toBeVisible()
   await expect(page.locator('.subscriptionPage')).not.toContainText('Choose your access level')
   await page.getByRole('button',{name:'ABONELİK',exact:true}).click()
   await expect(page.getByRole('button',{name:'Ödeme yakında açılacak',exact:true})).toBeDisabled()
@@ -102,7 +102,7 @@ test('Stripe configuration becoming available restores the unchanged plans and s
   }))
   await page.reload({waitUntil:'domcontentloaded'})
   await expect(page.getByRole('button',{name:'START FREE TRIAL'})).toBeVisible()
-  await expect(page.getByRole('button',{name:'START MASTER MODE'})).toBeVisible()
+  await expect(page.getByRole('button',{name:'START MASTER TRADE'})).toBeVisible()
   await expect(page.getByText('SECURE STRIPE BILLING',{exact:true})).toBeVisible()
   await expect(page.getByText('7 days free',{exact:true})).toBeVisible()
 })
@@ -169,7 +169,7 @@ test('Paid Stripe denial remains an explicit error without opening payment detai
   await page.getByRole('button',{name:'Binance ile öde',exact:true}).click()
   await expect(page.getByRole('region',{name:'Binance ile ödeme'}).getByRole('alert')).toContainText('Ücretli Stripe')
   await expect(page.getByLabel('Binance işlem / sipariş numarası')).toHaveCount(0)
-  await expect(page.getByRole('button',{name:'START MASTER MODE'})).toBeVisible()
+  await expect(page.getByRole('button',{name:'START MASTER TRADE'})).toBeVisible()
 })
 
 test('Stripe button still submits the original checkout product without Binance mutation',async ({page}) => {
@@ -181,7 +181,7 @@ test('Stripe button still submits the original checkout product without Binance 
     checkout = route.request().postDataJSON()
     await route.fulfill({json:{checkout_url:'http://127.0.0.1:4174/billing?checkout=success'},headers})
   })
-  await page.getByRole('button',{name:'START MASTER MODE'}).click()
+  await page.getByRole('button',{name:'START MASTER TRADE'}).click()
   await expect(page).toHaveURL(/billing\?checkout=success/)
   expect(checkout).toEqual({plan:'MASTER_MODE',billing_interval:'monthly'})
   expect(calls).toEqual([])
@@ -246,7 +246,7 @@ test('Approved future Binance period is visible during trial without pretending 
 test('User payment bell opens billing and marks only the notification, without payment or order writes',async ({page}) => {
   const {calls,assistant} = await setup(page)
   const notification = {id:'binance:'+'f'.repeat(32),type:'BINANCE_APPROVED',severity:'success',
-    title:'Binance ödemen onaylandı',message:'Ödemen onaylandı, MASTER MODE 10.11.2026 tarihine kadar aktif.',
+    title:'Binance ödemen onaylandı',message:'Ödemen onaylandı, MASTER TRADE 10.11.2026 tarihine kadar aktif.',
     timestamp:'2026-10-11T00:00:00Z',read:false,target:'/billing'}
   const reads:string[] = []
   await page.route('**/api/v21/notifications**',async route => {

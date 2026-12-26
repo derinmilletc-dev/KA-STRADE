@@ -26,7 +26,7 @@ PRIVACY_NOTICE = "Resmin sitemizde saklanmaz; analiz için yapay zeka sağlayıc
 FREE_LIFETIME_LIMIT = 3
 TRIAL_DAILY_LIMIT = 5
 SMART_TRADE_DAILY_LIMIT = 10
-SUBSCRIBER_DAILY_LIMIT = 15  # MASTER MODE
+SUBSCRIBER_DAILY_LIMIT = 15  # MASTER TRADE
 TURKEY = timezone(timedelta(hours=3))  # trial days renew at 00:00 Turkey time (no DST)
 AccessType = Literal["trial", "subscriber", "owner", "free"]
 RequestStatus = Literal["processing", "succeeded", "failed", "expired"]
@@ -286,7 +286,7 @@ class ChartAiStore:
             quota = await self._period(conn, account_hash, period)
             if period.limit is not None and quota["used"] + quota["reserved"] >= period.limit:
                 message = (
-                    "Ücretsiz analiz hakkınız bitmiştir. Devam etmek için premium (MASTER MODE) alın."
+                    "Ücretsiz analiz hakkınız bitmiştir. Devam etmek için premium (MASTER TRADE) alın."
                     if period.kind == "free"
                     else f"Bugünkü {period.limit} analiz hakkınız bitti. Yarın (Türkiye saati 00:00) yenilenir."
                 )

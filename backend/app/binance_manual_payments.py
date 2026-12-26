@@ -17,12 +17,12 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 logger = logging.getLogger(__name__)
-AMOUNT = Decimal("119.90")  # Master Mode (geriye uyumlu ad)
+AMOUNT = Decimal("119.90")  # Master Trade (geriye uyumlu ad)
 # Plan, ödenen tutardan çıkar: veritabanı yalnız bu iki tutara izin verir (migration 20261029_001).
 PLAN_AMOUNTS: dict[str, Decimal] = {"MASTER_MODE": Decimal("119.90"), "SMART_TRADE": Decimal("39.90")}
-PLAN_NAMES = {"MASTER_MODE": "MASTER MODE", "SMART_TRADE": "SMART TRADE"}
-# Founding 30 kurucu fiyatı: 12 ay kesintisiz abonelik boyunca Master Mode bu tutardan yenilenir.
-# Master Mode fiyatı ileride değişirse bu tutar, plan eşlemesinde ve veritabanı tutar kuralında
+PLAN_NAMES = {"MASTER_MODE": "MASTER TRADE", "SMART_TRADE": "SMART TRADE"}
+# Founding 30 kurucu fiyatı: 12 ay kesintisiz abonelik boyunca Master Trade bu tutardan yenilenir.
+# Master Trade fiyatı ileride değişirse bu tutar, plan eşlemesinde ve veritabanı tutar kuralında
 # (binance_manual_amount_plans) izinli kalmalıdır; aksi halde kurucu üyelerin ödemesi reddedilir.
 FOUNDER_AMOUNT = Decimal("119.90")
 FOUNDER_LOCK_DAYS = 365
@@ -75,7 +75,7 @@ def plan_for_amount(amount: Any) -> str | None:
         if value == expected:
             return plan
     if value == FOUNDER_AMOUNT:
-        return "MASTER_MODE"  # kurucu fiyatı Master Mode erişimi verir
+        return "MASTER_MODE"  # kurucu fiyatı Master Trade erişimi verir
     return None
 
 

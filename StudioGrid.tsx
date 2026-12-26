@@ -522,7 +522,7 @@ export default function StudioGrid({symbol, price, demo, premium, onUpgrade, ana
 
       {tab === 'new' && <footer className="sqgFoot">
         {!demo && !premium
-          ? <button type="button" className="sqgUpgrade" onClick={onUpgrade}>{tx('Canlı grid için Smart Trade / Master Mode gerekir', 'Live grid needs Smart Trade / Master Mode')}</button>
+          ? <button type="button" className="sqgUpgrade" onClick={onUpgrade}>{tx('Canlı grid için Smart Trade / Master Trade gerekir', 'Live grid needs Smart Trade / Master Trade')}</button>
           : step < 3 ? <button type="button" className="sgwNext" disabled={!params} onClick={() => setStep(step === 1 ? 2 : 3)}>{step === 1 ? tx('Devam · para ve risk', 'Next · money & risk') : tx('Devam · onay', 'Next · confirm')}</button>
           : <HoldButton ms={holdMs} tone={params?.mode === 'SHORT' ? 'sell' : 'buy'} disabled={!canStart}
               label={busy || tx(`Basılı tut · ${startWord} grid başlat`, `Hold · start ${startWord} grid`)} onDone={() => void start()}

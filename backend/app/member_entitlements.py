@@ -16,7 +16,7 @@ from .subscription_core import entitlement_snapshot, parse_datetime
 # Ücretli planlar (gerçek emir hakkı verenler). Binance elle ödemede plan, ödenen tutardan çıkar.
 PAID_PLANS = frozenset({"MASTER_MODE", "SMART_TRADE"})
 # AI Analist günlük analiz hakkı: ücretli plan 40, deneme/ücretsiz 7. Yalnız OWNER sınırsızdır.
-ANALYST_PAID_DAILY = 40  # MASTER MODE
+ANALYST_PAID_DAILY = 40  # MASTER TRADE
 ANALYST_SMART_TRADE_DAILY = 25
 SMART_TRADE_FEATURES = ["Manuel işlem (Demo ve Canlı)", "KAIS Rehber", "KAIS AI asistanı", "Analiz Stüdyosu", "AI Analist ve Scanner", "Stop, hedef ve pozisyon koruması", "Grid işlemleri", "Demo hesapta tüm stratejiler", "7/24 destek", "30 günlük erişim", "Elle yenileme"]
 
@@ -67,7 +67,7 @@ def access(subscription: dict[str, Any], user: dict[str, Any]) -> dict[str, Any]
     from .free_trial import enabled as trial_enabled
     if enabled() or free_trial or trial_enabled():
         # Ücretli üyelik (Binance) veya deneme açıkken KAIS AI yalnız aktif deneme ya da ücretli planla
-        # (Smart Trade, Master Mode) kullanılır; planı olmayan üye kullanamaz.
+        # (Smart Trade, Master Trade) kullanılır; planı olmayan üye kullanamaz.
         result["assistantAllowed"] = premium
     if free_trial or trial_enabled():
         # Aktif deneme üyeleri de asistanı (sesli dahil) kullanır; günlük hakları assistant_api içinde kısıtlanır.
