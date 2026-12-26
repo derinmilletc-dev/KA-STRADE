@@ -7294,6 +7294,10 @@
   "Üye numarasını kopyala": "Copy member number",
   "Önce Binance anahtarını bağla (2. adım).": "First connect your Binance key (step 2).",
   "Önce \"Şartlarım\" bölümünü doldurup kaydet (1. adım).": "First fill in and save the \"My terms\" section (step 1).",
+  "Önce Futures cüzdanında yeterli bakiye olmalı.": "First there must be enough balance in your Futures wallet.",
+  "Bakiyeyi yeniden kontrol et": "Re-check balance",
+  "Şartlarımı doldur": "Fill in my terms",
+  "Şartlarını doldurabilmek için önce Binance anahtarını bağlaman gerekiyor. Bakiyene göre sınırlar anahtar bağlanınca burada açılır.": "To fill in your terms, first connect your Binance key. Limits based on your balance open up here once the key is connected.",
   "Temizle": "Clear",
   "Silinsin mi?": "Delete?",
   "Bildirimleri temizle": "Clear notifications",
@@ -12451,7 +12455,8 @@
   "Geçerlilik sonu": "Valid until"
  },
  "p": [
-    ["Futures hesabında en az {} USDT olmalı; şu an {} USDT var. Parayı Futures cüzdanına aktarınca şartlarını kaydedebilirsin.", "Your Futures account needs at least {} USDT; it currently has {} USDT. Move funds to your Futures wallet, then you can save your terms."],
+    ["Futures hesabında en az {} USDT olmalı; şu an {} USDT var. Parayı Futures cüzdanına aktar, sonra aşağıdan yeniden kontrol et.", "Your Futures account needs at least {} USDT; it currently has {} USDT. Move funds to your Futures wallet, then re-check below."],
+    ["Şartlarını doldurabilmek için Futures cüzdanında en az {} USDT olmalı. Parayı aktardıktan sonra bu bölüm açılır.", "To fill in your terms, your Futures wallet needs at least {} USDT. This section opens once you have moved the funds."],
   [
    "Fiyat stopuna yaklaştı: %{} kaldı.",
    "Price is near your stop: {}% left."
