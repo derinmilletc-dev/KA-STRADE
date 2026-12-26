@@ -151,3 +151,35 @@
   #root #support-card .spCase { grid-template-columns: auto minmax(0,1fr) auto; padding: 12px 14px; gap: 10px; }
   #root #support-card .spCase > svg { display: none; }
 }
+
+/* Destek sayfası yeni düzen: taleplerim, sık sorular, tek "yaz" butonu */
+#root #support-card .scSearch { margin: 0; }
+#root #support-card :is(.scMore, .spMore) { justify-self: center; min-height: 40px; padding: 0 18px; border: 0 !important; border-radius: 12px; background: transparent !important; color: #34d399; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+#root #support-card .spOpen { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; width: 100%; border: 0 !important; border-radius: 16px; background: #34d399 !important; color: #05261c !important; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+#root #support-card .spOpen svg { width: 19px; height: 19px; }
+#root #support-card .spForm { display: grid; gap: 14px; min-width: 0; }
+#root #support-card .spFormHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#root #support-card .spFormHead h3 { margin: 0; font-size: 17px; color: #edf2f8; }
+#root #support-card .spFormHead button { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 0 !important; border-radius: 12px; background: rgba(255,255,255,.07) !important; color: #c9d4e0; cursor: pointer; }
+#root #support-card .spFormHead button svg { width: 18px; height: 18px; }
+#root #support-card .spForm .spTopics { display: flex; flex-wrap: wrap; gap: 8px; }
+#root #support-card .spForm .spTopics button { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 13px; border-radius: 999px; box-shadow: none; transform: none; }
+#root #support-card .spForm .spTopics button svg { width: 16px; height: 16px; margin: 0; transform: none; }
+#root #support-card .spForm .spTopics button b { font-size: 13px; }
+#root #support-card .spForm .spTopics button small { display: none; }
+#root #support-card .spSuggest { display: grid; gap: 6px; padding: 4px 12px 8px; }
+#root #support-card .spSuggest > small { color: #8fa1b5; font-size: 12px; }
+#root #support-card .spSuggest button { width: 100%; min-height: 40px; padding: 9px 12px; border: 0 !important; border-radius: 12px; background: rgba(52,211,153,.12) !important; color: #d1fae5; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+#root #support-card .spSuggest p { margin: 6px 2px 2px; color: #c9d4e0; font-size: 13.5px; line-height: 1.55; }
+#root #support-card .spDiag { display: grid; gap: 4px; padding: 8px 14px 6px; font-size: 13px; color: #c9d4e0; }
+#root #support-card .spDiag label { display: flex; align-items: center; gap: 9px; min-height: 30px; cursor: pointer; }
+#root #support-card .spDiag input { width: 18px; height: 18px; min-height: 0; margin: 0; flex: none; accent-color: #34d399; }
+#root #support-card .spDiag summary { color: #8fa1b5; font-size: 12.5px; cursor: pointer; }
+#root #support-card .spDiag pre { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 12.5px; line-height: 1.55; color: #9aa9ba; }
+#root #support-card .spThread p { white-space: pre-wrap; }
+#root #support-card .spSolved { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 12px; border-radius: 16px; background: rgba(255,255,255,.05) !important; color: #c9d4e0; font-size: 14px; }
+#root #support-card .spSolved b { flex: 1 1 100%; text-align: center; color: #edf2f8; }
+#root #support-card .spSolved button { min-height: 40px; padding: 0 18px; border: 0 !important; border-radius: 12px; background: rgba(255,255,255,.09) !important; color: #edf2f8; font: inherit; font-weight: 700; cursor: pointer; }
+html body #root main.v26App #support-card .spForm .spTopics button svg { margin: 0 8px 0 0 !important; }
+html body #root main.v26App #support-card .spCaseMain b { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; }
+html body #root main.v26App .scWrap #support-card .scBlock { border: 0 !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; }
