@@ -47,3 +47,28 @@ html body #root main.v26App .kcLinks b { font-size: 13.5px; font-weight: 600; ov
 html body #root main.v26App .kcLinks svg { flex: none; width: 17px; height: 17px; color: #8fa1b5 !important; }
 html body #root main.v26App .kc .kcFoot { padding: 0 6px !important; color: #6b7a8c !important; font-size: 12px; line-height: 1.55; text-align: center; }
 html body #root main.v26App section.kc { padding: 0 0 24px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+html body #root main.v26App section.kc { max-width: 1000px; }
+html body #root main.v26App .kcLeft, .kcRight { display: grid; gap: 12px; align-content: start; min-width: 0; }
+html body #root main.v26App .kc .kcCard { background: #10141b !important; border: 1px solid rgba(255,255,255,.07) !important; border-radius: 16px; }
+html body #root main.v26App .kcChart { padding: 12px !important; min-width: 0; }
+html body #root main.v26App .kcChartTop { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+html body #root main.v26App .kcChartTop p { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+html body #root main.v26App .kcChartTop p b { font-size: 15px; color: #34d399 !important; }
+html body #root main.v26App .kcChartTop p b[data-down] { color: #f87171 !important; }
+html body #root main.v26App .kcChartTop p span { font-size: 12px; color: #8fa1b5 !important; }
+html body #root main.v26App .kcChartTop div { display: flex; gap: 2px; }
+html body #root main.v26App .kc .kcChartTop button { min-height: 30px; min-width: 40px; padding: 0 8px !important; border: 0 !important; border-radius: 8px; background: transparent !important; color: #8fa1b5 !important; font-size: 12px; font-weight: 700; }
+html body #root main.v26App .kc .kcChartTop button[aria-pressed="true"] { background: rgba(255,255,255,.09) !important; color: #edf2f8 !important; }
+html body #root main.v26App .kcCanvas, .kc .kcChartEmpty { height: 210px; min-width: 0; }
+html body #root main.v26App .kc .kcChartEmpty { display: flex; align-items: center; justify-content: center; gap: 8px; color: #8fa1b5 !important; font-size: 13px; }
+html body #root main.v26App .kc .kcChartEmpty button { border: 0 !important; background: transparent !important; color: #34d399 !important; font-weight: 700; }
+html body #root main.v26App .kcField > span { display: flex; justify-content: space-between; gap: 8px; }
+html body #root main.v26App .kcField em { font-style: normal; }
+html body #root main.v26App .kc .kcQuick button[aria-pressed="true"] { background: rgba(52,211,153,.16) !important; color: #34d399 !important; }
+html body #root main.v26App .kc .kcQuick button:disabled { opacity: .45; }
+html body #root main.v26App .kc button.kcMain[data-side="sell"]:not(:disabled) { background: #f87171 !important; color: #2b0707 !important; }
+@media (min-width: 900px) {
+  html body #root main.v26App section.kc { grid-template-columns: minmax(0, 1fr) 400px; max-width: 1000px; }
+  html body #root main.v26App .kcHead { grid-column: 1 / -1; }
+  html body #root main.v26App .kcCanvas, html body #root main.v26App .kc .kcChartEmpty { height: 340px; }
+}

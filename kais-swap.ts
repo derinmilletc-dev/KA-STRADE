@@ -19,7 +19,7 @@ export function toUnits(text: string, decimals: number): string | null {
 }
 export const fromUnits = (units: string, decimals: number) => Number(units) / 10 ** decimals
 
-export type Order = {inputMint: string; outputMint: string; inAmount: string; outAmount: string; otherAmountThreshold: string; priceImpact: number; transaction: string; requestId: string; lastValidBlockHeight?: string; errorCode?: number}
+export type Order = {inUsdValue?: number; inputMint: string; outputMint: string; inAmount: string; outAmount: string; otherAmountThreshold: string; priceImpact: number; transaction: string; requestId: string; lastValidBlockHeight?: string; errorCode?: number}
 export type TokenInfo = {usdPrice: number | null; liquidity: number | null; holders: number | null; topHolders: number | null}
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
@@ -52,4 +52,29 @@ export async function order(side: Side, amount: string, taker?: string): Promise
 
 export async function execute(signedTransaction: string, requestId: string, lastValidBlockHeight?: string): Promise<{status: string; signature?: string; code?: number}> {
   return await call(`${API}/swap/v2/execute`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({signedTransaction, requestId, ...(lastValidBlockHeight ? {lastValidBlockHeight} : {})})}) as {status: string; signature?: string; code?: number}
+}
+
+export type Balances = {SOL: number; KAIS: number}
+export async function balances(address: string): Promise<Balances> {
+  const data = await call(`${API}/ultra/v1/holdings/${encodeURIComponent(address)}`) as Record<string, any>
+  const kais = (data.tokens?.[KAIS_MINT] ?? []) as {uiAmount?: number}[]
+  return {SOL: num(data.uiAmount) ?? 0, KAIS: kais.reduce((sum, item) => sum + (num(item.uiAmount) ?? 0), 0)}
+}
+
+export type Point = {time: number; value: number}
+/** Saatlik kapanışlar; işlem olmayan saatler son fiyatla doldurulur, böylece zaman ekseni doğru kalır. */
+export function fillHours(rows: number[][], now: number): Point[] {
+  const trades = rows.filter(row => Number.isFinite(row[0]) && row[4] > 0).sort((a, b) => a[0] - b[0])
+  const points: Point[] = []
+  const end = Math.floor(now / 3600) * 3600
+  trades.forEach((row, index) => {
+    const start = Math.floor(row[0] / 3600) * 3600
+    const until = index + 1 < trades.length ? Math.floor(trades[index + 1][0] / 3600) * 3600 : end + 3600
+    for (let time = start; time < until; time += 3600) points.push({time, value: row[4]})
+  })
+  return points
+}
+export async function history(): Promise<Point[]> {
+  const data = await call(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${KAIS_POOL}/ohlcv/hour?limit=1000&currency=usd&token=${KAIS_MINT}`) as Record<string, any>
+  return fillHours(data.data?.attributes?.ohlcv_list ?? [], Date.now() / 1000)
 }
