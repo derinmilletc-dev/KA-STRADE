@@ -199,10 +199,13 @@ async def request_invoice(order_id: str, plan: str, amount: Decimal) -> tuple[st
     return invoice_id, url
 
 
-async def create_invoice(conn: payments.PaymentConnection, user_id: str, plan: str) -> dict[str, Any]:
+async def create_invoice(conn: payments.PaymentConnection, user_id: str, plan: str,
+                         price: Decimal | None = None) -> dict[str, Any]:
+    """price yalnız sunucuda hesaplanan indirimli tutardır; istemciden gelmez."""
     amount = payments.PLAN_AMOUNTS.get(plan)
     if amount is None:
         raise HTTPException(422, "Bilinmeyen plan.")
+    amount = price or amount
     reuse: Mapping[str, Any] | None = None
     order_id = uuid.uuid4().hex
     async with payments.storage(conn):
@@ -211,8 +214,8 @@ async def create_invoice(conn: payments.PaymentConnection, user_id: str, plan: s
         reuse = await conn.fetchrow(
             """SELECT id,plan,price_amount,invoice_url,status FROM nowpayments_payments
                WHERE user_id=$1 AND plan=$2 AND status = ANY($3::text[]) AND erased_at IS NULL
-                 AND invoice_url IS NOT NULL AND created_at > clock_timestamp() - ($4 * INTERVAL '1 hour')
-               ORDER BY created_at DESC LIMIT 1""", user_id, plan, list(OPEN_STATUSES), INVOICE_REUSE_HOURS,
+                 AND invoice_url IS NOT NULL AND created_at > clock_timestamp() - ($4 * INTERVAL '1 hour') AND price_amount=$5
+               ORDER BY created_at DESC LIMIT 1""", user_id, plan, list(OPEN_STATUSES), INVOICE_REUSE_HOURS, amount,
         )
         if reuse is None:
             await conn.execute(

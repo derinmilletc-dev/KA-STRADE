@@ -1,9 +1,9 @@
 // Solana cüzdanları. Kurtarma kelimesi ya da özel anahtar siteye hiç gelmez; yalnız imza istenir.
 import {VersionedTransaction} from '@solana/web3.js'
 
-export type Wallet = {name: string; icon?: string; connect: () => Promise<string>; sign: (transaction: Uint8Array) => Promise<Uint8Array>}
+export type Wallet = {name: string; icon?: string; connect: () => Promise<string>; sign: (transaction: Uint8Array) => Promise<Uint8Array>; signText?: (text: Uint8Array) => Promise<Uint8Array>}
 
-type Legacy = {connect: () => Promise<unknown>; publicKey?: {toString(): string} | null; signTransaction: (tx: VersionedTransaction) => Promise<VersionedTransaction>}
+type Legacy = {connect: () => Promise<unknown>; publicKey?: {toString(): string} | null; signTransaction: (tx: VersionedTransaction) => Promise<VersionedTransaction>; signMessage?: (message: Uint8Array, display?: string) => Promise<{signature: Uint8Array} | Uint8Array>}
 
 /** Eski yöntemle sayfaya kendini ekleyen cüzdan (Phantom, Solflare, Backpack ve benzerleri). */
 function legacy(name: string, provider: Legacy): Wallet {
@@ -16,6 +16,7 @@ function legacy(name: string, provider: Legacy): Wallet {
       return address
     },
     sign: async transaction => (await provider.signTransaction(VersionedTransaction.deserialize(transaction))).serialize(),
+    signText: provider.signMessage ? async text => { const result = await provider.signMessage!(text, 'utf8'); return result instanceof Uint8Array ? result : result.signature } : undefined,
   }
 }
 
@@ -24,6 +25,7 @@ function standard(source: any): Wallet | null {
   const connect = source?.features?.['standard:connect']
   const signing = source?.features?.['solana:signTransaction']
   if (!connect || !signing || typeof source.name !== 'string') return null
+  const texting = source.features?.['solana:signMessage']
   let account: {address: string} | undefined
   return {
     name: source.name,
@@ -35,6 +37,7 @@ function standard(source: any): Wallet | null {
       return account.address
     },
     sign: async transaction => (await signing.signTransaction({account, transaction, chain: 'solana:mainnet'}))[0].signedTransaction,
+    signText: texting ? async message => (await texting.signMessage({account, message}))[0].signature : undefined,
   }
 }
 
@@ -62,6 +65,11 @@ export function watchWallets(update: (wallets: Wallet[]) => void): () => void {
 
 const fromBase64 = (text: string) => Uint8Array.from(atob(text), c => c.charCodeAt(0))
 const toBase64 = (bytes: Uint8Array) => { let s = ''; for (const byte of bytes) s += String.fromCharCode(byte); return btoa(s) }
+
+export async function signText(wallet: Wallet, text: string): Promise<string> {
+  if (!wallet.signText) throw new Error('unsupported')
+  return toBase64(await wallet.signText(new TextEncoder().encode(text)))
+}
 
 export async function signSwap(wallet: Wallet, base64: string, address: string): Promise<string> {
   const bytes = fromBase64(base64)
