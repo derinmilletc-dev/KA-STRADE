@@ -241,6 +241,8 @@ async def place_open(member_no: str, body: OpenOrder, request: Request):
     await signed(request, "POST", "/fapi/v1/leverage", key, secret, offset, {"symbol": summary["symbol"], "leverage": summary["leverage"]})
     placed = await signed(request, "POST", "/fapi/v1/order", key, secret, offset, params)
     await team.write_log(request, user_id, actor, "order_open", f"{summary['symbol']} {summary['side']} {summary['quantity']} @ piyasa, {summary['leverage']}x")
+    from .managed_member import notify_member
+    await notify_member(request, user_id, "Ekip hesabında işlem açtı", f"Kais ekibi hesabında {summary['symbol']} için {'long' if summary['side'] == 'BUY' else 'short'} işlem açtı: {summary['quantity']} adet, yaklaşık {summary['notional']} USDT, {summary['leverage']}x kaldıraç. Ayrıntılar Kais Yönetsin sayfasındaki erişim kaydında.")
     return result_view("live", True, summary, (placed or {}).get("orderId") if isinstance(placed, dict) else None)
 
 
@@ -265,4 +267,6 @@ async def close_position(member_no: str, body: CloseOrder, request: Request):
         return result_view("dry_run", False, summary)
     placed = await signed(request, "POST", "/fapi/v1/order", key, secret, offset, params)
     await team.write_log(request, user_id, actor, "order_close", f"{body.symbol} {side} {quantity} (azaltma-yönlü)")
+    from .managed_member import notify_member
+    await notify_member(request, user_id, "Ekip hesabında pozisyon kapattı", f"Kais ekibi hesabında {body.symbol} pozisyonunu kapattı ({quantity} adet). Ayrıntılar Kais Yönetsin sayfasındaki erişim kaydında.")
     return result_view("live", True, summary, (placed or {}).get("orderId") if isinstance(placed, dict) else None)

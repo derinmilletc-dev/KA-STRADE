@@ -3,6 +3,8 @@ import {ChevronLeft, ChevronRight, Check, ShieldCheck} from 'lucide-react'
 import {API_BASE} from './api'
 import {fetchWithTimeout} from './master-trade-request'
 import {accountRequest} from './account-settings-api'
+import {LiveStatus, StopTeam, Documents, KeyGuide, ManagedFaq} from './ManagedLive'
+import {FAQS} from './support-faq'
 import './managed-account.css'
 
 type Row = {id: string; symbol: string; direction?: string; created_at?: string; realized_pnl: number}
@@ -267,6 +269,11 @@ export default function ManagedAccount({active}: {active: boolean}) {
       {signMsg && <p className="mgMsg bad" role="status">{signMsg}</p>}
     </section>
 
+    <LiveStatus enabled={!!contract?.accepted}/>
+    {!contract?.key_ready && <KeyGuide/>}
+    <StopTeam accepted={!!contract?.accepted} onStopped={() => { void accountRequest<Terms>('/managed/terms').then(fill); loadContract() }}/>
+    <Documents accepted={!!contract?.accepted} version={contract?.version}/>
+    <ManagedFaq items={FAQS.filter(item => item.category === 'managed')}/>
     {accessLog.length > 0 && <section className="mgCard" aria-labelledby="mg-log">
       <h3 id="mg-log">Ekip erişim kaydı</h3>
       <ul className="mgTrades">{accessLog.slice(0, 5).map((entry, index) => <li key={`${entry.at}-${index}`}><span><b>{entry.by}</b><small>Hesabın görüntülendi</small></span><em>{new Date(entry.at * 1000).toLocaleString('tr-TR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</em></li>)}</ul>
