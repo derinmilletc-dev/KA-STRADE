@@ -68,5 +68,18 @@ def test_certificate_email_is_english_and_escapes_the_name():
                                             now=datetime(2026, 12, 26, tzinfo=timezone.utc))
     assert subject == "Your KaisTrade membership certificate"
     assert "4,512,300 KAIS" in text and "KS-7Z8A7N" in text and "26 December 2026" in text
-    assert "is a verified member of KaisTrade." in html
+    assert "cid:kaistrade-membership-certificate" in html
     assert "Ay&lt;b&gt; Yılmaz" in html and "Ay<b>" not in html
+
+
+def test_certificate_image_matches_the_site_card_size():
+    from datetime import datetime, timezone
+    from io import BytesIO
+
+    from PIL import Image
+
+    from app import kais_card
+
+    png = kais_card.render(name="Ayşegül Çağrı Öztürk-Şahin İbrahimoğlu", wallet="7z8a7NpvPrPrw28n", balance=Decimal(4000000),
+                           discount=10, now=datetime(2026, 12, 26, tzinfo=timezone.utc))
+    assert Image.open(BytesIO(png)).size == (1080, 1350)

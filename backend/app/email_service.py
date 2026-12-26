@@ -341,7 +341,9 @@ def send_auth_email(*, to_email: str, display_name: str, subject: str, title: st
 
 
 def send_email_message(*, to_email: str, subject: str, text: str, html: str,
-                       idempotency_key: str | None = None, idempotency_prefix: str = "chart-ai-") -> None:
+                       idempotency_key: str | None = None, idempotency_prefix: str = "chart-ai-",
+                       inline_png: tuple[str, bytes] | None = None) -> None:
+    """inline_png = (cid, veri): HTML içinde cid: ile gösterilen ve indirilebilen görsel."""
     selected = provider()
     try:
         validate_configuration()
@@ -351,6 +353,9 @@ def send_email_message(*, to_email: str, subject: str, text: str, html: str,
                        "subject": subject, "html": html, "text": text}
             if reply_to:
                 payload["reply_to"] = reply_to
+            if inline_png:
+                payload["attachments"] = [{"filename": inline_png[0] + ".png", "content_id": inline_png[0],
+                                           "content": base64.b64encode(inline_png[1]).decode("ascii")}]
             with httpx.Client(timeout=10.0, follow_redirects=False) as client:
                 headers = {
                     "Authorization": "Bearer " + os.environ["RESEND_API_KEY"].strip(),
@@ -383,6 +388,9 @@ def send_email_message(*, to_email: str, subject: str, text: str, html: str,
                 message["Reply-To"] = reply_to
             message.set_content(text)
             message.add_alternative(html, subtype="html")
+            if inline_png:
+                message.get_payload()[1].add_related(inline_png[1], "image", "png", cid=f"<{inline_png[0]}>",
+                                                     disposition="inline", filename=inline_png[0] + ".png")
             raw = base64.urlsafe_b64encode(message.as_bytes()).decode("ascii")
             result = build("gmail", "v1", credentials=credentials, cache_discovery=False).users().messages().send(
                 userId="me", body={"raw": raw},
