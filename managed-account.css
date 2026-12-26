@@ -318,3 +318,7 @@ html body #root main.v26App .mg .mgToast.warn{border-color:rgba(184,147,47,.6)!i
 html body #root main.v26App .mg .mgToast.bad{border-color:rgba(226,85,79,.6)!important}
 @keyframes mgToastIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 @media (min-width:900px){html body #root main.v26App .mg .mgToast{bottom:32px!important}}
+html body #root main.v26App .mg .mgNo .mgNoActs{grid-area:c!important;display:flex!important;gap:8px!important;align-items:center!important}
+html body #root main.v26App .mg .mgNo .mgNoActs .mgCopy{grid-area:auto!important}
+html body #root main.v26App .mg .mgNo .mgEye{width:32px!important;padding:0!important;justify-content:center!important}
+html body #root main.v26App .mg .mgNo .mgEye svg{width:16px!important;height:16px!important}

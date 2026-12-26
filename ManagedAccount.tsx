@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
-import {ChevronLeft, ChevronRight, Check, Copy, ShieldCheck, UsersRound, Settings2, Wallet, CalendarDays, FileText} from 'lucide-react'
+import {ChevronLeft, ChevronRight, Check, Copy, Eye, EyeOff, ShieldCheck, UsersRound, Settings2, Wallet, CalendarDays, FileText} from 'lucide-react'
 import {accountRequest} from './account-settings-api'
 import {FeeCard, LiveStatus, StopTeam, Documents, KeyGuide, ManagedFaq, dateLocale} from './ManagedLive'
 import {FAQS} from './support-faq'
@@ -48,6 +48,8 @@ function DoneCard({onGo, onClose}: {onGo: (tab: Tab) => void; onClose?: () => vo
 
 function MemberNo({no}: {no: string}) {
   const [copied, setCopied] = useState(false)
+  const [shown, setShown] = useState(false)
+  const masked = `${no.slice(0, 3)}${'•'.repeat(Math.max(no.length - 7, 3))}${no.slice(-4)}`
   const copy = async () => {
     try { await navigator.clipboard.writeText(no) } catch {
       const area = document.createElement('textarea'); area.value = no; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0'
@@ -57,9 +59,10 @@ function MemberNo({no}: {no: string}) {
   }
   return <div className="mgNo">
     <span>Üye numaran</span>
-    <b>{no}</b>
-    <button type="button" className="mgCopy" onClick={() => void copy()} aria-label="Üye numarasını kopyala">{copied ? <Check aria-hidden="true"/> : <Copy aria-hidden="true"/>}<span>{copied ? 'Kopyalandı' : 'Kopyala'}</span></button>
-    <small>Ekip seni bu numarayla bulur. Bu bir şifre değildir; kimseyle anahtarını paylaşma.</small>
+    <b aria-label={shown ? no : 'Gizli'}>{shown ? no : masked}</b>
+    <div className="mgNoActs"><button type="button" className="mgCopy mgEye" onClick={() => setShown(value => !value)} aria-label={shown ? 'Numarayı gizle' : 'Numarayı göster'} aria-pressed={shown}>{shown ? <EyeOff aria-hidden="true"/> : <Eye aria-hidden="true"/>}</button>
+    <button type="button" className="mgCopy" onClick={() => void copy()} aria-label="Üye numarasını kopyala">{copied ? <Check aria-hidden="true"/> : <Copy aria-hidden="true"/>}<span>{copied ? 'Kopyalandı' : 'Kopyala'}</span></button></div>
+    <small>Ekip seni bu numarayla bulur; yalnızca ekibe ver. Binance anahtarın ve şifren ise kimseyle paylaşılmaz.</small>
   </div>
 }
 
