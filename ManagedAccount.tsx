@@ -66,6 +66,11 @@ function MemberNo({no}: {no: string}) {
 export default function ManagedAccount({active}: {active: boolean}) {
   const [tab, setTab] = useState<Tab | null>(null)
   const [justDone, setJustDone] = useState(false)
+  const [checking, setChecking] = useState(false)
+  const [toast, setToast] = useState<{text: string; kind: 'ok' | 'warn' | 'bad'} | null>(null)
+  const toastTimer = useRef<number | undefined>(undefined)
+  const flash = (text: string, kind: 'ok' | 'warn' | 'bad') => { window.clearTimeout(toastTimer.current); setToast({text, kind}); toastTimer.current = window.setTimeout(() => setToast(null), 3200) }
+  useEffect(() => () => window.clearTimeout(toastTimer.current), [])
   const [report, setReport] = useState<Report | null>(null)
   const [loadError, setLoadError] = useState('')
   const [cursor, setCursor] = useState(() => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), 1) })
@@ -238,12 +243,23 @@ export default function ManagedAccount({active}: {active: boolean}) {
   const stepNow = !contract?.key_ready ? 0 : !contract.terms_ready ? 1 : !contract.accepted ? 2 : 3
   const needBalance = !!contract?.key_ready && !!rules?.below_min
   const gated = !!contract && !contract.accepted && (!contract.key_ready || needBalance)
-  const recheck = async () => { try { setRules(await accountRequest<Rules>('/managed/rules')) } catch { setRules(null) } loadContract() }
+  const recheck = async () => {
+    if (checking) return
+    setChecking(true)
+    try {
+      const next = await accountRequest<Rules>('/managed/rules')
+      setRules(next); loadContract()
+      if (next.balance === null || next.balance === undefined) flash('Bakiye okunamadı. Biraz sonra tekrar dene.', 'bad')
+      else if (next.below_min) flash(`Bakiye hâlâ yetersiz: ${money(next.balance)} USDT (en az ${money(next.min_balance, 0)} gerekli).`, 'warn')
+      else flash('Bakiye yeterli. Şartlarını doldurabilirsin.', 'ok')
+    } catch { flash('Kontrol edilemedi. Biraz sonra tekrar dene.', 'bad') } finally { setChecking(false) }
+  }
   const stepsDone = [contract?.terms_ready, contract?.key_ready, contract?.accepted].filter(Boolean).length
   const current: Tab = tab ?? (contract?.accepted ? 'account' : 'setup')
   const openGuide = () => { setTab('docs'); window.setTimeout(() => document.getElementById('mg-key-guide')?.scrollIntoView({behavior: 'smooth', block: 'start'}), 120) }
   const pickTab = (next: Tab) => { setTab(next); window.scrollTo({top: 0, behavior: 'smooth'}) }
   return <div className="mg">
+    {toast && <div className={`mgToast ${toast.kind}`} role="status" aria-live="polite">{toast.text}</div>}
     <header className="mgHead">
       <span className="mgHeadIcon" aria-hidden="true"><UsersRound/></span>
       <div><h2>Kais Yönetsin</h2><p>Hesabını ekibe emanet et; sınırlarını sen belirle, sonucu buradan izle.</p></div>
@@ -271,7 +287,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
       </ol>
       {contract?.enabled && !contract.accepted && !reading && contract.terms_ready && contract.key_ready && <button type="button" className="mgSave" onClick={() => { setAtEnd(false); setAgreeRead(false); setAgreeLoss(false); setReading(true) }}>Sözleşmeyi oku ve onayla</button>}
       {contract?.enabled && !contract.accepted && !reading && !contract.key_ready && <button type="button" className="mgSave" onClick={() => window.location.assign('/master-trade?tab=baglanti')}>Binance anahtarını bağla</button>}
-      {contract?.enabled && !contract.accepted && !reading && contract.key_ready && needBalance && <><p className="mgBlock" role="status">{rules ? `Futures hesabında en az ${money(rules.min_balance, 0)} USDT olmalı; şu an ${money(rules.balance ?? 0)} USDT var. Parayı Futures cüzdanına aktar, sonra aşağıdan yeniden kontrol et.` : ''}</p><button type="button" className="mgSave" onClick={() => void recheck()}>Bakiyeyi yeniden kontrol et</button></>}
+      {contract?.enabled && !contract.accepted && !reading && contract.key_ready && needBalance && <><p className="mgBlock" role="status">{rules ? `Futures hesabında en az ${money(rules.min_balance, 0)} USDT olmalı; şu an ${money(rules.balance ?? 0)} USDT var. Parayı Futures cüzdanına aktar, sonra aşağıdan yeniden kontrol et.` : ''}</p><button type="button" className="mgSave" disabled={checking} onClick={() => void recheck()}>{checking ? 'Kontrol ediliyor…' : 'Bakiyeyi yeniden kontrol et'}</button></>}
       {contract?.enabled && !contract.accepted && !reading && contract.key_ready && !needBalance && !contract.terms_ready && <button type="button" className="mgSave" onClick={() => document.getElementById('mg-terms')?.scrollIntoView({behavior: 'smooth', block: 'start'})}>Şartlarımı doldur</button>}
       {contract?.enabled && contract.accepted && <button type="button" className="mgGhost" disabled={signing} onClick={() => void withdraw()}>Onayı geri çek</button>}
       {reading && contract && <div className="mgDoc" role="region" aria-label={contract.title}>

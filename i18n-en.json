@@ -7306,6 +7306,9 @@
   "Günlük sonuçların ve ekibin işlemleri.": "Your daily results and the team's trades.",
   "Aylık rapor ve sözleşme kopyan.": "Monthly report and your agreement copy.",
   "Sırada": "Up next",
+  "Bakiye okunamadı. Biraz sonra tekrar dene.": "Could not read the balance. Try again shortly.",
+  "Bakiye yeterli. Şartlarını doldurabilirsin.": "Balance is sufficient. You can fill in your terms.",
+  "Kontrol edilemedi. Biraz sonra tekrar dene.": "Could not check. Try again shortly.",
   "Temizle": "Clear",
   "Silinsin mi?": "Delete?",
   "Bildirimleri temizle": "Clear notifications",
@@ -12463,6 +12466,7 @@
   "Geçerlilik sonu": "Valid until"
  },
  "p": [
+    ["Bakiye hâlâ yetersiz: {} USDT (en az {} gerekli).", "Balance is still too low: {} USDT (minimum {} required)."],
     ["Futures hesabında en az {} USDT olmalı; şu an {} USDT var. Parayı Futures cüzdanına aktar, sonra aşağıdan yeniden kontrol et.", "Your Futures account needs at least {} USDT; it currently has {} USDT. Move funds to your Futures wallet, then re-check below."],
     ["Şartlarını doldurabilmek için Futures cüzdanında en az {} USDT olmalı. Parayı aktardıktan sonra bu bölüm açılır.", "To fill in your terms, your Futures wallet needs at least {} USDT. This section opens once you have moved the funds."],
   [
