@@ -220,6 +220,9 @@ export default function ManagedAccount({active}: {active: boolean}) {
     <small>{hint}</small>
   </label>
 
+  const needBalance = !!contract?.key_ready && !!rules?.below_min
+  const gated = !!contract && !contract.accepted && (!contract.key_ready || needBalance)
+  const recheck = async () => { try { setRules(await accountRequest<Rules>('/managed/rules')) } catch { setRules(null) } loadContract() }
   const stepsDone = [contract?.terms_ready, contract?.key_ready, contract?.accepted].filter(Boolean).length
   const current: Tab = tab ?? (contract?.accepted ? 'account' : 'setup')
   const pickTab = (next: Tab) => { setTab(next); window.scrollTo({top: 0, behavior: 'smooth'}) }
@@ -244,12 +247,14 @@ export default function ManagedAccount({active}: {active: boolean}) {
       <h3 id="mg-steps">Başlamak için</h3>
       {terms?.member_no && <MemberNo no={terms.member_no}/>}
       <ol className="mgSteps">
-        <li className={contract?.terms_ready ? 'done' : ''}><i aria-hidden="true">{contract?.terms_ready ? <Check/> : '1'}</i><span><b>Şartlarını kaydet</b><small>{contract?.terms_ready ? 'Günlük kayıp limitin kayıtlı.' : 'En az günlük kayıp limitini belirle.'}</small></span></li>
-        <li className={contract?.key_ready ? 'done' : ''}><i aria-hidden="true">{contract?.key_ready ? <Check/> : '2'}</i><span><b>Binance anahtarını bağla</b><small>{contract?.key_ready ? 'Canlı anahtarın bağlı; para çekme izni kapalı olarak doğrulandı.' : 'Master Trade > Bağlantı bölümünden bağla. Para çekme izni açıksa kabul edilmez.'}</small></span></li>
+        <li className={contract?.key_ready ? 'done' : ''}><i aria-hidden="true">{contract?.key_ready ? <Check/> : '1'}</i><span><b>Binance anahtarını bağla</b><small>{contract?.key_ready ? 'Canlı anahtarın bağlı; para çekme izni kapalı olarak doğrulandı.' : 'Master Trade > Bağlantı bölümünden bağla. Para çekme izni açıksa kabul edilmez.'}</small></span></li>
+        <li className={contract?.terms_ready ? 'done' : ''}><i aria-hidden="true">{contract?.terms_ready ? <Check/> : '2'}</i><span><b>Şartlarını kaydet</b><small>{contract?.terms_ready ? 'Günlük kayıp limitin kayıtlı.' : needBalance ? 'Önce Futures cüzdanında yeterli bakiye olmalı.' : 'En az günlük kayıp limitini belirle.'}</small></span></li>
         <li className={contract?.accepted ? 'done' : ''}><i aria-hidden="true">{contract?.accepted ? <Check/> : '3'}</i><span><b>Sözleşmeyi onayla</b><small>{contract?.accepted ? 'Onaylandı. Şartlarını değiştirirsen yeniden onaylaman gerekir.' : contract && !contract.enabled ? 'Sözleşme onayı henüz açılmadı.' : 'Metni oku, riski anladığını onayla.'}</small></span></li>
       </ol>
-      {contract?.enabled && !contract.accepted && !reading && <button type="button" className="mgSave" disabled={!contract.terms_ready || !contract.key_ready} onClick={() => { setAtEnd(false); setAgreeRead(false); setAgreeLoss(false); setReading(true) }}>Sözleşmeyi oku ve onayla</button>}
-      {contract?.enabled && !contract.accepted && !reading && (!contract.terms_ready || !contract.key_ready) && <p className="mgBlock" role="status">{rules?.below_min ? `Futures hesabında en az ${money(rules.min_balance, 0)} USDT olmalı; şu an ${money(rules.balance ?? 0)} USDT var. Parayı Futures cüzdanına aktarınca şartlarını kaydedebilirsin.` : !contract.key_ready ? 'Önce Binance anahtarını bağla (2. adım).' : 'Önce "Şartlarım" bölümünü doldurup kaydet (1. adım).'}</p>}
+      {contract?.enabled && !contract.accepted && !reading && contract.terms_ready && contract.key_ready && <button type="button" className="mgSave" onClick={() => { setAtEnd(false); setAgreeRead(false); setAgreeLoss(false); setReading(true) }}>Sözleşmeyi oku ve onayla</button>}
+      {contract?.enabled && !contract.accepted && !reading && !contract.key_ready && <button type="button" className="mgSave" onClick={() => window.location.assign('/master-trade?tab=baglanti')}>Binance anahtarını bağla</button>}
+      {contract?.enabled && !contract.accepted && !reading && contract.key_ready && needBalance && <><p className="mgBlock" role="status">{rules ? `Futures hesabında en az ${money(rules.min_balance, 0)} USDT olmalı; şu an ${money(rules.balance ?? 0)} USDT var. Parayı Futures cüzdanına aktar, sonra aşağıdan yeniden kontrol et.` : ''}</p><button type="button" className="mgSave" onClick={() => void recheck()}>Bakiyeyi yeniden kontrol et</button></>}
+      {contract?.enabled && !contract.accepted && !reading && contract.key_ready && !needBalance && !contract.terms_ready && <button type="button" className="mgSave" onClick={() => document.getElementById('mg-terms')?.scrollIntoView({behavior: 'smooth', block: 'start'})}>Şartlarımı doldur</button>}
       {contract?.enabled && contract.accepted && <button type="button" className="mgGhost" disabled={signing} onClick={() => void withdraw()}>Onayı geri çek</button>}
       {reading && contract && <div className="mgDoc" role="region" aria-label={contract.title}>
         <header><span>Hizmet sözleşmesi</span><h4>{contract.title}</h4><small>Sürüm {contract.version}</small></header>
@@ -271,7 +276,10 @@ export default function ManagedAccount({active}: {active: boolean}) {
       {signMsg && <p className="mgMsg bad" role="status">{signMsg}</p>}
     </section>
 
-    <section className="mgCard" aria-labelledby="mg-terms">
+    {gated ? <section className="mgCard mgEmptyCard" aria-labelledby="mg-terms">
+      <h3 id="mg-terms">Şartlarım</h3>
+      <p>{!contract?.key_ready ? 'Şartlarını doldurabilmek için önce Binance anahtarını bağlaman gerekiyor. Bakiyene göre sınırlar anahtar bağlanınca burada açılır.' : `Şartlarını doldurabilmek için Futures cüzdanında en az ${money(rules?.min_balance ?? 100, 0)} USDT olmalı. Parayı aktardıktan sonra bu bölüm açılır.`}</p>
+    </section> : <section className="mgCard" aria-labelledby="mg-terms">
       <h3 id="mg-terms">Şartlarım</h3>
       {field('Ekibe emanet edeceğim tutar', managedAmount, setManagedAmount, rulesKnown && rules ? `Futures hesabında ${money(rules.balance ?? 0)} USDT var. Ekip yalnızca bu tutarla çalışır; hesapta en çok ${money(rules.balance_max ?? (rules.balance ?? 0) * 1.2)} USDT (%20 fazlası) olmalı. Örnek: 100 USDT emanet edersen hesapta en çok 120 USDT olmalı; böylece kayıpta fazladan para gitmez.` : 'Ekibin kullanacağı tutar. Hesabındaki para bu tutarın en çok %20 fazlası olabilir (100 USDT için en çok 120 USDT). Fazlasını başka cüzdana aktar.')}
       {feeValue !== null && <div className="mgFee"><span>Aylık hizmet ücreti</span><b>{money(feeValue)} <small>USDT</small></b><p>Emanet tutarının %12'si. Ücret kâr ya da zarardan bağımsızdır; ekip işlem sonucundan pay almaz.</p></div>}
@@ -289,7 +297,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
       </div>
       {(problem || message) && <p className={`mgMsg ${problem || message?.kind === 'error' ? 'bad' : 'good'}`} role="status">{problem || message?.text}</p>}
       <button type="button" className="mgSave" disabled={saving || !!problem || needsAck || !dirty} onClick={() => void save()}>{saving ? 'Kaydediliyor…' : !dirty && terms ? <><Check aria-hidden="true"/>Kayıtlı</> : 'Şartlarımı kaydet'}</button>
-    </section>
+    </section>}
 
     </>}
 
