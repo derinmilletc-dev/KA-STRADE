@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type ReactNode} from 'react'
-import {Check, ChevronLeft, ChevronRight, CreditCard, Download, FileText, KeyRound, LineChart, MessageCircle, Paperclip, Send, UserRound, X} from 'lucide-react'
+import {Check, ChevronLeft, CreditCard, Download, FileText, KeyRound, LineChart, MessageCircle, Paperclip, Send, UserRound, X} from 'lucide-react'
 import {accountDate, accountRequest} from './account-settings-api'
 import {API_BASE} from './api'
 import {ACCEPT, MAX_FILES, formatSize, prepare, toBase64, type Picked} from './support-files'
@@ -27,9 +27,15 @@ const TOPICS = [
 const STATUS: Record<string, string> = {OPEN: 'Alındı', IN_PROGRESS: 'İnceleniyor', RESOLVED: 'Çözüldü', CLOSED: 'Kapandı'}
 const STEP: Record<string, number> = {OPEN: 1, IN_PROGRESS: 2, RESOLVED: 3, CLOSED: 3}
 
-type Props = {faq: ReactNode; writing: boolean; setWriting: (value: boolean) => void}
+// Talep başlığı "Konu: mesaj" biçiminde saklanır; konu sitenin diline çevrilsin diye ayrılır.
+function splitSubject(subject: string) {
+  const known = TOPICS.find(t => subject.startsWith(`${t.name}: `))
+  return known ? {topic: known.name, title: subject.slice(known.name.length + 2)} : {topic: '', title: subject}
+}
 
-export default function SupportCard({faq, writing, setWriting}: Props) {
+type Props = {search: ReactNode; faq: ReactNode; writing: boolean; setWriting: (value: boolean) => void}
+
+export default function SupportCard({search, faq, writing, setWriting}: Props) {
   const [plan, setPlan] = useState('')
   const [connections, setConnections] = useState<DiagnosticInput['connections']>()
   const [attach, setAttach] = useState(true)
@@ -209,7 +215,7 @@ export default function SupportCard({faq, writing, setWriting}: Props) {
       return <div className="spConv" data-status={item.status}>
         <div className="spConvHead">
           <button type="button" className="spBack" aria-label="Taleplerime dön" onClick={() => { setOpen(null); clearReplyFiles() }}><ChevronLeft aria-hidden="true"/></button>
-          <span><b>{item.subject}</b><small><i aria-hidden="true"/>{STATUS[item.status] || item.status}</small></span>
+          <span><b data-i18n-skip>{splitSubject(item.subject).title}</b><small><i aria-hidden="true"/>{STATUS[item.status] || item.status}</small></span>
         </div>
         <ol className="spSteps" aria-label="Talep durumu">
           {['Alındı', 'İnceleniyor', item.status === 'CLOSED' ? 'Kapandı' : 'Çözüldü'].map((label, index) => <li key={label} data-on={index < step || undefined}><i aria-hidden="true"/><small>{label}</small></li>)}
@@ -247,23 +253,20 @@ export default function SupportCard({faq, writing, setWriting}: Props) {
         <p className="spNote">Yanıtlar burada, e-postanda ve bildirimlerinde görünür.</p>
       </div>
     })() : <>
+      {search}
       {tickets !== null && tickets.length > 0 && <div className="spMine">
         <h3>Taleplerim</h3>
         {(allTickets ? tickets : [...tickets].sort((x, y) => (y.unread_replies ?? 0) - (x.unread_replies ?? 0)).slice(0, 2)).map(item => {
           const thread = threadOf(item)
           const last = thread.length ? thread[thread.length - 1] : null
           const unread = item.unread_replies ?? 0
+          const {topic: about, title} = splitSubject(item.subject)
           return <button type="button" key={item.id} className="spCase" data-status={item.status} data-unread={unread > 0 || undefined} onClick={() => void openTicket(item, true)}>
-            <i aria-hidden="true"/>
             <span className="spCaseMain">
-              <b>{item.subject}</b>
-              <small>{last ? `${last.author === 'STAFF' ? 'Destek' : 'Sen'}: ${last.body}` : item.message}</small>
+              <b data-i18n-skip>{title}</b>
+              <small>{about && <span>{about}</span>}{about && ' · '}<span>{accountDate(item.created_at)}</span></small>
             </span>
-            <span className="spCaseSide">
-              <em>{unread > 0 ? 'Yeni yanıt' : STATUS[item.status] || item.status}</em>
-              <small>{accountDate(item.created_at)}</small>
-            </span>
-            <ChevronRight aria-hidden="true"/>
+            <em>{unread > 0 ? 'Yeni yanıt' : STATUS[item.status] || item.status}</em>
           </button>
         })}
         {tickets.length > 2 && <button type="button" className="spMore" aria-expanded={allTickets} onClick={() => setAllTickets(value => !value)}>{allTickets ? 'Daha az göster' : 'Tüm taleplerim'}</button>}
