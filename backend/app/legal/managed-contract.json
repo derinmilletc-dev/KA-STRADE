@@ -1,8 +1,7 @@
 {
-  "version": "2026-12-26-taslak-4",
-  "draft": true,
+  "version": "2026-12-26",
+  "draft": false,
   "title": "Kais Yönetsin Hizmet Sözleşmesi",
-  "notice": "TASLAK: Metin tamamlandı; yayına alınması için bu alan false yapılır ve KAISTRADE_MANAGED_CONTRACT_ENABLED açılır. O zamana kadar üyeler sözleşmeyi onaylayamaz.",
   "intro": "Bu sözleşme, KaisTrade Kullanıcı Sözleşmesi'ne ek olarak, Binance Futures hesabında işlem açma ve kapatma yetkisini KaisTrade ekibine vermek isteyen üye ile ekip arasındaki kuralları açıkça yazar. Kais Yönetsin hizmetine ilişkin konularda bu sözleşme, diğer konularda Kullanıcı Sözleşmesi geçerlidir. Onaylamadan önce tamamını oku.",
   "summary": [
     "Hesap ve para her zaman sende kalır; ekip para çekemez ve transfer edemez.",
