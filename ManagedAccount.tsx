@@ -222,15 +222,15 @@ export default function ManagedAccount({active}: {active: boolean}) {
           const info = days.get(key)
           const hitTarget = !!info && !!terms?.daily_profit_target && info.net >= terms.daily_profit_target
           const hitLoss = !!info && !!terms?.daily_loss_limit && info.net < 0 && Math.abs(info.net) >= terms.daily_loss_limit
-          const cls = ['mgDay', info ? (info.net > 0 ? 'up' : info.net < 0 ? 'down' : 'flat') : '', key === today ? 'today' : '', key === selected ? 'sel' : '', hitLoss ? 'limit' : ''].filter(Boolean).join(' ')
+          const cls = ['mgDay', info ? (info.net > 0 ? 'up' : info.net < 0 ? 'down' : 'flat') : '', key === today ? 'today' : '', key === selected ? 'sel' : '', hitLoss ? 'limit' : '', hitTarget ? 'hit' : ''].filter(Boolean).join(' ')
           return <button key={key} type="button" role="gridcell" className={cls} disabled={!info} aria-pressed={key === selected}
             aria-label={`${day} ${monthTitle(cursor)}${info ? `, ${signed(info.net)} USDT, ${info.count} işlem` : ', işlem yok'}${hitTarget ? ', hedefe ulaşıldı' : ''}${hitLoss ? ', günlük kayıp limiti aşıldı' : ''}`}
             onClick={() => setSelected(key === selected ? null : key)}>
-            <i>{day}</i>{info && <b>{short(info.net)}</b>}{hitTarget && <Check aria-hidden="true"/>}
+            <i>{day}</i>{info && <b>{short(info.net)}</b>}{info && <em>{info.count}</em>}
           </button>
         })}
       </div>
-      <p className="mgLegend"><span className="up">Kâr</span><span className="down">Zarar</span><span className="tick"><Check aria-hidden="true"/>Hedef</span><span className="lim">Kayıp limiti</span></p>
+      <p className="mgLegend"><span className="up">Kâr</span><span className="down">Zarar</span><span className="tick">Hedefe ulaşıldı</span><span className="lim">Kayıp limiti aşıldı</span><span className="cnt">Sağ üst: işlem sayısı</span></p>
     </section>
 
     {detail && selected && <section className="mgCard" aria-label="Gün detayı">

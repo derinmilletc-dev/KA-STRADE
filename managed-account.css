@@ -108,3 +108,24 @@ html body #root main.v26App .mg .mgCheck input{flex:none!important;width:18px!im
 html body #root main.v26App .mg .mgCheck span{color:#d7d9de!important;font-size:13px!important;line-height:1.45!important}
 html body #root main.v26App .mg .mgRow{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
 html body #root main.v26App .mg ol.mgSteps{margin:0!important;padding:0!important}
+/* takvim: düz, çizgili tablo görünümü */
+html body #root main.v26App .mg .mgGrid{gap:0!important;border:1px solid #23262e!important;border-radius:8px!important;overflow:hidden!important;background:#23262e!important;grid-gap:1px!important;gap:1px!important}
+html body #root main.v26App .mg .mgWd{padding:7px 0!important;background:#14171d!important;color:#7d808a!important;font-size:10.5px!important;font-weight:600!important;letter-spacing:.04em!important;text-transform:uppercase!important}
+html body #root main.v26App .mg .mgDay{min-height:58px!important;padding:20px 2px 6px!important;border:0!important;border-radius:0!important;background:#111318!important;color:#4d5059!important;gap:0!important}
+html body #root main.v26App .mg .mgDay.empty{background:#0e1014!important}
+html body #root main.v26App .mg .mgDay i{top:5px!important;left:6px!important;font-size:10.5px!important;color:#6a6d77!important}
+html body #root main.v26App .mg .mgDay em{position:absolute!important;top:5px!important;right:6px!important;font-style:normal!important;font-size:9.5px!important;line-height:1!important;color:#6a6d77!important;font-variant-numeric:tabular-nums!important}
+html body #root main.v26App .mg .mgDay b{font-size:12px!important;font-weight:600!important}
+html body #root main.v26App .mg .mgDay.up{background:#10201a!important}
+html body #root main.v26App .mg .mgDay.down{background:#241518!important}
+html body #root main.v26App .mg .mgDay.flat{background:#16181e!important}
+html body #root main.v26App .mg .mgDay.hit{box-shadow:inset 0 -2px 0 #2ebd85!important}
+html body #root main.v26App .mg .mgDay.limit{box-shadow:inset 0 -2px 0 #f6465d!important;border:0!important}
+html body #root main.v26App .mg .mgDay.today i{color:#fff!important;font-weight:700!important}
+html body #root main.v26App .mg .mgDay.today{border:0!important;box-shadow:inset 0 0 0 1px #4a4d57!important}
+html body #root main.v26App .mg .mgDay.sel{border:0!important;box-shadow:inset 0 0 0 1.5px #fff!important}
+html body #root main.v26App .mg .mgLegend .up:before,html body #root main.v26App .mg .mgLegend .down:before,html body #root main.v26App .mg .mgLegend .lim:before,html body #root main.v26App .mg .mgLegend .tick:before,html body #root main.v26App .mg .mgLegend .cnt:before{display:none!important}
+html body #root main.v26App .mg .mgLegend .tick{border-bottom:2px solid #2ebd85!important}
+html body #root main.v26App .mg .mgLegend .lim{border-bottom:2px solid #f6465d!important}
+html body #root main.v26App .mg .mgLegend .up{color:#2ebd85!important}
+html body #root main.v26App .mg .mgLegend .down{color:#f6465d!important}
