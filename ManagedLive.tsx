@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useState} from 'react'
-import {Download, OctagonX, RefreshCw} from 'lucide-react'
+import {ChevronDown, Download, FileSpreadsheet, FileText, KeyRound, OctagonX, RefreshCw} from 'lucide-react'
 import {API_BASE} from './api'
 import {fetchWithTimeout} from './master-trade-request'
 import {accountRequest} from './account-settings-api'
@@ -135,30 +135,38 @@ export function Documents({accepted, version}: {accepted: boolean; version?: str
     setBusy(key); setError('')
     try { await download(path, name) } catch (caught) { setError(caught instanceof Error ? caught.message : 'İndirilemedi.') } finally { setBusy('') }
   }
-  return <section className="mgCard mgx" aria-labelledby="mgx-docs">
-    <h3 id="mgx-docs">Belgelerin</h3>
-    <label className="mgField"><span>Rapor ayı</span><input type="month" value={month} max={new Date().toISOString().slice(0, 7)} onChange={event => event.target.value && setMonth(event.target.value)}/></label>
-    <button type="button" className="mgGhost" disabled={!!busy} onClick={() => void run('report', `/managed/report?month=${encodeURIComponent(month)}&format=csv`, `kais-yonetsin-${month}.csv`)}><Download/> {busy === 'report' ? 'Hazırlanıyor…' : 'Aylık raporu indir (CSV)'}</button>
-    <button type="button" className="mgGhost" disabled={!accepted || !!busy} onClick={() => void run('copy', '/managed/contract/copy', `kais-yonetsin-sozlesme-${version ?? ''}.html`)}><Download/> {busy === 'copy' ? 'Hazırlanıyor…' : 'Onayladığın sözleşmeyi indir'}</button>
-    {!accepted && <p className="mgxText">Sözleşme kopyası, onayladıktan sonra indirilebilir.</p>}
+  return <section className="mgCard mgx mgxDocs" aria-labelledby="mgx-docs">
+    <h3 id="mgx-docs">Belgelerim</h3>
+    <div className="mgxDoc">
+      <i aria-hidden="true"><FileSpreadsheet/></i>
+      <div className="mgxDocText"><b>Aylık rapor</b><small>Seçtiğin ayın günlük sonuçları: kazanç, komisyon ve net tutar (CSV dosyası).</small></div>
+      <label className="mgxDocMonth"><span>Ay</span><input type="month" aria-label="Rapor ayı" value={month} max={new Date().toISOString().slice(0, 7)} onChange={event => event.target.value && setMonth(event.target.value)}/></label>
+      <button type="button" className="mgxDocBtn" disabled={!!busy} onClick={() => void run('report', `/managed/report?month=${encodeURIComponent(month)}&format=csv`, `kais-yonetsin-${month}.csv`)}><Download aria-hidden="true"/>{busy === 'report' ? 'Hazırlanıyor…' : 'İndir'}</button>
+    </div>
+    <div className="mgxDoc">
+      <i aria-hidden="true"><FileText/></i>
+      <div className="mgxDocText"><b>Sözleşme kopyası</b><small>{accepted ? <>Onayladığın sözleşmenin kopyası.<br/>{version ? `Sürüm ${version}` : ''}</> : 'Sözleşmeyi onayladıktan sonra kopyasını buradan indirebilirsin.'}</small></div>
+      <button type="button" className="mgxDocBtn" disabled={!accepted || !!busy} onClick={() => void run('copy', '/managed/contract/copy', `kais-yonetsin-sozlesme-${version ?? ''}.html`)}><Download aria-hidden="true"/>{busy === 'copy' ? 'Hazırlanıyor…' : 'İndir'}</button>
+    </div>
     {error && <p className="mgMsg bad" role="status">{error}</p>}
   </section>
 }
 
 export function ManagedFaq({items}: {items: {id: string; q: string; a: string}[]}) {
-  return <section className="mgCard mgx mgxFaq" aria-labelledby="mgx-faq"><h3 id="mgx-faq">Sık sorulan sorular</h3>{items.map(item => <details key={item.id}><summary>{item.q}</summary><p>{item.a}</p></details>)}</section>
+  return <section className="mgCard mgx mgxFaq" aria-labelledby="mgx-faq"><h3 id="mgx-faq">Sık sorulan sorular</h3>{items.map(item => <details key={item.id}><summary><span>{item.q}</span><ChevronDown aria-hidden="true"/></summary><p>{item.a}</p></details>)}</section>
 }
 
-export function KeyGuide() {
-  return <details className="mgCard mgx mgxGuide">
-    <summary>Binance anahtarı nasıl açılır?</summary>
-    <ol>
-      <li>Binance'te Hesap &gt; API Yönetimi bölümüne gir ve "API oluştur"u seç.</li>
-      <li>Sistem tarafından oluşturulan anahtarı seç ve bir ad ver (örnek: KaisTrade).</li>
-      <li>"Futures'ı etkinleştir" kutusunu işaretle.</li>
-      <li>"Para çekmeyi etkinleştir" kutusunu kesinlikle kapalı bırak. Açıksa sistem anahtarı kabul etmez.</li>
-      <li>Güvenlik için IP kısıtlaması varsa, KaisTrade'in gösterdiği IP adresini ekle.</li>
-      <li>Anahtarı ve gizli anahtarı Master Trade &gt; Bağlantı bölümüne gir. Başka kimseye gönderme.</li>
-    </ol>
+export function KeyGuide({open}: {open?: boolean}) {
+  const steps = [
+    'Binance\'te Hesap > API Yönetimi bölümüne gir ve "API oluştur"u seç.',
+    'Sistem tarafından oluşturulan anahtarı seç ve bir ad ver (örnek: KaisTrade).',
+    '"Futures\'ı etkinleştir" kutusunu işaretle.',
+    '"Para çekmeyi etkinleştir" kutusunu kesinlikle kapalı bırak. Açıksa sistem anahtarı kabul etmez.',
+    'Güvenlik için IP kısıtlaması varsa, KaisTrade\'in gösterdiği IP adresini ekle.',
+    'Anahtarı ve gizli anahtarı Master Trade > Bağlantı bölümüne gir. Başka kimseye gönderme.',
+  ]
+  return <details className="mgCard mgx mgxGuide" open={open}>
+    <summary><i aria-hidden="true"><KeyRound/></i><span><b>Binance anahtarı nasıl açılır?</b><small>6 adımda, para çekme izni kapalı</small></span><ChevronDown aria-hidden="true"/></summary>
+    <ol>{steps.map(step => <li key={step}>{step}</li>)}</ol>
   </details>
 }
