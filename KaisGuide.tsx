@@ -21,12 +21,12 @@ export default function KaisGuide({en, open}: {en: boolean; open: boolean}) {
     {
       title: L('Cüzdanına SOL koy (iki yoldan biri)', 'Put SOL in your wallet (either way)'),
       lines: [
-        L('KAIS, SOL ile alınır. İşlem ücreti için de biraz SOL ayrılır (yaklaşık 0.005 SOL).', 'KAIS is bought with SOL. Keep a little extra for network fees (about 0.005 SOL).'),
+        L('KAIS’i SOL, USDC ya da USDT ile alabilirsin. Hangisiyle ödersen öde, işlem ücreti için cüzdanda biraz SOL olmalı (yaklaşık 0.005 SOL).', 'You can buy KAIS with SOL, USDC or USDT. Whichever you pay with, keep a little SOL for network fees (about 0.005 SOL).'),
         L('Kolay yol, kartla: cüzdan uygulamasında “Al” (Buy) düğmesine bas, SOL’u seç, banka kartı ya da uygulamanın gösterdiği başka bir yöntemle öde. SOL doğrudan cüzdanına gelir.', 'Easiest, by card: tap “Buy” in your wallet app, choose SOL and pay by debit card or another method it offers. The SOL arrives in your wallet.'),
         L('Bu satışı cüzdanın anlaştığı ayrı bir şirket yapar; kimlik isteyebilir, ücret alır ve her ülkede ya da her bankada çalışmayabilir.', 'A separate company handles that purchase. It may ask for ID, charges a fee and may not work in every country or with every bank.'),
         L('Borsadan: Binance ya da kullandığın borsada SOL al, “Çekim” de, ağ olarak “Solana (SOL)” seç ve cüzdanındaki “Al / Receive” adresine gönder.', 'From an exchange: buy SOL on Binance or your own exchange, choose “Withdraw”, pick the “Solana (SOL)” network and send it to the “Receive” address in your wallet.'),
         L('Yanlış ağ ya da yanlış adres paranı geri gelmeyecek şekilde kaybettirir. İlk seferde küçük bir tutar dene.', 'A wrong network or address loses the money for good. Try a small amount the first time.'),
-        L('Cüzdanında USDC veya başka bir coin varsa, cüzdanın “Takas” (Swap) bölümünden SOL’a çevirebilirsin.', 'If your wallet already holds USDC or another coin, use its “Swap” button to turn it into SOL.'),
+        L('Cüzdanında zaten USDC ya da USDT varsa çevirmene gerek yok; al kutusunda onu seç.', 'If your wallet already holds USDC or USDT, just choose it in the buy box; no need to convert.'),
       ],
     },
     {
@@ -34,7 +34,7 @@ export default function KaisGuide({en, open}: {en: boolean; open: boolean}) {
       lines: phone
         ? [
             L('“Cüzdan bağla”ya bas ve listeden cüzdanını seç, “Aç” de.', 'Tap “Connect wallet”, pick your wallet and tap “Open”.'),
-            L('Sayfa cüzdanın kendi tarayıcısında açılır. KaisTrade’e bir kez daha giriş yap ve bu sayfaya gel.', 'The page opens inside your wallet’s own browser. Sign in to KaisTrade once more and come back to this page.'),
+            L('Sayfa cüzdanın kendi tarayıcısında açılır. Alım için giriş gerekmez.', 'The page opens inside your wallet’s own browser. No sign-in is needed to buy.'),
             L('Tekrar “Cüzdan bağla” de, cüzdanın sorarsa onayla.', 'Tap “Connect wallet” again and approve if your wallet asks.'),
           ]
         : [
@@ -45,7 +45,7 @@ export default function KaisGuide({en, open}: {en: boolean; open: boolean}) {
     {
       title: L('Tutarı seç ve KAIS al', 'Choose an amount and buy KAIS'),
       lines: [
-        L('“Vereceğin” kutusuna SOL miktarını yaz ya da hazır tutarlardan birini seç.', 'Type the SOL amount in “You pay” or pick one of the quick amounts.'),
+        L('SOL, USDC ya da USDT’yi seç, “Vereceğin” kutusuna tutarı yaz ya da hazır tutarlardan birini kullan.', 'Pick SOL, USDC or USDT, then type the amount in “You pay” or use a quick amount.'),
         L('“Alacağın” ve “En az alacağın” satırlarına bak.', 'Check the “You get” and “Minimum received” lines.'),
         L('“Fiyata etkin” yüksekse tutarı küçült. Havuz küçük olduğu için büyük alım fiyatı oynatır ve paranın bir kısmı bu farka gider.', 'If “Price impact” is high, lower the amount. The pool is small, so a big buy moves the price and part of your money is lost to the gap.'),
         L('“KAIS al”a bas. Cüzdanın onay ister, onayla.', 'Press “Buy KAIS”. Your wallet asks for approval; approve it.'),

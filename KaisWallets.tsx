@@ -35,6 +35,6 @@ export default function KaisWallets({en, wallets, onPick}: {en: boolean; wallets
         <a href={phone ? browse(here, ref) : install} target="_blank" rel="noopener noreferrer"><img src={WALLET_ICONS[id]} alt=""/><span>{name}</span><em>{phone ? L('Aç', 'Open') : L('Kur', 'Install')}<ExternalLink aria-hidden="true"/></em></a>
       </li>)}
     </ul>}
-    {open && phone && !wallets.length && <p>{L('Sayfa cüzdanın içinde açılır; KaisTrade’e bir kez daha giriş yaparsın.', 'The page opens inside the wallet; sign in to KaisTrade once more.')}</p>}
+    {open && phone && !wallets.length && <p>{L('Sayfa cüzdanın içinde açılır; giriş gerekmez.', 'The page opens inside the wallet; no sign-in needed.')}</p>}
   </div>
 }

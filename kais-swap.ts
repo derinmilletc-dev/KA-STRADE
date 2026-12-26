@@ -2,11 +2,13 @@
 export const KAIS_MINT = '8QPkvwZCZ3yhgkbK1ksRcXRnpYhNshyewnebCeGvAKmC'
 export const SOL_MINT = 'So11111111111111111111111111111111111111112'
 export const KAIS_POOL = '5JfBk7aVnYw4DpZZjeRrGdMiwr6KsS8yg5f2nHAhiVhj'
-export const DECIMALS = {[SOL_MINT]: 9, [KAIS_MINT]: 6} as Record<string, number>
+export const COINS = {SOL: SOL_MINT, USDC: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', USDT: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'}
+export type Coin = keyof typeof COINS
+export const DECIMALS = {[SOL_MINT]: 9, [COINS.USDC]: 6, [COINS.USDT]: 6, [KAIS_MINT]: 6} as Record<string, number>
 const API = 'https://api.jup.ag'
 
 export type Side = 'buy' | 'sell'
-export const mintsFor = (side: Side) => side === 'buy' ? {inputMint: SOL_MINT, outputMint: KAIS_MINT} : {inputMint: KAIS_MINT, outputMint: SOL_MINT}
+export const mintsFor = (side: Side, coin: Coin = 'SOL') => side === 'buy' ? {inputMint: COINS[coin], outputMint: KAIS_MINT} : {inputMint: KAIS_MINT, outputMint: COINS[coin]}
 
 /** "1,5" veya "1.5" → en küçük birim. Geçersiz, sıfır ya da fazla küsurlu değer için null. */
 export function toUnits(text: string, decimals: number): string | null {
@@ -45,8 +47,8 @@ export async function tokenInfo(): Promise<TokenInfo> {
   return {holders: num(token.holderCount)}
 }
 
-export async function order(side: Side, amount: string, taker?: string): Promise<Order> {
-  const {inputMint, outputMint} = mintsFor(side)
+export async function order(side: Side, amount: string, taker?: string, coin: Coin = 'SOL'): Promise<Order> {
+  const {inputMint, outputMint} = mintsFor(side, coin)
   const query = new URLSearchParams({inputMint, outputMint, amount, ...(taker ? {taker} : {})})
   const data = await call(`${API}/swap/v2/order?${query}`) as Record<string, any>
   // İstenenden farklı bir coin ya da tutar dönerse hiçbir şey imzalatılmaz.
@@ -61,11 +63,11 @@ export async function execute(signedTransaction: string, requestId: string, last
   return await call(`${API}/swap/v2/execute`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({signedTransaction, requestId, ...(lastValidBlockHeight ? {lastValidBlockHeight} : {})})}) as {status: string; signature?: string; code?: number}
 }
 
-export type Balances = {SOL: number; KAIS: number}
+export type Balances = Record<Coin | 'KAIS', number>
 export async function balances(address: string): Promise<Balances> {
   const data = await call(`${API}/ultra/v1/holdings/${encodeURIComponent(address)}`) as Record<string, any>
-  const kais = (data.tokens?.[KAIS_MINT] ?? []) as {uiAmount?: number}[]
-  return {SOL: num(data.uiAmount) ?? 0, KAIS: kais.reduce((sum, item) => sum + (num(item.uiAmount) ?? 0), 0)}
+  const held = (mint: string) => ((data.tokens?.[mint] ?? []) as {uiAmount?: number}[]).reduce((sum, item) => sum + (num(item.uiAmount) ?? 0), 0)
+  return {SOL: num(data.uiAmount) ?? 0, USDC: held(COINS.USDC), USDT: held(COINS.USDT), KAIS: held(KAIS_MINT)}
 }
 
 export type Candle = {time: number; open: number; high: number; low: number; close: number}

@@ -27,7 +27,7 @@ export default function KaisPerks({en, wallet, address}: {en: boolean; wallet: W
   const [preview, setPreview] = useState('')
 
   // Sunucu henüz güncellenmediyse bölüm hiç görünmez.
-  useEffect(() => { perksRequest<Perks>().then(setPerks).catch(() => undefined) }, [])
+  useEffect(() => { if (userSessionToken()) perksRequest<Perks>().then(setPerks).catch(() => undefined) }, [])
   if (!perks) return null
 
   const run = async (action: () => Promise<Perks>) => {
