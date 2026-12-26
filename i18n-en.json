@@ -7288,6 +7288,12 @@
   "Silmek için sola kaydır": "Swipe left to delete",
   "Sil": "Delete",
   "Tümü okundu": "Mark all read",
+  "\"Para çekmeyi etkinleştir\" kutusunu kesinlikle kapalı bırak. Açıksa sistem anahtarı kabul etmez.": "Leave the \"Enable Withdrawals\" box strictly off. If it is on, the system rejects the key.",
+  "Kopyala": "Copy",
+  "Kopyalandı": "Copied",
+  "Üye numarasını kopyala": "Copy member number",
+  "Önce Binance anahtarını bağla (2. adım).": "First connect your Binance key (step 2).",
+  "Önce \"Şartlarım\" bölümünü doldurup kaydet (1. adım).": "First fill in and save the \"My terms\" section (step 1).",
   "Temizle": "Clear",
   "Silinsin mi?": "Delete?",
   "Bildirimleri temizle": "Clear notifications",
@@ -12414,7 +12420,7 @@
   "Param nerede duruyor, ekip parama ulaşabilir mi?": "Where is my money, and can the team access it?",
   "Para Binance hesabında durur. Bağladığın anahtarda para çekme izni kapalı olmak zorundadır; sistem her erişimde bunu yeniden kontrol eder. Ekip parayı çekemez veya başka hesaba gönderemez.": "Your money stays in your Binance account. The key you connect must have withdrawal permission turned off, and the system re-checks this on every access. The team cannot withdraw or send your money to another account.",
   "Zarar edersem ne olur?": "What happens if I lose money?",
-  "Zarar olabilir ve bunu garanti edemeyiz. Günlük ve aylık kayıp limitlerini sen belirlersin; limit dolunca ekip o gün veya ay yeni işlem açmaz. Limitten fazla kayıp için hiçbir söz verilmez.": "Losses are possible and we cannot guarantee otherwise. You set your own daily and monthly loss limits; once a limit is reached, the team opens no new trades that day or month. No promise is made that losses will stay within a limit.",
+  "Zarar olabilir ve bunu garanti edemeyiz. Günlük ve aylık kayıp limitlerini sen belirlersin; limit dolunca ekip o gün veya ay yeni işlem açmaz. Limitten fazla kayıp için hiçbir söz verilmez.": "Losses are possible and we cannot guarantee otherwise. You set your own daily and monthly loss limits; once a limit is reached, the team opens no new trades that day or month. We make no promise that a loss will not exceed your limit.",
   "Günde ne kadar kazanç beklemeliyim?": "How much should I expect to earn per day?",
   "Kazanç sözü yoktur. Günlük hedef yalnızca bir üst sınırdır: 100 USDT için en çok 4 USDT, tutar büyüdükçe aynı oran. Çok yüksek hedefler sistem tarafından reddedilir.": "No profit is promised. The daily target is only an upper limit: at most 4 USDT for 100 USDT, with the same ratio as the amount grows. Unrealistically high targets are rejected by the system.",
   "Hesabımda neden emanet tutarımdan fazla para olmamalı?": "Why must my account not hold much more than the entrusted amount?",
@@ -12445,6 +12451,7 @@
   "Geçerlilik sonu": "Valid until"
  },
  "p": [
+    ["Futures hesabında en az {} USDT olmalı; şu an {} USDT var. Parayı Futures cüzdanına aktarınca şartlarını kaydedebilirsin.", "Your Futures account needs at least {} USDT; it currently has {} USDT. Move funds to your Futures wallet, then you can save your terms."],
   [
    "Fiyat stopuna yaklaştı: %{} kaldı.",
    "Price is near your stop: {}% left."

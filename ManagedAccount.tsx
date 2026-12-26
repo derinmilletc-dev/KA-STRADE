@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
-import {ChevronLeft, ChevronRight, Check, UsersRound, Settings2, Wallet, CalendarDays, FileText} from 'lucide-react'
+import {ChevronLeft, ChevronRight, Check, Copy, ShieldCheck, UsersRound, Settings2, Wallet, CalendarDays, FileText} from 'lucide-react'
 import {accountRequest} from './account-settings-api'
-import {FeeCard, LiveStatus, StopTeam, Documents, KeyGuide, ManagedFaq} from './ManagedLive'
+import {FeeCard, LiveStatus, StopTeam, Documents, KeyGuide, ManagedFaq, dateLocale} from './ManagedLive'
 import {FAQS} from './support-faq'
 import './managed-account.css'
 
@@ -14,10 +14,10 @@ const TABS: {id: Tab; label: string; Icon: typeof Settings2}[] = [{id: 'setup', 
 type Contract = {enabled: boolean; version: string; title: string; clauses: {title: string; text: string; items?: string[]; after?: string}[]; intro?: string | null; summary?: string[]; accepted: boolean; accepted_at: number | null; key_ready: boolean; terms_ready: boolean}
 
 const LEVERAGES = [1, 2, 3, 5, 10, 20]
-const weekdays = () => Array.from({length: 7}, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString('tr-TR', {weekday: 'short'}))   // site dili İngilizceyse otomatik İngilizce
+const weekdays = () => Array.from({length: 7}, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(dateLocale(), {weekday: 'short'}))   // site dili İngilizceyse otomatik İngilizce
 const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 const dayKey = (d: Date) => `${monthKey(d)}-${String(d.getDate()).padStart(2, '0')}`
-const monthTitle = (d: Date) => d.toLocaleDateString('tr-TR', {month: 'long', year: 'numeric'})
+const monthTitle = (d: Date) => d.toLocaleDateString(dateLocale(), {month: 'long', year: 'numeric'})
 const money = (n: number, digits = 2) => n.toLocaleString('en-US', {minimumFractionDigits: digits, maximumFractionDigits: digits})
 const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${money(Math.abs(n))}`
 // Takvim hücresi dar: 1.000 ve üstü "1.2k" yazılır.
@@ -32,6 +32,23 @@ const parseAmount = (text: string): number | null => {
   return Number.isFinite(value) ? value : NaN
 }
 const toText = (value: number | null) => value === null || value === undefined ? '' : String(value)
+
+function MemberNo({no}: {no: string}) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(no) } catch {
+      const area = document.createElement('textarea'); area.value = no; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0'
+      document.body.appendChild(area); area.select(); try { document.execCommand('copy') } catch {} area.remove()
+    }
+    setCopied(true); window.setTimeout(() => setCopied(false), 1800)
+  }
+  return <div className="mgNo">
+    <span>Üye numaran</span>
+    <b>{no}</b>
+    <button type="button" className="mgCopy" onClick={() => void copy()} aria-label="Üye numarasını kopyala">{copied ? <Check aria-hidden="true"/> : <Copy aria-hidden="true"/>}<span>{copied ? 'Kopyalandı' : 'Kopyala'}</span></button>
+    <small>Ekip seni bu numarayla bulur. Bu bir şifre değildir; kimseyle anahtarını paylaşma.</small>
+  </div>
+}
 
 export default function ManagedAccount({active}: {active: boolean}) {
   const [tab, setTab] = useState<Tab | null>(null)
@@ -214,7 +231,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
     </header>
 
     <section className={`mgNote ${contract?.accepted ? 'on' : ''}`} aria-label="Durum">
-      <Check aria-hidden="true"/>
+      {contract?.accepted ? <Check aria-hidden="true"/> : <ShieldCheck aria-hidden="true"/>}
       <p>{contract?.accepted ? <><b>Sözleşmen onaylı.</b> Ekip, belirlediğin sınırlar içinde hesabında işlem açıp kapatabilir. Para çekme izni kapalıdır; kâr garantisi yoktur, zarar olabilir.</> : <><b>Ekip henüz hesabına erişemez.</b> Aşağıdaki 3 adımı tamamlayınca sözleşmeyi onaylayabilirsin. Kâr garantisi yoktur, zarar olabilir.</>}</p>
     </section>
 
@@ -225,13 +242,14 @@ export default function ManagedAccount({active}: {active: boolean}) {
     {current === 'setup' && <>
     <section className="mgCard" aria-labelledby="mg-steps">
       <h3 id="mg-steps">Başlamak için</h3>
-      {terms?.member_no && <p className="mgNo"><span>Üye numaran</span><b>{terms.member_no}</b><small>Ekip seni bu numarayla bulur. Bu bir şifre değildir; kimseyle anahtarını paylaşma.</small></p>}
+      {terms?.member_no && <MemberNo no={terms.member_no}/>}
       <ol className="mgSteps">
         <li className={contract?.terms_ready ? 'done' : ''}><i aria-hidden="true">{contract?.terms_ready ? <Check/> : '1'}</i><span><b>Şartlarını kaydet</b><small>{contract?.terms_ready ? 'Günlük kayıp limitin kayıtlı.' : 'En az günlük kayıp limitini belirle.'}</small></span></li>
         <li className={contract?.key_ready ? 'done' : ''}><i aria-hidden="true">{contract?.key_ready ? <Check/> : '2'}</i><span><b>Binance anahtarını bağla</b><small>{contract?.key_ready ? 'Canlı anahtarın bağlı; para çekme izni kapalı olarak doğrulandı.' : 'Master Trade > Bağlantı bölümünden bağla. Para çekme izni açıksa kabul edilmez.'}</small></span></li>
         <li className={contract?.accepted ? 'done' : ''}><i aria-hidden="true">{contract?.accepted ? <Check/> : '3'}</i><span><b>Sözleşmeyi onayla</b><small>{contract?.accepted ? 'Onaylandı. Şartlarını değiştirirsen yeniden onaylaman gerekir.' : contract && !contract.enabled ? 'Sözleşme onayı henüz açılmadı.' : 'Metni oku, riski anladığını onayla.'}</small></span></li>
       </ol>
       {contract?.enabled && !contract.accepted && !reading && <button type="button" className="mgSave" disabled={!contract.terms_ready || !contract.key_ready} onClick={() => { setAtEnd(false); setAgreeRead(false); setAgreeLoss(false); setReading(true) }}>Sözleşmeyi oku ve onayla</button>}
+      {contract?.enabled && !contract.accepted && !reading && (!contract.terms_ready || !contract.key_ready) && <p className="mgBlock" role="status">{rules?.below_min ? `Futures hesabında en az ${money(rules.min_balance, 0)} USDT olmalı; şu an ${money(rules.balance ?? 0)} USDT var. Parayı Futures cüzdanına aktarınca şartlarını kaydedebilirsin.` : !contract.key_ready ? 'Önce Binance anahtarını bağla (2. adım).' : 'Önce "Şartlarım" bölümünü doldurup kaydet (1. adım).'}</p>}
       {contract?.enabled && contract.accepted && <button type="button" className="mgGhost" disabled={signing} onClick={() => void withdraw()}>Onayı geri çek</button>}
       {reading && contract && <div className="mgDoc" role="region" aria-label={contract.title}>
         <header><span>Hizmet sözleşmesi</span><h4>{contract.title}</h4><small>Sürüm {contract.version}</small></header>
@@ -281,7 +299,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
     <LiveStatus enabled={!!contract?.accepted}/>
     {accessLog.length > 0 && <section className="mgCard" aria-labelledby="mg-log">
       <h3 id="mg-log">Ekip erişim kaydı</h3>
-      <ul className="mgTrades">{accessLog.slice(0, 5).map((entry, index) => <li key={`${entry.at}-${index}`}><span><b>{entry.by}</b><small>Hesabın görüntülendi</small></span><em>{new Date(entry.at * 1000).toLocaleString('tr-TR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</em></li>)}</ul>
+      <ul className="mgTrades">{accessLog.slice(0, 5).map((entry, index) => <li key={`${entry.at}-${index}`}><span><b>{entry.by}</b><small>Hesabın görüntülendi</small></span><em>{new Date(entry.at * 1000).toLocaleString(dateLocale(), {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</em></li>)}</ul>
     </section>}
     <StopTeam accepted={!!contract?.accepted} onStopped={() => { void accountRequest<Terms>('/managed/terms').then(fill); loadContract() }}/>
     </>}
@@ -334,7 +352,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
       {dayActions.length > 0 && <><h4 className="mgSubTitle">Ekibin o günkü işlemleri</h4>
       <ul className="mgTrades">{dayActions.map((row, index) => <li key={`${row.at}-${index}`}>
         <span><b>{row.action === 'order_open' ? 'İşlem açıldı' : 'İşlem kapatıldı'}</b><small>{row.detail || '—'}</small></span>
-        <em>{new Date(row.at * 1000).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'})}</em></li>)}</ul></>}
+        <em>{new Date(row.at * 1000).toLocaleTimeString(dateLocale(), {hour: '2-digit', minute: '2-digit'})}</em></li>)}</ul></>}
     </section>}
 
     <section className="mgCard" aria-label="Ay özeti">
