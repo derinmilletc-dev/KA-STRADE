@@ -5170,7 +5170,7 @@
   "Oturum süresi (1 / 4 / 12 / 24 saat) dolunca yeni giriş yapılmaz. Açık pozisyonların koruma emirleri devam eder.": "When the session duration (1 / 4 / 12 / 24 hours) ends, no new entries are made. Protective orders on open positions stay active.",
   "Piyasa koşullarına duyarlılık": "Sensitivity to market conditions",
   "Strateji, yönü net ve hacmi yeterli piyasalarda daha çok sinyal üretme eğilimindedir. Yatay ya da sürekli yön değiştiren piyasalarda sinyal sayısı azalabilir ve stopla kapanan işlem oranı artabilir. Pozisyonlar bazen birkaç gün açık kalabilir.": "The strategy tends to generate more signals in markets with a clear direction and sufficient volume. In sideways or constantly reversing markets, the number of signals may drop and the share of trades closed at the stop may rise. Positions can sometimes stay open for several days.",
-  "Risk bildirimi": "Risk disclosure",
+  "Risk bildirimi": "Risk notice",
   "Kripto vadeli işlemler yüksek risk taşır. Kazanç garantisi verilmez. Geçmiş performans gelecekteki sonuçların göstergesi değildir. Yatırdığın sermayenin tamamını kaybedebilirsin. Bu içerik yatırım tavsiyesi değildir. Yalnızca kaybetmeyi göze alabileceğin tutarla işlem yap.": "Crypto futures trading carries a high level of risk. No profit is guaranteed. Past performance is not indicative of future results. You may lose all of the capital you invest. This content is not investment advice. Only trade with an amount you can afford to lose.",
   "Gelişmiş · kurtarma": "Advanced · recovery",
   "DEMO OTOMATİK": "DEMO AUTO",
@@ -12300,7 +12300,57 @@
   "Ekibe emanet edeceğim tutar": "Amount I entrust to the team",
   "Ekibin kullanacağı tutar. Hesabındaki para bu tutarın en çok %20 fazlası olabilir (100 USDT için en çok 120 USDT). Fazlasını başka cüzdana aktar.": "The amount the team will use. The money in your account may be at most 20% above this amount (at most 120 USDT for 100 USDT). Move the excess to another wallet.",
   "Ekibe emanet edeceğin tutar en az 100 USDT olmalı.": "The amount you entrust to the team must be at least 100 USDT.",
-  "Emanet tutarı": "Entrusted amount"
+  "Emanet tutarı": "Entrusted amount",
+  "Bu sözleşme, KaisTrade Kullanıcı Sözleşmesi'ne ek olarak, Binance Futures hesabında işlem açma ve kapatma yetkisini KaisTrade ekibine vermek isteyen üye ile ekip arasındaki kuralları açıkça yazar. Kais Yönetsin hizmetine ilişkin konularda bu sözleşme, diğer konularda Kullanıcı Sözleşmesi geçerlidir. Onaylamadan önce tamamını oku.": "This agreement, in addition to the KaisTrade User Agreement, sets out clearly the rules between a member who wants to give the KaisTrade team authority to open and close trades in their Binance Futures account and the team. For matters relating to the Kais Managed service this agreement applies; for all other matters the User Agreement applies. Read all of it before you approve.",
+  "Hesap ve para her zaman sende kalır; ekip para çekemez ve transfer edemez.": "The account and the money always stay with you; the team cannot withdraw or transfer funds.",
+  "Günlük hedef, kayıp limitleri ve kaldıraç senin seçimindir; ekip bunları aşamaz.": "The daily target, loss limits and leverage are your choice; the team cannot exceed them.",
+  "Ekibe emanet ettiğin tutarın en çok %20 fazlası hesabında bulunabilir.": "Your account may hold at most 20% more than the amount you entrust to the team.",
+  "Kazanç garantisi yoktur; zarar edebilirsin.": "There is no profit guarantee; you may lose money.",
+  "İstediğin an onayı geri çekebilirsin.": "You can withdraw your approval at any time.",
+  "Taraflar ve tanımlar": "Parties and definitions",
+  "Bu sözleşmede geçen kavramlar şunlardır:": "The terms used in this agreement are:",
+  "Üye: bu sözleşmeyi onaylayan kişi.": "Member: the person who approves this agreement.",
+  "Ekip: KaisTrade'in bu hizmet için yetkilendirdiği kişiler.": "Team: the people KaisTrade has authorised for this service.",
+  "Hesap: üyenin kendi adına açtığı Binance Futures hesabı.": "Account: the Binance Futures account the member opened in their own name.",
+  "Emanet tutar: üyenin ekibin kullanımına ayırdığı tutar (USDT).": "Entrusted amount: the amount (USDT) the member sets aside for the team to use.",
+  "Hizmet sağlayıcı: KaisTrade (https://kaistrade.com), adres: Florida, ABD, e-posta: privacykais@gmail.com.": "Service provider: KaisTrade (https://kaistrade.com), address: Florida, USA, email: privacykais@gmail.com.",
+  "Hizmetin kapsamı": "Scope of the service",
+  "Ekip, üyenin hesabında, üyenin belirlediği şartlar içinde vadeli işlem emri açabilir ve kapatabilir. Hesap her zaman üyeye aittir. Ekip yalnızca işlem emri verebilir; başka hiçbir işlem yapamaz.": "The team may open and close futures orders in the member's account, within the terms the member has set. The account always belongs to the member. The team can only place trading orders and can do nothing else.",
+  "Para ve anahtar güvenliği": "Money and key security",
+  "KaisTrade üyenin parasını tutmaz.": "KaisTrade does not hold the member's money.",
+  "API anahtarında para çekme izni kapalı olmak zorundadır; açıksa sistem anahtarı kabul etmez.": "Withdrawal permission on the API key must be off; if it is on, the system does not accept the key.",
+  "Bu izin ekibin her erişiminde yeniden kontrol edilir; açık bulunursa işlem yapılmaz.": "This permission is checked again every time the team accesses the account; if it is found on, no trade is made.",
+  "Anahtar şifrelenerek saklanır ve ekip üyeleri tarafından görülemez.": "The key is stored encrypted and cannot be seen by team members.",
+  "Ekip para çekemez, transfer edemez ve başka bir hesaba para gönderemez.": "The team cannot withdraw, transfer or send money to any other account.",
+  "Emanet tutar ve hesap sınırı": "Entrusted amount and account limit",
+  "Ekibe emanet edeceğin tutarı sen belirlersin. Futures hesabındaki bakiye bu tutarın en çok %20 fazlası olabilir; örneğin 100 USDT emanet ediyorsan hesapta en çok 120 USDT bulunmalıdır. Bu sınır, kayıp anlarında emanet ettiğin tutarın dışındaki paranın da kullanılmasını önlemek içindir. Hesabında bu sınırdan fazla para varsa ve bunun sonucunda bir zarar doğarsa, bu zarardan Kais ekibi sorumlu değildir. Kural ihlal edilirse ekip yönetimi durdurma ve yeni işlem açmama hakkını saklı tutar.": "You decide the amount you entrust to the team. The balance in your Futures account may be at most 20% above this amount; for example, if you entrust 100 USDT, the account must hold at most 120 USDT. This limit is there so that money beyond the amount you entrusted is not used in losing periods. If your account holds more than this limit and a loss results from it, the Kais team is not responsible for that loss. If the rule is breached, the team reserves the right to stop managing and to stop opening new trades.",
+  "Üyenin şartları": "Member's terms",
+  "Aşağıdaki sınırlar üyenin seçimidir ve ekip bunları aşamaz:": "The following limits are the member's choice and the team cannot exceed them:",
+  "günlük kâr hedefi ve hedefe ulaşınca durma tercihi,": "the daily profit target and the choice to stop once it is reached,",
+  "günlük kayıp limiti,": "the daily loss limit,",
+  "aylık kayıp limiti,": "the monthly loss limit,",
+  "en yüksek kaldıraç.": "the maximum leverage.",
+  "Sistem gerçekçi olmayan şartları kabul etmez; hedef ve limitler emanet tutara oranlanır. Şartlarını değiştirirsen onay geçersiz olur ve yeniden onaylaman gerekir.": "The system does not accept unrealistic terms; targets and limits are scaled to the entrusted amount. If you change your terms, your approval becomes invalid and you must approve again.",
+  "Ekibin yapamayacakları": "What the team cannot do",
+  "Ekip şunları yapamaz:": "The team cannot:",
+  "üyenin şartlarındaki kaldıraç veya kayıp limitlerini aşmak,": "exceed the leverage or loss limits in the member's terms,",
+  "günlük kayıp limitine ulaşıldıktan sonra yeni işlem açmak,": "open new trades after the daily loss limit has been reached,",
+  "hedefe ulaşınca durma seçilmişse o gün yeni işlem açmak,": "open new trades that day if stopping at the target was chosen and the target is reached,",
+  "emanet tutardan fazla teminat kullanmak.": "use more margin than the entrusted amount.",
+  "Vadeli işlemlerde zarar olabilir ve bakiyenin tamamı kaybedilebilir. Kaldıraç kâr ve zararı büyütür. Günlük hedef bir söz değildir, yalnızca üyenin kendi tercihidir. Geçmiş sonuçlar gelecekteki sonucu garanti etmez. Kazanç garantisi verilmez.": "Futures trading can cause losses and the entire balance can be lost. Leverage magnifies both profit and loss. The daily target is not a promise; it is only the member's own preference. Past results do not guarantee future results. No profit is guaranteed.",
+  "Şeffaflık ve kayıt": "Transparency and records",
+  "Ekibin hesaba her erişimi ve açtığı her işlem kaydedilir. Üye bu kaydı kendi ekranında \"Kais ekibi\" etiketiyle görür.": "Every access by the team to the account and every trade it opens is recorded. The member sees this record on their own screen labelled \"Kais team\".",
+  "Hizmet için sabit aylık ücret alınır; kâr payı alınmaz. Ücretin tutarı ve dönemi satın alma ekranında açıkça gösterilir. Ödeme, Kullanıcı Sözleşmesi'nin 10. maddesindeki şartlarla tahsil edilir: kripto para ile NOWPayments üzerinden, 30 günlük dönemler için, otomatik yenileme olmadan. Kripto ödemeler geri alınamaz; iade yalnızca KaisTrade'in kendi kusurundan doğan bir ödeme veya üyelik hatasında ve zorunlu tüketici hakları saklı kalmak üzere değerlendirilir. Ücret değişirse yeni onay istenir.": "A fixed monthly fee is charged for the service; no share of profits is taken. The amount and period of the fee are shown clearly on the purchase screen. Payment is collected under the terms of Article 10 of the User Agreement: in cryptocurrency through NOWPayments, for 30-day periods, without automatic renewal. Crypto payments cannot be reversed; a refund is considered only for a payment or membership error caused by KaisTrade's own fault, and mandatory consumer rights remain reserved. If the fee changes, new approval is requested.",
+  "Durdurma ve sona erme": "Stopping and termination",
+  "Üye istediği an onayı geri çekebilir veya Binance'teki API anahtarını silebilir. Onay geri çekilince ekip yeni işlem açamaz. Onayın geri çekilmesi veya hesabın kapatılması, borsa hesabındaki açık pozisyonları kendiliğinden kapatmaz; üye bu pozisyonları ve bekleyen emirlerini kendi hesabında kontrol eder ve yönetir. Ekip de güvenlik tehdidi, yetkisiz erişim şüphesi veya ciddi sözleşme ihlali halinde yeni işlem açmayı durdurabilir; koşullar elverdiği ölçüde üyeye bildirim yapılır.": "The member may withdraw approval or delete the API key on Binance at any time. Once approval is withdrawn, the team cannot open new trades. Withdrawing approval or closing the account does not automatically close open positions in the exchange account; the member checks and manages those positions and pending orders in their own account. The team may also stop opening new trades in case of a security threat, suspected unauthorised access or a serious breach of the agreement; the member is notified where circumstances allow.",
+  "Teknik kesintiler ve sorumluluk": "Technical interruptions and liability",
+  "Borsa, internet veya sistem kesintilerinden ve ödeme sağlayıcısı sorunlarından doğan gecikme ve zararlar ile üyenin kendi seçtiği şartlardan ve öngörülemeyen piyasa hareketlerinden doğan zararlar için KaisTrade'in sorumluluğu, yürürlükteki mevzuatın izin verdiği ölçüde sınırlıdır. Kasıt, ağır ihmal ve kanunen sınırlandırılamayan sorumluluklar ile zorunlu tüketici hakları saklıdır. Hiçbir emir için belirli bir fiyattan veya sürede gerçekleşeceği garanti edilmez.": "KaisTrade's liability for delays and losses caused by exchange, internet or system interruptions and payment provider problems, and for losses arising from the terms the member chose and from unforeseeable market movements, is limited to the extent permitted by applicable law. Intent, gross negligence, liabilities that cannot be limited by law, and mandatory consumer rights are reserved. No order is guaranteed to be executed at a particular price or within a particular time.",
+  "Uyuşmazlık ve uygulanacak hukuk": "Disputes and governing law",
+  "Bu sözleşmeye Güney Afrika Cumhuriyeti hukuku uygulanır; üyenin bulunduğu ülkedeki emredici hükümler saklıdır. Taraflar uyuşmazlıkları önce iyi niyetli iletişimle çözmeye çalışır. Çözülemezse Cape Town (Güney Afrika) mahkemeleri yetkilidir; üyenin zorunlu mevzuattan doğan başvuru hakları saklıdır. Bildirim ve talepler privacykais@gmail.com adresine iletilir.": "The law of the Republic of South Africa applies to this agreement; mandatory provisions of the member's country of residence are reserved. The parties first try to resolve disputes through good-faith communication. If they cannot be resolved, the courts of Cape Town (South Africa) have jurisdiction; the member's rights of recourse under mandatory law are reserved. Notices and requests are sent to privacykais@gmail.com.",
+  "Hizmet sözleşmesi": "Service agreement",
+  "Kısaca": "In short",
+  "Sözleşme metni": "Agreement text",
+  "Onay kutuları, metnin sonuna kadar kaydırınca açılır.": "The checkboxes unlock once you scroll to the end of the text."
  },
  "p": [
   [
@@ -22266,6 +22316,14 @@
   [
    "Bu tutarda en çok {#}x.",
    "At most {}x at this amount."
+  ],
+  [
+   "Madde {#}",
+   "Article {}"
+  ],
+  [
+   "Sürüm {}",
+   "Version {}"
   ]
  ]
 }
