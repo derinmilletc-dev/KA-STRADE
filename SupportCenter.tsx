@@ -1,10 +1,11 @@
 import {useMemo, useState} from 'react'
-import {ChevronDown, Search, X} from 'lucide-react'
+import {ChevronDown, CreditCard, KeyRound, LineChart, Search, ShieldCheck, UserRound, X} from 'lucide-react'
 import SupportCard from './SupportCard'
 import {FAQ_CATEGORIES, FAQS, type Faq, type FaqCategory} from './support-faq'
 import {translateText} from './i18n'
 import './support-center.css'
 
+const ICONS: Record<FaqCategory, typeof UserRound> = {account: UserRound, billing: CreditCard, binance: KeyRound, trading: LineChart, security: ShieldCheck}
 // En sık sorulanlar; gerisi "Tümünü gör" ile açılır.
 const TOP = ['f12', 'f14', 'f9', 'f6']
 
@@ -28,8 +29,9 @@ export default function SupportCenter() {
     <div className="scFaq">
       {list.map(f => {
         const isOpen = open === f.id
+        const Icon = ICONS[f.category]
         return <article key={f.id} className={isOpen ? 'on' : ''}>
-          <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : f.id)}><b>{f.q}</b><ChevronDown/></button>
+          <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : f.id)}><span><Icon aria-hidden="true"/></span><b>{f.q}</b><ChevronDown aria-hidden="true"/></button>
           {isOpen && <p>{f.a}</p>}
         </article>
       })}
