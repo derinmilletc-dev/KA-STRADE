@@ -56,3 +56,17 @@ def test_discount_needs_wallet_database_and_balance(monkeypatch):
     assert price() == Decimal("107.91")
     state["ready"] = False
     assert price() == full
+
+
+def test_certificate_email_is_english_and_escapes_the_name():
+    from datetime import datetime, timezone
+
+    from app import kais_mail
+
+    subject, text, html = kais_mail.content(name="Ay<b> Yılmaz", balance=Decimal("4512300.7"), wallet="7z8a7NpvPr",
+                                            discount=10, link="https://kaistrade.com/kais",
+                                            now=datetime(2026, 12, 26, tzinfo=timezone.utc))
+    assert subject == "Your KaisTrade membership certificate"
+    assert "4,512,300 KAIS" in text and "KS-7Z8A7N" in text and "26 December 2026" in text
+    assert "is a verified member of KaisTrade." in html
+    assert "Ay&lt;b&gt; Yılmaz" in html and "Ay<b>" not in html

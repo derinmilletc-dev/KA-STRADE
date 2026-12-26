@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from . import account_store as store
 from . import binance_manual_payments as payments
+from . import kais_mail
 from .v22_commercial import authenticated_user_async
 
 logger = logging.getLogger(__name__)
@@ -116,10 +117,12 @@ async def _wallet_taken(request: Request, user_id: str, address: str) -> bool:
     return any(json.loads(row[0]).get("kais_wallet") == address for row in rows)
 
 
-async def status_view(request: Request, user_id: str, wallet: str | None) -> dict:
+async def status_view(request: Request, user: dict, wallet: str | None) -> dict:
     balance = await kais_balance(wallet) if wallet else None
     eligible = balance is not None and balance >= MIN_KAIS
     ready = await storage_ready(request)
+    if eligible and ready:
+        await kais_mail.send_certificate(request, user, wallet, balance, DISCOUNT_PCT)
     return {
         "min_kais": int(MIN_KAIS), "discount_pct": DISCOUNT_PCT, "wallet": wallet,
         "balance": None if balance is None else float(balance), "eligible": eligible, "ready": ready,
@@ -139,7 +142,7 @@ class Link(BaseModel):
 async def status(request: Request, response: Response):
     user = await authenticated_user_async(request)
     response.headers["Cache-Control"] = "no-store"
-    return await status_view(request, user["id"], await linked_wallet(request, user["id"]))
+    return await status_view(request, user, await linked_wallet(request, user["id"]))
 
 
 @router.get("/message")
@@ -162,7 +165,7 @@ async def link(body: Link, request: Request, response: Response):
         if await _wallet_taken(request, user["id"], body.address):
             raise HTTPException(409, "Bu cüzdan başka bir hesaba bağlı.")
         doc["kais_wallet"] = body.address
-    return await status_view(request, user["id"], body.address)
+    return await status_view(request, user, body.address)
 
 
 @router.delete("/wallet")
@@ -171,4 +174,4 @@ async def unlink(request: Request, response: Response):
     response.headers["Cache-Control"] = "no-store"
     async with store.edit(request, user["id"]) as doc:
         doc.pop("kais_wallet", None)
-    return await status_view(request, user["id"], None)
+    return await status_view(request, user, None)
