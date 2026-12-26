@@ -12215,6 +12215,17 @@
   "KAİS YÖNETSİN": "KAIS MANAGED",
   "Hedefini ve sınırlarını kendin belirle, günlük sonucunu takvimden izle.": "Set your own target and limits, and follow your daily result on the calendar.",
   "Ekip yönetimi henüz başlamadı.": "Team management has not started yet.",
+  "Hesabını ekibe emanet et": "Entrust your account to the team",
+  "Hesabını ekibe emanet et; sınırlarını sen belirle, sonucu buradan izle.": "Entrust your account to the team; you set the limits and follow the results here.",
+  "Takvim": "Calendar",
+  "Belgeler": "Documents",
+  "Sözleşmen onaylı.": "Your contract is approved.",
+  "Ekip, belirlediğin sınırlar içinde hesabında işlem açıp kapatabilir. Para çekme izni kapalıdır; kâr garantisi yoktur, zarar olabilir.": "Within the limits you set, the team can open and close trades in your account. Withdrawal permission stays off; profit is not guaranteed and losses can occur.",
+  "Ekip henüz hesabına erişemez.": "The team cannot access your account yet.",
+  "Aşağıdaki 3 adımı tamamlayınca sözleşmeyi onaylayabilirsin. Kâr garantisi yoktur, zarar olabilir.": "Complete the 3 steps below, then you can approve the contract. Profit is not guaranteed and losses can occur.",
+  "Hesabın henüz bağlı değil": "Your account is not connected yet",
+  "Ekip yönetimi başlayınca bakiyen, açık pozisyonların ve günlük sınırların burada görünür.": "Once team management starts, your balance, open positions and daily limits appear here.",
+  "Kuruluma git": "Go to setup",
   "Sözleşmeni onayladın; ekip başlayana kadar hesabında kimse işlem açmaz.": "You accepted the contract; nobody opens trades in your account until the team starts.",
   "Burada belirlediğin şartlar yalnız kaydedilir; hesabında kimse işlem açmaz.": "The terms you set here are only saved; nobody opens trades in your account.",
   "Kâr garantisi verilmez, zarar olabilir.": "No profit is guaranteed; losses are possible.",
@@ -22383,6 +22394,10 @@
   [
    "Sürüm {}",
    "Version {}"
+  ],
+  [
+   "{}/3 adım",
+   "{}/3 steps"
   ]
  ]
 }
