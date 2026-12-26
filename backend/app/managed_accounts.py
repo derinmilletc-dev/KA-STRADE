@@ -264,7 +264,7 @@ async def read_contract(request: Request):
     terms = view(doc)
     record = doc.get("managed_contract") or {}
     return {
-        "enabled": contract_enabled(contract), "version": contract["version"], "title": contract["title"], "clauses": contract["clauses"],
+        "enabled": contract_enabled(contract), "version": contract["version"], "title": contract["title"], "clauses": contract["clauses"], "intro": contract.get("intro"), "summary": contract.get("summary") or [],
         "accepted": bool(valid_acceptance(doc, terms)), "accepted_at": record.get("accepted_at") if valid_acceptance(doc, terms) else None,
         "key_ready": await live_key_ready(request),
         "terms_ready": terms.get("daily_loss_limit") is not None and terms.get("managed_amount") is not None,

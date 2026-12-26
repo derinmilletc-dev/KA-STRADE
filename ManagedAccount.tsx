@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useState} from 'react'
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import {ChevronLeft, ChevronRight, Check, ShieldCheck} from 'lucide-react'
 import {API_BASE} from './api'
 import {fetchWithTimeout} from './master-trade-request'
@@ -9,7 +9,7 @@ type Row = {id: string; symbol: string; direction?: string; created_at?: string;
 type Terms = {managed_amount?: number | null; daily_profit_target: number | null; stop_at_target: boolean; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number; member_no?: string; high_ack_target?: number | null; status: string; updated_at: number | null}
 type Rules = {balance: number | null; min_balance: number; below_min?: boolean; target_ok_max?: number; target_max?: number; daily_loss_max?: number; monthly_loss_max?: number; leverage_max?: number; base?: number; balance_max?: number; balance_over?: boolean}
 type Mode = 'live' | 'demo'
-type Contract = {enabled: boolean; version: string; title: string; clauses: {title: string; text: string}[]; accepted: boolean; accepted_at: number | null; key_ready: boolean; terms_ready: boolean}
+type Contract = {enabled: boolean; version: string; title: string; clauses: {title: string; text: string; items?: string[]; after?: string}[]; intro?: string | null; summary?: string[]; accepted: boolean; accepted_at: number | null; key_ready: boolean; terms_ready: boolean}
 
 const LEVERAGES = [1, 2, 3, 5, 10, 20]
 const weekdays = () => Array.from({length: 7}, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString('tr-TR', {weekday: 'short'}))   // site dili İngilizceyse otomatik İngilizce
@@ -44,7 +44,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
   const [contract, setContract] = useState<Contract | null>(null)
   const [accessLog, setAccessLog] = useState<{at: number; by: string; action: string}[]>([])
   const [rawRules, setRules] = useState<Rules | null>(null); const [managedAmount, setManagedAmount] = useState(''); const [ackHigh, setAckHigh] = useState(false)
-  const [reading, setReading] = useState(false); const [agreeRead, setAgreeRead] = useState(false); const [agreeLoss, setAgreeLoss] = useState(false)
+  const [reading, setReading] = useState(false); const [atEnd, setAtEnd] = useState(false); const docRef = useRef<HTMLDivElement | null>(null); const [agreeRead, setAgreeRead] = useState(false); const [agreeLoss, setAgreeLoss] = useState(false)
   const [signing, setSigning] = useState(false); const [signMsg, setSignMsg] = useState('')
   const [saving, setSaving] = useState(false); const [message, setMessage] = useState<{kind: 'ok' | 'error'; text: string} | null>(null)
 
@@ -60,6 +60,11 @@ export default function ManagedAccount({active}: {active: boolean}) {
     if (amount && !Number.isNaN(amount) && amount > 0) { out.balance_max = r2(amount * 1.2); out.balance_over = bal > amount * 1.2 + 1e-9 }
     return out
   }, [rawRules, managedAmount])
+  useEffect(() => {
+    if (!reading) return
+    const el = docRef.current
+    if (el && el.scrollHeight <= el.clientHeight + 8) setAtEnd(true)
+  }, [reading, contract])
   const fill = (value: Terms) => {
     setManagedAmount(toText(value.managed_amount ?? null))
     setTerms(value); setTarget(toText(value.daily_profit_target)); setDailyLoss(toText(value.daily_loss_limit))
@@ -240,14 +245,24 @@ export default function ManagedAccount({active}: {active: boolean}) {
         <li className={contract?.key_ready ? 'done' : ''}><i aria-hidden="true">{contract?.key_ready ? <Check/> : '2'}</i><span><b>Binance anahtarını bağla</b><small>{contract?.key_ready ? 'Canlı anahtarın bağlı; para çekme izni kapalı olarak doğrulandı.' : 'Master Trade > Bağlantı bölümünden bağla. Para çekme izni açıksa kabul edilmez.'}</small></span></li>
         <li className={contract?.accepted ? 'done' : ''}><i aria-hidden="true">{contract?.accepted ? <Check/> : '3'}</i><span><b>Sözleşmeyi onayla</b><small>{contract?.accepted ? 'Onaylandı. Şartlarını değiştirirsen yeniden onaylaman gerekir.' : contract && !contract.enabled ? 'Sözleşme onayı henüz açılmadı.' : 'Metni oku, riski anladığını onayla.'}</small></span></li>
       </ol>
-      {contract?.enabled && !contract.accepted && !reading && <button type="button" className="mgSave" disabled={!contract.terms_ready || !contract.key_ready} onClick={() => setReading(true)}>Sözleşmeyi oku ve onayla</button>}
+      {contract?.enabled && !contract.accepted && !reading && <button type="button" className="mgSave" disabled={!contract.terms_ready || !contract.key_ready} onClick={() => { setAtEnd(false); setAgreeRead(false); setAgreeLoss(false); setReading(true) }}>Sözleşmeyi oku ve onayla</button>}
       {contract?.enabled && contract.accepted && <button type="button" className="mgGhost" disabled={signing} onClick={() => void withdraw()}>Onayı geri çek</button>}
-      {reading && contract && <div className="mgContract" role="region" aria-label={contract.title}>
-        <h4>{contract.title}</h4>
-        <ol>{contract.clauses.map(clause => <li key={clause.title}><b>{clause.title}</b><p>{clause.text}</p></li>)}</ol>
-        <label className="mgCheck"><input type="checkbox" checked={agreeRead} onChange={event => setAgreeRead(event.target.checked)}/><span>Sözleşmeyi okudum ve kabul ediyorum.</span></label>
-        <label className="mgCheck"><input type="checkbox" checked={agreeLoss} onChange={event => setAgreeLoss(event.target.checked)}/><span>Zarar edebileceğimi ve kâr garantisi olmadığını anladım.</span></label>
-        <div className="mgRow"><button type="button" className="mgGhost" onClick={() => setReading(false)}>Vazgeç</button><button type="button" className="mgSave" disabled={!agreeRead || !agreeLoss || signing} onClick={() => void sign()}>{signing ? 'Onaylanıyor…' : 'Onayla'}</button></div>
+      {reading && contract && <div className="mgDoc" role="region" aria-label={contract.title}>
+        <header><span>Hizmet sözleşmesi</span><h4>{contract.title}</h4><small>Sürüm {contract.version}</small></header>
+        {contract.summary && contract.summary.length > 0 && <div className="mgDocSum"><b>Kısaca</b><ul>{contract.summary.map(line => <li key={line}>{line}</li>)}</ul></div>}
+        <div className="mgDocBody" ref={docRef} tabIndex={0} aria-label="Sözleşme metni" onScroll={event => { const el = event.currentTarget; if (el.scrollTop + el.clientHeight >= el.scrollHeight - 8) setAtEnd(true) }}>
+          {contract.intro && <p className="mgDocIntro">{contract.intro}</p>}
+          <ol>{contract.clauses.map((clause, index) => <li key={clause.title}>
+            <h5><em>Madde {index + 1}</em>{clause.title}</h5>
+            <p>{clause.text}</p>
+            {clause.items && clause.items.length > 0 && <ul>{clause.items.map(item => <li key={item}>{item}</li>)}</ul>}
+            {clause.after && <p>{clause.after}</p>}
+          </li>)}</ol>
+        </div>
+        {!atEnd && <p className="mgDocHint">Onay kutuları, metnin sonuna kadar kaydırınca açılır.</p>}
+        <label className={`mgCheck ${atEnd ? '' : 'off'}`}><input type="checkbox" disabled={!atEnd} checked={agreeRead} onChange={event => setAgreeRead(event.target.checked)}/><span>Sözleşmeyi okudum ve kabul ediyorum.</span></label>
+        <label className={`mgCheck ${atEnd ? '' : 'off'}`}><input type="checkbox" disabled={!atEnd} checked={agreeLoss} onChange={event => setAgreeLoss(event.target.checked)}/><span>Zarar edebileceğimi ve kâr garantisi olmadığını anladım.</span></label>
+        <div className="mgRow"><button type="button" className="mgGhost" onClick={() => setReading(false)}>Vazgeç</button><button type="button" className="mgSave" disabled={!atEnd || !agreeRead || !agreeLoss || signing} onClick={() => void sign()}>{signing ? 'Onaylanıyor…' : 'Onayla'}</button></div>
       </div>}
       {signMsg && <p className="mgMsg bad" role="status">{signMsg}</p>}
     </section>

@@ -155,10 +155,12 @@ def test_withdraw_returns_to_draft(client, open_contract):
     assert client.delete("/api/v22/managed/contract/accept", headers=head()).json()["status"] == "draft"
 
 
-def test_contract_file_is_a_draft_with_lawyer_placeholder():
+def test_contract_file_is_complete_but_still_gated_as_draft():
     raw = managed.CONTRACT_PATH.read_text(encoding="utf-8")
     data = _json.loads(raw)
-    assert data["draft"] is True and "[AVUKAT" in raw          # avukat metni konana kadar kimse onaylayamaz
+    assert data["draft"] is True                               # yayın anahtarı ayrıca açılır
+    assert "AVUKAT" not in raw and "TBD" not in raw and not [c for c in data["clauses"] if "[" in c["text"] or any("[" in i for i in c.get("items", []))]          # boş yer / yer tutucu kalmadı
+    assert "privacykais@gmail.com" in raw and "Cape Town" in raw and "NOWPayments" in raw
 
 
 def put(client, body, user="a"):

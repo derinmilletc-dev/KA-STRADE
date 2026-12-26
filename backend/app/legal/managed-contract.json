@@ -1,44 +1,90 @@
 {
-  "version": "2026-12-26-taslak-2",
+  "version": "2026-12-26-taslak-4",
   "draft": true,
   "title": "Kais Yönetsin Hizmet Sözleşmesi",
-  "notice": "TASLAK: Bu metin henüz bir avukat tarafından incelenmedi. Avukat onaylı metin buraya konup \"draft\" alanı false yapılmadan üyeler sözleşmeyi onaylayamaz.",
+  "notice": "TASLAK: Metin tamamlandı; yayına alınması için bu alan false yapılır ve KAISTRADE_MANAGED_CONTRACT_ENABLED açılır. O zamana kadar üyeler sözleşmeyi onaylayamaz.",
+  "intro": "Bu sözleşme, KaisTrade Kullanıcı Sözleşmesi'ne ek olarak, Binance Futures hesabında işlem açma ve kapatma yetkisini KaisTrade ekibine vermek isteyen üye ile ekip arasındaki kuralları açıkça yazar. Kais Yönetsin hizmetine ilişkin konularda bu sözleşme, diğer konularda Kullanıcı Sözleşmesi geçerlidir. Onaylamadan önce tamamını oku.",
+  "summary": [
+    "Hesap ve para her zaman sende kalır; ekip para çekemez ve transfer edemez.",
+    "Günlük hedef, kayıp limitleri ve kaldıraç senin seçimindir; ekip bunları aşamaz.",
+    "Ekibe emanet ettiğin tutarın en çok %20 fazlası hesabında bulunabilir.",
+    "Kazanç garantisi yoktur; zarar edebilirsin.",
+    "İstediğin an onayı geri çekebilirsin."
+  ],
   "clauses": [
     {
-      "title": "Hizmet nedir",
-      "text": "KaisTrade ekibi, senin Binance Futures hesabında, senin belirlediğin şartlar içinde işlem açabilir ve kapatabilir. Hesap her zaman sana aittir."
+      "title": "Taraflar ve tanımlar",
+      "text": "Bu sözleşmede geçen kavramlar şunlardır:",
+      "items": [
+        "Üye: bu sözleşmeyi onaylayan kişi.",
+        "Ekip: KaisTrade'in bu hizmet için yetkilendirdiği kişiler.",
+        "Hesap: üyenin kendi adına açtığı Binance Futures hesabı.",
+        "Emanet tutar: üyenin ekibin kullanımına ayırdığı tutar (USDT).",
+        "Hizmet sağlayıcı: KaisTrade (https://kaistrade.com), adres: Florida, ABD, e-posta: privacykais@gmail.com."
+      ]
     },
     {
-      "title": "Paran hesabında kalır",
-      "text": "KaisTrade paranı tutmaz. Ekip para çekemez ve transfer edemez. Bu yüzden API anahtarında para çekme izni kapalı olmak zorundadır; açıksa sistem anahtarı kabul etmez."
+      "title": "Hizmetin kapsamı",
+      "text": "Ekip, üyenin hesabında, üyenin belirlediği şartlar içinde vadeli işlem emri açabilir ve kapatabilir. Hesap her zaman üyeye aittir. Ekip yalnızca işlem emri verebilir; başka hiçbir işlem yapamaz."
     },
     {
-      "title": "Senin şartların",
-      "text": "Günlük hedef, günlük kayıp limiti, aylık kayıp limiti ve en yüksek kaldıraç senin seçimindir. Ekip bu sınırları aşamaz. Şartlarını değiştirirsen onay geçersiz olur ve yeniden onaylaman gerekir."
+      "title": "Para ve anahtar güvenliği",
+      "text": "KaisTrade üyenin parasını tutmaz.",
+      "items": [
+        "API anahtarında para çekme izni kapalı olmak zorundadır; açıksa sistem anahtarı kabul etmez.",
+        "Bu izin ekibin her erişiminde yeniden kontrol edilir; açık bulunursa işlem yapılmaz.",
+        "Anahtar şifrelenerek saklanır ve ekip üyeleri tarafından görülemez.",
+        "Ekip para çekemez, transfer edemez ve başka bir hesaba para gönderemez."
+      ]
     },
     {
-      "title": "Emanet ettiğin tutar",
-      "text": "Ekibe emanet edeceğin tutarı (yönetilecek tutar) sen belirlersin. Futures hesabındaki bakiye bu tutarın en çok %20 fazlası olabilir; örneğin 100 USDT emanet ediyorsan hesapta en çok 120 USDT bulunmalıdır. Bu sınır, kayıp anlarında emanet ettiğin tutarın dışındaki paranın da kullanılmasını önlemek içindir. Hesabında bu sınırdan fazla para bulunuyorsa ve bunun sonucunda bir zarar doğarsa, bu zarardan Kais ekibi sorumlu değildir. Kural ihlal edilirse ekip yönetimi durdurma ve işlem açmama hakkını saklı tutar."
+      "title": "Emanet tutar ve hesap sınırı",
+      "text": "Ekibe emanet edeceğin tutarı sen belirlersin. Futures hesabındaki bakiye bu tutarın en çok %20 fazlası olabilir; örneğin 100 USDT emanet ediyorsan hesapta en çok 120 USDT bulunmalıdır. Bu sınır, kayıp anlarında emanet ettiğin tutarın dışındaki paranın da kullanılmasını önlemek içindir. Hesabında bu sınırdan fazla para varsa ve bunun sonucunda bir zarar doğarsa, bu zarardan Kais ekibi sorumlu değildir. Kural ihlal edilirse ekip yönetimi durdurma ve yeni işlem açmama hakkını saklı tutar."
     },
     {
-      "title": "Kazanç garantisi yoktur",
-      "text": "Vadeli işlemlerde zarar olabilir ve bakiyenin tamamı kaybedilebilir. Kaldıraç kâr ve zararı büyütür. Günlük hedef bir söz değildir, yalnız senin kendi tercihindir. Geçmiş sonuçlar gelecek sonucu garanti etmez."
+      "title": "Üyenin şartları",
+      "text": "Aşağıdaki sınırlar üyenin seçimidir ve ekip bunları aşamaz:",
+      "items": [
+        "günlük kâr hedefi ve hedefe ulaşınca durma tercihi,",
+        "günlük kayıp limiti,",
+        "aylık kayıp limiti,",
+        "en yüksek kaldıraç."
+      ],
+      "after": "Sistem gerçekçi olmayan şartları kabul etmez; hedef ve limitler emanet tutara oranlanır. Şartlarını değiştirirsen onay geçersiz olur ve yeniden onaylaman gerekir."
     },
     {
-      "title": "Durdurma hakkın",
-      "text": "İstediğin an onayı geri çekebilir, Binance'teki API anahtarını silebilirsin. Onay geri çekilince ekip yeni işlem açamaz."
+      "title": "Ekibin yapamayacakları",
+      "text": "Ekip şunları yapamaz:",
+      "items": [
+        "üyenin şartlarındaki kaldıraç veya kayıp limitlerini aşmak,",
+        "günlük kayıp limitine ulaşıldıktan sonra yeni işlem açmak,",
+        "hedefe ulaşınca durma seçilmişse o gün yeni işlem açmak,",
+        "emanet tutardan fazla teminat kullanmak."
+      ]
     },
     {
-      "title": "Şeffaflık",
-      "text": "Ekibin açtığı her işlem kaydedilir ve işlem geçmişinde \"Kais ekibi\" etiketiyle sana gösterilir."
+      "title": "Risk bildirimi",
+      "text": "Vadeli işlemlerde zarar olabilir ve bakiyenin tamamı kaybedilebilir. Kaldıraç kâr ve zararı büyütür. Günlük hedef bir söz değildir, yalnızca üyenin kendi tercihidir. Geçmiş sonuçlar gelecekteki sonucu garanti etmez. Kazanç garantisi verilmez."
+    },
+    {
+      "title": "Şeffaflık ve kayıt",
+      "text": "Ekibin hesaba her erişimi ve açtığı her işlem kaydedilir. Üye bu kaydı kendi ekranında \"Kais ekibi\" etiketiyle görür."
     },
     {
       "title": "Ücret",
-      "text": "Hizmet için sabit aylık ücret alınır. Kâr payı alınmaz. Bu değişirse yeni onayın istenir."
+      "text": "Hizmet için sabit aylık ücret alınır; kâr payı alınmaz. Ücretin tutarı ve dönemi satın alma ekranında açıkça gösterilir. Ödeme, Kullanıcı Sözleşmesi'nin 10. maddesindeki şartlarla tahsil edilir: kripto para ile NOWPayments üzerinden, 30 günlük dönemler için, otomatik yenileme olmadan. Kripto ödemeler geri alınamaz; iade yalnızca KaisTrade'in kendi kusurundan doğan bir ödeme veya üyelik hatasında ve zorunlu tüketici hakları saklı kalmak üzere değerlendirilir. Ücret değişirse yeni onay istenir."
     },
     {
-      "title": "Teknik kesintiler",
-      "text": "Borsa, internet veya sistem kesintilerinden doğan gecikme ve zararlar için KaisTrade'in sorumluluğu, hukukun izin verdiği ölçüde sınırlıdır. [AVUKAT: sorumluluk sınırı ve uygulanacak hukuk / yetkili mahkeme burada belirlenecek]"
+      "title": "Durdurma ve sona erme",
+      "text": "Üye istediği an onayı geri çekebilir veya Binance'teki API anahtarını silebilir. Onay geri çekilince ekip yeni işlem açamaz. Onayın geri çekilmesi veya hesabın kapatılması, borsa hesabındaki açık pozisyonları kendiliğinden kapatmaz; üye bu pozisyonları ve bekleyen emirlerini kendi hesabında kontrol eder ve yönetir. Ekip de güvenlik tehdidi, yetkisiz erişim şüphesi veya ciddi sözleşme ihlali halinde yeni işlem açmayı durdurabilir; koşullar elverdiği ölçüde üyeye bildirim yapılır."
+    },
+    {
+      "title": "Teknik kesintiler ve sorumluluk",
+      "text": "Borsa, internet veya sistem kesintilerinden ve ödeme sağlayıcısı sorunlarından doğan gecikme ve zararlar ile üyenin kendi seçtiği şartlardan ve öngörülemeyen piyasa hareketlerinden doğan zararlar için KaisTrade'in sorumluluğu, yürürlükteki mevzuatın izin verdiği ölçüde sınırlıdır. Kasıt, ağır ihmal ve kanunen sınırlandırılamayan sorumluluklar ile zorunlu tüketici hakları saklıdır. Hiçbir emir için belirli bir fiyattan veya sürede gerçekleşeceği garanti edilmez."
+    },
+    {
+      "title": "Uyuşmazlık ve uygulanacak hukuk",
+      "text": "Bu sözleşmeye Güney Afrika Cumhuriyeti hukuku uygulanır; üyenin bulunduğu ülkedeki emredici hükümler saklıdır. Taraflar uyuşmazlıkları önce iyi niyetli iletişimle çözmeye çalışır. Çözülemezse Cape Town (Güney Afrika) mahkemeleri yetkilidir; üyenin zorunlu mevzuattan doğan başvuru hakları saklıdır. Bildirim ve talepler privacykais@gmail.com adresine iletilir."
     }
   ]
 }
