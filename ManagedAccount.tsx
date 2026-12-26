@@ -33,6 +33,19 @@ const parseAmount = (text: string): number | null => {
 }
 const toText = (value: number | null) => value === null || value === undefined ? '' : String(value)
 
+function DoneCard({onGo, onClose}: {onGo: (tab: Tab) => void; onClose?: () => void}) {
+  const rows: {tab: Tab; Icon: typeof Wallet; title: string; text: string}[] = [
+    {tab: 'account', Icon: Wallet, title: 'Hesabım', text: 'Canlı durum, aylık ücret ve erişim kaydı.'},
+    {tab: 'calendar', Icon: CalendarDays, title: 'Takvim', text: 'Günlük sonuçların ve ekibin işlemleri.'},
+    {tab: 'docs', Icon: FileText, title: 'Belgeler', text: 'Aylık rapor ve sözleşme kopyan.'},
+  ]
+  return <section className="mgCard mgDone" aria-labelledby="mg-done">
+    <div className="mgDoneHead"><i aria-hidden="true"><ShieldCheck/></i><div><h3 id="mg-done">Kurulum tamam</h3><p>Ekip artık belirlediğin sınırlar içinde hesabında çalışabilir. Para çekme izni kapalıdır; onayını istediğin an geri çekebilirsin.</p></div></div>
+    <ul className="mgDoneList">{rows.map(({tab, Icon, title, text}) => <li key={tab}><button type="button" onClick={() => onGo(tab)}><i aria-hidden="true"><Icon/></i><span><b>{title}</b><small>{text}</small></span><ChevronRight aria-hidden="true"/></button></li>)}</ul>
+    {onClose && <button type="button" className="mgGhost" onClick={onClose}>Tamam</button>}
+  </section>
+}
+
 function MemberNo({no}: {no: string}) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
@@ -52,6 +65,7 @@ function MemberNo({no}: {no: string}) {
 
 export default function ManagedAccount({active}: {active: boolean}) {
   const [tab, setTab] = useState<Tab | null>(null)
+  const [justDone, setJustDone] = useState(false)
   const [report, setReport] = useState<Report | null>(null)
   const [loadError, setLoadError] = useState('')
   const [cursor, setCursor] = useState(() => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), 1) })
@@ -121,6 +135,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
       await accountRequest('/managed/contract/accept', {method: 'POST', body: JSON.stringify({version: contract.version, understands_loss: agreeLoss, confirm: agreeRead})})
       setReading(false); setAgreeRead(false); setAgreeLoss(false)
       fill(await accountRequest<Terms>('/managed/terms')); loadContract()
+      setJustDone(true); setTab('account'); window.scrollTo({top: 0, behavior: 'smooth'})
     } catch (error) { setSignMsg(error instanceof Error ? error.message : 'Onaylanamadı.') } finally { setSigning(false) }
   }
   const withdraw = async () => {
@@ -225,6 +240,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
   const recheck = async () => { try { setRules(await accountRequest<Rules>('/managed/rules')) } catch { setRules(null) } loadContract() }
   const stepsDone = [contract?.terms_ready, contract?.key_ready, contract?.accepted].filter(Boolean).length
   const current: Tab = tab ?? (contract?.accepted ? 'account' : 'setup')
+  const openGuide = () => { setTab('docs'); window.setTimeout(() => document.getElementById('mg-key-guide')?.scrollIntoView({behavior: 'smooth', block: 'start'}), 120) }
   const pickTab = (next: Tab) => { setTab(next); window.scrollTo({top: 0, behavior: 'smooth'}) }
   return <div className="mg">
     <header className="mgHead">
@@ -243,11 +259,12 @@ export default function ManagedAccount({active}: {active: boolean}) {
     </nav>
 
     {current === 'setup' && <>
+    {contract?.accepted && <DoneCard onGo={pickTab}/>}
     <section className="mgCard" aria-labelledby="mg-steps">
       <h3 id="mg-steps">Başlamak için</h3>
       {terms?.member_no && <MemberNo no={terms.member_no}/>}
       <ol className="mgSteps">
-        <li className={contract?.key_ready ? 'done' : ''}><i aria-hidden="true">{contract?.key_ready ? <Check/> : '1'}</i><span><b>Binance anahtarını bağla</b><small>{contract?.key_ready ? 'Canlı anahtarın bağlı; para çekme izni kapalı olarak doğrulandı.' : 'Master Trade > Bağlantı bölümünden bağla. Para çekme izni açıksa kabul edilmez.'}</small></span></li>
+        <li className={contract?.key_ready ? 'done' : ''}><i aria-hidden="true">{contract?.key_ready ? <Check/> : '1'}</i><span><b>Binance anahtarını bağla</b><small>{contract?.key_ready ? 'Canlı anahtarın bağlı; para çekme izni kapalı olarak doğrulandı.' : 'Master Trade > Bağlantı bölümünden bağla. Para çekme izni açıksa kabul edilmez.'}</small>{!contract?.key_ready && <button type="button" className="mgLink" onClick={openGuide}>Anahtarı nasıl açarım?</button>}</span></li>
         <li className={contract?.terms_ready ? 'done' : ''}><i aria-hidden="true">{contract?.terms_ready ? <Check/> : '2'}</i><span><b>Şartlarını kaydet</b><small>{contract?.terms_ready ? 'Günlük kayıp limitin kayıtlı.' : needBalance ? 'Önce Futures cüzdanında yeterli bakiye olmalı.' : 'En az günlük kayıp limitini belirle.'}</small></span></li>
         <li className={contract?.accepted ? 'done' : ''}><i aria-hidden="true">{contract?.accepted ? <Check/> : '3'}</i><span><b>Sözleşmeyi onayla</b><small>{contract?.accepted ? 'Onaylandı. Şartlarını değiştirirsen yeniden onaylaman gerekir.' : contract && !contract.enabled ? 'Sözleşme onayı henüz açılmadı.' : 'Metni oku, riski anladığını onayla.'}</small></span></li>
       </ol>
@@ -302,6 +319,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
     </>}
 
     {current === 'account' && <>
+    {justDone && contract?.accepted && <DoneCard onGo={next => { setJustDone(false); pickTab(next) }} onClose={() => setJustDone(false)}/>}
     {!contract?.accepted && <section className="mgCard mgEmptyCard"><h3>Hesabın henüz bağlı değil</h3><p>Ekip yönetimi başlayınca bakiyen, açık pozisyonların ve günlük sınırların burada görünür.</p><button type="button" className="mgSave" onClick={() => pickTab('setup')}>Kuruluma git</button></section>}
     <FeeCard accepted={!!contract?.accepted}/>
     <LiveStatus enabled={!!contract?.accepted}/>
