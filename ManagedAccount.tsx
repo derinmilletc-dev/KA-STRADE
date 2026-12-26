@@ -12,7 +12,7 @@ type Mode = 'live' | 'demo'
 type Contract = {enabled: boolean; version: string; title: string; clauses: {title: string; text: string}[]; accepted: boolean; accepted_at: number | null; key_ready: boolean; terms_ready: boolean}
 
 const LEVERAGES = [1, 2, 3, 5, 10, 20]
-const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
+const weekdays = () => Array.from({length: 7}, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString('tr-TR', {weekday: 'short'}))   // site dili İngilizceyse otomatik İngilizce
 const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 const dayKey = (d: Date) => `${monthKey(d)}-${String(d.getDate()).padStart(2, '0')}`
 const monthTitle = (d: Date) => d.toLocaleDateString('tr-TR', {month: 'long', year: 'numeric'})
@@ -60,6 +60,11 @@ export default function ManagedAccount({active}: {active: boolean}) {
     if (!active) return
     accountRequest<Rules>('/managed/rules').then(setRules).catch(() => setRules(null))
   }, [active, terms?.updated_at])
+
+  useEffect(() => {
+    const cap = rules?.balance !== null && rules?.balance !== undefined ? rules.leverage_max : undefined
+    if (cap !== undefined && leverage > cap) setLeverage(cap)
+  }, [rules, leverage])
 
   const loadContract = useCallback(() => {
     accountRequest<Contract>('/managed/contract').then(setContract).catch(() => undefined)
@@ -237,22 +242,22 @@ export default function ManagedAccount({active}: {active: boolean}) {
       {monthLimitHit && <p className="mgMsg bad" role="status">Bu ay kaybın, belirlediğin aylık limite ulaştı ({money(terms!.monthly_loss_limit!)} USDT).</p>}
       {loadError && <p className="mgMsg bad" role="status">{loadError}</p>}
       <div className="mgGrid" role="grid" aria-label="Günlük sonuç takvimi">
-        {WEEKDAYS.map(name => <span key={name} className="mgWd" role="columnheader">{name}</span>)}
+        {weekdays().map(name => <span key={name} className="mgWd" role="columnheader">{name}</span>)}
         {cells.map((day, index) => {
           if (day === null) return <span key={`e${index}`} className="mgDay empty" aria-hidden="true"/>
           const key = `${monthKey(cursor)}-${String(day).padStart(2, '0')}`
           const info = days.get(key)
           const hitTarget = !!info && !!terms?.daily_profit_target && info.net >= terms.daily_profit_target
           const hitLoss = !!info && !!terms?.daily_loss_limit && info.net < 0 && Math.abs(info.net) >= terms.daily_loss_limit
-          const cls = ['mgDay', info ? (info.net > 0 ? 'up' : info.net < 0 ? 'down' : 'flat') : '', key === today ? 'today' : '', key === selected ? 'sel' : '', hitLoss ? 'limit' : ''].filter(Boolean).join(' ')
+          const cls = ['mgDay', info ? (info.net > 0 ? 'up' : info.net < 0 ? 'down' : 'flat') : '', key === today ? 'today' : '', key === selected ? 'sel' : '', hitLoss ? 'limit' : '', hitTarget ? 'hit' : ''].filter(Boolean).join(' ')
           return <button key={key} type="button" role="gridcell" className={cls} disabled={!info} aria-pressed={key === selected}
             aria-label={`${day} ${monthTitle(cursor)}${info ? `, ${signed(info.net)} USDT, ${info.count} işlem` : ', işlem yok'}${hitTarget ? ', hedefe ulaşıldı' : ''}${hitLoss ? ', günlük kayıp limiti aşıldı' : ''}`}
             onClick={() => setSelected(key === selected ? null : key)}>
-            <i>{day}</i>{info && <b>{short(info.net)}</b>}{hitTarget && <Check aria-hidden="true"/>}
+            <i>{day}</i>{info && <b>{short(info.net)}</b>}{info && <em>{info.count}</em>}
           </button>
         })}
       </div>
-      <p className="mgLegend"><span className="up">Kâr</span><span className="down">Zarar</span><span className="tick"><Check aria-hidden="true"/>Hedef</span><span className="lim">Kayıp limiti</span></p>
+      <p className="mgLegend"><span className="up">Kâr</span><span className="down">Zarar</span><span className="tick">Hedefe ulaşıldı</span><span className="lim">Kayıp limiti aşıldı</span><span className="cnt">Sağ üst: işlem sayısı</span></p>
     </section>
 
     {detail && selected && <section className="mgCard" aria-label="Gün detayı">
