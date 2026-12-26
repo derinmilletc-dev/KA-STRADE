@@ -1,0 +1,16 @@
+{
+  "version": "2026-12-26-taslak",
+  "draft": true,
+  "title": "Kais Yönetsin Hizmet Sözleşmesi",
+  "notice": "TASLAK: Bu metin henüz bir avukat tarafından incelenmedi. Avukat onaylı metin buraya konup \"draft\" alanı false yapılmadan üyeler sözleşmeyi onaylayamaz.",
+  "clauses": [
+    {"title": "Hizmet nedir", "text": "KaisTrade ekibi, senin Binance Futures hesabında, senin belirlediğin şartlar içinde işlem açabilir ve kapatabilir. Hesap her zaman sana aittir."},
+    {"title": "Paran hesabında kalır", "text": "KaisTrade paranı tutmaz. Ekip para çekemez ve transfer edemez. Bu yüzden API anahtarında para çekme izni kapalı olmak zorundadır; açıksa sistem anahtarı kabul etmez."},
+    {"title": "Senin şartların", "text": "Günlük hedef, günlük kayıp limiti, aylık kayıp limiti ve en yüksek kaldıraç senin seçimindir. Ekip bu sınırları aşamaz. Şartlarını değiştirirsen onay geçersiz olur ve yeniden onaylaman gerekir."},
+    {"title": "Kazanç garantisi yoktur", "text": "Vadeli işlemlerde zarar olabilir ve bakiyenin tamamı kaybedilebilir. Kaldıraç kâr ve zararı büyütür. Günlük hedef bir söz değildir, yalnız senin kendi tercihindir. Geçmiş sonuçlar gelecek sonucu garanti etmez."},
+    {"title": "Durdurma hakkın", "text": "İstediğin an onayı geri çekebilir, Binance'teki API anahtarını silebilirsin. Onay geri çekilince ekip yeni işlem açamaz."},
+    {"title": "Şeffaflık", "text": "Ekibin açtığı her işlem kaydedilir ve işlem geçmişinde \"Kais ekibi\" etiketiyle sana gösterilir."},
+    {"title": "Ücret", "text": "Hizmet için sabit aylık ücret alınır. Kâr payı alınmaz. Bu değişirse yeni onayın istenir."},
+    {"title": "Teknik kesintiler", "text": "Borsa, internet veya sistem kesintilerinden doğan gecikme ve zararlar için KaisTrade'in sorumluluğu, hukukun izin verdiği ölçüde sınırlıdır. [AVUKAT: sorumluluk sınırı ve uygulanacak hukuk / yetkili mahkeme burada belirlenecek]"}
+  ]
+}

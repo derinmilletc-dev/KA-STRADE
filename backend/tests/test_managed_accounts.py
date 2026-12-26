@@ -87,3 +87,74 @@ def test_monthly_limit_cannot_be_below_daily(client):
 def test_null_clears_a_field(client):
     client.put("/api/v22/managed/terms", headers=head(), json={"daily_profit_target": 10})
     assert client.put("/api/v22/managed/terms", headers=head(), json={"daily_profit_target": None}).json()["daily_profit_target"] is None
+
+
+# ---- Sözleşme onayı ----------------------------------------------------------------------------------------------------
+import json as _json
+
+FINAL = {**managed.load_contract(), "draft": False}
+
+
+@pytest.fixture
+def open_contract(monkeypatch):
+    monkeypatch.setenv("KAISTRADE_MANAGED_CONTRACT_ENABLED", "1")
+    monkeypatch.setattr(managed, "load_contract", lambda: FINAL)
+    monkeypatch.setattr(managed, "live_key_ready", AsyncMock(return_value=True))
+
+
+ACCEPT = {"version": FINAL["version"], "understands_loss": True, "confirm": True}
+
+
+def test_contract_closed_while_draft_even_with_flag(client, monkeypatch):
+    monkeypatch.setenv("KAISTRADE_MANAGED_CONTRACT_ENABLED", "1")          # bayrak açık ama metin hâlâ taslak
+    client.put("/api/v22/managed/terms", headers=head(), json={"daily_loss_limit": 15})
+    assert client.get("/api/v22/managed/contract", headers=head()).json()["enabled"] is False
+    assert client.post("/api/v22/managed/contract/accept", headers=head(), json=ACCEPT).status_code == 403
+
+
+def test_contract_closed_when_flag_off(client, monkeypatch):
+    monkeypatch.delenv("KAISTRADE_MANAGED_CONTRACT_ENABLED", raising=False)
+    monkeypatch.setattr(managed, "load_contract", lambda: FINAL)
+    assert client.post("/api/v22/managed/contract/accept", headers=head(), json=ACCEPT).status_code == 403
+
+
+def test_accept_needs_terms_key_and_confirmation(client, open_contract, monkeypatch):
+    assert client.post("/api/v22/managed/contract/accept", headers=head(), json=ACCEPT).status_code == 409      # kayıp limiti yok
+    client.put("/api/v22/managed/terms", headers=head(), json={"daily_loss_limit": 15})
+    assert client.post("/api/v22/managed/contract/accept", headers=head(), json={**ACCEPT, "understands_loss": False}).status_code == 422
+    assert client.post("/api/v22/managed/contract/accept", headers=head(), json={**ACCEPT, "version": "eski"}).status_code == 409
+    monkeypatch.setattr(managed, "live_key_ready", AsyncMock(return_value=False))                                 # anahtar bağlı/doğrulanmış değil
+    assert client.post("/api/v22/managed/contract/accept", headers=head(), json=ACCEPT).status_code == 409
+    assert client.get("/api/v22/managed/terms", headers=head()).json()["status"] == "draft"
+
+
+def test_accept_records_evidence_and_marks_ready(client, open_contract):
+    client.put("/api/v22/managed/terms", headers=head(), json={"daily_loss_limit": 15, "daily_profit_target": 20})
+    response = client.post("/api/v22/managed/contract/accept", headers=head(), json=ACCEPT)
+    assert response.status_code == 200 and response.json()["status"] == "ready"
+    info = client.get("/api/v22/managed/contract", headers=head()).json()
+    assert info["accepted"] is True and info["accepted_at"] and info["key_ready"] is True
+    assert client.get("/api/v22/managed/terms", headers=head("b")).json()["status"] == "draft"                   # başkası etkilenmez
+
+
+def test_changing_terms_voids_acceptance(client, open_contract):
+    client.put("/api/v22/managed/terms", headers=head(), json={"daily_loss_limit": 15})
+    client.post("/api/v22/managed/contract/accept", headers=head(), json=ACCEPT)
+    assert client.put("/api/v22/managed/terms", headers=head(), json={"daily_loss_limit": 25}).json()["status"] == "draft"
+    assert client.get("/api/v22/managed/contract", headers=head()).json()["accepted"] is False
+    # aynı değerle yeniden kaydetmek onayı bozmaz: değiştirilen şart olmadığı için karma aynı kalır
+    client.put("/api/v22/managed/terms", headers=head(), json={"daily_loss_limit": 25})
+    assert client.post("/api/v22/managed/contract/accept", headers=head(), json=ACCEPT).json()["status"] == "ready"
+    assert client.put("/api/v22/managed/terms", headers=head(), json={"daily_loss_limit": 25}).json()["status"] == "ready"
+
+
+def test_withdraw_returns_to_draft(client, open_contract):
+    client.put("/api/v22/managed/terms", headers=head(), json={"daily_loss_limit": 15})
+    client.post("/api/v22/managed/contract/accept", headers=head(), json=ACCEPT)
+    assert client.delete("/api/v22/managed/contract/accept", headers=head()).json()["status"] == "draft"
+
+
+def test_contract_file_is_a_draft_with_lawyer_placeholder():
+    raw = managed.CONTRACT_PATH.read_text(encoding="utf-8")
+    data = _json.loads(raw)
+    assert data["draft"] is True and "[AVUKAT" in raw          # avukat metni konana kadar kimse onaylayamaz

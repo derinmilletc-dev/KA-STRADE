@@ -8,6 +8,7 @@ import './managed-account.css'
 type Row = {id: string; symbol: string; direction?: string; created_at?: string; realized_pnl: number}
 type Terms = {daily_profit_target: number | null; stop_at_target: boolean; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number; status: string; updated_at: number | null}
 type Mode = 'live' | 'demo'
+type Contract = {enabled: boolean; version: string; title: string; clauses: {title: string; text: string}[]; accepted: boolean; accepted_at: number | null; key_ready: boolean; terms_ready: boolean}
 
 const LEVERAGES = [1, 2, 3, 5, 10, 20]
 const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
@@ -39,6 +40,9 @@ export default function ManagedAccount({active}: {active: boolean}) {
   const [terms, setTerms] = useState<Terms | null>(null)
   const [target, setTarget] = useState(''); const [dailyLoss, setDailyLoss] = useState(''); const [monthlyLoss, setMonthlyLoss] = useState('')
   const [stopAtTarget, setStopAtTarget] = useState(true); const [leverage, setLeverage] = useState(5)
+  const [contract, setContract] = useState<Contract | null>(null)
+  const [reading, setReading] = useState(false); const [agreeRead, setAgreeRead] = useState(false); const [agreeLoss, setAgreeLoss] = useState(false)
+  const [signing, setSigning] = useState(false); const [signMsg, setSignMsg] = useState('')
   const [saving, setSaving] = useState(false); const [message, setMessage] = useState<{kind: 'ok' | 'error'; text: string} | null>(null)
 
   const fill = (value: Terms) => {
@@ -49,6 +53,27 @@ export default function ManagedAccount({active}: {active: boolean}) {
     if (!active) return
     accountRequest<Terms>('/managed/terms').then(fill).catch(() => setMessage({kind: 'error', text: 'Şartların okunamadı. Sayfayı yenileyip tekrar dene.'}))
   }, [active])
+
+  const loadContract = useCallback(() => {
+    accountRequest<Contract>('/managed/contract').then(setContract).catch(() => undefined)
+  }, [])
+  useEffect(() => { if (active) loadContract() }, [active, loadContract, terms?.status, terms?.updated_at])
+
+  const sign = async () => {
+    if (!contract || signing) return
+    setSigning(true); setSignMsg('')
+    try {
+      await accountRequest('/managed/contract/accept', {method: 'POST', body: JSON.stringify({version: contract.version, understands_loss: agreeLoss, confirm: agreeRead})})
+      setReading(false); setAgreeRead(false); setAgreeLoss(false)
+      fill(await accountRequest<Terms>('/managed/terms')); loadContract()
+    } catch (error) { setSignMsg(error instanceof Error ? error.message : 'Onaylanamadı.') } finally { setSigning(false) }
+  }
+  const withdraw = async () => {
+    if (signing) return
+    setSigning(true); setSignMsg('')
+    try { await accountRequest('/managed/contract/accept', {method: 'DELETE'}); fill(await accountRequest<Terms>('/managed/terms')); loadContract() }
+    catch (error) { setSignMsg(error instanceof Error ? error.message : 'Geri çekilemedi.') } finally { setSigning(false) }
+  }
 
   const load = useCallback(async () => {
     try {
@@ -138,7 +163,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
 
     <section className="mgNote" aria-label="Durum">
       <ShieldCheck aria-hidden="true"/>
-      <p><b>Ekip yönetimi henüz açık değil.</b> Burada belirlediğin şartlar yalnız kaydedilir; hesabında kimse işlem açmaz. Kâr garantisi verilmez, zarar olabilir.</p>
+      <p><b>Ekip yönetimi henüz başlamadı.</b> {terms?.status === 'ready' ? 'Sözleşmeni onayladın; ekip başlayana kadar hesabında kimse işlem açmaz.' : 'Burada belirlediğin şartlar yalnız kaydedilir; hesabında kimse işlem açmaz.'} Kâr garantisi verilmez, zarar olabilir.</p>
     </section>
 
     <section className="mgCard" aria-labelledby="mg-terms">
@@ -154,6 +179,25 @@ export default function ManagedAccount({active}: {active: boolean}) {
       </div>
       {(problem || message) && <p className={`mgMsg ${problem || message?.kind === 'error' ? 'bad' : 'good'}`} role="status">{problem || message?.text}</p>}
       <button type="button" className="mgSave" disabled={saving || !!problem || !dirty} onClick={() => void save()}>{saving ? 'Kaydediliyor…' : !dirty && terms ? <><Check aria-hidden="true"/>Kayıtlı</> : 'Şartlarımı kaydet'}</button>
+    </section>
+
+    <section className="mgCard" aria-labelledby="mg-steps">
+      <h3 id="mg-steps">Başlamak için</h3>
+      <ol className="mgSteps">
+        <li className={contract?.terms_ready ? 'done' : ''}><i aria-hidden="true">{contract?.terms_ready ? <Check/> : '1'}</i><span><b>Şartlarını kaydet</b><small>{contract?.terms_ready ? 'Günlük kayıp limitin kayıtlı.' : 'En az günlük kayıp limitini belirle.'}</small></span></li>
+        <li className={contract?.key_ready ? 'done' : ''}><i aria-hidden="true">{contract?.key_ready ? <Check/> : '2'}</i><span><b>Binance anahtarını bağla</b><small>{contract?.key_ready ? 'Canlı anahtarın bağlı; para çekme izni kapalı olarak doğrulandı.' : 'Master Trade > Bağlantı bölümünden bağla. Para çekme izni açıksa kabul edilmez.'}</small></span></li>
+        <li className={contract?.accepted ? 'done' : ''}><i aria-hidden="true">{contract?.accepted ? <Check/> : '3'}</i><span><b>Sözleşmeyi onayla</b><small>{contract?.accepted ? 'Onaylandı. Şartlarını değiştirirsen yeniden onaylaman gerekir.' : contract && !contract.enabled ? 'Sözleşme onayı henüz açılmadı.' : 'Metni oku, riski anladığını onayla.'}</small></span></li>
+      </ol>
+      {contract?.enabled && !contract.accepted && !reading && <button type="button" className="mgSave" disabled={!contract.terms_ready || !contract.key_ready} onClick={() => setReading(true)}>Sözleşmeyi oku ve onayla</button>}
+      {contract?.enabled && contract.accepted && <button type="button" className="mgGhost" disabled={signing} onClick={() => void withdraw()}>Onayı geri çek</button>}
+      {reading && contract && <div className="mgContract" role="region" aria-label={contract.title}>
+        <h4>{contract.title}</h4>
+        <ol>{contract.clauses.map(clause => <li key={clause.title}><b>{clause.title}</b><p>{clause.text}</p></li>)}</ol>
+        <label className="mgCheck"><input type="checkbox" checked={agreeRead} onChange={event => setAgreeRead(event.target.checked)}/><span>Sözleşmeyi okudum ve kabul ediyorum.</span></label>
+        <label className="mgCheck"><input type="checkbox" checked={agreeLoss} onChange={event => setAgreeLoss(event.target.checked)}/><span>Zarar edebileceğimi ve kâr garantisi olmadığını anladım.</span></label>
+        <div className="mgRow"><button type="button" className="mgGhost" onClick={() => setReading(false)}>Vazgeç</button><button type="button" className="mgSave" disabled={!agreeRead || !agreeLoss || signing} onClick={() => void sign()}>{signing ? 'Onaylanıyor…' : 'Onayla'}</button></div>
+      </div>}
+      {signMsg && <p className="mgMsg bad" role="status">{signMsg}</p>}
     </section>
 
     <div className="mgMode" role="tablist" aria-label="Hesap türü">
