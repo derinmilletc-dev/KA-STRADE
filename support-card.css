@@ -4,25 +4,6 @@
 #root #support-card .spHead p { margin: 2px 0 0; color: #9aa9ba; font-size: 14px; }
 #root #support-card .spBadge { width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(135deg, rgba(52,211,153,.28), rgba(56,189,248,.18)) !important; color: #34d399; flex: none; }
 #root #support-card .spBadge svg { width: 22px; height: 22px; }
-#root #support-card .spTopics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-#root #support-card .spTopics button { display: grid; grid-template-columns: 1fr; gap: 3px; justify-items: start; text-align: left; padding: 14px; border: 0 !important; border-radius: 18px; background: rgba(255,255,255,.05) !important; color: #c9d4e0 !important; cursor: pointer; transition: transform .18s ease, background .18s ease, box-shadow .18s ease; }
-#root #support-card .spTopics button:hover { transform: translateY(-2px); background: rgba(255,255,255,.08) !important; }
-#root #support-card .spTopics button svg { width: 20px; height: 20px; margin-bottom: 6px; color: #8fa1b5; transition: color .18s ease, transform .18s ease; }
-#root #support-card .spTopics button b { font-size: 14px; color: #edf2f8; }
-#root #support-card .spTopics button small { font-size: 12px; color: #8fa1b5; }
-#root #support-card .spTopics button.on { background: linear-gradient(145deg, rgba(52,211,153,.22), rgba(56,189,248,.12)) !important; box-shadow: 0 8px 24px -10px rgba(52,211,153,.55); }
-#root #support-card .spTopics button.on svg { color: #34d399; transform: scale(1.12); }
-#root #support-card .spBox { border-radius: 20px; background: rgba(255,255,255,.05) !important; padding: 6px; transition: background .2s ease, box-shadow .2s ease; }
-#root #support-card .spBox:focus-within { background: rgba(255,255,255,.075) !important; box-shadow: 0 0 0 3px rgba(52,211,153,.28); }
-#root #support-card .spBox textarea { display: block; width: 100%; box-sizing: border-box; min-height: 84px; padding: 12px 14px; border: 0 !important; outline: 0 !important; background: transparent !important; color: #edf2f8 !important; font: inherit; font-size: 15px; line-height: 1.55; resize: none; transition: min-height .25s ease; }
-#root #support-card .spBox:focus-within textarea { min-height: 128px; }
-#root #support-card .spBar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 6px 6px 14px; }
-#root #support-card .spBar small { color: #7f90a4; font-size: 12px; }
-#root #support-card .spSend { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 42px; padding: 0 20px; border: 0 !important; border-radius: 14px; background: linear-gradient(135deg, #34d399, #22b8cf) !important; color: #05261c !important; font-weight: 800; font-size: 14.5px; cursor: pointer; transition: transform .15s ease, opacity .2s ease, box-shadow .2s ease; box-shadow: 0 8px 20px -8px rgba(52,211,153,.7); }
-#root #support-card .spSend:hover:not(:disabled) { transform: translateY(-1px); }
-#root #support-card .spSend:active:not(:disabled) { transform: scale(.97); }
-#root #support-card .spSend svg { width: 16px; height: 16px; }
-#root #support-card .spSend:disabled { opacity: .35; box-shadow: none; cursor: default; }
 #root #support-card .spError { margin: 0; color: #f87171; font-size: 14px; }
 #root #support-card .spDone { display: grid; justify-items: center; gap: 4px; padding: 30px 16px; border-radius: 22px; background: linear-gradient(145deg, rgba(52,211,153,.16), rgba(56,189,248,.08)) !important; animation: spPop .35s cubic-bezier(.2,.9,.3,1.2); }
 #root #support-card .spDone span { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: #34d399 !important; color: #05261c; margin-bottom: 8px; }
@@ -57,7 +38,6 @@
 @media (prefers-reduced-motion: reduce) { #support-card * { transition: none !important; animation: none !important; } }
 
 /* Dosya ekleme */
-#root #support-card .spBox.drag { background: rgba(52,211,153,.12) !important; box-shadow: 0 0 0 3px rgba(52,211,153,.5), inset 0 0 0 1px rgba(52,211,153,.35); }
 #root #support-card .spFiles { list-style: none; margin: 0; padding: 4px 8px 2px; display: flex; flex-wrap: wrap; gap: 8px; }
 #root #support-card .spFiles li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: min(100%, 260px); padding: 6px 8px 6px 6px; border-radius: 14px; background: rgba(255,255,255,.06) !important; animation: spPop .18s ease; }
 #root #support-card .spFiles img, #root #support-card .spFileIcon { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: rgba(255,255,255,.08); display: grid; place-items: center; }
@@ -68,12 +48,6 @@
 #root #support-card .spFiles button { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border: 0 !important; border-radius: 50%; background: rgba(255,255,255,.08) !important; color: #cbd5e1; cursor: pointer; transition: background .15s, color .15s; }
 #root #support-card .spFiles button:hover { background: rgba(248,113,113,.22) !important; color: #fecaca; }
 #root #support-card .spFiles button svg { width: 15px; height: 15px; }
-#root #support-card .spAttach { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 6px 8px 0 14px; }
-#root #support-card .spAttach small { flex: 1 1 220px; color: #7f90a4; font-size: 12px; line-height: 1.45; }
-#root #support-card .spAddFile { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border: 0 !important; border-radius: 12px; background: rgba(255,255,255,.08) !important; color: #e2e8f0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s, transform .15s; }
-#root #support-card .spAddFile:hover:not(:disabled) { background: rgba(52,211,153,.2) !important; color: #6ee7b7; }
-#root #support-card .spAddFile:disabled { opacity: .4; cursor: default; }
-#root #support-card .spAddFile svg { width: 16px; height: 16px; }
 #root #support-card .spAttached { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
 #root #support-card .spAttached li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.05) !important; }
 #root #support-card .spAttached li > svg { width: 18px; height: 18px; color: #8fa1b5; }
@@ -93,13 +67,11 @@
 #root #support-card .spThread p { font-size: 14px; }
 #root #support-card .spAnswer { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: end; }
 #root #support-card .spAnswer textarea { width: 100%; min-height: 44px; resize: vertical; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12) !important; background: rgba(0,0,0,.22) !important; color: #edf2f8; font: inherit; font-size: 14px; }
-#root #support-card .spAnswer .spSend { height: 44px; }
 #root #support-card .spItem[data-unread] i { background: #34d399 !important; box-shadow: 0 0 0 4px rgba(52,211,153,.22); }
 #root #support-card .spItem[data-unread] em { color: #34d399; }
 @media (max-width: 520px) {
   #root #support-card .spThread li { max-width: 94%; }
   #root #support-card .spAnswer { grid-template-columns: 1fr; }
-  #root #support-card .spAnswer .spSend { width: 100%; }
 }
 
 /* ===== Taleplerim kartları ===== */
@@ -157,30 +129,14 @@
 #root #support-card :is(.scMore, .spMore) { justify-self: center; min-height: 40px; padding: 0 18px; border: 0 !important; border-radius: 12px; background: transparent !important; color: #34d399; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 #root #support-card .spOpen { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; width: 100%; border: 0 !important; border-radius: 16px; background: #34d399 !important; color: #05261c !important; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
 #root #support-card .spOpen svg { width: 19px; height: 19px; }
-#root #support-card .spForm { display: grid; gap: 14px; min-width: 0; }
 #root #support-card .spFormHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 #root #support-card .spFormHead h3 { margin: 0; font-size: 17px; color: #edf2f8; }
 #root #support-card .spFormHead button { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 0 !important; border-radius: 12px; background: rgba(255,255,255,.07) !important; color: #c9d4e0; cursor: pointer; }
 #root #support-card .spFormHead button svg { width: 18px; height: 18px; }
-#root #support-card .spForm .spTopics { display: flex; flex-wrap: wrap; gap: 8px; }
-#root #support-card .spForm .spTopics button { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 13px; border-radius: 999px; box-shadow: none; transform: none; }
-#root #support-card .spForm .spTopics button svg { width: 16px; height: 16px; margin: 0; transform: none; }
-#root #support-card .spForm .spTopics button b { font-size: 13px; }
-#root #support-card .spForm .spTopics button small { display: none; }
-#root #support-card .spSuggest { display: grid; gap: 6px; padding: 4px 12px 8px; }
-#root #support-card .spSuggest > small { color: #8fa1b5; font-size: 12px; }
-#root #support-card .spSuggest button { width: 100%; min-height: 40px; padding: 9px 12px; border: 0 !important; border-radius: 12px; background: rgba(52,211,153,.12) !important; color: #d1fae5; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
-#root #support-card .spSuggest p { margin: 6px 2px 2px; color: #c9d4e0; font-size: 13.5px; line-height: 1.55; }
-#root #support-card .spDiag { display: grid; gap: 4px; padding: 8px 14px 6px; font-size: 13px; color: #c9d4e0; }
-#root #support-card .spDiag label { display: flex; align-items: center; gap: 9px; min-height: 30px; cursor: pointer; }
-#root #support-card .spDiag input { width: 18px; height: 18px; min-height: 0; margin: 0; flex: none; accent-color: #34d399; }
-#root #support-card .spDiag summary { color: #8fa1b5; font-size: 12.5px; cursor: pointer; }
-#root #support-card .spDiag pre { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 12.5px; line-height: 1.55; color: #9aa9ba; }
 #root #support-card .spThread p { white-space: pre-wrap; }
 #root #support-card .spSolved { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 12px; border-radius: 16px; background: rgba(255,255,255,.05) !important; color: #c9d4e0; font-size: 14px; }
 #root #support-card .spSolved b { flex: 1 1 100%; text-align: center; color: #edf2f8; }
 #root #support-card .spSolved button { min-height: 40px; padding: 0 18px; border: 0 !important; border-radius: 12px; background: rgba(255,255,255,.09) !important; color: #edf2f8; font: inherit; font-weight: 700; cursor: pointer; }
-html body #root main.v26App #support-card .spForm .spTopics button svg { margin: 0 8px 0 0 !important; }
 html body #root main.v26App #support-card .spCaseMain b { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; }
 html body #root main.v26App .scWrap #support-card .scBlock { border: 0 !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; }
 
@@ -215,3 +171,39 @@ html body #root main.v26App .scWrap #support-card .spAsk small { font-size: 13px
 html body #root main.v26App .scWrap #support-card .spOpen { min-height: 46px !important; border: 0 !important; border-radius: 12px !important; background: #34d399 !important; color: #05261c !important; font-size: 14.5px !important; font-weight: 700 !important; }
 html body #root main.v26App:has(.scWrap) .v26ModeBar h1 { margin-bottom: 4px !important; }
 html body #root main.v26App .scWrap #support-card .spCaseMain small { white-space: normal !important; line-height: 1.45; }
+
+/* ===== Yazma ekranı ===== */
+html body #root main.v26App .scWrap #support-card .spForm { display: grid; gap: 14px; min-width: 0; }
+html body #root main.v26App .scWrap #support-card .spFormHead { display: flex; align-items: center; justify-content: flex-start !important; gap: 12px; }
+html body #root main.v26App .scWrap #support-card .spFormHead h3 { margin: 0; font-size: 17px; color: #edf2f8; }
+html body #root main.v26App .scWrap #support-card .spFormHead button { width: 38px; height: 38px; flex: none; display: grid; place-items: center; padding: 0; border: 0 !important; border-radius: 12px; background: rgba(255,255,255,.07) !important; color: #c9d4e0; cursor: pointer; }
+html body #root main.v26App .scWrap #support-card .spFormHead svg { width: 19px; height: 19px; }
+html body #root main.v26App .scWrap #support-card .spPick { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; padding: 4px; border-radius: 16px; background: #10141b; border: 1px solid rgba(255,255,255,.07); }
+html body #root main.v26App .scWrap #support-card .spPick button { display: grid; justify-items: center; align-content: center; gap: 5px; min-width: 0; min-height: 58px; padding: 6px 2px; border: 0 !important; border-radius: 12px; background: transparent !important; color: #8fa1b5; font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+html body #root main.v26App .scWrap #support-card .spPick button[aria-checked="true"] { background: rgba(52,211,153,.14) !important; color: #34d399; }
+html body #root main.v26App .scWrap #support-card .spPick svg { width: 18px; height: 18px; margin: 0 !important; }
+html body #root main.v26App .scWrap #support-card .spPick span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #root main.v26App .scWrap #support-card .spEditor { display: grid; min-width: 0; border-radius: 16px; background: #10141b; border: 1px solid rgba(255,255,255,.07); }
+html body #root main.v26App .scWrap #support-card .spEditor:focus-within, html body #root main.v26App .scWrap #support-card .spEditor.drag { border-color: rgba(52,211,153,.55) !important; }
+html body #root main.v26App .scWrap #support-card .spEditor textarea { width: 100%; box-sizing: border-box; min-height: 132px; padding: 14px; border: 0 !important; outline: 0 !important; box-shadow: none !important; background: transparent !important; color: #edf2f8; font: inherit; font-size: 16px; line-height: 1.5; resize: none; }
+html body #root main.v26App .scWrap #support-card .spTools { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px 8px 8px; border-top: 1px solid rgba(255,255,255,.06); }
+html body #root main.v26App .scWrap #support-card .spTools button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; border: 0 !important; border-radius: 10px; background: transparent !important; color: #c9d4e0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+html body #root main.v26App .scWrap #support-card .spTools button:disabled { opacity: .4; }
+html body #root main.v26App .scWrap #support-card .spTools svg { width: 16px; height: 16px; }
+html body #root main.v26App .scWrap #support-card .spTools small { color: #6b7a8c; font-size: 12px; }
+html body #root main.v26App .scWrap #support-card .spSuggest { display: grid; gap: 6px; }
+html body #root main.v26App .scWrap #support-card .spSuggest > small { padding: 0 4px; color: #8fa1b5; font-size: 12px; }
+html body #root main.v26App .scWrap #support-card .spSuggest button { width: 100%; min-height: 42px; padding: 10px 12px; border: 0 !important; border-radius: 12px; background: rgba(52,211,153,.10) !important; color: #d1fae5; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+html body #root main.v26App .scWrap #support-card .spSuggest p { margin: 6px 4px 2px; color: #c9d4e0; font-size: 13.5px; line-height: 1.55; }
+html body #root main.v26App .scWrap #support-card .spDiag { display: grid; gap: 2px; padding: 8px 14px 10px; border-radius: 16px; background: #10141b; border: 1px solid rgba(255,255,255,.07); }
+html body #root main.v26App .scWrap #support-card .spDiag label { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; font-size: 14px; color: #edf2f8; cursor: pointer; }
+html body #root main.v26App .scWrap #support-card .spDiag input { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 42px !important; height: 24px !important; min-height: 0 !important; margin: 0; padding: 0; border: 0 !important; border-radius: 999px !important; background: rgba(255,255,255,.16) !important; cursor: pointer; }
+html body #root main.v26App .scWrap #support-card .spDiag input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .18s ease; }
+html body #root main.v26App .scWrap #support-card .spDiag input:checked { background: #34d399 !important; }
+html body #root main.v26App .scWrap #support-card .spDiag input:checked::after { transform: translateX(18px); }
+html body #root main.v26App .scWrap #support-card .spDiag summary { color: #8fa1b5; font-size: 12.5px; cursor: pointer; }
+html body #root main.v26App .scWrap #support-card .spDiag pre { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 12.5px; line-height: 1.55; color: #9aa9ba; }
+html body #root main.v26App .scWrap #support-card .spSubmit { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 48px; border: 0 !important; border-radius: 14px; background: #34d399 !important; color: #05261c !important; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+html body #root main.v26App .scWrap #support-card .spSubmit:disabled { background: rgba(255,255,255,.07) !important; color: #6b7a8c !important; cursor: default; }
+html body #root main.v26App .scWrap #support-card .spSubmit svg { width: 17px; height: 17px; }
+html body #root main.v26App .scWrap #support-card .spForm .spNote { line-height: 1.5; }

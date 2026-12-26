@@ -32,7 +32,7 @@ export const FAQS: Faq[] = [
     "id": "f1",
     "category": "account",
     "q": "Şifremi unuttum, ne yapmalıyım?",
-    "a": "Giriş ekranındaki “Şifremi unuttum” bağlantısına tıkla ve e-posta adresini yaz. Sana bir sıfırlama bağlantısı gönderilir. E-posta birkaç dakika içinde gelmezse gereksiz (spam) klasörünü kontrol et. Yine de gelmezse aşağıdaki formdan destek ekibine yaz."
+    "a": "Giriş ekranındaki “Parolamı unuttum” bağlantısına dokun ve e-posta adresini yaz. Sana bir sıfırlama bağlantısı gönderilir. Birkaç dakika içinde gelmezse spam klasörüne bak, yine yoksa destek ekibine yaz."
   },
   {
     "id": "f2",
@@ -50,13 +50,13 @@ export const FAQS: Faq[] = [
     "id": "f4",
     "category": "account",
     "q": "Hesabımı nasıl kapatırım?",
-    "a": "Ayarlar sayfasındaki hesap bölümünden hesabını kapatabilirsin. Açık bir işlemin veya aktif bir aboneliğin varsa önce bunları sonlandırman gerekebilir. Bu işlem geri alınamaz."
+    "a": "Ayarlar sayfasının en altındaki “Tehlikeli işlemler” bölümünden hesabını kapatabilir veya kalıcı olarak silebilirsin. Kapatınca girişin sonlanır ama kayıtların saklanır; silme geri alınamaz. Borsadaki emirlerin kendiliğinden kapanmaz, önce onları kontrol et."
   },
   {
     "id": "f5",
     "category": "billing",
     "q": "Ücretsiz deneme nasıl çalışır?",
-    "a": "Yeni üyelere 7 günlük ücretsiz deneme sunulur. Deneme süresince Master Trade özelliklerini kullanabilirsin. Süre sonunda üyelik kendiliğinden yenilenmez. Devam etmek istersen abonelik sayfasından kripto ile ödeme yaparsın."
+    "a": "Yeni üyeler ödeme bilgisi vermeden 7 gün dener. Analiz, grafikler ve demo işlem açıktır; elle canlı işlemde günde en fazla 5 yeni pozisyon açabilirsin. Canlı otomatik işlem ve Kais sohbeti denemede yoktur. Süre bitince ücret alınmaz."
   },
   {
     "id": "f6",
@@ -71,10 +71,22 @@ export const FAQS: Faq[] = [
     "a": "Destek sayfasındaki “Destek ekibine yaz” bölümünden bize ulaş. Ödeme bilgini ve yaşadığın sorunu yazman yeterli, ekibimiz en kısa sürede dönüş yapar."
   },
   {
+    "id": "f21",
+    "category": "billing",
+    "q": "Smart Trade ile Master Mode farkı nedir?",
+    "a": "SMART TRADE (30 gün, 39,90 USDT): işlemi kendin açarsın; analiz, Grid ve stop/hedef araçları dahildir. MASTER MODE (30 gün, 119,90 USDT): bunlara ek olarak Kais otomatik stratejileri, Auto Trade ve yapay zekâ özellikleri açılır."
+  },
+  {
+    "id": "f22",
+    "category": "billing",
+    "q": "Nasıl ödeme yaparım?",
+    "a": "Menüden Abonelik sayfasını aç, planını seç ve kripto ile öde. Ödeme onaylanınca 30 günlük erişim açılır. Otomatik yenileme yoktur."
+  },
+  {
     "id": "f9",
     "category": "binance",
     "q": "Binance API anahtarımı nasıl bağlarım?",
-    "a": "Master Trade içindeki Bağlantı sekmesinden bağlarsın. Binance hesabında yeni bir API anahtarı oluştururken yalnızca Futures işlem iznini aç. Para çekme iznini kesinlikle açma, KaisTrade bu izne ihtiyaç duymaz. Mümkünse Binance tarafında IP kısıtlaması da kullan."
+    "a": "Master Trade içindeki Bağlantı sekmesinden bağlarsın. Binance’te yeni anahtar oluştururken Futures işlem iznini aç, para çekme iznini kesinlikle açma. IP kısıtlaması kullanacaksan Bağlantı ekranında gösterilen IP adreslerinin hepsini Binance’e ekle."
   },
   {
     "id": "f10",
@@ -86,19 +98,25 @@ export const FAQS: Faq[] = [
     "id": "f11",
     "category": "binance",
     "q": "Demo ile canlı işlem arasındaki fark nedir?",
-    "a": "Demo, sanal bakiyeyle çalışır ve gerçek para kullanılmaz. Canlı işlem ise Binance hesabındaki gerçek parayla yapılır. Önce demoda denemeni öneririz. Demo hesapta üst sınır 100 USDT ve 2x kaldıraçtır."
+    "a": "Demo, sanal bakiyeyle çalışır ve gerçek para kullanılmaz; ekranlar canlı ile aynıdır. Canlı işlem Binance hesabındaki gerçek parayla yapılır. Demo sonuçları canlıda aynı sonucu garanti etmez."
   },
   {
     "id": "f12",
     "category": "binance",
     "q": "Bağlantı kuramıyorum veya API hatası alıyorum.",
-    "a": "Anahtarı eksiksiz kopyaladığını ve Futures izninin açık olduğunu kontrol et. Binance tarafında IP kısıtlaması koyduysan geçici olarak kaldırıp tekrar dene. Sorun sürerse hata mesajının ekran görüntüsünü aşağıdaki formdan destek ekibine gönder."
+    "a": "Anahtarı ve gizli anahtarı eksiksiz kopyaladığını ve Futures izninin açık olduğunu kontrol et. “-2015” hatası çoğunlukla IP kısıtlamasından olur: Bağlantı ekranındaki IP adreslerinin hepsini Binance’teki anahtarına ekle. Sorun sürerse hata ekranının görüntüsünü destek ekibine gönder."
+  },
+  {
+    "id": "f26",
+    "category": "binance",
+    "q": "Hangi borsaları bağlayabilirim?",
+    "a": "Şu an Binance Futures destekleniyor. Coinbase çok yakında eklenecek."
   },
   {
     "id": "f13",
     "category": "trading",
-    "q": "Kais Original V2 nasıl çalışır?",
-    "a": "Kais Original V2, işlem hacmi yüksek vadeli işlem çiftlerini 15 dakikalık periyotta tarar. 1 saatlik ve 4 saatlik grafiklerin aynı yönü desteklemesini bekler ve belirlenen risk kurallarının dışına çıkmaz. Ayrıntılar için Master Trade içindeki “Strateji nasıl çalışır?” düğmesine bas."
+    "q": "KAIS LONG nasıl çalışır?",
+    "a": "KAIS LONG yalnız yükseliş (LONG) fırsatlarını arar. Güçlü bir sinyal gelince emri stop ve hedefiyle birlikte açar; günlük kayıp sınırı her zaman geçerlidir. Ayrıntılar için işlem ekranındaki KAIS LONG düğmesine dokun."
   },
   {
     "id": "f14",
@@ -116,7 +134,7 @@ export const FAQS: Faq[] = [
     "id": "f16",
     "category": "trading",
     "q": "Risk sınırlarımı nereden ayarlarım?",
-    "a": "Risk sınırları işlem ekranının içindedir: Master Trade veya Demo İşlem sekmesinde risk paketini ve günlük kayıp sınırını seçersin. Canlı ve demo aynı şekilde çalışır."
+    "a": "Risk ayarları işlem ekranının içindedir: Master Trade veya Demo İşlem’de risk paketini ve günlük kayıp sınırını seçersin."
   },
   {
     "id": "f17",
@@ -125,10 +143,22 @@ export const FAQS: Faq[] = [
     "a": "Hayır. Kripto vadeli işlemler yüksek risk taşır ve kazanç garantisi verilmez. Geçmiş performans gelecekteki sonuçların göstergesi değildir. Yalnızca kaybetmeyi göze alabileceğin tutarla işlem yap."
   },
   {
+    "id": "f23",
+    "category": "trading",
+    "q": "Telefonu kapatırsam bot çalışmaya devam eder mi?",
+    "a": "Evet. Otomatik işlem sunucuda çalışır; telefonu kilitlemen veya sayfayı kapatman durdurmaz. Seçtiğin oturum süresi dolunca yeni işlem açılmaz, açık pozisyonların koruma emirleri devam eder."
+  },
+  {
+    "id": "f24",
+    "category": "trading",
+    "q": "Botu nasıl durdururum, pozisyonu nasıl kapatırım?",
+    "a": "İşlem ekranındaki Durdur düğmesi yeni işlem açılmasını durdurur; açık pozisyonların stop ve hedef emirleri yerinde kalır. Pozisyonu hemen kapatmak istersen Pozisyonlar sekmesinden kapat."
+  },
+  {
     "id": "f18",
     "category": "security",
     "q": "Bildirimler neden gelmiyor?",
-    "a": "Bildirimler Master Trade sayfası açıkken çalışır, sayfa kapalıyken bildirim gelmez. Ayarlar sayfasındaki Bildirimler bölümünden istediğin bildirim türlerini ve tarayıcı bildirimini aç. Tarayıcı izin isterse “İzin ver” seçeneğini seç."
+    "a": "Ayarlar sayfasındaki Bildirimler bölümünden telefon bildirimini ve istediğin bildirim türlerini aç, izin sorulunca “İzin ver” de. iPhone’da önce siteyi Ana Ekrana eklemen ve oradan açman gerekir."
   },
   {
     "id": "f19",
@@ -140,6 +170,12 @@ export const FAQS: Faq[] = [
     "id": "f20",
     "category": "security",
     "q": "Dili Türkçe veya İngilizce yapabilir miyim?",
-    "a": "Evet. Ana sayfadaki dil düğmesiyle Türkçe ve İngilizce arasında geçiş yapabilirsin. Seçimin bu tarayıcıda hatırlanır."
+    "a": "Evet. Ayarlar sayfasındaki Dil bölümünden Türkçe veya İngilizce seçebilirsin."
+  },
+  {
+    "id": "f25",
+    "category": "security",
+    "q": "Uygulamayı telefonuma nasıl eklerim?",
+    "a": "iPhone’da siteyi Safari ile aç, Paylaş düğmesine ve “Ana Ekrana Ekle”ye dokun. Android’de Chrome menüsünden “Ana ekrana ekle”yi seç."
   }
 ]
