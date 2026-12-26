@@ -194,3 +194,7 @@ html body main.akShell.akShell .amFee.paid{color:var(--am-up)!important}
 html body main.akShell.akShell .amFee.expired{color:var(--am-warn)!important}
 html body main.akShell.akShell .amFee.unpaid{color:var(--am-down)!important}
 html body main.akShell.akShell .amSectionHead{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;flex-wrap:wrap!important}
+html body main.akShell.akShell .amPay{flex:none!important;padding:3px 10px!important;border-radius:999px!important;font-style:normal!important;font-size:11.5px!important;font-weight:600!important;white-space:nowrap!important;background:rgba(255,255,255,.06)!important;color:var(--ak-muted)!important}
+html body main.akShell.akShell .amPay.paid{background:rgba(46,189,133,.14)!important;color:#2ebd85!important}
+html body main.akShell.akShell .amPay.bad{background:rgba(246,70,93,.14)!important;color:#f6465d!important}
+html body main.akShell.akShell .amPays{margin-bottom:6px!important}

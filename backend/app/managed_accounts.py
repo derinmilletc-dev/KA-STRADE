@@ -294,6 +294,11 @@ async def read_contract(request: Request):
     }
 
 
+async def _tell_owners(request: Request, user: dict, title: str, text: str) -> None:
+    from .managed_member import notify_owners
+    await notify_owners(request, title, text)
+
+
 @router.post("/contract/accept")
 async def accept_contract(payload: Accept, request: Request):
     user = await auth.authenticated_user_async(request)
@@ -328,7 +333,9 @@ async def accept_contract(payload: Accept, request: Request):
             "user_agent": hashlib.sha256((request.headers.get("user-agent") or "").encode()).hexdigest()[:32],
         }
         archive_acceptance(doc, contract, doc["managed_contract"])
-        return view(doc)
+        result, amount = view(doc), terms.get("managed_amount")
+    await _tell_owners(request, user, "Yeni Kais Yönetsin sözleşmesi", f"{member_no(user['id'])} ({str(user.get('display_name') or '')[:40]}) sözleşmeyi onayladı. Emanet tutarı: {money_text(amount)} USDT, Futures bakiyesi: {money_text(balance)} USDT.")
+    return result
 
 
 @router.delete("/contract/accept")
@@ -336,10 +343,15 @@ async def withdraw_contract(request: Request):
     user = await auth.authenticated_user_async(request)
     async with store.edit(request, user["id"]) as doc:
         record = doc.get("managed_contract")
+        withdrawn = False
         if record and not record.get("withdrawn_at"):
             record["withdrawn_at"] = int(time.time())
+            withdrawn = True
             for entry in reversed(doc.get("managed_contract_archive") or []):
                 if entry.get("accepted_at") == record.get("accepted_at") and not entry.get("withdrawn_at"):
                     entry["withdrawn_at"] = record["withdrawn_at"]
                     break
-        return view(doc)
+        result = view(doc)
+    if withdrawn:
+        await _tell_owners(request, user, "Kais Yönetsin onayı geri çekildi", f"{member_no(user['id'])} ({str(user.get('display_name') or '')[:40]}) sözleşme onayını geri çekti; ekip bu üyenin hesabında artık işlem açamaz.")
+    return result
