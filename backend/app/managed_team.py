@@ -80,7 +80,7 @@ async def list_members(request: Request):
     return {"members": [
         {"member_no": managed.member_no(str(user["id"])), "name": str(user.get("display_name") or "")[:60],
          "accepted_at": (doc.get("managed_contract") or {}).get("accepted_at"), "balance_at_accept": (doc.get("managed_contract") or {}).get("balance_at_accept"),
-         "high_ack": terms.get("high_ack_target") is not None,
+         "high_ack": terms.get("high_ack_target") is not None, "managed_amount": terms.get("managed_amount"),
          "daily_profit_target": terms.get("daily_profit_target"), "daily_loss_limit": terms.get("daily_loss_limit"),
          "monthly_loss_limit": terms.get("monthly_loss_limit"), "max_leverage": terms.get("max_leverage")}
         for user, doc, terms in await ready_members(request)]}
@@ -141,6 +141,16 @@ def build_alerts(terms: dict, balance: float, balance_at_accept: float | None, p
     return alerts
 
 
+def _orders_live() -> bool:
+    from . import managed_orders
+    return managed_orders.orders_live()
+
+
+def _orders_flag() -> bool:
+    from . import managed_orders
+    return managed_orders.orders_enabled()
+
+
 @router.get("/members/{member_no}")
 async def member_detail(member_no: str, request: Request):
     actor = await owner_only(request)
@@ -181,5 +191,5 @@ async def member_detail(member_no: str, request: Request):
         "contract": {"accepted_at": record.get("accepted_at"), "version": record.get("version"), "balance_at_accept": record.get("balance_at_accept")},
         "positions": positions, "alerts": build_alerts(terms, balance, record.get("balance_at_accept"), positions, unrealized),
         "log": [{"at": row.get("at"), "by": row.get("by"), "action": row.get("action")} for row in (fresh.get("managed_log") or [])[:15]],
-        "checked_at": int(time.time()), "orders_enabled": False,
+        "checked_at": int(time.time()), "orders_enabled": _orders_flag(), "orders_live": _orders_live(),
     }

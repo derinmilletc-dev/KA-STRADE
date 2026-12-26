@@ -1779,6 +1779,8 @@ from .managed_accounts import router as managed_accounts_router
 app.include_router(managed_accounts_router)
 from .managed_team import router as managed_team_router
 app.include_router(managed_team_router)
+from .managed_orders import router as managed_orders_router
+app.include_router(managed_orders_router)
 app.include_router(google_oauth_router)
 app.include_router(v24_commerce_router)
 app.include_router(v25_execution_router)

@@ -1,32 +1,35 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
-import {Briefcase, CheckCircle2, Copy, RefreshCw, Search, ShieldCheck, TriangleAlert, Info, Lock} from 'lucide-react'
+import {Copy, RefreshCw, Search} from 'lucide-react'
 import {accountRequest} from './account-settings-api'
 import './admin-managed.css'
 
-type Member = {member_no: string; name: string; accepted_at: number | null; balance_at_accept: number | null; high_ack: boolean; daily_profit_target: number | null; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number}
+type Member = {member_no: string; name: string; accepted_at: number | null; balance_at_accept: number | null; high_ack: boolean; managed_amount: number | null; daily_profit_target: number | null; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number}
 type Position = {symbol: string; side: 'LONG' | 'SHORT'; amount: number; entry_price: number; mark_price: number; notional: number; unrealized_pnl: number; leverage: number | null; liquidation_price: number | null}
 type Alert = {level: 'bad' | 'warn' | 'info'; text: string}
 type Detail = {
   member_no: string; name: string; balance: number; available: number; unrealized_pnl: number; withdrawal_check: string; hedge_mode: boolean | null
-  rules: {balance_max?: number; target_ok_max?: number; target_max?: number; daily_loss_max?: number; monthly_loss_max?: number; leverage_max?: number}
+  rules: {balance_max?: number; target_max?: number; daily_loss_max?: number; monthly_loss_max?: number; leverage_max?: number}
   terms: {managed_amount?: number | null; daily_profit_target: number | null; stop_at_target: boolean; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number}
   contract: {accepted_at: number | null; version: string | null; balance_at_accept: number | null}
-  positions: Position[]; alerts: Alert[]; log: {at: number; by: string; action: string}[]; checked_at: number; orders_enabled: boolean
+  positions: Position[]; alerts: Alert[]; log: {at: number; by: string; action: string}[]; checked_at: number; orders_enabled: boolean; orders_live?: boolean
 }
+type Plan = {summary: {symbol: string; side: string; quantity: number; price: number | null; notional: number; margin: number | null; leverage: number | null}; checks: {ok: boolean; text: string}[]; blocked: boolean; mode: 'live' | 'dry_run'}
+type Sent = {mode: 'live' | 'dry_run'; sent: boolean; message: string; summary: Plan['summary']; binance_order_id?: number | null}
 
 const n = (value: number | null | undefined, digits = 2) => value === null || value === undefined || !Number.isFinite(value) ? '—' : value.toLocaleString('en-US', {minimumFractionDigits: digits, maximumFractionDigits: digits})
 const sign = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${n(Math.abs(value))}`
 const when = (seconds: number | null | undefined) => seconds ? new Date(seconds * 1000).toLocaleString('tr-TR', {day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : '—'
 const clock = (seconds: number) => new Date(seconds * 1000).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit', second: '2-digit'})
-const initials = (member: Member) => (member.name.trim()[0] || member.member_no.slice(3, 4)).toUpperCase()
-const tone = (value: number) => value > 0 ? 'win' : value < 0 ? 'loss' : ''
-const ACTIONS: Record<string, string> = {view: 'Hesap görüntülendi'}
+const tone = (value: number) => value > 0 ? 'up' : value < 0 ? 'down' : ''
+const ACTIONS: Record<string, string> = {view: 'Hesap görüntülendi', order_test: 'Emir ön kontrolü (kuru deneme)', close_test: 'Kapatma ön kontrolü (kuru deneme)', order_open: 'Emir açıldı', order_close: 'Pozisyon kapatıldı'}
+const nonce = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}${Math.random().toString(16).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32)
 
-function Gauge({label, value, max, text, calm}: {label: string; value: number; max: number; text: string; calm?: boolean}) {
+function Meter({label, value, max, text, calm}: {label: string; value: number; max: number; text: string; calm?: boolean}) {
   const pct = max > 0 ? Math.min(100, Math.max(0, value / max * 100)) : 0
-  return <div className={`amgGauge ${calm ? '' : pct >= 100 ? 'bad' : pct >= 70 ? 'warn' : ''}`}>
-    <div><span>{label}</span><b>{text}</b></div>
-    <i role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}><u style={{width: `${pct}%`}}/></i>
+  const level = calm ? '' : pct >= 100 ? 'bad' : pct >= 70 ? 'warn' : ''
+  return <div className={`amMeter ${level}`}>
+    <div className="amMeterTop"><span>{label}</span><b>{text}</b></div>
+    <div className="amBar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}><i style={{width: `${pct}%`}}/></div>
   </div>
 }
 
@@ -38,6 +41,11 @@ export default function AdminManaged() {
   const [detail, setDetail] = useState<Detail | null>(null)
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [copied, setCopied] = useState(false)
   const detailRef = useRef<HTMLElement | null>(null)
+  const [ticket, setTicket] = useState({symbol: 'BTCUSDT', side: 'BUY', margin: '', leverage: 1})
+  const [plan, setPlan] = useState<Plan | null>(null); const [sent, setSent] = useState<Sent | null>(null)
+  const [tradeBusy, setTradeBusy] = useState(false); const [tradeError, setTradeError] = useState('')
+  const [confirmClose, setConfirmClose] = useState<string | null>(null)
+  const ticketNonce = useRef(nonce())
 
   const loadMembers = useCallback(() => {
     accountRequest<{members: Member[]}>('/managed/admin/members').then(body => { setMembers(body.members); setClosed('') })
@@ -46,9 +54,8 @@ export default function AdminManaged() {
   useEffect(() => { loadMembers() }, [loadMembers])
 
   const select = useCallback(async (number: string, force = false) => {
-    if (busy) return
-    if (!force && open === number) return
-    setBusy(true); setError(''); setOpen(number); if (open !== number) setDetail(null)
+    if (busy || (!force && open === number)) return
+    setBusy(true); setError(''); setOpen(number); if (open !== number) { setDetail(null); setPlan(null); setSent(null); setTradeError(''); setConfirmClose(null) }
     try { setDetail(await accountRequest<Detail>(`/managed/admin/members/${number}`)) }
     catch (reason) { setError(reason instanceof Error ? reason.message : 'Üye hesabı okunamadı.') }
     finally { setBusy(false) }
@@ -61,98 +68,140 @@ export default function AdminManaged() {
   }, [members, query])
   const totals = useMemo(() => {
     const list = members ?? []
-    return {count: list.length, target: list.reduce((sum, item) => sum + (item.daily_profit_target ?? 0), 0), loss: list.reduce((sum, item) => sum + (item.daily_loss_limit ?? 0), 0), high: list.filter(item => item.high_ack).length}
+    return {count: list.length, amount: list.reduce((sum, item) => sum + (item.managed_amount ?? 0), 0), target: list.reduce((sum, item) => sum + (item.daily_profit_target ?? 0), 0), loss: list.reduce((sum, item) => sum + (item.daily_loss_limit ?? 0), 0)}
   }, [members])
   const copy = async (text: string) => { try { await navigator.clipboard.writeText(text); setCopied(true); window.setTimeout(() => setCopied(false), 1500) } catch { /* pano kapalı */ } }
+  const ticketBody = () => ({symbol: ticket.symbol.trim().toUpperCase(), side: ticket.side, margin_usdt: Number(ticket.margin.replace(',', '.')), leverage: ticket.leverage})
+  const ticketReady = /^[A-Z0-9]{2,20}USDT$/.test(ticket.symbol.trim().toUpperCase()) && Number(ticket.margin.replace(',', '.')) > 0
+  const post = async <T,>(path: string, body: unknown): Promise<T> => accountRequest<T>(path, {method: 'POST', body: JSON.stringify(body), headers: {'Content-Type': 'application/json'}})
+  const check = async () => {
+    if (!open || tradeBusy) return
+    setTradeBusy(true); setTradeError(''); setSent(null); setPlan(null)
+    try { setPlan(await post<Plan>(`/managed/admin/members/${open}/orders/preview`, ticketBody())) }
+    catch (reason) { setTradeError(reason instanceof Error ? reason.message : 'Kontrol yapılamadı.') }
+    finally { setTradeBusy(false) }
+  }
+  const submit = async () => {
+    if (!open || tradeBusy || !plan || plan.blocked) return
+    setTradeBusy(true); setTradeError('')
+    try { setSent(await post<Sent>(`/managed/admin/members/${open}/orders`, {...ticketBody(), nonce: ticketNonce.current})); setPlan(null); ticketNonce.current = nonce(); void select(open, true) }
+    catch (reason) { setTradeError(reason instanceof Error ? reason.message : 'Emir gönderilemedi.') }
+    finally { setTradeBusy(false) }
+  }
+  const closeIt = async (symbol: string) => {
+    if (!open || tradeBusy) return
+    setTradeBusy(true); setTradeError(''); setSent(null)
+    try { setSent(await post<Sent>(`/managed/admin/members/${open}/close`, {symbol, nonce: nonce()})); setConfirmClose(null); void select(open, true) }
+    catch (reason) { setTradeError(reason instanceof Error ? reason.message : 'Kapatılamadı.') }
+    finally { setTradeBusy(false) }
+  }
   const current = members?.find(item => item.member_no === open)
+  const lossUsed = detail && detail.unrealized_pnl < 0 ? Math.abs(detail.unrealized_pnl) : 0
 
-  return <div className="amg">
-    <div className="amgKpis">
-      <article><span>Hazır üye</span><b>{members === null ? '…' : totals.count}</b><small>Sözleşmesi onaylı, anahtarı bağlı</small></article>
-      <article><span>Toplam günlük hedef</span><b>{n(totals.target)}<em>USDT</em></b><small>Üyelerin kendi seçtiği hedeflerin toplamı</small></article>
-      <article><span>Toplam günlük kayıp limiti</span><b>{n(totals.loss)}<em>USDT</em></b><small>Üyelerin kabul ettiği en çok kayıp</small></article>
-      <article className={totals.high ? 'warn' : ''}><span>Yüksek hedef onayı</span><b>{totals.high}</b><small>Yüksek bölgede hedefi ayrıca onaylayan üye</small></article>
-    </div>
+  return <div className="am">
+    <dl className="amSummary" aria-label="Özet">
+      <div><dt>Hazır üye</dt><dd>{members === null ? '…' : totals.count}</dd></div>
+      <div><dt>Emanet toplamı</dt><dd>{n(totals.amount)}<u>USDT</u></dd></div>
+      <div><dt>Günlük hedef toplamı</dt><dd>{n(totals.target)}<u>USDT</u></dd></div>
+      <div><dt>Kayıp limiti toplamı</dt><dd>{n(totals.loss)}<u>USDT</u></dd></div>
+      <div className="amMode"><dt>Mod</dt><dd>Salt okunur</dd></div>
+    </dl>
+    <p className="amNote">Bu ekran üye hesaplarını yalnız görüntüler. Her görüntüleme üyenin erişim kaydına yazılır ve her seferinde para çekme izninin kapalı olduğu yeniden doğrulanır.</p>
 
-    <div className="amgNotice"><Lock aria-hidden="true"/><p><b>Salt okunur mod.</b> Üye hesapları yalnız görüntülenir; bu sürümde emir açma ve kapama yoktur. Her görüntüleme üyenin “Ekip erişim kaydı”na yazılır ve her erişimde para çekme izninin kapalı olduğu yeniden doğrulanır.</p></div>
+    {closed && <div className="amClosed" role="status"><b>Ekip paneli şu an kapalı</b><span>{closed}</span></div>}
 
-    {closed && <div className="amgClosed"><TriangleAlert aria-hidden="true"/><div><b>Ekip paneli şu an kapalı</b><p>{closed}</p></div></div>}
-
-    {!closed && <div className="amgGrid">
-      <aside className="amgList" aria-label="Hazır üyeler">
-        <label className="amgSearch"><Search aria-hidden="true"/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Üye numarası veya ad ara" aria-label="Üye ara"/></label>
-        {members === null && <p className="amgEmpty">Üyeler yükleniyor…</p>}
-        {members !== null && members.length === 0 && <div className="amgEmptyBox"><Briefcase aria-hidden="true"/><b>Henüz hazır üye yok</b><span>Bir üyenin görünmesi için şartlarını kaydedip Binance anahtarını bağlaması ve sözleşmeyi onaylaması gerekir.</span></div>}
-        {members !== null && members.length > 0 && shown.length === 0 && <p className="amgEmpty">Aramana uyan üye yok.</p>}
+    {!closed && <div className="amLayout">
+      <aside className="amMembers" aria-label="Hazır üyeler">
+        <label className="amSearch"><Search aria-hidden="true"/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Numara veya ad ara" aria-label="Üye ara"/></label>
+        {members === null && <p className="amMuted pad">Üyeler yükleniyor…</p>}
+        {members !== null && members.length === 0 && <div className="amVoid"><b>Henüz hazır üye yok</b><span>Bir üyenin burada görünmesi için şartlarını kaydedip Binance anahtarını bağlaması ve sözleşmeyi onaylaması gerekir.</span></div>}
+        {members !== null && members.length > 0 && shown.length === 0 && <p className="amMuted pad">Aramana uyan üye yok.</p>}
         <ul>{shown.map(member => <li key={member.member_no}>
           <button type="button" className={open === member.member_no ? 'on' : ''} aria-pressed={open === member.member_no} onClick={() => void select(member.member_no)}>
-            <i aria-hidden="true">{initials(member)}</i>
-            <span className="amgWho"><b>{member.member_no}</b><small>{member.name || 'İsimsiz üye'}</small></span>
-            <span className="amgChips"><em>Hedef {n(member.daily_profit_target, 0)}</em><em>Limit {n(member.daily_loss_limit, 0)}</em><em>{member.max_leverage}x</em></span>
+            <span className="amNo">{member.member_no}</span>
+            <span className="amName">{member.name || 'İsimsiz üye'}</span>
+            <span className="amAmt">{n(member.managed_amount, 0)}<u>USDT</u></span>
+            <span className="amSub">hedef {n(member.daily_profit_target, 0)} · limit {n(member.daily_loss_limit, 0)} · {member.max_leverage}x</span>
           </button>
         </li>)}</ul>
       </aside>
 
-      <section className="amgDetail" ref={detailRef} aria-live="polite">
-        {!open && <div className="amgPlaceholder"><ShieldCheck aria-hidden="true"/><b>Bir üye seç</b><span>Soldaki listeden üyeyi seç; bakiyesi, açık pozisyonları ve sınır kullanımı burada görünür.</span></div>}
+      <section className="amDetail" ref={detailRef} aria-live="polite">
+        {!open && <div className="amVoid tall"><b>Bir üye seç</b><span>Soldaki listeden üyeyi seç; bakiyesi, açık pozisyonları ve sınır kullanımı burada görünür.</span></div>}
         {open && <>
-          <header className="amgHead">
-            <div className="amgTitle"><i aria-hidden="true">{current ? initials(current) : '·'}</i><div><h3>{open}</h3><span>{detail?.name || current?.name || 'İsimsiz üye'}</span></div></div>
-            <div className="amgTools">
-              <button type="button" onClick={() => void copy(open)} aria-label="Üye numarasını kopyala"><Copy aria-hidden="true"/>{copied ? 'Kopyalandı' : 'Kopyala'}</button>
-              <button type="button" onClick={() => void select(open, true)} disabled={busy} aria-label="Yenile"><RefreshCw className={busy ? 'spin' : ''} aria-hidden="true"/>Yenile</button>
+          <header className="amHead">
+            <div><h3>{open}</h3><span>{detail?.name || current?.name || 'İsimsiz üye'}</span></div>
+            <div className="amTools">
+              <button type="button" onClick={() => void copy(open)}><Copy aria-hidden="true"/>{copied ? 'Kopyalandı' : 'Kopyala'}</button>
+              <button type="button" onClick={() => void select(open, true)} disabled={busy}><RefreshCw className={busy ? 'spin' : ''} aria-hidden="true"/>Yenile</button>
             </div>
           </header>
-          {busy && !detail && <div className="amgSkeleton" aria-hidden="true"><i/><i/><i/><i/></div>}
-          {error && <p className="amgError" role="alert">{error}</p>}
+          {busy && !detail && <p className="amMuted pad">Hesap okunuyor…</p>}
+          {error && <p className="amError" role="alert">{error}</p>}
           {detail && <>
-            <div className="amgBadges">
-              <span className="ok"><CheckCircle2 aria-hidden="true"/>Sözleşme onaylı</span>
-              <span className={detail.withdrawal_check === 'VERIFIED' ? 'ok' : 'bad'}><ShieldCheck aria-hidden="true"/>{detail.withdrawal_check === 'VERIFIED' ? 'Para çekme izni kapalı' : 'Para çekme izni doğrulanamadı'}</span>
-              <span><Info aria-hidden="true"/>Son okuma {clock(detail.checked_at)}</span>
-            </div>
+            <p className="amState"><span className="ok">Sözleşme onaylı</span><span className={detail.withdrawal_check === 'VERIFIED' ? 'ok' : 'bad'}>{detail.withdrawal_check === 'VERIFIED' ? 'Para çekme izni kapalı' : 'Para çekme izni doğrulanamadı'}</span><span>Son okuma {clock(detail.checked_at)}</span></p>
 
-            {detail.alerts.length > 0 && <ul className="amgAlerts">{detail.alerts.map((alert, index) => <li key={index} className={alert.level}>{alert.level === 'info' ? <Info aria-hidden="true"/> : <TriangleAlert aria-hidden="true"/>}<span>{alert.text}</span></li>)}</ul>}
+            {detail.alerts.length > 0 && <ul className="amAlerts">{detail.alerts.map((alert, index) => <li key={index} className={alert.level}>{alert.text}</li>)}</ul>}
 
-            <div className="amgTiles">
-              <div><span>Bakiye</span><b>{n(detail.balance)}<em>USDT</em></b></div>
-              <div><span>Kullanılabilir</span><b>{n(detail.available)}<em>USDT</em></b></div>
-              <div><span>Açık kâr/zarar</span><b className={tone(detail.unrealized_pnl)}>{sign(detail.unrealized_pnl)}<em>USDT</em></b></div>
-              <div><span>Açık pozisyon</span><b>{detail.positions.length}</b></div>
-            </div>
+            <dl className="amFigures">
+              <div><dt>Bakiye</dt><dd>{n(detail.balance)}<u>USDT</u></dd></div>
+              <div><dt>Kullanılabilir</dt><dd>{n(detail.available)}<u>USDT</u></dd></div>
+              <div><dt>Açık kâr/zarar</dt><dd className={tone(detail.unrealized_pnl)}>{sign(detail.unrealized_pnl)}<u>USDT</u></dd></div>
+              <div><dt>Açık pozisyon</dt><dd>{detail.positions.length}</dd></div>
+            </dl>
 
-            <section className="amgBlock" aria-label="Sınır kullanımı">
+            <section className="amSection" aria-label="Sınır kullanımı">
               <h4>Sınır kullanımı</h4>
-              <div className="amgGauges">
-                <Gauge label="Günlük hedef / izin verilen tavan" value={detail.terms.daily_profit_target ?? 0} max={detail.rules.target_max ?? 0} text={`${n(detail.terms.daily_profit_target)} / ${n(detail.rules.target_max)} USDT`}/>
-                <Gauge label="Açık zarar / günlük kayıp limiti" value={detail.unrealized_pnl < 0 ? Math.abs(detail.unrealized_pnl) : 0} max={detail.terms.daily_loss_limit ?? 0} text={`${n(detail.unrealized_pnl < 0 ? Math.abs(detail.unrealized_pnl) : 0)} / ${n(detail.terms.daily_loss_limit)} USDT`}/>
-                <Gauge calm label="Üyenin kaldıraç sınırı / tutar tavanı" value={detail.terms.max_leverage} max={detail.rules.leverage_max ?? 20} text={`${detail.terms.max_leverage}x / ${detail.rules.leverage_max ?? '—'}x`}/>
-              </div>
+              <Meter label="Günlük hedef / izin verilen tavan" value={detail.terms.daily_profit_target ?? 0} max={detail.rules.target_max ?? 0} text={`${n(detail.terms.daily_profit_target)} / ${n(detail.rules.target_max)} USDT`}/>
+              <Meter label="Açık zarar / günlük kayıp limiti" value={lossUsed} max={detail.terms.daily_loss_limit ?? 0} text={`${n(lossUsed)} / ${n(detail.terms.daily_loss_limit)} USDT`}/>
+              <Meter calm label="Üyenin kaldıraç sınırı / tutar tavanı" value={detail.terms.max_leverage} max={detail.rules.leverage_max ?? 20} text={`${detail.terms.max_leverage}x / ${detail.rules.leverage_max ?? '—'}x`}/>
             </section>
 
-            <section className="amgBlock" aria-label="Açık pozisyonlar">
+            <section className="amSection" aria-label="Açık pozisyonlar">
               <h4>Açık pozisyonlar</h4>
-              {detail.positions.length === 0 ? <p className="amgEmpty">Bu üyenin hesabında açık pozisyon yok.</p> :
-                <ul className="amgPositions">{detail.positions.map(position => {
-                  const over = !!position.leverage && position.leverage > detail.terms.max_leverage
-                  return <li key={position.symbol} className={over ? 'over' : ''}>
-                    <div className="amgPosHead"><b>{position.symbol.replace('USDT', '')}<small>/USDT</small></b><span className={position.side === 'LONG' ? 'long' : 'short'}>{position.side}</span><em className={tone(position.unrealized_pnl)}>{sign(position.unrealized_pnl)}</em></div>
-                    <dl>
-                      <div><dt>Miktar</dt><dd>{n(position.amount, 4)}</dd></div>
-                      <div><dt>Giriş</dt><dd>{n(position.entry_price)}</dd></div>
-                      <div><dt>Güncel</dt><dd>{n(position.mark_price)}</dd></div>
-                      <div><dt>Büyüklük</dt><dd>{n(position.notional)}</dd></div>
-                      <div><dt>Kaldıraç</dt><dd className={over ? 'loss' : ''}>{position.leverage ? `${position.leverage}x` : '—'}</dd></div>
-                      <div><dt>Tasfiye</dt><dd>{position.liquidation_price ? n(position.liquidation_price) : '—'}</dd></div>
-                    </dl>
-                  </li>
-                })}</ul>}
+              {detail.positions.length === 0 ? <p className="amMuted">Bu üyenin hesabında açık pozisyon yok.</p> :
+                <table className="amTable"><thead><tr><th>Sembol</th><th>Yön</th><th>Miktar</th><th>Giriş</th><th>Güncel</th><th>Büyüklük</th><th>Kaldıraç</th><th>Tasfiye</th><th>K/Z</th>{detail.orders_enabled && <th><span className="amSr">İşlem</span></th>}</tr></thead>
+                  <tbody>{detail.positions.map(position => {
+                    const over = !!position.leverage && position.leverage > detail.terms.max_leverage
+                    return <tr key={position.symbol}>
+                      <td data-l="Sembol"><span><b>{position.symbol.replace('USDT', '')}</b><small>/USDT</small></span></td>
+                      <td data-l="Yön" className={position.side === 'LONG' ? 'up' : 'down'}>{position.side === 'LONG' ? 'Long' : 'Short'}</td>
+                      <td data-l="Miktar">{n(position.amount, 4)}</td>
+                      <td data-l="Giriş">{n(position.entry_price)}</td>
+                      <td data-l="Güncel">{n(position.mark_price)}</td>
+                      <td data-l="Büyüklük">{n(position.notional)}</td>
+                      <td data-l="Kaldıraç" className={over ? 'down' : ''} title={over ? 'Üyenin kaldıraç sınırını aşıyor' : undefined}>{position.leverage ? `${position.leverage}x` : '—'}</td>
+                      <td data-l="Tasfiye">{position.liquidation_price ? n(position.liquidation_price) : '—'}</td>
+                      <td data-l="K/Z" className={tone(position.unrealized_pnl)}>{sign(position.unrealized_pnl)}</td>
+                      {detail.orders_enabled && <td className="amAct">{confirmClose === position.symbol
+                        ? <span className="amInline"><button type="button" className="amDanger" disabled={tradeBusy} onClick={() => void closeIt(position.symbol)}>{detail.orders_live ? 'Evet, kapat' : 'Evet, dene'}</button><button type="button" className="amGhost" disabled={tradeBusy} onClick={() => setConfirmClose(null)}>Vazgeç</button></span>
+                        : <button type="button" className="amGhost" disabled={tradeBusy} onClick={() => { setConfirmClose(position.symbol); setSent(null); setTradeError('') }}>Kapat</button>}</td>}
+                    </tr>
+                  })}</tbody></table>}
             </section>
 
-            <div className="amgTwo">
-              <section className="amgBlock" aria-label="Sözleşme ve şartlar">
+            {detail.orders_enabled && <section className="amSection amTicket" aria-label="Emir aç">
+              <h4>Emir aç <em className={detail.orders_live ? 'live' : 'dry'}>{detail.orders_live ? 'Canlı' : 'Kuru deneme'}</em></h4>
+              <p className="amMuted small">{detail.orders_live ? 'Emir üyenin gerçek hesabında açılır. Önce kontrol et; kurallara uymayan işlem sunucuda reddedilir.' : 'Kuru deneme: Binance ön kontrolü yapılır ama emir gönderilmez.'} Yalnız piyasa emri. Üyenin kaldıraç sınırı {detail.terms.max_leverage}x.</p>
+              <div className="amForm">
+                <label><span>Sembol</span><input value={ticket.symbol} onChange={event => { setTicket({...ticket, symbol: event.target.value.toUpperCase()}); setPlan(null) }} autoCapitalize="characters" spellCheck={false} aria-label="Sembol"/></label>
+                <div className="amSeg" role="group" aria-label="Yön"><button type="button" aria-pressed={ticket.side === 'BUY'} className="buy" onClick={() => { setTicket({...ticket, side: 'BUY'}); setPlan(null) }}>Long</button><button type="button" aria-pressed={ticket.side === 'SELL'} className="sell" onClick={() => { setTicket({...ticket, side: 'SELL'}); setPlan(null) }}>Short</button></div>
+                <label><span>Teminat (USDT)</span><input inputMode="decimal" value={ticket.margin} onChange={event => { setTicket({...ticket, margin: event.target.value}); setPlan(null) }} placeholder="örn. 50" aria-label="Teminat"/></label>
+                <label><span>Kaldıraç</span><select value={ticket.leverage} onChange={event => { setTicket({...ticket, leverage: Number(event.target.value)}); setPlan(null) }} aria-label="Kaldıraç">{Array.from({length: Math.max(1, detail.terms.max_leverage)}, (_, i) => i + 1).map(v => <option key={v} value={v}>{v}x</option>)}</select></label>
+                <button type="button" className="amPrimary" disabled={!ticketReady || tradeBusy} onClick={() => void check()}>{tradeBusy && !plan ? 'Kontrol ediliyor…' : 'Kontrol et'}</button>
+              </div>
+              {tradeError && <p className="amError flat" role="alert">{tradeError}</p>}
+              {plan && <div className="amPlan">
+                <p className="amPlanHead">{plan.summary.symbol} · {plan.summary.side === 'BUY' ? 'Long' : 'Short'} · {plan.summary.quantity} adet · yaklaşık {n(plan.summary.notional)} USDT · teminat {n(plan.summary.margin)} USDT · {plan.summary.leverage}x</p>
+                <ul>{plan.checks.map((item, index) => <li key={index} className={item.ok ? 'ok' : 'no'}>{item.text}</li>)}</ul>
+                <div className="amPlanAct"><button type="button" className="amPrimary" disabled={plan.blocked || tradeBusy} onClick={() => void submit()}>{tradeBusy ? 'Gönderiliyor…' : plan.mode === 'live' ? 'Emri gönder' : 'Kuru denemeyi çalıştır'}</button>{plan.blocked && <span className="amMuted small">Kurallara uymayan işlem gönderilemez.</span>}</div>
+              </div>}
+            </section>}
+            {sent && <p className={`amSent ${sent.sent ? 'live' : ''}`} role="status">{sent.message} {sent.summary.symbol} · {sent.summary.side === 'BUY' ? 'Al' : 'Sat'} · {sent.summary.quantity} adet{sent.binance_order_id ? ` · emir no ${sent.binance_order_id}` : ''}</p>}
+            <div className="amCols">
+              <section className="amSection" aria-label="Sözleşme ve şartlar">
                 <h4>Sözleşme ve şartlar</h4>
-                <dl className="amgFacts">
+                <dl className="amFacts">
                   <div><dt>Onay tarihi</dt><dd>{when(detail.contract.accepted_at)}</dd></div>
                   <div><dt>Sözleşme sürümü</dt><dd>{detail.contract.version ?? '—'}</dd></div>
                   <div><dt>Onaydaki bakiye</dt><dd>{n(detail.contract.balance_at_accept)} USDT</dd></div>
@@ -165,10 +214,10 @@ export default function AdminManaged() {
                   <div><dt>En yüksek kaldıraç</dt><dd>{detail.terms.max_leverage}x</dd></div>
                 </dl>
               </section>
-              <section className="amgBlock" aria-label="Erişim kaydı">
+              <section className="amSection" aria-label="Erişim kaydı">
                 <h4>Erişim kaydı</h4>
-                {detail.log.length === 0 ? <p className="amgEmpty">Henüz erişim yok.</p> : <ol className="amgLog">{detail.log.map((entry, index) => <li key={`${entry.at}-${index}`}><i aria-hidden="true"/><span><b>{ACTIONS[entry.action] ?? entry.action}</b><small>{entry.by}</small></span><time>{when(entry.at)}</time></li>)}</ol>}
-                <p className="amgFoot">Üye bu kaydı kendi ekranında görür.</p>
+                {detail.log.length === 0 ? <p className="amMuted">Henüz erişim yok.</p> : <ol className="amLog">{detail.log.map((entry, index) => <li key={`${entry.at}-${index}`}><span><b>{ACTIONS[entry.action] ?? entry.action}</b><small>{entry.by}</small></span><time>{when(entry.at)}</time></li>)}</ol>}
+                <p className="amMuted small">Üye bu kaydı kendi ekranında görür.</p>
               </section>
             </div>
           </>}
