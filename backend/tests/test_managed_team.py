@@ -36,6 +36,8 @@ def client():
     application.include_router(team.router)
     from app import managed_orders as _orders
     application.include_router(_orders.router)
+    from app import managed_member as _member
+    application.include_router(_member.router)
     state = default_commercial_state()
     state["users"] = users
     application.state.v22_commercial = {"state": state, "secret": SECRET, "lock": asyncio.Lock(), "storage_lock": asyncio.Lock(), "auth_baseline": {}}
@@ -297,3 +299,52 @@ def test_withdrawal_not_verified_blocks_everything(client, monkeypatch):
     with patch.object(exchange, "test_binance_credentials", AsyncMock(return_value=bad)):
         out = client.post(url, json={"symbol": "BTCUSDT", "nonce": "wd-check-001"}, headers=OWNER())
     assert out.status_code == 409 and not [1 for method, path, _ in calls if method == "POST"]
+
+
+# ---------------- üye tarafı: canlı durum, rapor, sözleşme kopyası, bildirim ----------------
+from app import managed_member as member_api
+
+
+def test_report_groups_by_day_and_counts_team_actions():
+    rows = [{"incomeType": "REALIZED_PNL", "income": "5.5", "time": 1_798_000_000_000}, {"incomeType": "COMMISSION", "income": "-0.5", "time": 1_798_000_100_000},
+            {"incomeType": "REALIZED_PNL", "income": "-2", "time": 1_798_100_000_000}, {"incomeType": "TRANSFER", "income": "999", "time": 1_798_000_000_000}]
+    month = __import__("datetime").datetime.fromtimestamp(1_798_000_000, tz=__import__("datetime").timezone.utc).strftime("%Y-%m")
+    report = member_api.build_report(month, rows, [{"at": 1_798_000_000, "action": "order_open", "detail": "x"}, {"at": 1_798_000_000, "action": "view"}])
+    assert report["totals"]["realized"] == 3.5 and report["totals"]["fees"] == -0.5 and report["totals"]["net"] == 3.0     # TRANSFER sayılmaz
+    assert report["totals"]["trades"] == 2 and len(report["team_actions"]) == 1
+
+
+def test_limit_usage_flags():
+    terms = {"daily_loss_limit": 5.0, "daily_profit_target": 4.0}
+    assert member_api.limit_usage(terms, -5.0)["loss_limit_hit"] is True
+    assert member_api.limit_usage(terms, -2.5)["loss_ratio"] == 0.5 and member_api.limit_usage(terms, 4.0)["target_hit"] is True
+
+
+def test_month_range_and_validation(client, monkeypatch):
+    start, end = member_api.month_range_ms("2026-12")
+    assert end - start == 31 * 86_400_000
+    make_ready(client, monkeypatch, "m1")
+    assert client.get("/api/v22/managed/report?month=bad", headers=M1()).status_code == 422
+
+
+def test_contract_copy_only_when_accepted_and_escapes_html(client, monkeypatch):
+    make_ready(client, monkeypatch, "m2")
+    assert client.get("/api/v22/managed/contract/copy", headers=M1()).status_code == 404          # m1 hiç onaylamadı
+    out = client.get("/api/v22/managed/contract/copy", headers=M2())
+    assert out.status_code == 200 and "attachment" in out.headers["content-disposition"]
+    assert managed.member_no("m2") in out.text and "Madde 1." in out.text and "1,000 USDT" in out.text
+    assert member_api.contract_copy_html({"title": "<b>x</b>", "clauses": []}, {"accepted_at": 1, "terms": {}}, "KT-1").count("<b>x</b>") == 0   # HTML kaçışlı
+
+
+def test_live_status_uses_members_own_key_and_limits(client, monkeypatch):
+    make_ready(client, monkeypatch, "m1")
+    info = {"wallet_balance": 1000.0, "available_balance": 900.0, "unrealized_pnl": -4.0, "clock_offset_ms": 0}
+    async def fake(request, method, path, key, secret, offset, params=None):
+        if path == "/fapi/v1/income":
+            return [{"incomeType": "REALIZED_PNL", "income": "-3", "time": 1}, {"incomeType": "COMMISSION", "income": "-0.2", "time": 1}]
+        return [{"symbol": "BTCUSDT", "positionAmt": "0.01", "markPrice": "90000", "entryPrice": "91000", "unRealizedProfit": "-4", "leverage": "3"}]
+    monkeypatch.setattr(orders, "signed", fake)
+    monkeypatch.setattr(member_api, "member_session", AsyncMock(return_value=("k" * 20, "s" * 20, 0, info)))
+    member_api._LIVE_CACHE.clear()
+    body = client.get("/api/v22/managed/live", headers=M1()).json()
+    assert body["today_net"] == -7.2 and body["positions"][0]["symbol"] == "BTCUSDT" and body["limits"]["loss_ratio"] == round(7.2 / 20, 4)

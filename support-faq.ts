@@ -1,5 +1,5 @@
 // Otomatik üretildi: destek sayfası sıkça sorulan sorular (TR)
-export type FaqCategory = 'account' | 'billing' | 'binance' | 'trading' | 'security'
+export type FaqCategory = 'account' | 'billing' | 'binance' | 'trading' | 'security' | 'managed'
 export type Faq = {id: string; category: FaqCategory; q: string; a: string}
 export const FAQ_CATEGORIES: {id: 'all' | FaqCategory; label: string}[] = [
   {
@@ -25,8 +25,13 @@ export const FAQ_CATEGORIES: {id: 'all' | FaqCategory; label: string}[] = [
   {
     "id": "security",
     "label": "Güvenlik ve bildirim"
+  },
+  {
+    "id": "managed",
+    "label": "Kais Yönetsin"
   }
 ]
+
 export const FAQS: Faq[] = [
   {
     "id": "f1",
@@ -177,5 +182,77 @@ export const FAQS: Faq[] = [
     "category": "security",
     "q": "Uygulamayı telefonuma nasıl eklerim?",
     "a": "iPhone’da siteyi Safari ile aç, Paylaş düğmesine ve “Ana Ekrana Ekle”ye dokun. Android’de Chrome menüsünden “Ana ekrana ekle”yi seç."
+  },
+  {
+    "id": "m1",
+    "category": "managed",
+    "q": "Kais Yönetsin nedir?",
+    "a": "Kendi Binance Futures hesabını bağlarsın, şartlarını belirlersin ve sözleşmeyi onaylarsın. Kais ekibi senin hesabında işlem açıp kapatır. Para her zaman senin hesabında kalır."
+  },
+  {
+    "id": "m2",
+    "category": "managed",
+    "q": "Param nerede duruyor, ekip parama ulaşabilir mi?",
+    "a": "Para Binance hesabında durur. Bağladığın anahtarda para çekme izni kapalı olmak zorundadır; sistem her erişimde bunu yeniden kontrol eder. Ekip parayı çekemez veya başka hesaba gönderemez."
+  },
+  {
+    "id": "m3",
+    "category": "managed",
+    "q": "Zarar edersem ne olur?",
+    "a": "Zarar olabilir ve bunu garanti edemeyiz. Günlük ve aylık kayıp limitlerini sen belirlersin; limit dolunca ekip o gün veya ay yeni işlem açmaz. Limitten fazla kayıp için hiçbir söz verilmez."
+  },
+  {
+    "id": "m4",
+    "category": "managed",
+    "q": "Günde ne kadar kazanç beklemeliyim?",
+    "a": "Kazanç sözü yoktur. Günlük hedef yalnızca bir üst sınırdır: 100 USDT için en çok 4 USDT, tutar büyüdükçe aynı oran. Çok yüksek hedefler sistem tarafından reddedilir."
+  },
+  {
+    "id": "m5",
+    "category": "managed",
+    "q": "Hesabımda neden emanet tutarımdan fazla para olmamalı?",
+    "a": "Kayıp anında hesabına fazladan para girmesin diye. Hesabın emanet tutarının en çok %20 fazlasında olmalı. Fazlası varsa ekip yeni işlem açmaz; fazlasını çekebilirsin."
+  },
+  {
+    "id": "m6",
+    "category": "managed",
+    "q": "Ekibi nasıl durdururum?",
+    "a": "Kais Yönetsin sayfasındaki \"Ekibi şimdi durdur\" düğmesine bas. Onayın geri çekilir ve ekip yeni işlem açamaz. İstersen Binance'ten anahtarı da silebilirsin. Açık pozisyonları kendin kapatmalısın."
+  },
+  {
+    "id": "m7",
+    "category": "managed",
+    "q": "Ekip hesabımda ne zaman işlem açtı, nereden görürüm?",
+    "a": "Kais Yönetsin sayfasında \"Hesabında şu an\" kartı anlık durumu, erişim kaydı ise ekibin yaptıklarını gösterir. İşlem açıldığında ve kapandığında e-posta da alırsın."
+  },
+  {
+    "id": "m8",
+    "category": "managed",
+    "q": "Ücret nedir?",
+    "a": "Ücret sabit aylık bir tutardır ve kazancından pay alınmaz. Tutar ve ödeme ekranı henüz açılmadı; açıldığında sayfada gösterilir."
+  },
+  {
+    "id": "m9",
+    "category": "managed",
+    "q": "Raporumu nereden alırım?",
+    "a": "Kais Yönetsin sayfasındaki \"Belgelerin\" bölümünden istediğin ayın raporunu CSV olarak, onayladığın sözleşmeyi de kopya olarak indirebilirsin."
+  },
+  {
+    "id": "m10",
+    "category": "managed",
+    "q": "Şartlarımı değiştirirsem ne olur?",
+    "a": "Şartlar değişirse sözleşmeyi yeniden onaylaman gerekir. Onay verene kadar ekip yeni işlem açmaz."
+  },
+  {
+    "id": "m11",
+    "category": "managed",
+    "q": "Binance anahtarı nasıl açılır?",
+    "a": "Binance'te Hesap > API Yönetimi bölümünden yeni anahtar oluştur, yalnızca Futures iznini aç ve para çekme iznini kapalı bırak. Sonra anahtarı Master Trade > Bağlantı bölümüne gir. Para çekme izni açıksa sistem anahtarı kabul etmez."
+  },
+  {
+    "id": "m12",
+    "category": "managed",
+    "q": "Hesabımda başka bir işlem açık, ekip yine de işlem açar mı?",
+    "a": "Aynı coinde senin açık pozisyonun varsa ekip o coinde yeni işlem açmaz. Hesabın hedge (çift yönlü) modundaysa da işlem açılmaz; tek yönlü moda geçmen gerekir."
   }
 ]

@@ -1,0 +1,123 @@
+import {useCallback, useEffect, useState} from 'react'
+import {Download, OctagonX, RefreshCw} from 'lucide-react'
+import {API_BASE} from './api'
+import {fetchWithTimeout} from './master-trade-request'
+import {accountRequest} from './account-settings-api'
+
+type Position = {symbol: string; side: 'LONG' | 'SHORT'; amount: number; entry_price: number; mark_price: number; notional: number; unrealized_pnl: number; leverage: number | null}
+type Live = {balance: number; available: number; unrealized_pnl: number; positions: Position[]; today_realized: number; today_net: number; limits: {daily_loss_limit: number | null; daily_profit_target: number | null; loss_used: number; loss_ratio: number | null; target_ratio: number | null; loss_limit_hit: boolean; target_hit: boolean}; rules: {balance_over?: boolean}; checked_at: number}
+
+const money = (n: number, digits = 2) => n.toLocaleString('en-US', {minimumFractionDigits: digits, maximumFractionDigits: digits})
+const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${money(Math.abs(n))}`
+const percent = (ratio: number | null) => Math.min(100, Math.max(0, Math.round((ratio ?? 0) * 100)))
+const tone = (n: number) => n > 0 ? 'win' : n < 0 ? 'loss' : ''
+
+async function download(path: string, fallbackName: string) {
+  const response = await fetchWithTimeout(`${API_BASE}/v22${path}`, {credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}}, 30000)
+  if (!response.ok) {
+    let message = 'İndirilemedi. Biraz sonra tekrar dene.'
+    try { const body = await response.json(); if (typeof body?.detail === 'string') message = body.detail } catch { /* gövde yok */ }
+    throw new Error(message)
+  }
+  const blob = await response.blob()
+  const name = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? fallbackName
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url; link.download = name; document.body.appendChild(link); link.click(); link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 2000)
+}
+
+export function LiveStatus({enabled}: {enabled: boolean}) {
+  const [live, setLive] = useState<Live | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const load = useCallback(async () => {
+    setBusy(true)
+    try { setLive(await accountRequest<Live>('/managed/live')); setError('') }
+    catch (caught) { setError(caught instanceof Error ? caught.message : 'Canlı durum okunamadı.') }
+    finally { setBusy(false) }
+  }, [])
+  useEffect(() => {
+    if (!enabled) return
+    void load()
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load() }, 30000)
+    return () => window.clearInterval(timer)
+  }, [enabled, load])
+  if (!enabled) return null
+  const limits = live?.limits
+  return <section className="mgCard mgx" aria-labelledby="mgx-live">
+    <div className="mgxHead"><h3 id="mgx-live">Hesabın şu an</h3><button type="button" className="mgxIcon" onClick={() => void load()} disabled={busy} aria-label="Yenile"><RefreshCw/></button></div>
+    {error && <p className="mgMsg bad" role="status">{error}</p>}
+    {!live && !error && <p className="mgEmpty">Yükleniyor…</p>}
+    {live && <>
+      <dl className="mgxStats">
+        <div><dt>Bakiye</dt><dd>{money(live.balance)} <small>USDT</small></dd></div>
+        <div><dt>Bugün (net)</dt><dd className={tone(live.today_net)}>{signed(live.today_net)} <small>USDT</small></dd></div>
+        <div><dt>Açık pozisyon</dt><dd>{live.positions.length}</dd></div>
+      </dl>
+      {limits && limits.daily_loss_limit !== null && <div className="mgxMeter"><div><span>Günlük kayıp limiti</span><b>{money(limits.loss_used)} / {money(limits.daily_loss_limit)} USDT</b></div><i className={limits.loss_limit_hit ? 'bad' : (limits.loss_ratio ?? 0) >= 0.7 ? 'warn' : ''}><u style={{width: `${percent(limits.loss_ratio)}%`}}/></i></div>}
+      {limits && limits.daily_profit_target !== null && <div className="mgxMeter"><div><span>Günlük hedef</span><b>{money(Math.max(live.today_net, 0))} / {money(limits.daily_profit_target)} USDT</b></div><i className={limits.target_hit ? 'ok' : ''}><u style={{width: `${percent(limits.target_ratio)}%`}}/></i></div>}
+      {limits?.loss_limit_hit && <p className="mgMsg bad" role="status">Günlük kayıp limitine ulaşıldı. Bugün yeni işlem açılmaz.</p>}
+      {limits?.target_hit && <p className="mgMsg" role="status">Günlük hedefe ulaşıldı.</p>}
+      {live.rules.balance_over && <p className="mgMsg bad" role="status">Hesabındaki para emanet tutarının çok üstünde. Fazlasını çekmezsen ekip yeni işlem açmaz.</p>}
+      {live.positions.length > 0 && <ul className="mgTrades">{live.positions.map(row => <li key={row.symbol}><span><b>{row.symbol.replace('USDT', '')}/USDT</b><small>{row.side === 'LONG' ? 'Long' : 'Short'} · {row.leverage ?? '—'}x · {money(row.notional)} USDT</small></span><em className={tone(row.unrealized_pnl)}>{signed(row.unrealized_pnl)}</em></li>)}</ul>}
+      <p className="mgxStamp">Son kontrol: {new Date(live.checked_at * 1000).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'})}</p>
+    </>}
+  </section>
+}
+
+export function StopTeam({accepted, onStopped}: {accepted: boolean; onStopped: () => void}) {
+  const [confirm, setConfirm] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  if (!accepted) return null
+  const stop = async () => {
+    setBusy(true); setError('')
+    try { await accountRequest('/managed/contract/accept', {method: 'DELETE'}); setConfirm(false); onStopped() }
+    catch (caught) { setError(caught instanceof Error ? caught.message : 'Durdurulamadı. Tekrar dene.') }
+    finally { setBusy(false) }
+  }
+  return <section className="mgCard mgx mgxStop" aria-labelledby="mgx-stop">
+    <h3 id="mgx-stop">Ekibi durdur</h3>
+    <p className="mgxText">Onayını geri çekersin ve ekip yeni işlem açamaz. Açık pozisyonlar kendiliğinden kapanmaz; onları Binance'ten kendin kapatabilirsin.</p>
+    {!confirm && <button type="button" className="mgxDanger" onClick={() => setConfirm(true)}><OctagonX/> Ekibi şimdi durdur</button>}
+    {confirm && <div className="mgRow"><button type="button" className="mgGhost" onClick={() => setConfirm(false)} disabled={busy}>Vazgeç</button><button type="button" className="mgxDanger" onClick={() => void stop()} disabled={busy}>{busy ? 'Durduruluyor…' : 'Evet, durdur'}</button></div>}
+    {error && <p className="mgMsg bad" role="status">{error}</p>}
+  </section>
+}
+
+export function Documents({accepted, version}: {accepted: boolean; version?: string}) {
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState('')
+  const [month, setMonth] = useState(() => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}` })
+  const run = async (key: string, path: string, name: string) => {
+    setBusy(key); setError('')
+    try { await download(path, name) } catch (caught) { setError(caught instanceof Error ? caught.message : 'İndirilemedi.') } finally { setBusy('') }
+  }
+  return <section className="mgCard mgx" aria-labelledby="mgx-docs">
+    <h3 id="mgx-docs">Belgelerin</h3>
+    <label className="mgField"><span>Rapor ayı</span><input type="month" value={month} max={new Date().toISOString().slice(0, 7)} onChange={event => event.target.value && setMonth(event.target.value)}/></label>
+    <button type="button" className="mgGhost" disabled={!!busy} onClick={() => void run('report', `/managed/report?month=${encodeURIComponent(month)}&format=csv`, `kais-yonetsin-${month}.csv`)}><Download/> {busy === 'report' ? 'Hazırlanıyor…' : 'Aylık raporu indir (CSV)'}</button>
+    <button type="button" className="mgGhost" disabled={!accepted || !!busy} onClick={() => void run('copy', '/managed/contract/copy', `kais-yonetsin-sozlesme-${version ?? ''}.html`)}><Download/> {busy === 'copy' ? 'Hazırlanıyor…' : 'Onayladığın sözleşmeyi indir'}</button>
+    {!accepted && <p className="mgxText">Sözleşme kopyası, onayladıktan sonra indirilebilir.</p>}
+    {error && <p className="mgMsg bad" role="status">{error}</p>}
+  </section>
+}
+
+export function ManagedFaq({items}: {items: {id: string; q: string; a: string}[]}) {
+  return <section className="mgCard mgx mgxFaq" aria-labelledby="mgx-faq"><h3 id="mgx-faq">Sık sorulan sorular</h3>{items.map(item => <details key={item.id}><summary>{item.q}</summary><p>{item.a}</p></details>)}</section>
+}
+
+export function KeyGuide() {
+  return <details className="mgCard mgx mgxGuide">
+    <summary>Binance anahtarı nasıl açılır?</summary>
+    <ol>
+      <li>Binance'te Hesap &gt; API Yönetimi bölümüne gir ve "API oluştur"u seç.</li>
+      <li>Sistem tarafından oluşturulan anahtarı seç ve bir ad ver (örnek: KaisTrade).</li>
+      <li>"Futures'ı etkinleştir" kutusunu işaretle.</li>
+      <li>"Para çekmeyi etkinleştir" kutusunu kesinlikle kapalı bırak. Açıksa sistem anahtarı kabul etmez.</li>
+      <li>Güvenlik için IP kısıtlaması varsa, KaisTrade'in gösterdiği IP adresini ekle.</li>
+      <li>Anahtarı ve gizli anahtarı Master Trade &gt; Bağlantı bölümüne gir. Başka kimseye gönderme.</li>
+    </ol>
+  </details>
+}
