@@ -76,21 +76,21 @@ export default function FreeTrialPricing({trialEnabled,binanceEnabled,onBilling}
   const label = !trialEnabled ? 'Deneme yakında açılacak' : !authenticated ? 'Giriş yapın'
     : loading ? 'Yükleniyor…' : busy ? 'Başlatılıyor…' : active ? 'Deneme aktif' : used ? 'Deneme hakkı kullanıldı' : 'Ücretsiz denemeyi başlat'
   return <>
-    <header className="subscriptionPageHeader"><div><span>MASTER TRADE</span><h1>Planını seç, çalışma alanını aç.</h1><p>Ödemesiz denemeyle başla veya MASTER MODE’a geç.</p></div><button type="button" onClick={onBilling}><Sparkles/>ABONELİK</button></header>
+    <header className="subscriptionPageHeader"><div><span>MASTER TRADE</span><h1>Planını seç, çalışma alanını aç.</h1><p>Ödemesiz denemeyle başla veya MASTER TRADE’e geç.</p></div><button type="button" onClick={onBilling}><Sparkles/>ABONELİK</button></header>
     <section className="subscriptionPlans freeTrialPlans" aria-label="Abonelik planları">
       <article className="subscriptionPlan">
         <header><span>ÖDEMESİZ DENEME</span><h2>1 Hafta Ücretsiz Deneme</h2><p>Ödeme bilgisi vermeden 7 günlük erişim.</p></header>
         <div className="subscriptionPrice"><strong>Ücretsiz</strong><span>/ 7 gün</span></div>
         <ul>{['Master Trade analiz, grafik ve piyasa izleme','AI Analist · mevcut kredi sınırı','Original V2, Demo Auto Trade ve pozisyon koruması','Elle LIVE işlem · günde 5 yeni pozisyon','Kais sohbeti, asistan araçları ve proaktif mesajlar dahil değil'].map(feature => <li key={feature}><Check/>{feature}</li>)}</ul>
-        <p>Canlı otomatik işlem MASTER MODE ile açılır</p>
+        <p>Canlı otomatik işlem MASTER TRADE ile açılır</p>
         {active && <p role="status">Kalan süre: <strong>{days} gün</strong></p>}
-        {used && !active && <p role="status">Deneme sona erdi. Erişimini sürdürmek için MASTER MODE’a geç.</p>}
+        {used && !active && <p role="status">Deneme sona erdi. Erişimini sürdürmek için MASTER TRADE’e geç.</p>}
         <small className="subscriptionTerms">Hesap başına yalnız bir deneme. E-posta doğrulaması zorunludur. Otomatik ücret alınmaz.</small>
         <button type="button" onClick={() => void start()} disabled={!trialEnabled || !authenticated || loading || busy || !trial || used}>{label}</button>
         {error && <p role="alert">{error} <button type="button" onClick={() => setAttempt(value => value + 1)}>Yeniden dene</button></p>}
       </article>
       <article className="subscriptionPlan subscriptionPlanFeatured">
-        <header><span>TAM ERİŞİM</span><h2>MASTER MODE</h2><p>Yapay zekâ dahil premium çalışma alanı.</p></header>
+        <header><span>TAM ERİŞİM</span><h2>MASTER TRADE</h2><p>Yapay zekâ dahil premium çalışma alanı.</p></header>
         <div className="subscriptionPrice"><strong>{PLAN_BY_CODE.MASTER_MODE.monthlyPrice.toFixed(2)} USDT</strong><span>/ ay</span></div>
         <ul>{['Kais sohbeti, asistan araçları ve proaktif mesajlar','AI Analist ve Master Trade analiz','Demo ve LIVE işlem · mevcut güvenlik kontrolleriyle','Original V2, Auto Trade ve pozisyon koruması'].map(feature => <li key={feature}><Check/>{feature}</li>)}</ul>
         <small className="subscriptionTerms">Kripto ile 30 günlük dönem; ödeme onaylanınca otomatik açılır. Denemede ödeme onaylanırsa dönem deneme bitişinden başlar. Otomatik yenileme yoktur.</small>

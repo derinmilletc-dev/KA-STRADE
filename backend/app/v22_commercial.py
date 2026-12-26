@@ -1910,14 +1910,14 @@ def stripe_value(value: Any, key: str, default: Any = None) -> Any:
 def validate_master_mode_price(price: Any) -> None:
     """Fail closed unless the configured Stripe Price is the approved product."""
     if bool(stripe_value(price, "active", True)) is False:
-        raise HTTPException(503, "Stripe Master Mode price is inactive")
+        raise HTTPException(503, "Stripe Master Trade price is inactive")
     if int(stripe_value(price, "unit_amount", 0) or 0) != 11_990:
-        raise HTTPException(503, "Stripe Master Mode price must be 119.90 USD")
+        raise HTTPException(503, "Stripe Master Trade price must be 119.90 USD")
     if str(stripe_value(price, "currency", "")).lower() != "usd":
-        raise HTTPException(503, "Stripe Master Mode price must use USD")
+        raise HTTPException(503, "Stripe Master Trade price must use USD")
     recurring = stripe_value(price, "recurring", {}) or {}
     if str(stripe_value(recurring, "interval", "")).lower() != "month" or int(stripe_value(recurring, "interval_count", 1) or 0) != 1:
-        raise HTTPException(503, "Stripe Master Mode price must recur monthly")
+        raise HTTPException(503, "Stripe Master Trade price must recur monthly")
 
 
 def stripe_customer_for_user(state: dict[str, Any], user_id: str) -> str | None:

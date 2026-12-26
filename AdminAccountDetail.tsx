@@ -193,7 +193,7 @@ function SubscriptionTab({id, data, busy, onGrant, onRevoke}: {id: string; data:
     <section aria-label="Abonelik yönetimi"><h3>Abonelik yönetimi</h3>
       <p className="adHint">Elle verilen erişim gerçek premium erişimi sağlar. Bu işlem denetim kaydına yazılır; ücretli (Stripe/Binance) kayıtlar kaldırma işleminden etkilenmez.</p>
       <div className="adInline">
-        <label>Erişim<select value={plan} disabled={busy || isOwner} onChange={event => setPlan(event.target.value as 'MASTER_MODE' | 'TRIAL')}><option value="MASTER_MODE">Master Mode (premium)</option><option value="TRIAL">Deneme</option></select></label>
+        <label>Erişim<select value={plan} disabled={busy || isOwner} onChange={event => setPlan(event.target.value as 'MASTER_MODE' | 'TRIAL')}><option value="MASTER_MODE">Master Trade (premium)</option><option value="TRIAL">Deneme</option></select></label>
         <label>Gün<input type="number" min={1} max={730} value={days} disabled={busy || isOwner} onChange={event => setDays(Math.min(730, Math.max(1, Number(event.target.value) || 1)))}/></label>
         <button type="button" disabled={busy || isOwner} onClick={() => onGrant(plan, days)}>Erişim ver</button>
         <button type="button" disabled={busy || isOwner} onClick={onRevoke}>Elle verilen erişimi kaldır</button>
@@ -367,7 +367,7 @@ export default function AdminAccountDetail({id, onClose, onChanged}: {id: string
     switch (confirmation) {
       case 'status': return `Bu hesabı ${data.user.active ? 'devre dışı bırakmak' : 'yeniden açmak'} istiyor musunuz? Kayıtlar silinmez.`
       case 'sessions': return 'Bu kullanıcının tüm oturumları sonlandırılacak.'
-      case 'grant': return `Bu kullanıcıya ${grant.plan === 'TRIAL' ? 'deneme' : 'Master Mode (premium)'} erişimi ${grant.days} gün için verilecek.`
+      case 'grant': return `Bu kullanıcıya ${grant.plan === 'TRIAL' ? 'deneme' : 'Master Trade (premium)'} erişimi ${grant.days} gün için verilecek.`
       case 'revoke': return 'Elle verilen erişim kaldırılacak. Ücretli abonelik kayıtları korunur.'
       case 'delete': return 'Hesap ve ilişkili veriler kalıcı olarak silinecek; bu işlem geri alınamaz. Açık pozisyon veya borsa bağlantısı varsa sunucu işlemi reddeder.'
       default: return 'Kullanıcıya gerçek parola yenileme e-postası gönderilecek.'

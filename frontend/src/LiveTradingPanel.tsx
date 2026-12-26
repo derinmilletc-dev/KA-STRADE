@@ -1113,7 +1113,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
   }
 
   const armLive = () => {
-    if (freeTrial) {setNotice({kind:'error',text:'LIVE işlem MASTER MODE ile açılır'});return}
+    if (freeTrial) {setNotice({kind:'error',text:'LIVE işlem MASTER TRADE ile açılır'});return}
     if (!authorizationValid) {
       setNotice({kind: 'error', text: authorizationReasonText})
       return
@@ -1140,7 +1140,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
   const [permDone, setPermDone] = useState(false)
   const [permError, setPermError] = useState('')
   const slidePermission = async (silent = false): Promise<boolean> => {
-    if (freeTrial) { setNotice({kind: 'error', text: 'LIVE işlem MASTER MODE ile açılır'}); return false }
+    if (freeTrial) { setNotice({kind: 'error', text: 'LIVE işlem MASTER TRADE ile açılır'}); return false }
     setPermError('')
     if (permissionBlocked) { setPermError(authorizationReasonText); return false }      // izin zaten geçerli; yeniden vermek engeli kaldırmaz, ARM'ı sıfırlar
     // Kullanıcı bastığında arka planda başka bir işlem (ör. otomatik izin) sürüyorsa dokunuş sessizce yutulmasın: bitmesini bekle, sonra devam et.
@@ -1216,8 +1216,8 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
   }
   const autoToggle = () => {
     if (status?.live_auto_trade || status?.auto?.enabled) return stopAutoTrade()
-    if (trialLive) {setNotice({kind:'error',text:'Canlı otomatik işlem Master Mode ile açılır; denemede elle canlı işlem açabilirsin.'});return}
-    if (freeTrial) {setNotice({kind:'error',text:'LIVE işlem MASTER MODE ile açılır'});return}
+    if (trialLive) {setNotice({kind:'error',text:'Canlı otomatik işlem Master Trade ile açılır; denemede elle canlı işlem açabilirsin.'});return}
+    if (freeTrial) {setNotice({kind:'error',text:'LIVE işlem MASTER TRADE ile açılır'});return}
     if (automationAllowed === false) {openUpgrade('Canlı Auto Trade', 'master');return}
     if (!autoTimeframeSupported) {
       setNotice({kind: 'error', text: autoTimeframeMessage})
@@ -1325,7 +1325,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
     setNotice(current => current.kind === 'info' ? current : {kind: 'info', text: ''}); setManualStep(index)
   }
   const reviewOrder = (nextOrder = order) => {
-    if (freeTrial) {setNotice({kind:'error',text:'LIVE işlem MASTER MODE ile açılır'});return}
+    if (freeTrial) {setNotice({kind:'error',text:'LIVE işlem MASTER TRADE ile açılır'});return}
     const noStopOrder = stopPick === 'none'
     const values = [nextOrder.margin_usdt, nextOrder.leverage, ...(noStopOrder ? [] : [nextOrder.stop_loss]), nextOrder.tp1, nextOrder.tp2, nextOrder.tp3]
     if (!nextOrder.symbol.endsWith('USDT') || values.some(value => !Number.isFinite(Number(value)) || Number(value) <= 0)) {
@@ -1423,7 +1423,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
     : positions.length === 0
       ? protectionState
       : positionProtectionStates.reduce((worst, current) => protectionPriority.indexOf(current) < protectionPriority.indexOf(worst) ? current : worst, 'PROTECTED')
-  const blocker = !statusVerified ? `${sharedStatusError ? `${sharedStatusError} ` : ''}Güncel LIVE durumu doğrulanamadı; ${status ? 'son görülen onaylar gösteriliyor. ' : ''}Yeni emir ve otomasyon başlatma kapalı.` : freeTrial ? 'LIVE işlem MASTER MODE ile açılır' : liveBlockerMessage(status, liveArmed)
+  const blocker = !statusVerified ? `${sharedStatusError ? `${sharedStatusError} ` : ''}Güncel LIVE durumu doğrulanamadı; ${status ? 'son görülen onaylar gösteriliyor. ' : ''}Yeni emir ve otomasyon başlatma kapalı.` : freeTrial ? 'LIVE işlem MASTER TRADE ile açılır' : liveBlockerMessage(status, liveArmed)
   const autoStatusLabel = status === null ? 'UNKNOWN' : status.live_auto_trade ? executionLocked ? 'SCANNING ONLY' : 'RUNNING' : 'OFF'
   const liveState = status === null ? 'UNKNOWN' : emergency || recoveryRequired ? 'BLOCKED' : status.live_auto_trade ? executionLocked ? 'SCANNING ONLY' : 'RUNNING' : liveArmed ? 'ARMED' : readinessReady ? 'READY' : 'LOCKED'
   const activeConfirm = confirm
@@ -2219,7 +2219,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
     const failedGates = (status?.readiness?.gates ?? []).filter(gate => gate.passed === false)
     const permBlockers: Array<{key: string; title: string; text: string; action?: {label: string; run: () => void}}> = []
     if (needPermission && !orderDone) {
-      if (freeTrial) permBlockers.push({key: 'trial', title: 'Canlı işlem Master Mode ile açılır', text: 'Deneme üyeliğinde gerçek emir verilemez.'})
+      if (freeTrial) permBlockers.push({key: 'trial', title: 'Canlı işlem Master Trade ile açılır', text: 'Deneme üyeliğinde gerçek emir verilemez.'})
       else if (emergency) permBlockers.push({key: 'emergency', title: 'Acil durdurma açık', text: 'Yeni işlemler kapalı olduğu için izin verilemez. Önce acil durdurmayı kaldırman gerekiyor.', action: {label: 'Acil durdurmayı kaldır', run: () => openLiveSheet('clear-emergency')}})
       else if (recoveryRequired) permBlockers.push({key: 'recovery', title: 'Hesap kontrolü gerekiyor', text: 'Binance hesabın ile sistem kaydı eşleşmiyor. Kontrol yapılana kadar yeni işlem açılamaz.', action: {label: 'Kontrolü yap', run: () => openLiveSheet('recovery')}})
       else if (!connected) permBlockers.push({key: 'connection', title: 'Binance hesabına ulaşılamıyor', text: 'Bağlantı kurulamadı. Birkaç saniye sonra tekrar dene; sürerse Bağlantı sekmesinden anahtarını kontrol et.'})
@@ -2972,7 +2972,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
                 <div className="masterTradeLiveAssistantActions" aria-label="Auto Trade controls">
                   <button type="button" className={`liveWsPrimary big ${running ? 'danger' : ''}`} onClick={running ? stopAutoTrade : autoToggle} disabled={Boolean(busy) || (!running && !autoReady && automationAllowed !== false)}>{!running && !autoReady ? <LockKeyhole/> : <Power/>} {running ? 'OTOMATİK İŞLEMİ DURDUR' : 'OTOMATİK İŞLEMİ BAŞLAT'}</button>
                 </div>
-                {!running && !autoReady && <p className="liveWsHint">Başlatılamıyor: {automationAllowed === false ? 'Canlı otomatik stratejiler MASTER MODE ile açılır (Smart Trade\'de canlı işlem elle yapılır).' : blocker || 'önceki adımları tamamla'}</p>}
+                {!running && !autoReady && <p className="liveWsHint">Başlatılamıyor: {automationAllowed === false ? 'Canlı otomatik stratejiler MASTER TRADE ile açılır (Smart Trade\'de canlı işlem elle yapılır).' : blocker || 'önceki adımları tamamla'}</p>}
                 <div className="liveWsMeta"><span><small>Tarayıcı</small><b>{scannerStatus}</b></span><span><small>Taranan</small><b>{status?.scanner?.scanned_symbol_count ?? 0}</b></span><span><small>Aday</small><b>{candidateCount}</b></span><span><small>Son tarama</small><b>{date(status?.scanner?.last_scan_at || status?.auto?.last_scan)}</b></span></div>
                 {running && <p className="liveWsHint">{automationReason}</p>}
               </div>

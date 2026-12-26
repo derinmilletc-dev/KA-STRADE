@@ -85,7 +85,7 @@ def plans(assistant: AssistantConfig | None = None, credits: CreditConfig | None
                 "daily_limits": rights["SMART_TRADE"],
             },
             {
-                "id": "MASTER_MODE", "name": "MASTER MODE", "price": price("MASTER_MODE"), "currency": CURRENCY,
+                "id": "MASTER_MODE", "name": "MASTER TRADE", "price": price("MASTER_MODE"), "currency": CURRENCY,
                 "period_days": period, "payment_required": True,
                 "live_trading": True, "live_strategies_and_auto_trade": True,
                 "includes": [

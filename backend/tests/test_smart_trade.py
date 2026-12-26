@@ -103,7 +103,7 @@ def test_automation_start_paths_are_locked_but_stop_and_manual_paths_are_not():
     for path in ("/api/v25/auto/stop", "/api/v25/original-v2/stop", "/api/v25/disarm", "/api/v25/emergency",
                  "/api/v25/order", "/api/v25/arm", "/api/v25/grid/live/start", "/api/v25/position/close"):
         assert not automation_locked(path, "POST")
-    assert "MASTER MODE" in AUTOMATION_LOCKED_MESSAGE
+    assert "MASTER TRADE" in AUTOMATION_LOCKED_MESSAGE
 
 
 def test_migration_allows_exactly_the_two_amounts_and_is_atomic():

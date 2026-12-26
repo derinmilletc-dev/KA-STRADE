@@ -83,7 +83,7 @@ async function request<T>(path:string, parse:(value:unknown) => T, signal:AbortS
 const message = (failure:unknown) => failure instanceof Error ? failure.message : 'İşlem tamamlanamadı. Yeniden deneyin.'
 const date = (value:string) => new Date(value).toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'})
 const optionalDate = (value:string|null) => value ? date(value) : '—'
-const planName = (plan:string|null) => plan === 'MASTER_MODE' ? 'Master Mode' : plan === 'TRIAL' ? 'Deneme' : 'Üyelik yok'
+const planName = (plan:string|null) => plan === 'MASTER_MODE' ? 'Master Trade' : plan === 'TRIAL' ? 'Deneme' : 'Üyelik yok'
 const statusName = (status:string|null) => status && status in subscriptionLabels ? subscriptionLabels[status as keyof typeof subscriptionLabels] : null
 const initialOf = (row:Item) => ((row.display_name || row.email || row.user_id).match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toLocaleUpperCase('tr-TR')
 

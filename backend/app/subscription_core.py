@@ -27,7 +27,7 @@ PLAN_CATALOG: dict[str, dict[str, Any]] = {
         "entitlements": {"canAccessMasterTrade": True},
     },
     "MASTER_MODE": {
-        "name": "Master Mode",
+        "name": "Master Trade",
         "monthly_price": MASTER_MODE_PRICE,
         "annual_price": None,
         "features": ["Immediate Master Trade access", "Automatic monthly renewal", "Premium execution workspace", "Cancel anytime"],

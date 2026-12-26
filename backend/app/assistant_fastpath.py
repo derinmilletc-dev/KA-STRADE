@@ -206,7 +206,7 @@ def plans_reply(data: dict[str, Any], language: Language) -> str:
             f"• **{master['name']}**: {master['price']} {master['currency']} / {master['period_days']} gün. Smart Trade'deki her şey, "
             "ek olarak canlıda KAIS stratejileri, canlı Auto Trade ve öncelikli destek.\n"
             f"Günlük haklar: Smart Trade'de KAIS AI {sl['kais_ai_messages_per_day']} mesaj, Grafik AI {sl['chart_ai_per_day']}, "
-            f"AI Analist {sl['ai_analyst_per_day']} analiz; Master Mode'da KAIS AI {pl['kais_ai_messages_per_day']} mesaj, Grafik AI "
+            f"AI Analist {sl['ai_analyst_per_day']} analiz; Master Trade'de KAIS AI {pl['kais_ai_messages_per_day']} mesaj, Grafik AI "
             f"{pl['chart_ai_per_day']}, AI Analist {pl['ai_analyst_per_day']} analiz.\n"
             f"Ödeme {data['payment']['method']} ile {data['payment']['currency']} olarak yapılır; otomatik yenileme olmadığı için iptal "
             "gerekmez. Planı Ana sayfa → ABONELİK (telefonda Menü → Abonelik) ekranından seçebilirsin."
@@ -221,7 +221,7 @@ def plans_reply(data: dict[str, Any], language: Language) -> str:
         f"• **{master['name']}**: {master['price']} {master['currency']} / {master['period_days']} days. Everything in Smart Trade plus "
         "KAIS strategies and Auto Trade on live, and priority support.\n"
         f"Daily allowances: Smart Trade KAIS AI {sl['kais_ai_messages_per_day']} messages, Chart AI {sl['chart_ai_per_day']}, "
-        f"AI Analyst {sl['ai_analyst_per_day']} analyses; Master Mode KAIS AI {pl['kais_ai_messages_per_day']} messages, Chart AI "
+        f"AI Analyst {sl['ai_analyst_per_day']} analyses; Master Trade KAIS AI {pl['kais_ai_messages_per_day']} messages, Chart AI "
         f"{pl['chart_ai_per_day']}, AI Analyst {pl['ai_analyst_per_day']} analyses.\n"
         f"Payment is made with {data['payment']['method']} in {data['payment']['currency']}; there is no automatic renewal, so nothing "
         "to cancel. Choose a plan under Home → ABONELİK (Subscription)."
@@ -283,15 +283,15 @@ async def market_overview_answer(tools: AssistantTools, user_id: str, language: 
     data = result.get("data") or {}
     base = {"language": language, "sources": ["get_market_overview"], "fetched_at": result.get("fetched_at")}
     if data.get("reason") == "PREMIUM_REQUIRED":
-        return {**base, "stale": False, "reply": ("Piyasa özeti ücretli planlarda (Smart Trade veya Master Mode) açıktır." if tr
-                                                  else "The market overview is included in the paid plans (Smart Trade or Master Mode).")}
+        return {**base, "stale": False, "reply": ("Piyasa özeti ücretli planlarda (Smart Trade veya Master Trade) açıktır." if tr
+                                                  else "The market overview is included in the paid plans (Smart Trade or Master Trade).")}
     usage = data.get("free_usage") or {}
     if data.get("reason") == "FREE_DAILY_LIMIT":
-        return {**base, "stale": False, "reply": (f"Bugünkü {usage.get('daily_limit')} piyasa özeti hakkını kullandın; yarın yenilenir. Ücretli planlarda (Smart Trade veya Master Mode) bu sınır yoktur." if tr
-                                                  else f"You have used today's {usage.get('daily_limit')} market overviews; they renew tomorrow. The paid plans (Smart Trade or Master Mode) have no such limit.")}
+        return {**base, "stale": False, "reply": (f"Bugünkü {usage.get('daily_limit')} piyasa özeti hakkını kullandın; yarın yenilenir. Ücretli planlarda (Smart Trade veya Master Trade) bu sınır yoktur." if tr
+                                                  else f"You have used today's {usage.get('daily_limit')} market overviews; they renew tomorrow. The paid plans (Smart Trade or Master Trade) have no such limit.")}
     if data.get("reason") == "CREDITS_EXHAUSTED":
-        return {**base, "stale": False, "reply": (f"Piyasa özeti {usage.get('cost')} kredi gerektiriyor ama şu an {usage.get('remaining_credits')} kredin var. Kredilerin yenilenince ya da ücretli bir planla (Smart Trade veya Master Mode) tekrar sorabilirsin." if tr
-                                                  else f"The market overview needs {usage.get('cost')} credits but you have {usage.get('remaining_credits')}. Ask again when your credits renew, or with a paid plan (Smart Trade or Master Mode).")}
+        return {**base, "stale": False, "reply": (f"Piyasa özeti {usage.get('cost')} kredi gerektiriyor ama şu an {usage.get('remaining_credits')} kredin var. Kredilerin yenilenince ya da ücretli bir planla (Smart Trade veya Master Trade) tekrar sorabilirsin." if tr
+                                                  else f"The market overview needs {usage.get('cost')} credits but you have {usage.get('remaining_credits')}. Ask again when your credits renew, or with a paid plan (Smart Trade or Master Trade).")}
     scan, movers = data.get("scan") or {}, data.get("movers") or {}
     focus = market_focus(message) or {"gainer", "long", "short", "confidence"}
     parts: list[str] = []

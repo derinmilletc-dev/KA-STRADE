@@ -1022,8 +1022,8 @@ def plan_note(request: Any, user: dict[str, Any], owner: bool, trial: bool, tr: 
         text = ("Planı: SMART TRADE; canlı manuel işlem açık, canlıda KAIS stratejileri ve Auto Trade kapalı (Demo'da açık)." if tr
                 else "Plan: SMART TRADE; live manual trading on, KAIS strategies and Auto Trade off on live (on for Demo).")
     elif active and plan == "MASTER_MODE":
-        text = ("Planı: MASTER MODE; canlı işlem, canlı KAIS stratejileri ve Auto Trade açık." if tr
-                else "Plan: MASTER MODE; live trading, live KAIS strategies and Auto Trade are on.")
+        text = ("Planı: MASTER TRADE; canlı işlem, canlı KAIS stratejileri ve Auto Trade açık." if tr
+                else "Plan: MASTER TRADE; live trading, live KAIS strategies and Auto Trade are on.")
     else:
         text = ("Aktif ücretli planı yok." if tr else "No active paid plan.")
     return " " + text

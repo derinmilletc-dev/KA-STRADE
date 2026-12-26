@@ -78,8 +78,8 @@ export const FAQS: Faq[] = [
   {
     "id": "f21",
     "category": "billing",
-    "q": "Smart Trade ile Master Mode farkı nedir?",
-    "a": "SMART TRADE (30 gün, 39,90 USDT): işlemi kendin açarsın; analiz, Grid ve stop/hedef araçları dahildir. MASTER MODE (30 gün, 119,90 USDT): bunlara ek olarak Kais otomatik stratejileri, Auto Trade ve yapay zekâ özellikleri açılır."
+    "q": "Smart Trade ile Master Trade farkı nedir?",
+    "a": "SMART TRADE (30 gün, 39,90 USDT): işlemi kendin açarsın; analiz, Grid ve stop/hedef araçları dahildir. MASTER TRADE (30 gün, 119,90 USDT): bunlara ek olarak Kais otomatik stratejileri, Auto Trade ve yapay zekâ özellikleri açılır."
   },
   {
     "id": "f22",

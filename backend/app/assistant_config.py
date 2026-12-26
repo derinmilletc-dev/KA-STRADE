@@ -41,7 +41,7 @@ class AssistantConfig(BaseSettings):
     per_minute_limit: int = Field(default=6, gt=0)
     daily_limit: int = Field(default=40, gt=0)
     trial_daily_limit: int = Field(default=11, gt=0)
-    smart_trade_daily_limit: int = Field(default=30, gt=0)  # MASTER MODE: daily_limit
+    smart_trade_daily_limit: int = Field(default=30, gt=0)  # MASTER TRADE: daily_limit
     # Premium olmayan üyeye asistanda piyasa özeti ("en iyi coin/long/short") günde en fazla bu kadar, her seferinde analiz kredisi düşerek. 0 = yalnız premium.
     free_market_daily_limit: int = Field(default=3, ge=0)
     monthly_budget_usd: Decimal = Field(default=Decimal(50), ge=0, allow_inf_nan=False)

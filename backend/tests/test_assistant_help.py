@@ -120,7 +120,7 @@ class AssistantHelpTests(unittest.TestCase):
         for language in ("tr", "en"):
             rows = {row["id"]: row for row in assistant_help.entries(CreditConfig(), language)}
             text = " ".join(row["content"] for row in rows.values())
-            # Grid işlemleri artık Smart Trade ve Master Mode planlarında satılan bir özelliktir.
+            # Grid işlemleri artık Smart Trade ve Master Trade planlarında satılan bir özelliktir.
             self.assertNotRegex(text, r"(?i)CommercialHub|lisans|license|ajan|\bagent\b|2FA|24/7|7/24")
             # Müşteriye iç/teknik kavram sızmaz.
             self.assertNotRegex(text, r"(?i)backend|stripe|kodda|in code|endpoint|deployment|idempotency|bilgi taban|knowledge base|sunucu kasas|server vault")

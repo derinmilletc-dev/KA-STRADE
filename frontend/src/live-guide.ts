@@ -113,7 +113,7 @@ export function liveGuide(input: GuideInput): Guide {
     const reason = customerSafeStatusError(input.statusError)
     return problem('Hesap durumu doğrulanamadı', `${reason ? `${reason} ` : ''}Güncel durum okunana kadar yeni işlem açılmaz; açık pozisyonların Binance'teki stop ve hedefleri yerinde kalır.`, 'retry', 'Tekrar dene', 'warn')
   }
-  if (input.freeTrial) return problem('Canlı işlem Master Mode ile açılır', 'Deneme üyeliğinde canlı işlem kapalı. Master Mode üyeliğe geçince bu ekrandan devam edebilirsin.', 'upgrade', 'Paketleri gör', 'warn')
+  if (input.freeTrial) return problem('Canlı işlem Master Trade ile açılır', 'Deneme üyeliğinde canlı işlem kapalı. Master Trade üyeliğe geçince bu ekrandan devam edebilirsin.', 'upgrade', 'Paketleri gör', 'warn')
   if (!input.credentialsConfigured) return {...base, phase: 'setup', tone: 'go', step: 1, title: 'Binance hesabını bağla', message: 'İlk adım: Bağlantı sekmesinden Binance API anahtarını kaydet. Bu adım emir açmaz, sadece hesabını okur.', why: WHY[1], action: 'open-connection', actionLabel: "Bağlantı'ya git"}
   if (!input.connected) return problem('Hesap bağlantısı doğrulanamadı', 'Anahtarın kayıtlı ama Binance hesabı şu an okunamıyor. Kendiliğinden tekrar deneniyor; sorun sürerse Bağlantı sekmesinden anahtarı kontrol et.', 'retry', 'Tekrar dene', 'warn')
   if (input.emergency) return problem('Acil durdurma açık', `${input.emergencyText?.trim() || 'Yeni işlemler kapalı.'} Kaldırmak için 2FA kodu gerekir; açık pozisyonların korumaları değişmez.`, 'clear-emergency', 'Acil durdurmayı kaldır')

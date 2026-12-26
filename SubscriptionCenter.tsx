@@ -21,13 +21,13 @@ type PaymentMethods = { stripe_enabled: boolean; binance_enabled: boolean; free_
 
 const formatDate = (value?: string | null, locale = 'en-US') => value ? new Date(value).toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' }) : 'Not available'
 const daysRemaining = (value?: string | null) => value ? Math.max(0, Math.ceil((new Date(value).getTime() - Date.now()) / 86400000)) : 0
-const masterFeaturesTr = ['Master Trade analiz çalışma alanı', 'Premium işlem çalışma alanı', 'Pozisyon ve risk takibi', 'Sunucuda doğrulanan MASTER MODE erişimi']
+const masterFeaturesTr = ['Master Trade analiz çalışma alanı', 'Premium işlem çalışma alanı', 'Pozisyon ve risk takibi', 'Sunucuda doğrulanan MASTER TRADE erişimi']
 
 function MasterPlanPreview({disabledLabel}: {disabledLabel?: string}) {
   const plan = PLAN_BY_CODE.MASTER_MODE
-  return <section className="subscriptionPlans" aria-label="MASTER MODE planı">
+  return <section className="subscriptionPlans" aria-label="MASTER TRADE planı">
     <article className="subscriptionPlan subscriptionPlanFeatured">
-      <header><span>MASTER MODE</span><h2>MASTER MODE</h2><p>Analiz ve işlem yönetimi için premium çalışma alanı.</p></header>
+      <header><span>PREMIUM</span><h2>MASTER TRADE</h2><p>Analiz ve işlem yönetimi için premium çalışma alanı.</p></header>
       <div className="subscriptionPrice"><strong>{plan.monthlyPrice.toFixed(2)} USDT</strong><span>/ ay</span></div>
       <ul>{masterFeaturesTr.map(feature => <li key={feature}><Check/>{feature}</li>)}</ul>
       <small className="subscriptionTerms">Bu kart erişim açmaz veya ücret almaz. Ödeme yöntemi kullanılabilir olduğunda başvurabilirsiniz.</small>
@@ -159,7 +159,7 @@ export default function SubscriptionCenter({ mode, onNavigate }: { mode: 'pricin
   const accessLabel = hasAccess ? 'Enabled' : subscription ? 'Closed' : 'Not available'
   const loadFeedback = loadError && <p className="subscriptionFeedback subscriptionFeedbackError" role="alert">{loadError}{' '}<button type="button" onClick={() => setLoadAttempt(attempt => attempt + 1)} disabled={subscriptionLoading}>Retry subscription</button></p>
 
-  // Stripe kapalıyken (şu anki canlı durum) faturalama ve planlar tek, sade sayfada: durum + deneme + MASTER MODE + Binance ödeme.
+  // Stripe kapalıyken (şu anki canlı durum) faturalama ve planlar tek, sade sayfada: durum + deneme + MASTER TRADE + Binance ödeme.
   if (!stripeEnabled || subscription?.mode === 'FREE_TRIAL') return <BillingCenter
     subscription={subscription} loading={subscriptionLoading} loadError={loadError}
     trialEnabled={paymentMethods?.free_trial_enabled === true} binanceEnabled={binanceEnabled}
@@ -167,11 +167,11 @@ export default function SubscriptionCenter({ mode, onNavigate }: { mode: 'pricin
     onRetry={() => setLoadAttempt(value => value + 1)} onMasterTrade={() => onNavigate('master-trade')}/>
 
   if (mode === 'billing') return <main className="subscriptionPage subscriptionBilling">
-    <header className="subscriptionPageHeader"><div><span>BILLING</span><h1>Subscription control center</h1><p>{binancePaid || !stripeEnabled ? 'MASTER MODE erişiminizi ve bitiş tarihinizi buradan takip edin.' : 'Review your plan, Master Trade access, renewal timing, and Stripe-managed billing from one place.'}</p></div><button onClick={() => onNavigate('pricing')}><Sparkles />VIEW PLANS</button></header>
+    <header className="subscriptionPageHeader"><div><span>BILLING</span><h1>Subscription control center</h1><p>{binancePaid || !stripeEnabled ? 'MASTER TRADE erişiminizi ve bitiş tarihinizi buradan takip edin.' : 'Review your plan, Master Trade access, renewal timing, and Stripe-managed billing from one place.'}</p></div><button onClick={() => onNavigate('pricing')}><Sparkles />VIEW PLANS</button></header>
     <section className={`subscriptionStatusCard subscriptionStatus-${status.toLowerCase()}`}>
       <div className="subscriptionPlanHeading"><div className="subscriptionPlanHeadingMain"><div className="subscriptionPlanIcon"><Lock /></div><div className="subscriptionPlanHeadingText"><small>CURRENT PLAN</small><h2>{activePlan?.name || emptyPlanTitle}</h2><p>{activePlan?.description || (subscription ? 'Choose a plan to unlock Master Trade access.' : 'Subscription information is not available yet.')}</p></div></div><span className="subscriptionStatusBadge">{statusLabel}</span></div>
       <div className="subscriptionStatusTop"><div><small>MASTER TRADE ACCESS</small><strong>{accessLabel}</strong></div><div><small>{binancePaid ? 'BİTİŞ TARİHİ' : 'NEXT BILLING / RENEWAL'}</small><strong>{trialing ? `${daysRemaining(subscription?.trial_end)} days` : endDate}</strong></div><div><small>{binancePaid ? 'ERİŞİM DÖNEMİ' : 'BILLING INTERVAL'}</small><strong>{binancePaid ? '30 gün · elle yenileme' : subscription?.plan ? 'Monthly' : 'Not available'}</strong></div><div><small>{binancePaid ? 'ÖDEME YÖNTEMİ' : 'NEXT PAYMENT'}</small><strong>{binancePaid ? 'Kripto ile ödendi' : nextPayment}</strong></div></div>
-      {binancePaid && <div className="subscriptionCallout"><b>Kripto ile ödendi</b><span>MASTER MODE erişiminiz {endDate} tarihinde sona erer. Otomatik ücret alınmaz; yenileme elle yapılır.</span></div>}
+      {binancePaid && <div className="subscriptionCallout"><b>Kripto ile ödendi</b><span>MASTER TRADE erişiminiz {endDate} tarihinde sona erer. Otomatik ücret alınmaz; yenileme elle yapılır.</span></div>}
       {trialing && <div className="subscriptionCallout"><b>Your free trial ends in {daysRemaining(subscription?.trial_end)} days.</b>{stripeEnabled && <span>After the trial, Stripe will automatically charge $119.90/month unless you cancel.</span>}</div>}
       {pastDue && <div className="subscriptionCallout subscriptionCalloutWarning"><b>Payment method update required</b><span>Your Master Trade access remains temporarily available during the payment retry period.</span></div>}
       {status === 'UNPAID' && <div className="subscriptionCallout subscriptionCalloutDanger"><b>Master Trade access is closed</b><span>Your subscription payment could not be recovered. Update your payment method to reactivate it.</span></div>}
@@ -190,7 +190,7 @@ export default function SubscriptionCenter({ mode, onNavigate }: { mode: 'pricin
   </main>
 
   return <main className="subscriptionPage subscriptionPricing">
-    <header className="subscriptionPageHeader"><div><span>MASTER TRADE</span><h1>{stripeEnabled ? 'Choose your access level.' : 'MASTER MODE ile çalışma alanını aç.'}</h1><p>{stripeEnabled ? 'Secure Stripe billing, immediate entitlement updates, and clear renewal terms for every subscription.' : 'Plan özelliklerini inceleyin ve kullanılabilir ödeme yöntemini seçin.'}</p></div><button onClick={() => onNavigate('billing')}><CreditCard />{stripeEnabled ? 'BILLING' : 'ABONELİK'}</button></header>
+    <header className="subscriptionPageHeader"><div><span>MASTER TRADE</span><h1>{stripeEnabled ? 'Choose your access level.' : 'MASTER TRADE ile çalışma alanını aç.'}</h1><p>{stripeEnabled ? 'Secure Stripe billing, immediate entitlement updates, and clear renewal terms for every subscription.' : 'Plan özelliklerini inceleyin ve kullanılabilir ödeme yöntemini seçin.'}</p></div><button onClick={() => onNavigate('billing')}><CreditCard />{stripeEnabled ? 'BILLING' : 'ABONELİK'}</button></header>
     {!stripeEnabled && <MasterPlanPreview disabledLabel={unavailableLabel}/>}
     {stripeEnabled && <section className="subscriptionPlans">{SUBSCRIPTION_PLANS.map(plan => <article className={`subscriptionPlan ${plan.code === 'MASTER_MODE' ? 'subscriptionPlanFeatured' : ''}`} key={plan.code}>
       <header><span>{plan.code === 'TRIAL' ? 'LIMITED-TIME ACCESS' : 'FULL ACCESS'}</span><h2>{plan.name}</h2><p>{plan.description}</p></header>
@@ -198,7 +198,7 @@ export default function SubscriptionCenter({ mode, onNavigate }: { mode: 'pricin
       {plan.code === 'TRIAL' ? <div className="subscriptionTrialTerms"><b>7 days free</b><span>Then $119.90/month</span></div> : <div className="subscriptionTrialTerms"><b>Immediate access</b><span>Renews automatically every month</span></div>}
       <ul>{plan.features.map(feature => <li key={feature}><Check />{feature}</li>)}</ul>
       {plan.code === 'TRIAL' && <small className="subscriptionTerms">Payment method required. No charge today. If you do not cancel, Stripe automatically charges $119.90/month after the 7-day trial.</small>}
-      <button onClick={() => void startCheckout(plan.code)} disabled={busy}>{plan.code === 'TRIAL' ? 'START FREE TRIAL' : 'START MASTER MODE'}<ExternalLink /></button>
+      <button onClick={() => void startCheckout(plan.code)} disabled={busy}>{plan.code === 'TRIAL' ? 'START FREE TRIAL' : 'START MASTER TRADE'}<ExternalLink /></button>
       {plan.code === 'MASTER_MODE' && authenticated && binanceEnabled && <><NowPaymentsPay/></>}
     </article>)}</section>}
     {!stripeEnabled && authenticated && binanceEnabled && <><NowPaymentsPay/></>}

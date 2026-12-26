@@ -36,7 +36,7 @@ def test_configuration_comes_from_server_and_disabled_method_has_no_pay_id(api, 
     response = client.get(BASE + "/config", headers=H)
     assert response.status_code == 200
     assert response.json() == {"enabled": True, "amount": "119.90", "currency": "USDT", "pay_id": "987654321", "plans": [
-        {"plan": "MASTER_MODE", "name": "MASTER MODE", "amount": "119.90"},
+        {"plan": "MASTER_MODE", "name": "MASTER TRADE", "amount": "119.90"},
         {"plan": "SMART_TRADE", "name": "SMART TRADE", "amount": "39.90"}]}
     assert response.headers["cache-control"] == "no-store"
     monkeypatch.delenv("BINANCE_MANUAL_PAY_ID")

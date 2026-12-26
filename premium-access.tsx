@@ -101,14 +101,14 @@ export function MemberAccessProvider({children}: {children: ReactNode}) {
         <div className="premiumCard">
           <button className="premiumClose" type="button" aria-label="Kapat" onClick={() => setUpgradeOpen(false)}><X aria-hidden="true"/></button>
           <span className="premiumBadge" aria-hidden="true"><Crown/></span>
-          <small className="premiumEyebrow">MASTER MODE</small>
-          <h2 id="premium-title">{lockedLabel} Master Mode ile açılır</h2>
-          <p id="premium-description">Smart Trade'de canlı işlem elle yapılır. Canlı stratejiler ve Auto Trade için Master Mode'a geçebilirsin.</p>
+          <small className="premiumEyebrow">MASTER TRADE</small>
+          <h2 id="premium-title">{lockedLabel} Master Trade ile açılır</h2>
+          <p id="premium-description">Smart Trade'de canlı işlem elle yapılır. Canlı stratejiler ve Auto Trade için Master Trade'e geçebilirsin.</p>
           <article className="premiumPlan isMaster">
-            <header><span>MASTER MODE</span><strong>{PAID_PLAN_AMOUNT.MASTER_MODE}<small> USDT / 30 gün</small></strong></header>
+            <header><span>MASTER TRADE</span><strong>{PAID_PLAN_AMOUNT.MASTER_MODE}<small> USDT / 30 gün</small></strong></header>
             <ul><li><Check aria-hidden="true"/>Canlı işlem ve Auto Trade</li><li><Check aria-hidden="true"/>KAIS stratejileri canlıda</li><li><Check aria-hidden="true"/>Öncelikli, hızlı 7/24 destek</li></ul>
           </article>
-          <div className="premiumCardActions isSingle"><a className="premiumPrimary" href="/billing">Master Mode'a geç</a></div>
+          <div className="premiumCardActions isSingle"><a className="premiumPrimary" href="/billing">Master Trade'e geç</a></div>
           <p className="premiumFoot">Herhangi bir yere dokunarak kapatabilirsin.</p>
         </div>
       </dialog>}
@@ -126,7 +126,7 @@ export function MemberAccessProvider({children}: {children: ReactNode}) {
             </article>
             <article className="premiumPlan isMaster">
               <i className="premiumPlanTag"><Crown aria-hidden="true"/>ÖNERİLEN</i>
-              <header><span>MASTER MODE</span><strong>{PAID_PLAN_AMOUNT.MASTER_MODE}<small> USDT / 30 gün</small></strong></header>
+              <header><span>MASTER TRADE</span><strong>{PAID_PLAN_AMOUNT.MASTER_MODE}<small> USDT / 30 gün</small></strong></header>
               <ul><li><Check aria-hidden="true"/>Canlı işlem ve Auto Trade</li><li><Check aria-hidden="true"/>KAIS stratejileri canlıda</li><li><Check aria-hidden="true"/>Öncelikli, hızlı 7/24 destek</li></ul>
             </article>
           </div>
@@ -205,7 +205,7 @@ export function TrialLiveGate({children}: {children: ReactNode}) {
   return <div className="trialLiveGate" onClickCapture={onClickCapture}>{children}</div>
 }
 
-/** Smart Trade üyesi Master Mode'a özel alana basınca tek kartlı Master Mode penceresi açılır. */
+/** Smart Trade üyesi Master Trade'e özel alana basınca tek kartlı Master Trade penceresi açılır. */
 export function MasterOnlyGate({children, label}: {children: ReactNode; label: string}) {
   const {premium, owner, ready, automationAllowed, freeTrial, openUpgrade} = useMemberAccess()
   if (!ready || !premium || owner || freeTrial || automationAllowed !== false) return <>{children}</>

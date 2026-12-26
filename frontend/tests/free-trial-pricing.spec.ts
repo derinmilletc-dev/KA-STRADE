@@ -65,7 +65,7 @@ test('Two centered cards hide Stripe even when configured; trial starts once wit
   await expect(page.locator('.assistantLauncher')).toHaveCount(1)
   expect(calls).toHaveLength(1)
   expect(assistant.requests.filter(path => /^POST .*subscription/.test(path))).toEqual([])
-  await expect(page.getByText('LIVE işlem MASTER MODE ile açılır',{exact:true})).toBeVisible()
+  await expect(page.getByText('LIVE işlem MASTER TRADE ile açılır',{exact:true})).toBeVisible()
 })
 
 test('Unverified account gets explicit refusal without opening trial',async ({page}) => {
@@ -79,11 +79,11 @@ test('Expired trial keeps single-use lock and upgrade message; unavailable payme
   const {calls} = await setup(page,{binance:false,expired:true})
   await expect(page.getByRole('button',{name:'Deneme hakkı kullanıldı',exact:true})).toBeDisabled()
   await expect(page.getByRole('button',{name:'Yakında',exact:true})).toBeDisabled()
-  await expect(page.getByText('Deneme sona erdi. Erişimini sürdürmek için MASTER MODE’a geç.')).toBeVisible()
+  await expect(page.getByText('Deneme sona erdi. Erişimini sürdürmek için MASTER TRADE’e geç.')).toBeVisible()
   expect(calls).toEqual([])
 })
 
-test('MASTER MODE button opens existing Binance payment without starting a trial',async ({page}) => {
+test('MASTER TRADE button opens existing Binance payment without starting a trial',async ({page}) => {
   const {calls} = await setup(page)
   await expect(page.getByRole('region',{name:'Binance ile ödeme'})).toHaveCount(0)
   await page.getByRole('button',{name:'Binance ile öde',exact:true}).click()

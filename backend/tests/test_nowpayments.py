@@ -435,7 +435,7 @@ def test_reminder_email_turkish_and_english_with_days_left():
     subject, text, html = reminder.reminder_content(language="tr", plan="SMART_TRADE", period_end=end, link="https://kaistrade.com/billing", now=now)
     assert "4 gün" in subject and "otomatik yenilenmez" in text and "Üyeliği yenile" in html and "Smart Trade" in text
     subject, text, _ = reminder.reminder_content(language="en", plan="MASTER_MODE", period_end=end, link="https://kaistrade.com/billing", now=now)
-    assert "4 days" in subject and "do not renew automatically" in text and "Master Mode" in text
+    assert "4 days" in subject and "do not renew automatically" in text and "Master Trade" in text
 
 
 def test_reminder_is_sent_once_per_period(monkeypatch):

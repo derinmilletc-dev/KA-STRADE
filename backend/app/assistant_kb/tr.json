@@ -87,7 +87,7 @@
   },
   {
     "id": "plans",
-    "title": "Planlar ve fiyatlar: Deneme, Smart Trade, Master Mode",
+    "title": "Planlar ve fiyatlar: Deneme, Smart Trade, Master Trade",
     "keywords": [
       "plan",
       "planlar",
@@ -104,7 +104,7 @@
       "paket",
       "üyelik"
     ],
-    "content": "Üç seçenek var. {TRIAL_DAYS} günlük Ücretsiz Deneme: ödeme bilgisi istenmez, hesap başına bir kez kullanılır ve Demo hesapta serbest işlem yapılır; canlı hesapta elle işlem günde en fazla beş yeni pozisyonla açıktır. SMART TRADE: {PAID_PERIOD_DAYS} gün için {SMART_PRICE} {CURRENCY}. Demo ve canlı manuel işlem, Grid işlemleri, Master Trade ekranının tamamı, stop/hedef/pozisyon koruması, AI Analist, Analiz Stüdyosu, KAIS Rehber ve KAIS AI dahildir; canlı hesapta KAIS stratejileri ve Auto Trade yoktur, Demo hesapta hepsi açıktır. MASTER MODE: {PAID_PERIOD_DAYS} gün için {MASTER_PRICE} {CURRENCY}. Smart Trade'deki her şeye ek olarak canlı hesapta KAIS stratejileri, canlı Auto Trade ve öncelikli destek vardır. Günlük haklar: SMART TRADE'de KAIS AI {KAIS_SMART_DAILY} mesaj, Grafik AI {CHART_SMART_DAILY} analiz, AI Analist {ANALYST_SMART_DAILY} analiz; MASTER MODE'da KAIS AI {KAIS_PAID_DAILY} mesaj, Grafik AI {CHART_PAID_DAILY} analiz, AI Analist {ANALYST_PAID_DAILY} analiz. Ödeme kripto ile yapılır, otomatik onaylanır ve otomatik yenileme yoktur. Planları Ana sayfa → ABONELİK (telefonda Menü → Abonelik) ekranında görürsün.",
+    "content": "Üç seçenek var. {TRIAL_DAYS} günlük Ücretsiz Deneme: ödeme bilgisi istenmez, hesap başına bir kez kullanılır ve Demo hesapta serbest işlem yapılır; canlı hesapta elle işlem günde en fazla beş yeni pozisyonla açıktır. SMART TRADE: {PAID_PERIOD_DAYS} gün için {SMART_PRICE} {CURRENCY}. Demo ve canlı manuel işlem, Grid işlemleri, Master Trade ekranının tamamı, stop/hedef/pozisyon koruması, AI Analist, Analiz Stüdyosu, KAIS Rehber ve KAIS AI dahildir; canlı hesapta KAIS stratejileri ve Auto Trade yoktur, Demo hesapta hepsi açıktır. MASTER TRADE: {PAID_PERIOD_DAYS} gün için {MASTER_PRICE} {CURRENCY}. Smart Trade'deki her şeye ek olarak canlı hesapta KAIS stratejileri, canlı Auto Trade ve öncelikli destek vardır. Günlük haklar: SMART TRADE'de KAIS AI {KAIS_SMART_DAILY} mesaj, Grafik AI {CHART_SMART_DAILY} analiz, AI Analist {ANALYST_SMART_DAILY} analiz; MASTER TRADE'de KAIS AI {KAIS_PAID_DAILY} mesaj, Grafik AI {CHART_PAID_DAILY} analiz, AI Analist {ANALYST_PAID_DAILY} analiz. Ödeme kripto ile yapılır, otomatik onaylanır ve otomatik yenileme yoktur. Planları Ana sayfa → ABONELİK (telefonda Menü → Abonelik) ekranında görürsün.",
     "code_sources": [
       "BillingCenter.tsx",
       "BinanceManualPayment.tsx",
@@ -131,7 +131,7 @@
       "düşür",
       "dönem"
     ],
-    "content": "Ücretli planlar {PAID_PERIOD_DAYS} gün geçerlidir ve otomatik yenilenmez; süre bitince ücret alınmaz, plan kendiliğinden kapanır. Bu yüzden iptal etmen gerekmez. Devam etmek istersen süre bitmeden veya bittikten sonra yeniden ödeme yaparsın. Plan sürerken yaptığın ödeme tamamlanırsa yeni {PAID_PERIOD_DAYS} gün mevcut sürenin bitişinden sonra eklenir; kalan günlerin kaybolmaz. Smart Trade'den Master Mode'a hemen geçmek istiyorsan ödeme yapmadan önce Destek'e yaz. Mevcut planın, durumu ve bitiş tarihi Ana sayfa → ABONELİK ekranının üstünde görünür. İade, ödeme veya fatura sorunları için Destek bölümünden talep oluştur. KAIS AI aboneliğini değiştiremez ve ödeme alamaz.",
+    "content": "Ücretli planlar {PAID_PERIOD_DAYS} gün geçerlidir ve otomatik yenilenmez; süre bitince ücret alınmaz, plan kendiliğinden kapanır. Bu yüzden iptal etmen gerekmez. Devam etmek istersen süre bitmeden veya bittikten sonra yeniden ödeme yaparsın. Plan sürerken yaptığın ödeme tamamlanırsa yeni {PAID_PERIOD_DAYS} gün mevcut sürenin bitişinden sonra eklenir; kalan günlerin kaybolmaz. Smart Trade'den Master Trade'e hemen geçmek istiyorsan ödeme yapmadan önce Destek'e yaz. Mevcut planın, durumu ve bitiş tarihi Ana sayfa → ABONELİK ekranının üstünde görünür. İade, ödeme veya fatura sorunları için Destek bölümünden talep oluştur. KAIS AI aboneliğini değiştiremez ve ödeme alamaz.",
     "code_sources": [
       "BillingCenter.tsx",
       "NowPaymentsPay.tsx",
@@ -140,7 +140,7 @@
   },
   {
     "id": "plan-compare",
-    "title": "Smart Trade ile Master Mode farkı nedir?",
+    "title": "Smart Trade ile Master Trade farkı nedir?",
     "keywords": [
       "fark",
       "farkı",
@@ -156,7 +156,7 @@
       "auto trade",
       "strateji"
     ],
-    "content": "İki plan da gerçek parayla (canlı) işlem açmanı sağlar, Master Trade ekranının tamamını verir. Günlük AI hakları: SMART TRADE'de KAIS AI {KAIS_SMART_DAILY} mesaj, Grafik AI {CHART_SMART_DAILY} analiz, AI Analist {ANALYST_SMART_DAILY} analiz; MASTER MODE'da KAIS AI {KAIS_PAID_DAILY} mesaj, Grafik AI {CHART_PAID_DAILY} analiz, AI Analist {ANALYST_PAID_DAILY} analiz. Ayrıca fark otomasyondadır. Smart Trade'de canlı işlemleri sen elle açarsın; KAIS stratejileri ve Auto Trade yalnız Demo hesapta çalışır. Master Mode'da KAIS stratejilerini ve Auto Trade'i canlı hesapta da kullanırsın ve destek talebin öncelikli ele alınır. Smart Trade {SMART_PRICE} {CURRENCY}, Master Mode {MASTER_PRICE} {CURRENCY}; ikisi de {PAID_PERIOD_DAYS} gün geçerlidir. KAIS AI tüm planlarda aynı asistandır. Smart Trade kullanırken canlı stratejiye veya canlı Auto Trade'e basarsan Master Mode kartı açılır; oradan Master Mode'a geçebilirsin.",
+    "content": "İki plan da gerçek parayla (canlı) işlem açmanı sağlar, Master Trade ekranının tamamını verir. Günlük AI hakları: SMART TRADE'de KAIS AI {KAIS_SMART_DAILY} mesaj, Grafik AI {CHART_SMART_DAILY} analiz, AI Analist {ANALYST_SMART_DAILY} analiz; MASTER TRADE'de KAIS AI {KAIS_PAID_DAILY} mesaj, Grafik AI {CHART_PAID_DAILY} analiz, AI Analist {ANALYST_PAID_DAILY} analiz. Ayrıca fark otomasyondadır. Smart Trade'de canlı işlemleri sen elle açarsın; KAIS stratejileri ve Auto Trade yalnız Demo hesapta çalışır. Master Trade'de KAIS stratejilerini ve Auto Trade'i canlı hesapta da kullanırsın ve destek talebin öncelikli ele alınır. Smart Trade {SMART_PRICE} {CURRENCY}, Master Trade {MASTER_PRICE} {CURRENCY}; ikisi de {PAID_PERIOD_DAYS} gün geçerlidir. KAIS AI tüm planlarda aynı asistandır. Smart Trade kullanırken canlı stratejiye veya canlı Auto Trade'e basarsan Master Trade kartı açılır; oradan Master Trade'e geçebilirsin.",
     "code_sources": [
       "BillingCenter.tsx",
       "backend/app/product_catalog.py"
@@ -178,7 +178,7 @@
       "canlı",
       "kapalı"
     ],
-    "content": "Ücretsiz deneme {TRIAL_DAYS} gün sürer ve ödeme bilgisi istenmez. Hesap başına bir kez kullanılır ve e-posta doğrulaması gerekir; Ana sayfa → ABONELİK ekranında “Ücretsiz denemeyi başlat” ile açılır. Denemede Master Trade analiz ekranı, Demo hesapta manuel ve Grid işlemler, Demo hesapta KAIS stratejileri ve Auto Trade, pozisyon koruması açıktır. Günlük haklar: KAIS AI {KAIS_TRIAL_DAILY} mesaj, Grafik AI {CHART_TRIAL_DAILY} analiz, AI Analist {ANALYST_TRIAL_DAILY} analiz. Denemede gerçek parayla (canlı) işlemi elle açabilirsin, günde en fazla beş yeni pozisyon (UTC gece yarısında sıfırlanır); kapatma ve stop sayılmaz. Canlı KAIS stratejileri ve canlı Auto Trade denemede yoktur, bunlar için Master Mode gerekir. Sınırsız canlı manuel işlem için Smart Trade veya Master Mode gerekir. Deneme bitince ücret alınmaz ve ücretli plana kendiliğinden geçilmez; devam etmek için plan seçip ödeme yaparsın. Deneme sürerken ödeme yaparsan ücretli {PAID_PERIOD_DAYS} gün denemenin bitişinden sonra başlar, kalan deneme günlerin kaybolmaz.",
+    "content": "Ücretsiz deneme {TRIAL_DAYS} gün sürer ve ödeme bilgisi istenmez. Hesap başına bir kez kullanılır ve e-posta doğrulaması gerekir; Ana sayfa → ABONELİK ekranında “Ücretsiz denemeyi başlat” ile açılır. Denemede Master Trade analiz ekranı, Demo hesapta manuel ve Grid işlemler, Demo hesapta KAIS stratejileri ve Auto Trade, pozisyon koruması açıktır. Günlük haklar: KAIS AI {KAIS_TRIAL_DAILY} mesaj, Grafik AI {CHART_TRIAL_DAILY} analiz, AI Analist {ANALYST_TRIAL_DAILY} analiz. Denemede gerçek parayla (canlı) işlemi elle açabilirsin, günde en fazla beş yeni pozisyon (UTC gece yarısında sıfırlanır); kapatma ve stop sayılmaz. Canlı KAIS stratejileri ve canlı Auto Trade denemede yoktur, bunlar için Master Trade gerekir. Sınırsız canlı manuel işlem için Smart Trade veya Master Trade gerekir. Deneme bitince ücret alınmaz ve ücretli plana kendiliğinden geçilmez; devam etmek için plan seçip ödeme yaparsın. Deneme sürerken ödeme yaparsan ücretli {PAID_PERIOD_DAYS} gün denemenin bitişinden sonra başlar, kalan deneme günlerin kaybolmaz.",
     "code_sources": [
       "BillingCenter.tsx",
       "backend/app/product_catalog.py"
@@ -213,7 +213,7 @@
       "ağ",
       "adres"
     ],
-    "content": "Ödeme şu an yalnız kripto ile alınır ve otomatik onaylanır; kart veya cüzdan bilgin kaydedilmez. Binance Pay ile elle ödeme ve işlem numarası girme yoktur. Ana sayfa → ABONELİK (telefonda Menü → Abonelik) ekranında planı seç ve “Kripto ile öde”ye bas. Adımlar: güvenli ödeme sayfası açılır; orada istediğin kripto parayı ve ağı seçersin, sayfa gönderilecek adresi ve tutarı gösterir. Plan fiyatı (Smart Trade {SMART_PRICE}, Master Mode {MASTER_PRICE} USD karşılığı) seçtiğin coine çevrilir; Sayfada yazan tutarı eksiksiz gönder. Ödeme ağda onaylanınca üyeliğin kendiliğinden açılır, işlem numarası girmen gerekmez; genelde birkaç dakika sürer, kesin süre garanti edilmez. Açılmadıysa aynı ekranda “Durumu yenile”ye bas. Ödeme sayfası kapanırsa yeniden “Kripto ile öde”ye basabilirsin. Eksik tutar gönderdiysen, ödeme yaptığın halde üyelik açılmadıysa veya yanlış ağa gönderdiysen Destek bölümünden talep oluştur. Otomatik yenileme yoktur; her {PAID_PERIOD_DAYS} günlük dönem için yeniden ödersin.",
+    "content": "Ödeme şu an yalnız kripto ile alınır ve otomatik onaylanır; kart veya cüzdan bilgin kaydedilmez. Binance Pay ile elle ödeme ve işlem numarası girme yoktur. Ana sayfa → ABONELİK (telefonda Menü → Abonelik) ekranında planı seç ve “Kripto ile öde”ye bas. Adımlar: güvenli ödeme sayfası açılır; orada istediğin kripto parayı ve ağı seçersin, sayfa gönderilecek adresi ve tutarı gösterir. Plan fiyatı (Smart Trade {SMART_PRICE}, Master Trade {MASTER_PRICE} USD karşılığı) seçtiğin coine çevrilir; Sayfada yazan tutarı eksiksiz gönder. Ödeme ağda onaylanınca üyeliğin kendiliğinden açılır, işlem numarası girmen gerekmez; genelde birkaç dakika sürer, kesin süre garanti edilmez. Açılmadıysa aynı ekranda “Durumu yenile”ye bas. Ödeme sayfası kapanırsa yeniden “Kripto ile öde”ye basabilirsin. Eksik tutar gönderdiysen, ödeme yaptığın halde üyelik açılmadıysa veya yanlış ağa gönderdiysen Destek bölümünden talep oluştur. Otomatik yenileme yoktur; her {PAID_PERIOD_DAYS} günlük dönem için yeniden ödersin.",
     "code_sources": [
       "BillingCenter.tsx",
       "NowPaymentsPay.tsx",
@@ -240,7 +240,7 @@
       "sıfırlanır",
       "kalan"
     ],
-    "content": "Smart Trade'de: KAIS AI günde {KAIS_SMART_DAILY} mesaj, Grafik AI günde {CHART_SMART_DAILY} grafik analizi, AI Analist günde {ANALYST_SMART_DAILY} analiz. Master Mode'da: KAIS AI günde {KAIS_PAID_DAILY} mesaj, Grafik AI günde {CHART_PAID_DAILY} analiz, AI Analist günde {ANALYST_PAID_DAILY} analiz. Ücretsiz denemede: KAIS AI günde {KAIS_TRIAL_DAILY} mesaj, Grafik AI günde {CHART_TRIAL_DAILY} analiz, AI Analist günde {ANALYST_TRIAL_DAILY} analiz. Plansız üyeler Grafik AI'yi toplam {CHART_FREE_TOTAL} kez kullanabilir. KAIS AI mesaj hakkı her gün Türkiye saatiyle {KAIS_RESET_TIME}'te, Grafik AI hakkı her gece yarısı (Türkiye saati) yenilenir. AI Analist hakkı ilk analizle başlayan {CREDIT_WINDOW_HOURS} saatlik süre dolunca yenilenir. Kalan KAIS AI hakkını sohbet penceresindeki sayaçta, Grafik AI hakkını panelin üstünde görürsün; kalan analiz hakkını bana da sorabilirsin. Grafik AI, Master Trade → Analiz sekmesindeki “Kais AI'a Sor” düğmesidir: grafik görselini yüklersin, KAIS grafiği açıklar; işlem açmaz.",
+    "content": "Smart Trade'de: KAIS AI günde {KAIS_SMART_DAILY} mesaj, Grafik AI günde {CHART_SMART_DAILY} grafik analizi, AI Analist günde {ANALYST_SMART_DAILY} analiz. Master Trade'de: KAIS AI günde {KAIS_PAID_DAILY} mesaj, Grafik AI günde {CHART_PAID_DAILY} analiz, AI Analist günde {ANALYST_PAID_DAILY} analiz. Ücretsiz denemede: KAIS AI günde {KAIS_TRIAL_DAILY} mesaj, Grafik AI günde {CHART_TRIAL_DAILY} analiz, AI Analist günde {ANALYST_TRIAL_DAILY} analiz. Plansız üyeler Grafik AI'yi toplam {CHART_FREE_TOTAL} kez kullanabilir. KAIS AI mesaj hakkı her gün Türkiye saatiyle {KAIS_RESET_TIME}'te, Grafik AI hakkı her gece yarısı (Türkiye saati) yenilenir. AI Analist hakkı ilk analizle başlayan {CREDIT_WINDOW_HOURS} saatlik süre dolunca yenilenir. Kalan KAIS AI hakkını sohbet penceresindeki sayaçta, Grafik AI hakkını panelin üstünde görürsün; kalan analiz hakkını bana da sorabilirsin. Grafik AI, Master Trade → Analiz sekmesindeki “Kais AI'a Sor” düğmesidir: grafik görselini yüklersin, KAIS grafiği açıklar; işlem açmaz.",
     "code_sources": [
       "BillingCenter.tsx",
       "backend/app/product_catalog.py"
@@ -263,7 +263,7 @@
       "ai analist",
       "hak"
     ],
-    "content": "AI Analist'te her taze analiz {ANALYSIS_COST} kredi kullanır. Smart Trade'de günlük hak {ANALYST_SMART_DAILY}, Master Mode'da {ANALYST_PAID_DAILY} analizdir. Deneme ve plansız üyelikte {ANALYST_TRIAL_DAILY} analizdir (toplam {ANALYST_BUDGET} kredi). Süre ilk analizde başlar ve {CREDIT_WINDOW_HOURS} saat sürer; dolunca hakkın yeniden dolar (gece yarısı sıfırlanmaz); kullanılmayan haklar devretmez. Aynı coin ve zaman dilimi için {ANALYST_CACHE_MINUTES} dakika içinde tekrar açılan analiz ücretsizdir. Analiz hata verirse kredi bir kez iade edilir. Master Trade ekranına bakmak kredi harcamaz. KAIS AI üzerinden taze analiz isterken önce onayın alınır.",
+    "content": "AI Analist'te her taze analiz {ANALYSIS_COST} kredi kullanır. Smart Trade'de günlük hak {ANALYST_SMART_DAILY}, Master Trade'de {ANALYST_PAID_DAILY} analizdir. Deneme ve plansız üyelikte {ANALYST_TRIAL_DAILY} analizdir (toplam {ANALYST_BUDGET} kredi). Süre ilk analizde başlar ve {CREDIT_WINDOW_HOURS} saat sürer; dolunca hakkın yeniden dolar (gece yarısı sıfırlanmaz); kullanılmayan haklar devretmez. Aynı coin ve zaman dilimi için {ANALYST_CACHE_MINUTES} dakika içinde tekrar açılan analiz ücretsizdir. Analiz hata verirse kredi bir kez iade edilir. Master Trade ekranına bakmak kredi harcamaz. KAIS AI üzerinden taze analiz isterken önce onayın alınır.",
     "code_sources": [
       "backend/app/analyst_credits.py",
       "backend/app/product_catalog.py",
@@ -286,7 +286,7 @@
       "kilit",
       "açılmıyor"
     ],
-    "content": "Plansız üye Master Trade'i görüntüleyebilir, AI Analist'i günlük sınırla kullanır ve Grafik AI'yi toplam {CHART_FREE_TOTAL} kez deneyebilir. Entry/SL/TP seviyeleri, karar gerekçeleri, Long/Short senaryo detayları, Trigger Monitor ve üst fırsat detayları denemede ve ücretli planlarda açılır. Emir verme, hesap bağlama ve sınırsız gerçek parayla (canlı) işlem Smart Trade veya Master Mode gerektirir (denemede elle canlı işlem günde beş yeni pozisyonla açıktır). Ücretli plan da güvenlik adımlarını (bağlantı, risk onayı, Consent, ARM, koruma) atlatmaz. KAIS AI sohbette hiçbir planda analiz için giriş/stop/hedef seviyesi vermez; bunlar Master Trade ekranında görünür.",
+    "content": "Plansız üye Master Trade'i görüntüleyebilir, AI Analist'i günlük sınırla kullanır ve Grafik AI'yi toplam {CHART_FREE_TOTAL} kez deneyebilir. Entry/SL/TP seviyeleri, karar gerekçeleri, Long/Short senaryo detayları, Trigger Monitor ve üst fırsat detayları denemede ve ücretli planlarda açılır. Emir verme, hesap bağlama ve sınırsız gerçek parayla (canlı) işlem Smart Trade veya Master Trade gerektirir (denemede elle canlı işlem günde beş yeni pozisyonla açıktır). Ücretli plan da güvenlik adımlarını (bağlantı, risk onayı, Consent, ARM, koruma) atlatmaz. KAIS AI sohbette hiçbir planda analiz için giriş/stop/hedef seviyesi vermez; bunlar Master Trade ekranında görünür.",
     "code_sources": [
       "backend/app/premium_access.py",
       "backend/app/v22_commercial.py",
@@ -616,7 +616,7 @@
       "önizleme",
       "emir"
     ],
-    "content": "Dry-run, formda miktar/yön/SL/TP ve bakiye kontrolleri yaptıktan sonra Binance'in test emri özelliğiyle emri gerçek emir oluşturmadan doğrular. Tüm LIVE giriş kapılarının geçtiği, koruma emirlerinin kurulduğu veya sonradan emir açılabileceği anlamına gelmez. Smart Trade veya Master Mode gerektirir.",
+    "content": "Dry-run, formda miktar/yön/SL/TP ve bakiye kontrolleri yaptıktan sonra Binance'in test emri özelliğiyle emri gerçek emir oluşturmadan doğrular. Tüm LIVE giriş kapılarının geçtiği, koruma emirlerinin kurulduğu veya sonradan emir açılabileceği anlamına gelmez. Smart Trade veya Master Trade gerektirir.",
     "code_sources": [
       "backend/app/v25_execution.py",
       "frontend/src/LiveTradingPanel.tsx"

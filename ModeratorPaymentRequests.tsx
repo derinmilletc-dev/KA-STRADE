@@ -13,7 +13,7 @@ const filters: {id: Filter; label: string}[] = [
   {id: 'pending', label: 'Bekleyen'}, {id: 'approved', label: 'Onaylanan'}, {id: 'rejected', label: 'Reddedilen'},
   {id: 'expired', label: 'Süresi dolan'}, {id: 'all', label: 'Tümü'},
 ]
-const planLabel = (plan: PaymentQueueItem['customer']['plan']) => plan === 'MASTER_MODE' ? 'Master Mode' : plan === 'TRIAL' ? 'Deneme' : 'Üyelik yok'
+const planLabel = (plan: PaymentQueueItem['customer']['plan']) => plan === 'MASTER_MODE' ? 'Master Trade' : plan === 'TRIAL' ? 'Deneme' : 'Üyelik yok'
 const tone = (status: PaymentQueueStatus) => status === 'approved' ? 'positive' : status === 'pending' ? 'warning' : 'neutral'
 const initial = (email: string) => (email.match(/[A-Za-z0-9]/)?.[0] ?? '?').toUpperCase()
 
