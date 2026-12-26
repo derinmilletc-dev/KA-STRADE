@@ -87,3 +87,24 @@ html body #root main.v26App .mg .mgEmpty{color:#8e8e93!important;font-size:12.5p
 @media (max-width:360px){html body #root main.v26App .mg .mgStats{grid-template-columns:1fr!important}html body #root main.v26App .mg .mgStats div:nth-child(2){border-top:1px solid #1f222a!important}html body #root main.v26App .mg .mgDay b{font-size:10.5px!important}}
 
 html body #root main.v26App .mg #mg-cal{text-transform:capitalize!important}
+
+html body #root main.v26App .mg .mgSteps{display:flex!important;flex-direction:column!important;gap:12px!important;list-style:none!important}
+html body #root main.v26App .mg .mgSteps li{display:flex!important;gap:12px!important;align-items:flex-start!important}
+html body #root main.v26App .mg .mgSteps li>i{flex:none!important;display:flex!important;align-items:center!important;justify-content:center!important;width:24px!important;height:24px!important;border-radius:50%!important;background:#1a1d24!important;color:#8e8e93!important;font-style:normal!important;font-size:12px!important;font-weight:600!important}
+html body #root main.v26App .mg .mgSteps li.done>i{background:rgba(46,189,133,.16)!important;color:#2ebd85!important}
+html body #root main.v26App .mg .mgSteps li>i svg{width:14px!important;height:14px!important}
+html body #root main.v26App .mg .mgSteps li>span{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important}
+html body #root main.v26App .mg .mgSteps b{color:#fff!important;font-size:13.5px!important;font-weight:600!important}
+html body #root main.v26App .mg .mgSteps small{color:#8e8e93!important;font-size:12px!important;line-height:1.45!important}
+html body #root main.v26App .mg .mgGhost{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:44px!important;margin:0!important;border:0!important;border-radius:10px!important;background:#1a1d24!important;background-image:none!important;box-shadow:none!important;color:#d7d9de!important;font-family:inherit!important;font-size:14px!important;cursor:pointer!important}
+html body #root main.v26App .mg .mgGhost:disabled{opacity:.5!important;cursor:default!important}
+html body #root main.v26App .mg .mgContract{display:flex!important;flex-direction:column!important;gap:12px!important;padding:12px!important;border-radius:10px!important;background:#171a21!important}
+html body #root main.v26App .mg .mgContract h4{margin:0!important;color:#fff!important;font-size:14px!important;font-weight:600!important}
+html body #root main.v26App .mg .mgContract ol{display:flex!important;flex-direction:column!important;gap:10px!important;max-height:300px!important;overflow-y:auto!important;margin:0!important;padding:0 6px 0 18px!important;color:#8e8e93!important;font-size:12.5px!important}
+html body #root main.v26App .mg .mgContract li b{color:#d7d9de!important;font-size:13px!important}
+html body #root main.v26App .mg .mgContract li p{margin:3px 0 0!important;color:#9a9da6!important;font-size:12.5px!important;line-height:1.5!important}
+html body #root main.v26App .mg .mgCheck{display:flex!important;align-items:flex-start!important;gap:10px!important;cursor:pointer!important}
+html body #root main.v26App .mg .mgCheck input{flex:none!important;width:18px!important;height:18px!important;margin:1px 0 0!important;accent-color:#2ebd85!important}
+html body #root main.v26App .mg .mgCheck span{color:#d7d9de!important;font-size:13px!important;line-height:1.45!important}
+html body #root main.v26App .mg .mgRow{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
+html body #root main.v26App .mg ol.mgSteps{margin:0!important;padding:0!important}
