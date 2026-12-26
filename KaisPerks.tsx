@@ -46,7 +46,7 @@ export default function KaisPerks({en, wallet, address}: {en: boolean; wallet: W
     return perksRequest<Perks>('/wallet', {method: 'POST', body: JSON.stringify({address, issued, signature})})
   })
   const card = async (share: boolean) => {
-    const blob = await cardBlob({en, name: name.trim(), wallet: perks.wallet!, minKais: perks.min_kais, discount: perks.discount_pct})
+    const blob = await cardBlob({en, name: name.trim(), wallet: perks.wallet!, balance: perks.balance ?? perks.min_kais, discount: perks.discount_pct})
     const file = new File([blob], 'kais-basari-karti.png', {type: 'image/png'})
     if (share && navigator.canShare?.({files: [file]})) { await navigator.share({files: [file]}).catch(() => undefined); return }
     const link = document.createElement('a')
