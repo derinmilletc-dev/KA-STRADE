@@ -176,3 +176,11 @@ html body main.akShell.akShell .amSent.live{border-left-color:var(--am-up)!impor
   html body main.akShell.akShell .amTable td.amAct{width:100%!important;justify-content:flex-end!important}
   html body main.akShell.akShell .amTable td.amAct::before{content:none!important}
 }
+html body main.akShell.akShell .amSub{margin-top:8px!important;padding-top:14px!important;border-top:1px solid var(--am-line)!important}
+html body main.akShell.akShell .amArchive{display:flex!important;flex-direction:column!important;margin:0!important;padding:0!important;list-style:none!important}
+html body main.akShell.akShell .amArchive li{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:9px 0!important;border-top:1px solid var(--am-line)!important}
+html body main.akShell.akShell .amArchive li:first-child{border-top:0!important}
+html body main.akShell.akShell .amArchive span{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important}
+html body main.akShell.akShell .amArchive b{color:var(--ak-text)!important;font-size:13px!important;font-weight:600!important}
+html body main.akShell.akShell .amArchive small{color:var(--ak-muted)!important;font-size:12px!important;line-height:1.4!important}
+html body main.akShell.akShell .amArchive button{flex:none!important;min-height:36px!important;padding:0 14px!important;margin:0!important;border:1px solid var(--am-line)!important;border-radius:8px!important;background:transparent!important;color:var(--ak-text)!important;font-family:inherit!important;font-size:13px!important;cursor:pointer!important}

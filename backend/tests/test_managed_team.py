@@ -348,3 +348,28 @@ def test_live_status_uses_members_own_key_and_limits(client, monkeypatch):
     member_api._LIVE_CACHE.clear()
     body = client.get("/api/v22/managed/live", headers=M1()).json()
     assert body["today_net"] == -7.2 and body["positions"][0]["symbol"] == "BTCUSDT" and body["limits"]["loss_ratio"] == round(7.2 / 20, 4)
+
+
+def test_accepted_contract_is_archived_for_admin_and_survives_withdrawal(client, monkeypatch):
+    monkeypatch.setenv("KAISTRADE_MANAGED_TEAM_ENABLED", "1")
+    make_ready(client, monkeypatch, "m1")
+    no = managed.member_no("m1")
+    rows = client.get(f"/api/v22/managed/admin/members/{no}/contracts", headers=OWNER()).json()["contracts"]
+    assert len(rows) == 1 and rows[0]["n"] == 1 and rows[0]["withdrawn_at"] is None and len(rows[0]["sha256"]) == 64 and rows[0]["managed_amount"] == 1000
+    assert client.delete("/api/v22/managed/contract/accept", headers=M1()).status_code == 200
+    rows = client.get(f"/api/v22/managed/admin/members/{no}/contracts", headers=OWNER()).json()["contracts"]
+    assert len(rows) == 1 and rows[0]["withdrawn_at"] is not None                         # geri çekilse de kayıt durur
+    page = client.get(f"/api/v22/managed/admin/members/{no}/contracts/1/copy", headers=OWNER())
+    assert page.status_code == 200 and "Madde 1." in page.text and rows[0]["sha256"] in page.text and "geri çekildi" in page.text
+    assert client.get(f"/api/v22/managed/admin/members/{no}/contracts/9/copy", headers=OWNER()).status_code == 404
+    assert client.get(f"/api/v22/managed/admin/members/{no}/contracts", headers=M1()).status_code == 403
+
+
+def test_contract_archive_is_owner_only_and_text_is_frozen(client, monkeypatch):
+    monkeypatch.setenv("KAISTRADE_MANAGED_TEAM_ENABLED", "1")
+    make_ready(client, monkeypatch, "m1")
+    no = managed.member_no("m1")
+    changed = {**managed.load_contract(), "clauses": [{"title": "Yeni", "text": "Başka metin"}]}
+    monkeypatch.setattr(managed, "load_contract", lambda: changed)
+    page = client.get(f"/api/v22/managed/admin/members/{no}/contracts/1/copy", headers=OWNER()).text
+    assert "Başka metin" not in page and "Madde 1." in page                                 # arşiv, sonradan değişen metni göstermez

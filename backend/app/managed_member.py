@@ -199,6 +199,8 @@ def contract_copy_html(contract: dict, record: dict, member_no: str) -> str:
             parts.append("<ul>" + "".join(f"<li>{esc(item)}</li>" for item in clause["items"]) + "</ul>")
         if clause.get("after"):
             parts.append(f"<p>{esc(clause['after'])}</p>")
+    if contract.get("sha256"):
+        parts.append(f"<p class='foot'>Sözleşme metni özeti (SHA-256): {esc(str(contract['sha256']))}" + (f" · Onay geri çekildi: {esc(datetime.fromtimestamp(int(contract['withdrawn_at']), tz=timezone.utc).strftime('%d.%m.%Y %H:%M UTC'))}" if contract.get("withdrawn_at") else "") + "</p>")
     parts.append(f"<p class='foot'>Bu kopya, üyenin onay anındaki şartlarını ve sözleşme metnini gösterir. Oluşturulma: {esc(datetime.now(timezone.utc).strftime('%d.%m.%Y %H:%M UTC'))}.</p>")
     style = "body{font:15px/1.6 system-ui,sans-serif;max-width:760px;margin:32px auto;padding:0 20px;color:#111}h1{font-size:22px}h2{font-size:16px;margin:22px 0 4px}table{border-collapse:collapse;margin:14px 0;width:100%}th,td{border-bottom:1px solid #ddd;padding:7px 4px;text-align:left}th{width:42%;color:#555;font-weight:600}.foot{color:#666;font-size:12px;margin-top:28px}@media print{body{margin:0}}"
     return f"<!doctype html><html lang='tr'><head><meta charset='utf-8'><title>{esc(contract['title'])}</title><style>{style}</style></head><body>{''.join(parts)}</body></html>"
@@ -212,7 +214,7 @@ async def contract_copy(request: Request):
     record = managed.valid_acceptance(doc, managed.view(doc))
     if not record:
         raise HTTPException(404, "Onaylı bir sözleşmen yok.")
-    contract = managed.load_contract()
+    contract = next((e["contract"] for e in (doc.get("managed_contract_archive") or []) if e.get("accepted_at") == record.get("accepted_at")), None) or managed.load_contract()
     return Response(contract_copy_html(contract, record, managed.member_no(uid)), media_type="text/html; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="kais-yonetsin-sozlesme-{record.get("version")}.html"', "Cache-Control": "no-store"})
 
