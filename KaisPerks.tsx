@@ -47,7 +47,7 @@ export default function KaisPerks({en, wallet, address}: {en: boolean; wallet: W
   })
   const card = async (share: boolean) => {
     const blob = await cardBlob({en, name: name.trim(), wallet: perks.wallet!, balance: perks.balance ?? perks.min_kais, discount: perks.discount_pct})
-    const file = new File([blob], 'kais-basari-karti.png', {type: 'image/png'})
+    const file = new File([blob], 'kais-uyelik-belgesi.png', {type: 'image/png'})
     if (share && navigator.canShare?.({files: [file]})) { await navigator.share({files: [file]}).catch(() => undefined); return }
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
@@ -68,10 +68,10 @@ export default function KaisPerks({en, wallet, address}: {en: boolean; wallet: W
       {perks.eligible ? <>
         <p className={`kcNote ${perks.ready ? 'ok' : 'warn'}`}>{perks.ready ? L('İndirimin açık. Abonelik ödemesinde kendiliğinden uygulanır.', 'Your discount is on. It applies automatically when you pay.')
           : L('Şartı sağlıyorsun. İndirim ödemede çok yakında açılacak.', 'You qualify. The discount will be switched on at checkout very soon.')}</p>
-        <input className="kcName" value={name} maxLength={28} onChange={event => setName(event.target.value)} placeholder={L('Karta yazılacak adın (isteğe bağlı)', 'Name on card (optional)')} aria-label={L('Karttaki ad', 'Name on card')}/>
+        <input className="kcName" value={name} maxLength={28} onChange={event => setName(event.target.value)} placeholder={L('Belgeye yazılacak adın (isteğe bağlı)', 'Name (optional)')} aria-label={L('Belgedeki ad', 'Name on certificate')}/>
         <div className="kcCardButtons">
-          <button type="button" className="kcMain" onClick={() => void card(true)}><Share2 aria-hidden="true"/>{L('Başarı kartını paylaş', 'Share your card')}</button>
-          <button type="button" className="kcIcon" onClick={() => void card(false)} aria-label={L('Kartı indir', 'Download card')}><Download aria-hidden="true"/></button>
+          <button type="button" className="kcMain" onClick={() => void card(true)}><Share2 aria-hidden="true"/>{L('Üyelik belgesini paylaş', 'Share your certificate')}</button>
+          <button type="button" className="kcIcon" onClick={() => void card(false)} aria-label={L('Belgeyi indir', 'Download certificate')}><Download aria-hidden="true"/></button>
         </div>
       </> : <p className="kcNote warn">{L(`İndirim için ${fmt(Math.ceil(perks.min_kais - (perks.balance ?? 0)))} KAIS daha gerekiyor.`, `${fmt(Math.ceil(perks.min_kais - (perks.balance ?? 0)))} more KAIS needed for the discount.`)}</p>}
       <button type="button" className="kcLink" disabled={busy} onClick={() => void run(() => perksRequest<Perks>('/wallet', {method: 'DELETE'}))}>{L('Cüzdanı kaldır', 'Remove wallet')}</button>
