@@ -5,7 +5,7 @@ import {API_BASE} from './api'
 import {fetchWithTimeout} from './master-trade-request'
 import './admin-managed.css'
 
-type Member = {member_no: string; name: string; accepted_at: number | null; balance_at_accept: number | null; high_ack: boolean; managed_amount: number | null; daily_profit_target: number | null; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number}
+type Member = {member_no: string; name: string; accepted_at: number | null; balance_at_accept: number | null; high_ack: boolean; managed_amount: number | null; daily_profit_target: number | null; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number; fee_state?: 'paid' | 'expired' | 'unpaid'; fee_paid_until?: number | null; monthly_fee?: number | null}
 type Position = {symbol: string; side: 'LONG' | 'SHORT'; amount: number; entry_price: number; mark_price: number; notional: number; unrealized_pnl: number; leverage: number | null; liquidation_price: number | null}
 type Alert = {level: 'bad' | 'warn' | 'info'; text: string}
 type Detail = {
@@ -49,6 +49,8 @@ export default function AdminManaged() {
   const [plan, setPlan] = useState<Plan | null>(null); const [sent, setSent] = useState<Sent | null>(null)
   const [tradeBusy, setTradeBusy] = useState(false); const [tradeError, setTradeError] = useState('')
   const [confirmClose, setConfirmClose] = useState<string | null>(null)
+  const [feeFilter, setFeeFilter] = useState<'all' | 'paid' | 'unpaid' | 'expired'>('all')
+  const [confirmAll, setConfirmAll] = useState(false); const [bulk, setBulk] = useState<{mode: 'live' | 'dry_run'; sent: boolean; results: {symbol: string; ok: boolean; error?: string}[]} | null>(null)
   const ticketNonce = useRef(nonce())
   const [archive, setArchive] = useState<Archived[] | null>(null); const [archiveError, setArchiveError] = useState('')
   const downloadContract = async (number: string, item: Archived) => {
@@ -70,7 +72,7 @@ export default function AdminManaged() {
 
   const select = useCallback(async (number: string, force = false) => {
     if (busy || (!force && open === number)) return
-    setBusy(true); setError(''); setOpen(number); if (open !== number) { setDetail(null); setArchive(null); setPlan(null); setSent(null); setTradeError(''); setConfirmClose(null) }
+    setBusy(true); setError(''); setOpen(number); if (open !== number) { setDetail(null); setArchive(null); setPlan(null); setSent(null); setTradeError(''); setConfirmClose(null); setConfirmAll(false); setBulk(null) }
     try {
       setDetail(await accountRequest<Detail>(`/managed/admin/members/${number}`))
       accountRequest<{contracts: Archived[]}>(`/managed/admin/members/${number}/contracts`).then(body => setArchive(body.contracts)).catch(() => setArchive([]))
@@ -82,8 +84,12 @@ export default function AdminManaged() {
 
   const shown = useMemo(() => {
     const text = query.trim().toLowerCase()
-    return (members ?? []).filter(item => !text || item.member_no.toLowerCase().includes(text) || item.name.toLowerCase().includes(text))
-  }, [members, query])
+    return (members ?? []).filter(item => (feeFilter === 'all' || item.fee_state === feeFilter) && (!text || item.member_no.toLowerCase().includes(text) || item.name.toLowerCase().includes(text)))
+  }, [members, query, feeFilter])
+  const feeCounts = useMemo(() => {
+    const list = members ?? []
+    return {all: list.length, paid: list.filter(item => item.fee_state === 'paid').length, unpaid: list.filter(item => item.fee_state === 'unpaid').length, expired: list.filter(item => item.fee_state === 'expired').length}
+  }, [members])
   const totals = useMemo(() => {
     const list = members ?? []
     return {count: list.length, amount: list.reduce((sum, item) => sum + (item.managed_amount ?? 0), 0), target: list.reduce((sum, item) => sum + (item.daily_profit_target ?? 0), 0), loss: list.reduce((sum, item) => sum + (item.daily_loss_limit ?? 0), 0)}
@@ -113,6 +119,13 @@ export default function AdminManaged() {
     catch (reason) { setTradeError(reason instanceof Error ? reason.message : 'Kapatılamadı.') }
     finally { setTradeBusy(false) }
   }
+  const closeAll = async () => {
+    if (!open || tradeBusy) return
+    setTradeBusy(true); setTradeError(''); setSent(null); setBulk(null)
+    try { setBulk(await post<NonNullable<typeof bulk>>(`/managed/admin/members/${open}/close-all`, {nonce: nonce()})); setConfirmAll(false); void select(open, true) }
+    catch (reason) { setTradeError(reason instanceof Error ? reason.message : 'Pozisyonlar kapatılamadı.') }
+    finally { setTradeBusy(false) }
+  }
   const current = members?.find(item => item.member_no === open)
   const lossUsed = detail && detail.unrealized_pnl < 0 ? Math.abs(detail.unrealized_pnl) : 0
 
@@ -122,23 +135,25 @@ export default function AdminManaged() {
       <div><dt>Emanet toplamı</dt><dd>{n(totals.amount)}<u>USDT</u></dd></div>
       <div><dt>Günlük hedef toplamı</dt><dd>{n(totals.target)}<u>USDT</u></dd></div>
       <div><dt>Kayıp limiti toplamı</dt><dd>{n(totals.loss)}<u>USDT</u></dd></div>
-      <div className="amMode"><dt>Mod</dt><dd>Salt okunur</dd></div>
+      <div className="amWide"><dt>Ücreti ödenen</dt><dd>{members === null ? '…' : `${feeCounts.paid} / ${feeCounts.all}`}</dd></div>
     </dl>
-    <p className="amNote">Bu ekran üye hesaplarını yalnız görüntüler. Her görüntüleme üyenin erişim kaydına yazılır ve her seferinde para çekme izninin kapalı olduğu yeniden doğrulanır.</p>
+    <p className="amNote">Her görüntüleme ve her işlem üyenin erişim kaydına yazılır; her seferinde para çekme izninin kapalı olduğu yeniden doğrulanır. Ücret kayıtları normal üyelik ödemelerinden ayrıdır.</p>
 
     {closed && <div className="amClosed" role="status"><b>Ekip paneli şu an kapalı</b><span>{closed}</span></div>}
 
     {!closed && <div className="amLayout">
       <aside className="amMembers" aria-label="Hazır üyeler">
+        <div className="amFilter" role="group" aria-label="Ücret durumu">{([['all', 'Tümü'], ['paid', 'Ödendi'], ['unpaid', 'Ödenmedi'], ['expired', 'Dolan']] as const).map(([key, label]) => <button key={key} type="button" className={feeFilter === key ? 'on' : ''} aria-pressed={feeFilter === key} onClick={() => setFeeFilter(key)}>{label} <i>{feeCounts[key]}</i></button>)}</div>
         <label className="amSearch"><Search aria-hidden="true"/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Numara veya ad ara" aria-label="Üye ara"/></label>
         {members === null && <p className="amMuted pad">Üyeler yükleniyor…</p>}
         {members !== null && members.length === 0 && <div className="amVoid"><b>Henüz hazır üye yok</b><span>Bir üyenin burada görünmesi için şartlarını kaydedip Binance anahtarını bağlaması ve sözleşmeyi onaylaması gerekir.</span></div>}
-        {members !== null && members.length > 0 && shown.length === 0 && <p className="amMuted pad">Aramana uyan üye yok.</p>}
+        {members !== null && members.length > 0 && shown.length === 0 && <p className="amMuted pad">Bu filtreye ve aramaya uyan üye yok.</p>}
         <ul>{shown.map(member => <li key={member.member_no}>
           <button type="button" className={open === member.member_no ? 'on' : ''} aria-pressed={open === member.member_no} onClick={() => void select(member.member_no)}>
             <span className="amNo">{member.member_no}</span>
             <span className="amName">{member.name || 'İsimsiz üye'}</span>
             <span className="amAmt">{n(member.managed_amount, 0)}<u>USDT</u></span>
+            <span className={`amFee ${member.fee_state ?? ''}`}>{member.fee_state === 'paid' ? 'Ücret ödendi' : member.fee_state === 'expired' ? 'Süresi doldu' : 'Ücret ödenmedi'}</span>
             <span className="amSub">hedef {n(member.daily_profit_target, 0)} · limit {n(member.daily_loss_limit, 0)} · {member.max_leverage}x</span>
           </button>
         </li>)}</ul>
@@ -176,7 +191,10 @@ export default function AdminManaged() {
             </section>
 
             <section className="amSection" aria-label="Açık pozisyonlar">
-              <h4>Açık pozisyonlar</h4>
+              <div className="amSectionHead"><h4>Açık pozisyonlar</h4>{detail.orders_enabled && detail.positions.length > 0 && (confirmAll
+                ? <span className="amInline"><button type="button" className="amDanger" disabled={tradeBusy} onClick={() => void closeAll()}>{detail.orders_live ? `Evet, ${detail.positions.length} pozisyonu kapat` : 'Evet, dene'}</button><button type="button" className="amGhost" disabled={tradeBusy} onClick={() => setConfirmAll(false)}>Vazgeç</button></span>
+                : <button type="button" className="amGhost" disabled={tradeBusy} onClick={() => { setConfirmAll(true); setSent(null); setBulk(null); setTradeError('') }}>Hepsini kapat</button>)}</div>
+              {bulk && <p className={`amSent ${bulk.sent ? 'live' : ''}`} role="status">{bulk.sent ? 'Gönderildi.' : 'Kuru deneme: emir gönderilmedi.'} {bulk.results.filter(item => item.ok).length}/{bulk.results.length} pozisyon {bulk.sent ? 'kapatıldı' : 'kontrolden geçti'}{bulk.results.some(item => !item.ok) ? `. Başarısız: ${bulk.results.filter(item => !item.ok).map(item => `${item.symbol}${item.error ? ` (${item.error})` : ''}`).join(', ')}` : ''}.</p>}
               {detail.positions.length === 0 ? <p className="amMuted">Bu üyenin hesabında açık pozisyon yok.</p> :
                 <table className="amTable"><thead><tr><th>Sembol</th><th>Yön</th><th>Miktar</th><th>Giriş</th><th>Güncel</th><th>Büyüklük</th><th>Kaldıraç</th><th>Tasfiye</th><th>K/Z</th>{detail.orders_enabled && <th><span className="amSr">İşlem</span></th>}</tr></thead>
                   <tbody>{detail.positions.map(position => {
@@ -232,7 +250,7 @@ export default function AdminManaged() {
                   <div><dt>En yüksek kaldıraç</dt><dd>{detail.terms.max_leverage}x</dd></div>
                   {detail.fee && <div><dt>Aylık ücret</dt><dd>{n(detail.fee.monthly_fee)} USDT · {detail.fee.active ? `ödendi (${when(detail.fee.paid_until)} sonuna kadar)` : 'ödenmedi'}</dd></div>}
                 </dl>
-                <h4 className="amSub">Onaylanan sözleşmeler</h4>
+                <h4 className="amSubHead">Onaylanan sözleşmeler</h4>
                 {archive === null && <p className="amMuted">Yükleniyor…</p>}
                 {archive !== null && archive.length === 0 && <p className="amMuted">Arşivde kayıt yok. Bu üyenin onayı arşiv açılmadan önce verilmiş olabilir.</p>}
                 {archive !== null && archive.length > 0 && <ul className="amArchive">{archive.map(item => <li key={item.n}>

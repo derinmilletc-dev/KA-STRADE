@@ -18,7 +18,6 @@ html body main.akShell.akShell .amSummary>div{display:flex!important;flex-direct
 html body main.akShell.akShell .amSummary>div:first-child{border-left:0!important}
 html body main.akShell.akShell .amSummary dt{color:var(--ak-muted)!important;font-size:11.5px!important;font-weight:600!important;letter-spacing:.03em!important;text-transform:uppercase!important;white-space:nowrap!important}
 html body main.akShell.akShell .amSummary dd{color:var(--ak-text)!important;font-size:20px!important;font-weight:650!important;letter-spacing:-.01em!important;white-space:nowrap!important}
-html body main.akShell.akShell .amSummary .amMode dd{color:var(--ak-soft)!important;font-size:14px!important;font-weight:600!important;line-height:28px!important}
 html body main.akShell.akShell .amNote{max-width:760px!important;color:var(--ak-muted)!important;font-size:12.5px!important;line-height:1.55!important}
 html body main.akShell.akShell .amClosed{display:flex!important;flex-direction:column!important;gap:4px!important;padding:14px 16px!important;border:1px solid rgba(233,180,76,.35)!important;border-radius:10px!important}
 html body main.akShell.akShell .amClosed b{color:var(--am-warn)!important;font-size:13.5px!important}
@@ -116,7 +115,7 @@ html body main.akShell.akShell .am .spin{animation:amSpin 1s linear infinite!imp
   html body main.akShell.akShell .amSummary>div:nth-child(even){border-left:1px solid var(--am-line)!important}
   html body main.akShell.akShell .amSummary dd{font-size:17px!important}
   html body main.akShell.akShell .amSummary dt{white-space:normal!important}
-  html body main.akShell.akShell .amSummary .amMode{grid-column:1/3!important;border-left:0!important}
+  html body main.akShell.akShell .amSummary .amWide{grid-column:1/3!important;border-left:0!important}
   html body main.akShell.akShell .amFigures{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   html body main.akShell.akShell .amFigures>div{padding:14px 16px!important;border-left:0!important;border-top:1px solid var(--am-line)!important}
   html body main.akShell.akShell .amFigures>div:nth-child(-n+2){border-top:0!important}
@@ -176,7 +175,7 @@ html body main.akShell.akShell .amSent.live{border-left-color:var(--am-up)!impor
   html body main.akShell.akShell .amTable td.amAct{width:100%!important;justify-content:flex-end!important}
   html body main.akShell.akShell .amTable td.amAct::before{content:none!important}
 }
-html body main.akShell.akShell .amSub{margin-top:8px!important;padding-top:14px!important;border-top:1px solid var(--am-line)!important}
+html body main.akShell.akShell .amSubHead{margin-top:8px!important;padding-top:14px!important;border-top:1px solid var(--am-line)!important}
 html body main.akShell.akShell .amArchive{display:flex!important;flex-direction:column!important;margin:0!important;padding:0!important;list-style:none!important}
 html body main.akShell.akShell .amArchive li{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:9px 0!important;border-top:1px solid var(--am-line)!important}
 html body main.akShell.akShell .amArchive li:first-child{border-top:0!important}
@@ -184,3 +183,14 @@ html body main.akShell.akShell .amArchive span{display:flex!important;flex-direc
 html body main.akShell.akShell .amArchive b{color:var(--ak-text)!important;font-size:13px!important;font-weight:600!important}
 html body main.akShell.akShell .amArchive small{color:var(--ak-muted)!important;font-size:12px!important;line-height:1.4!important}
 html body main.akShell.akShell .amArchive button{flex:none!important;min-height:36px!important;padding:0 14px!important;margin:0!important;border:1px solid var(--am-line)!important;border-radius:8px!important;background:transparent!important;color:var(--ak-text)!important;font-family:inherit!important;font-size:13px!important;cursor:pointer!important}
+
+html body main.akShell.akShell .amFilter{display:flex!important;gap:4px!important;flex-wrap:wrap!important;padding:10px 12px!important;border-bottom:1px solid var(--am-line)!important}
+html body main.akShell.akShell .amFilter button{display:inline-flex!important;align-items:center!important;gap:6px!important;height:28px!important;padding:0 6px!important;margin:0!important;border:1px solid var(--am-line2)!important;border-radius:14px!important;background:transparent!important;color:var(--ak-soft)!important;font:inherit!important;font-size:11.5px!important;font-weight:600!important;cursor:pointer!important;white-space:nowrap!important}
+html body main.akShell.akShell .amFilter button.on{background:rgba(255,255,255,.08)!important;border-color:var(--ak-muted)!important;color:var(--ak-text)!important}
+html body main.akShell.akShell .amFilter button i{font-style:normal!important;color:var(--ak-muted)!important;font-weight:500!important}
+html body main.akShell.akShell .amFee{display:inline-flex!important;align-items:center!important;gap:5px!important;justify-self:start!important;font-size:11.5px!important;font-weight:600!important;color:var(--ak-muted)!important}
+html body main.akShell.akShell .amFee::before{content:""!important;width:6px!important;height:6px!important;border-radius:50%!important;background:currentColor!important}
+html body main.akShell.akShell .amFee.paid{color:var(--am-up)!important}
+html body main.akShell.akShell .amFee.expired{color:var(--am-warn)!important}
+html body main.akShell.akShell .amFee.unpaid{color:var(--am-down)!important}
+html body main.akShell.akShell .amSectionHead{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;flex-wrap:wrap!important}
