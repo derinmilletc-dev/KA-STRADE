@@ -100,6 +100,7 @@ def open_contract(monkeypatch):
     monkeypatch.setenv("KAISTRADE_MANAGED_CONTRACT_ENABLED", "1")
     monkeypatch.setattr(managed, "load_contract", lambda: FINAL)
     monkeypatch.setattr(managed, "live_key_ready", AsyncMock(return_value=True))
+    monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=1000.0))
 
 
 ACCEPT = {"version": FINAL["version"], "understands_loss": True, "confirm": True}
@@ -158,3 +159,54 @@ def test_contract_file_is_a_draft_with_lawyer_placeholder():
     raw = managed.CONTRACT_PATH.read_text(encoding="utf-8")
     data = _json.loads(raw)
     assert data["draft"] is True and "[AVUKAT" in raw          # avukat metni konana kadar kimse onaylayamaz
+
+
+def put(client, body, user="a"):
+    return client.put("/api/v22/managed/terms", json=body, headers=head(user))
+
+
+def test_rules_100_usdt_daily_4_is_the_ceiling(client, monkeypatch):
+    monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=100.0))
+    rules = client.get("/api/v22/managed/rules", headers=head()).json()
+    assert rules["target_max"] == 4.0 and rules["target_ok_max"] == 2.0 and rules["leverage_max"] == 3
+    assert put(client, {"daily_profit_target": 2, "daily_loss_limit": 4}).status_code == 200
+    absurd = put(client, {"daily_profit_target": 100})
+    assert absurd.status_code == 422 and "en çok 4" in absurd.json()["detail"]
+    assert put(client, {"daily_profit_target": 4.01}).status_code == 422
+
+
+def test_high_zone_needs_acknowledgement_and_ack_goes_stale(client, monkeypatch):
+    monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=100.0))
+    assert put(client, {"daily_profit_target": 3}).status_code == 409
+    ok = put(client, {"daily_profit_target": 3, "acknowledge_high_target": True})
+    assert ok.status_code == 200 and ok.json()["high_ack_target"] == 3.0
+    assert put(client, {"daily_loss_limit": 4}).status_code == 200            # aynı hedef: onay geçerli kalır
+    assert put(client, {"daily_profit_target": 3.5}).status_code == 409       # hedef değişti: yeniden onay
+    assert put(client, {"daily_profit_target": 1.5}).json()["high_ack_target"] is None
+
+
+def test_loss_and_leverage_caps_follow_balance(client, monkeypatch):
+    monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=100.0))
+    assert put(client, {"daily_loss_limit": 6}).status_code == 422             # %5 = 5 USDT
+    assert put(client, {"daily_loss_limit": 5, "monthly_loss_limit": 21}).status_code == 422
+    assert put(client, {"max_leverage": 5}).status_code == 422                 # 100 USDT için en çok 3x
+    assert put(client, {"max_leverage": 3, "daily_loss_limit": 5, "monthly_loss_limit": 20}).status_code == 200
+
+
+def test_unknown_balance_still_saves_but_accept_needs_balance(client, open_contract, monkeypatch):
+    monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=None))
+    assert put(client, {"daily_profit_target": 100, "daily_loss_limit": 50}).status_code == 200   # bakiye bilinmiyor: kayıt serbest
+    body = {"version": managed.load_contract()["version"], "understands_loss": True, "confirm": True}
+    assert client.post("/api/v22/managed/contract/accept", json=body, headers=head()).status_code == 409
+
+
+def test_accept_blocks_absurd_saved_terms_and_small_balance(client, open_contract, monkeypatch):
+    monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=None))
+    put(client, {"daily_profit_target": 100, "daily_loss_limit": 50})            # bakiye yokken kaydedilmiş saçma şart
+    body = {"version": managed.load_contract()["version"], "understands_loss": True, "confirm": True}
+    monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=100.0))
+    refused = client.post("/api/v22/managed/contract/accept", json=body, headers=head())
+    assert refused.status_code == 422
+    monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=50.0))
+    small = client.post("/api/v22/managed/contract/accept", json=body, headers=head())
+    assert small.status_code == 409 and "en az 100" in small.json()["detail"]

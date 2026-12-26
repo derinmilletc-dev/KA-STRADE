@@ -108,3 +108,4 @@ html body #root main.v26App .mg .mgCheck input{flex:none!important;width:18px!im
 html body #root main.v26App .mg .mgCheck span{color:#d7d9de!important;font-size:13px!important;line-height:1.45!important}
 html body #root main.v26App .mg .mgRow{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
 html body #root main.v26App .mg ol.mgSteps{margin:0!important;padding:0!important}
+html body #root main.v26App .mg .mgSeg button:disabled{opacity:.3!important;cursor:not-allowed!important}
