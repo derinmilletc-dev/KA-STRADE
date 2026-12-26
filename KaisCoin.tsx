@@ -6,6 +6,7 @@ import {watchWallets, signSwap, type Wallet} from './kais-wallet'
 import KaisChart from './KaisChart'
 import KaisWallets from './KaisWallets'
 import KaisGuide from './KaisGuide'
+import KaisPerks from './KaisPerks'
 import './kais-coin.css'
 
 const QUICK = ['0.01', '0.05', '0.1', '0.5']
@@ -177,6 +178,8 @@ export default function KaisCoin() {
       {address && <p className="kcAddr">{wallet?.name}: {address.slice(0, 4)}…{address.slice(-4)} <button type="button" disabled={Boolean(busy)} onClick={leave}>{L('Değiştir', 'Change')}</button></p>}
       {message && <p className={`kcNote ${message.tone === 'ok' ? 'ok' : message.tone === 'bad' ? 'bad' : 'warn'}`} role="status">{message.text}{message.link && <> <a href={message.link} target="_blank" rel="noopener noreferrer">{L('İşlemi gör', 'View transaction')}</a></>}</p>}
     </div>
+
+    <KaisPerks en={en} wallet={wallet} address={address}/>
 
     <KaisGuide en={en} open={!address}/>
 

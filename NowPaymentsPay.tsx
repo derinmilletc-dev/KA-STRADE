@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
 import {RefreshCw} from 'lucide-react'
 import {API_BASE, userSessionToken} from './api'
+import {perksRequest, type Perks} from './KaisPerks'
 import {PAID_PLAN_AMOUNT, PAID_PLAN_NAME, type PaidPlan} from './smart-trade-plans'
 
 type Current = {status:string; plan:string}
@@ -37,6 +38,10 @@ export default function NowPaymentsPay({plan = 'MASTER_MODE'}: {plan?: PaidPlan}
   const [error,setError] = useState('')
   const [notice,setNotice] = useState('')
   const inFlight = useRef(false)
+  const [kaisPrice,setKaisPrice] = useState<string|null>(null)
+  useEffect(() => {
+    perksRequest<Perks>().then(value => setKaisPrice(value.eligible && value.ready ? value.plans[plan] ?? null : null)).catch(() => undefined)
+  },[plan])
 
   const load = async (signal?:AbortSignal) => {
     const config = await request('/config',{signal})
@@ -87,7 +92,8 @@ export default function NowPaymentsPay({plan = 'MASTER_MODE'}: {plan?: PaidPlan}
   const waiting = current && ['waiting','confirming','confirmed','sending'].includes(current.status)
   return <section className="binanceManualPayment" aria-label="Kripto ile ödeme">
     <header><div><small>OTOMATİK ÖDEME</small><h3>Kripto ile öde</h3></div><span>Otomatik onay</span></header>
-    <p>30 günlük {PAID_PLAN_NAME[plan]} · {PAID_PLAN_AMOUNT[plan]} USD karşılığı kripto. Ödeme ağda onaylanınca üyeliğin kendiliğinden açılır; işlem numarası girmen gerekmez. Otomatik yenileme yoktur.</p>
+    <p>30 günlük {PAID_PLAN_NAME[plan]} · {kaisPrice ?? PAID_PLAN_AMOUNT[plan]} USD karşılığı kripto. Ödeme ağda onaylanınca üyeliğin kendiliğinden açılır; işlem numarası girmen gerekmez. Otomatik yenileme yoktur.</p>
+    {kaisPrice && <p role="status"><strong>KAIS indirimin uygulanıyor</strong></p>}
     {error && <div className="binanceManualError" role="alert">{error}</div>}
     {renewSoon && <div role="status"><strong>Üyeliğin {daysLeft} gün sonra bitiyor</strong><p>Kesinti olmaması için şimdi yenileyebilirsin. Kalan günlerin kaybolmaz, yeni 30 gün üstüne eklenir.</p></div>}
     {current?.status === 'finished' && !renewSoon && <div role="status"><strong>Ödeme alındı</strong><p>Üyeliğin açıldı. Görünmüyorsa “Durumu yenile”ye bas.</p></div>}

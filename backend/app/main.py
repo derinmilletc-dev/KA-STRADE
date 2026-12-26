@@ -87,6 +87,7 @@ from .notification_admin import router as notification_admin_router
 from .binance_manual_routes import router as binance_manual_router
 from .binance_manual_admin import router as binance_manual_admin_router
 from .nowpayments_routes import router as nowpayments_router, admin_router as nowpayments_admin_router
+from .kais_perks import router as kais_perks_router
 from .moderator_events import router as moderator_events_router
 from .campaign_routes import router as campaign_router
 from .v25_execution import init_v25_execution, restore_v25_state, router as v25_execution_router, shutdown_v25_execution
@@ -1768,6 +1769,7 @@ app.include_router(founding_admin_router)
 app.include_router(binance_manual_admin_router)
 app.include_router(nowpayments_router)
 app.include_router(nowpayments_admin_router)
+app.include_router(kais_perks_router)
 from .trial_live_admin import admin_router as trial_live_admin_router, mod_router as trial_live_mod_router
 app.include_router(trial_live_admin_router)
 app.include_router(trial_live_mod_router)

@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict
 
 from . import binance_manual_payments as payments
+from . import kais_perks
 from . import nowpayments_payments as nowpay
 from .v22_commercial import authenticated_user, authenticated_user_async
 
@@ -73,8 +74,9 @@ async def create_invoice(body: CreateInvoice, request: Request, response: Respon
     user = await authenticated_user_async(request)
     require_enabled()
     response.headers["Cache-Control"] = "no-store"
+    price = await kais_perks.invoice_amount(request, user["id"], payments.PLAN_AMOUNTS[body.plan])
     async with connection(request) as conn:
-        return await nowpay.create_invoice(conn, user["id"], body.plan)
+        return await nowpay.create_invoice(conn, user["id"], body.plan, price)
 
 
 @router.get("/current")
