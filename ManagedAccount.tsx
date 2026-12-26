@@ -1,0 +1,214 @@
+import {useCallback, useEffect, useMemo, useState} from 'react'
+import {ChevronLeft, ChevronRight, Check, ShieldCheck} from 'lucide-react'
+import {API_BASE} from './api'
+import {fetchWithTimeout} from './master-trade-request'
+import {accountRequest} from './account-settings-api'
+import './managed-account.css'
+
+type Row = {id: string; symbol: string; direction?: string; created_at?: string; realized_pnl: number}
+type Terms = {daily_profit_target: number | null; stop_at_target: boolean; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number; status: string; updated_at: number | null}
+type Mode = 'live' | 'demo'
+
+const LEVERAGES = [1, 2, 3, 5, 10, 20]
+const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
+const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+const dayKey = (d: Date) => `${monthKey(d)}-${String(d.getDate()).padStart(2, '0')}`
+const monthTitle = (d: Date) => d.toLocaleDateString('tr-TR', {month: 'long', year: 'numeric'})
+const money = (n: number, digits = 2) => n.toLocaleString('en-US', {minimumFractionDigits: digits, maximumFractionDigits: digits})
+const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${money(Math.abs(n))}`
+// Takvim hücresi dar: 1.000 ve üstü "1.2k" yazılır.
+const short = (n: number) => {
+  const abs = Math.abs(n), sign = n > 0 ? '+' : n < 0 ? '−' : ''
+  return abs >= 1000 ? `${sign}${(abs / 1000).toFixed(1)}k` : `${sign}${abs >= 100 ? abs.toFixed(0) : abs.toFixed(1)}`
+}
+const parseAmount = (text: string): number | null => {
+  const clean = text.trim().replace(',', '.')
+  if (!clean) return null
+  const value = Number(clean)
+  return Number.isFinite(value) ? value : NaN
+}
+const toText = (value: number | null) => value === null || value === undefined ? '' : String(value)
+
+export default function ManagedAccount({active}: {active: boolean}) {
+  const [mode, setMode] = useState<Mode>('live')
+  const [rows, setRows] = useState<Row[] | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const [cursor, setCursor] = useState(() => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), 1) })
+  const [selected, setSelected] = useState<string | null>(null)
+
+  const [terms, setTerms] = useState<Terms | null>(null)
+  const [target, setTarget] = useState(''); const [dailyLoss, setDailyLoss] = useState(''); const [monthlyLoss, setMonthlyLoss] = useState('')
+  const [stopAtTarget, setStopAtTarget] = useState(true); const [leverage, setLeverage] = useState(5)
+  const [saving, setSaving] = useState(false); const [message, setMessage] = useState<{kind: 'ok' | 'error'; text: string} | null>(null)
+
+  const fill = (value: Terms) => {
+    setTerms(value); setTarget(toText(value.daily_profit_target)); setDailyLoss(toText(value.daily_loss_limit))
+    setMonthlyLoss(toText(value.monthly_loss_limit)); setStopAtTarget(value.stop_at_target); setLeverage(value.max_leverage)
+  }
+  useEffect(() => {
+    if (!active) return
+    accountRequest<Terms>('/managed/terms').then(fill).catch(() => setMessage({kind: 'error', text: 'Şartların okunamadı. Sayfayı yenileyip tekrar dene.'}))
+  }, [active])
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetchWithTimeout(mode === 'demo' ? `${API_BASE}/v21/summary` : `${API_BASE}/v25/status`, {cache: 'no-store'})
+      if (!res.ok) throw new Error(String(res.status))
+      const body = await res.json() as {journal?: (Row & {verified_realized?: boolean})[]}
+      setRows((body.journal ?? []).filter(item => (mode !== 'demo' || item.verified_realized === true) && typeof item.realized_pnl === 'number' && Number.isFinite(item.realized_pnl)))
+      setLoadError('')
+    } catch {
+      setLoadError('İşlem sonuçları şu an okunamadı. Birazdan tekrar denenecek.')
+    }
+  }, [mode])
+  useEffect(() => {
+    if (!active) return
+    setRows(null); void load()
+    const timer = window.setInterval(() => void load(), 30000)
+    return () => window.clearInterval(timer)
+  }, [active, load])
+
+  const days = useMemo(() => {
+    const map = new Map<string, {net: number; count: number; trades: Row[]}>()
+    for (const row of rows ?? []) {
+      const t = new Date(row.created_at ?? 0); if (Number.isNaN(t.getTime())) continue
+      const key = dayKey(t); const cur = map.get(key) ?? {net: 0, count: 0, trades: []}
+      cur.net += row.realized_pnl; cur.count += 1; cur.trades.push(row); map.set(key, cur)
+    }
+    for (const value of map.values()) value.net = Math.round(value.net * 100) / 100 + 0   // 0,005'ten küçük farklar "−0.0" görünmesin
+    return map
+  }, [rows])
+
+  const month = useMemo(() => {
+    const key = monthKey(cursor)
+    const entries = [...days.entries()].filter(([day]) => day.startsWith(key))
+    const net = entries.reduce((sum, [, v]) => sum + v.net, 0)
+    const trades = entries.reduce((sum, [, v]) => sum + v.count, 0)
+    const nets = entries.map(([, v]) => v.net)
+    const hits = terms?.daily_profit_target ? nets.filter(v => v >= terms.daily_profit_target!).length : null
+    return {net, trades, up: nets.filter(v => v > 0).length, down: nets.filter(v => v < 0).length, best: nets.length ? Math.max(...nets) : null, worst: nets.length ? Math.min(...nets) : null, hits}
+  }, [days, cursor, terms])
+
+  const cells = useMemo(() => {
+    const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1)
+    const lead = (first.getDay() + 6) % 7
+    const total = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).getDate()
+    const list: (number | null)[] = Array(lead).fill(null)
+    for (let day = 1; day <= total; day += 1) list.push(day)
+    while (list.length % 7) list.push(null)
+    return list
+  }, [cursor])
+
+  const today = dayKey(new Date())
+  const monthLoss = month.net < 0 ? Math.abs(month.net) : 0
+  const monthLimitHit = !!terms?.monthly_loss_limit && monthLoss >= terms.monthly_loss_limit
+  const detail = selected ? days.get(selected) : undefined
+
+  const problem = (() => {
+    const values = [target, dailyLoss, monthlyLoss].map(parseAmount)
+    if (values.some(v => v !== null && (Number.isNaN(v) || v <= 0))) return 'Tutarlar 0\'dan büyük bir sayı olmalı.'
+    const [, daily, monthly] = values
+    if (daily && monthly && monthly < daily) return 'Aylık kayıp limiti, günlük kayıp limitinden küçük olamaz.'
+    return ''
+  })()
+  const dirty = !terms || toText(terms.daily_profit_target) !== target.trim() || toText(terms.daily_loss_limit) !== dailyLoss.trim() || toText(terms.monthly_loss_limit) !== monthlyLoss.trim() || terms.stop_at_target !== stopAtTarget || terms.max_leverage !== leverage
+
+  const save = async () => {
+    if (saving || problem) return
+    setSaving(true); setMessage(null)
+    try {
+      const body = {daily_profit_target: parseAmount(target), daily_loss_limit: parseAmount(dailyLoss), monthly_loss_limit: parseAmount(monthlyLoss), stop_at_target: stopAtTarget, max_leverage: leverage}
+      fill(await accountRequest<Terms>('/managed/terms', {method: 'PUT', body: JSON.stringify(body)}))
+      setMessage({kind: 'ok', text: 'Şartların kaydedildi.'})
+    } catch (error) {
+      setMessage({kind: 'error', text: error instanceof Error ? error.message : 'Kaydedilemedi.'})
+    } finally { setSaving(false) }
+  }
+  const field = (label: string, value: string, set: (v: string) => void, hint: string) => <label className="mgField">
+    <span>{label}</span>
+    <div><input inputMode="decimal" placeholder="Seçilmedi" value={value} onChange={event => set(event.target.value.replace(/[^0-9.,]/g, ''))} maxLength={10}/><em>USDT</em></div>
+    <small>{hint}</small>
+  </label>
+
+  return <div className="mg">
+    <header className="mgHead">
+      <h2>Kais Yönetsin</h2>
+      <p>Hedefini ve sınırlarını kendin belirle, günlük sonucunu takvimden izle.</p>
+    </header>
+
+    <section className="mgNote" aria-label="Durum">
+      <ShieldCheck aria-hidden="true"/>
+      <p><b>Ekip yönetimi henüz açık değil.</b> Burada belirlediğin şartlar yalnız kaydedilir; hesabında kimse işlem açmaz. Kâr garantisi verilmez, zarar olabilir.</p>
+    </section>
+
+    <section className="mgCard" aria-labelledby="mg-terms">
+      <h3 id="mg-terms">Şartlarım</h3>
+      {field('Günlük hedef', target, setTarget, 'Bir günde kazanmak istediğin tutar. Bu bir söz değil, senin seçtiğin hedeftir.')}
+      <label className="mgSwitch"><input type="checkbox" checked={stopAtTarget} onChange={event => setStopAtTarget(event.target.checked)}/><span aria-hidden="true"><i/></span><b>Hedefe ulaşınca o gün dursun</b></label>
+      {field('Günlük kayıp limiti', dailyLoss, setDailyLoss, 'Bir günde en fazla kaybetmeyi kabul ettiğin tutar.')}
+      {field('Aylık kayıp limiti', monthlyLoss, setMonthlyLoss, 'Bir ayda en fazla kaybetmeyi kabul ettiğin toplam tutar.')}
+      <div className="mgField">
+        <span>En yüksek kaldıraç</span>
+        <div className="mgSeg" role="group" aria-label="En yüksek kaldıraç">{LEVERAGES.map(item => <button key={item} type="button" aria-pressed={leverage === item} onClick={() => setLeverage(item)}>{item}x</button>)}</div>
+        <small>Kaldıraç yükseldikçe kâr da zarar da hızlı büyür.</small>
+      </div>
+      {(problem || message) && <p className={`mgMsg ${problem || message?.kind === 'error' ? 'bad' : 'good'}`} role="status">{problem || message?.text}</p>}
+      <button type="button" className="mgSave" disabled={saving || !!problem || !dirty} onClick={() => void save()}>{saving ? 'Kaydediliyor…' : !dirty && terms ? <><Check aria-hidden="true"/>Kayıtlı</> : 'Şartlarımı kaydet'}</button>
+    </section>
+
+    <div className="mgMode" role="tablist" aria-label="Hesap türü">
+      <button type="button" role="tab" aria-selected={mode === 'live'} className={mode === 'live' ? 'on' : ''} onClick={() => setMode('live')}>Canlı</button>
+      <button type="button" role="tab" aria-selected={mode === 'demo'} className={mode === 'demo' ? 'on' : ''} onClick={() => setMode('demo')}>Demo</button>
+    </div>
+
+    <section className="mgCard" aria-labelledby="mg-cal">
+      <div className="mgMonthBar">
+        <button type="button" aria-label="Önceki ay" onClick={() => { setSelected(null); setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1)) }}><ChevronLeft/></button>
+        <h3 id="mg-cal">{monthTitle(cursor)}</h3>
+        <button type="button" aria-label="Sonraki ay" disabled={monthKey(cursor) >= monthKey(new Date())} onClick={() => { setSelected(null); setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1)) }}><ChevronRight/></button>
+      </div>
+      <div className="mgTotal"><span>Ay toplamı</span><b className={month.net > 0 ? 'win' : month.net < 0 ? 'loss' : ''}>{signed(month.net)} <small>USDT</small></b></div>
+      {monthLimitHit && <p className="mgMsg bad" role="status">Bu ay kaybın, belirlediğin aylık limite ulaştı ({money(terms!.monthly_loss_limit!)} USDT).</p>}
+      {loadError && <p className="mgMsg bad" role="status">{loadError}</p>}
+      <div className="mgGrid" role="grid" aria-label="Günlük sonuç takvimi">
+        {WEEKDAYS.map(name => <span key={name} className="mgWd" role="columnheader">{name}</span>)}
+        {cells.map((day, index) => {
+          if (day === null) return <span key={`e${index}`} className="mgDay empty" aria-hidden="true"/>
+          const key = `${monthKey(cursor)}-${String(day).padStart(2, '0')}`
+          const info = days.get(key)
+          const hitTarget = !!info && !!terms?.daily_profit_target && info.net >= terms.daily_profit_target
+          const hitLoss = !!info && !!terms?.daily_loss_limit && info.net < 0 && Math.abs(info.net) >= terms.daily_loss_limit
+          const cls = ['mgDay', info ? (info.net > 0 ? 'up' : info.net < 0 ? 'down' : 'flat') : '', key === today ? 'today' : '', key === selected ? 'sel' : '', hitLoss ? 'limit' : ''].filter(Boolean).join(' ')
+          return <button key={key} type="button" role="gridcell" className={cls} disabled={!info} aria-pressed={key === selected}
+            aria-label={`${day} ${monthTitle(cursor)}${info ? `, ${signed(info.net)} USDT, ${info.count} işlem` : ', işlem yok'}${hitTarget ? ', hedefe ulaşıldı' : ''}${hitLoss ? ', günlük kayıp limiti aşıldı' : ''}`}
+            onClick={() => setSelected(key === selected ? null : key)}>
+            <i>{day}</i>{info && <b>{short(info.net)}</b>}{hitTarget && <Check aria-hidden="true"/>}
+          </button>
+        })}
+      </div>
+      <p className="mgLegend"><span className="up">Kâr</span><span className="down">Zarar</span><span className="tick"><Check aria-hidden="true"/>Hedef</span><span className="lim">Kayıp limiti</span></p>
+    </section>
+
+    {detail && selected && <section className="mgCard" aria-label="Gün detayı">
+      <h3>{Number(selected.slice(8))} {monthTitle(cursor)}</h3>
+      <div className="mgTotal"><span>Gün sonucu</span><b className={detail.net > 0 ? 'win' : detail.net < 0 ? 'loss' : ''}>{signed(detail.net)} <small>USDT</small></b></div>
+      <ul className="mgTrades">{[...detail.trades].sort((a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime()).map(row => <li key={row.id}>
+        <span><b>{row.symbol.replace('USDT', '')}</b><small>{row.direction === 'SHORT' ? 'SHORT' : row.direction === 'LONG' ? 'LONG' : ''} · {new Date(row.created_at ?? 0).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'})}</small></span>
+        <em className={row.realized_pnl >= 0 ? 'win' : 'loss'}>{signed(row.realized_pnl)}</em></li>)}</ul>
+    </section>}
+
+    <section className="mgCard" aria-label="Ay özeti">
+      <h3>Ay özeti</h3>
+      <dl className="mgStats">
+        <div><dt>İşlem</dt><dd>{month.trades}</dd></div>
+        <div><dt>Kârlı gün</dt><dd className="win">{month.up}</dd></div>
+        <div><dt>Zararlı gün</dt><dd className="loss">{month.down}</dd></div>
+        <div><dt>Hedefe ulaşılan gün</dt><dd>{month.hits === null ? '—' : month.hits}</dd></div>
+        <div><dt>En iyi gün</dt><dd className={month.best !== null && month.best > 0 ? 'win' : ''}>{month.best === null ? '—' : signed(month.best)}</dd></div>
+        <div><dt>En kötü gün</dt><dd className={month.worst !== null && month.worst < 0 ? 'loss' : ''}>{month.worst === null ? '—' : signed(month.worst)}</dd></div>
+      </dl>
+      {rows !== null && rows.length === 0 && <p className="mgEmpty">Bu hesapta henüz kapanmış işlem yok. İşlem kapandıkça takvim dolar.</p>}
+      {rows === null && !loadError && <p className="mgEmpty">Sonuçlar yükleniyor…</p>}
+    </section>
+  </div>
+}
