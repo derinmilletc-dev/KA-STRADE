@@ -34,6 +34,8 @@ def client():
     application = FastAPI()
     application.include_router(managed.router)
     application.include_router(team.router)
+    from app import managed_orders as _orders
+    application.include_router(_orders.router)
     state = default_commercial_state()
     state["users"] = users
     application.state.v22_commercial = {"state": state, "secret": SECRET, "lock": asyncio.Lock(), "storage_lock": asyncio.Lock(), "auth_baseline": {}}
@@ -156,3 +158,142 @@ def test_alerts_balance_drop_and_minimum():
     assert "altına düştü" in texts and "%50 düştü" in texts and "yüksek bölgedeki hedefini" in texts
     assert team.build_alerts({"daily_loss_limit": 20, "max_leverage": 5}, 1000.0, 1000.0, [], -25.0)[0]["level"] == "bad"
     assert team.build_alerts({"daily_profit_target": 10, "max_leverage": 5}, 1000.0, 1000.0, [], 0.0) == []
+
+
+# ---------------- emir açma/kapama (hepsi sahte; gerçek Binance'e çağrı yok) ----------------
+from app import managed_orders as orders
+
+TERMS = {"managed_amount": 1000.0, "daily_profit_target": 20.0, "stop_at_target": True, "daily_loss_limit": 40.0, "monthly_loss_limit": 150.0, "max_leverage": 5}
+MARKET = {"price": 100.0, "step": 0.001, "min_qty": 0.001, "min_notional": 5.0}
+
+
+def ctx(**over):
+    base = {"balance": 1000.0, "available": 900.0, "unrealized": 0.0, "hedge_mode": False, "positions": [], "realized_today": 0.0, "realized_month": 0.0}
+    return {**base, **over}
+
+
+def order(**over):
+    return orders.OpenOrder(**{"symbol": "SOLUSDT", "side": "BUY", "margin_usdt": 100, "leverage": 3, **over})
+
+
+def test_plan_open_sizes_and_passes():
+    plan = orders.plan_open(order(), TERMS, ctx(), MARKET)
+    assert not plan["blocked"] and plan["summary"]["quantity"] == 3.0 and plan["summary"]["notional"] == 300.0 and plan["summary"]["margin"] == 100.0
+
+
+@pytest.mark.parametrize("terms,context,changes,needle", [
+    ({}, {}, {"leverage": 6}, "Kaldıraç 6x"),                                              # üyenin sınırı 5x
+    ({}, {"hedge_mode": True}, {}, "hedge"),
+    ({}, {"realized_today": -41.0}, {}, "günlük kayıp limiti"),
+    ({}, {"realized_today": -30.0, "unrealized": -11.0}, {}, "günlük kayıp limiti"),       # gerçekleşmemiş zarar da sayılır
+    ({}, {"realized_month": -151.0}, {}, "aylık limit"),
+    ({}, {"realized_today": 20.0}, {}, "hedefe ulaşıldı"),
+    ({}, {"balance": 1300.0}, {}, "fazlasından çok para"),                                 # emanet 1000, hesapta 1300 > 1200
+    ({}, {"positions": [{"symbol": "SOLUSDT", "amount": 1, "notional": 100.0, "leverage": 3}]}, {}, "zaten açık pozisyon"),
+    ({}, {"positions": [{"symbol": "BTCUSDT", "amount": 1, "notional": 4500.0, "leverage": 5}]}, {"margin_usdt": 200}, "Toplam teminat"),
+    ({}, {"available": 50.0}, {}, "kullanılabilir"),
+])
+def test_plan_open_blocks_rule_breaches(terms, context, changes, needle):
+    plan = orders.plan_open(order(**changes), {**TERMS, **terms}, ctx(**context), MARKET)
+    assert plan["blocked"] and needle in " | ".join(item["text"] for item in plan["checks"] if not item["ok"])
+
+
+def test_floor_step_and_day_start():
+    assert orders.floor_step(3.0009, 0.001) == 3.0 and orders.floor_step(0.99, 1) == 0.0
+    day, month = orders.utc_starts(1_798_000_000)
+    assert day % 86_400_000 == 0 and month <= day
+
+
+def prepare(client, monkeypatch, live=False):
+    make_ready(client, monkeypatch, "m1")
+    monkeypatch.setenv("KAISTRADE_MANAGED_TEAM_ENABLED", "1")
+    monkeypatch.setenv("KAISTRADE_MANAGED_ORDERS_ENABLED", "1")
+    monkeypatch.delenv("KAISTRADE_MANAGED_ORDERS_LIVE", raising=False)
+    if live:
+        monkeypatch.setenv("KAISTRADE_MANAGED_ORDERS_LIVE", "1")
+    monkeypatch.setattr(team, "member_credentials", AsyncMock(return_value=("k" * 20, "s" * 20)))
+    monkeypatch.setattr(orders, "market_for", AsyncMock(return_value=MARKET))
+    orders._SEEN.clear()
+    calls = []
+    async def fake(request, method, path, key, secret, offset, params=None):
+        calls.append((method, path, dict(params or {})))
+        if path == "/fapi/v3/positionRisk":
+            return [{"symbol": "BTCUSDT", "positionAmt": "0.01", "markPrice": "90000", "leverage": "3"}]
+        if path == "/fapi/v1/income":
+            return [{"income": "0"}]
+        if path == "/fapi/v1/order":
+            return {"orderId": 42}
+        return {}
+    monkeypatch.setattr(orders, "signed", fake)
+    from app import exchange_connections as exchange
+    info = {"wallet_balance": 1000.0, "available_balance": 900.0, "unrealized_pnl": 0.0, "clock_offset_ms": 0, "api_permissions": {"withdrawal_check": "VERIFIED"}}
+    return calls, patch.object(exchange, "test_binance_credentials", AsyncMock(return_value=info))
+
+
+def test_orders_closed_by_default_and_owner_only(client, monkeypatch):
+    make_ready(client, monkeypatch, "m1")
+    monkeypatch.setenv("KAISTRADE_MANAGED_TEAM_ENABLED", "1")
+    monkeypatch.delenv("KAISTRADE_MANAGED_ORDERS_ENABLED", raising=False)
+    url = f"/api/v22/managed/admin/members/{managed.member_no('m1')}/orders"
+    body = {"symbol": "SOLUSDT", "side": "BUY", "margin_usdt": 50, "leverage": 2, "nonce": "abcdefgh1"}
+    assert client.post(url, json=body, headers=OWNER()).status_code == 403
+    monkeypatch.setenv("KAISTRADE_MANAGED_ORDERS_ENABLED", "1")
+    assert client.post(url, json=body, headers=M1()).status_code == 403
+    assert client.post(url, json=body).status_code in {401, 403}
+
+
+def test_dry_run_sends_only_the_test_endpoint(client, monkeypatch):
+    calls, info = prepare(client, monkeypatch)
+    url = f"/api/v22/managed/admin/members/{managed.member_no('m1')}/orders"
+    with info:
+        out = client.post(url, json={"symbol": "SOLUSDT", "side": "BUY", "margin_usdt": 100, "leverage": 3, "nonce": "dry-run-0001"}, headers=OWNER())
+    assert out.status_code == 200 and out.json()["sent"] is False and out.json()["mode"] == "dry_run"
+    paths = [path for _, path, _ in calls]
+    assert "/fapi/v1/order/test" in paths and "/fapi/v1/order" not in paths and "/fapi/v1/leverage" not in paths
+    log = client.get("/api/v22/managed/access-log", headers=M1()).json()["entries"]
+    assert log[0]["action"] == "order_test"
+
+
+def test_live_mode_sets_leverage_then_orders_and_blocks_duplicate_nonce(client, monkeypatch):
+    calls, info = prepare(client, monkeypatch, live=True)
+    url = f"/api/v22/managed/admin/members/{managed.member_no('m1')}/orders"
+    body = {"symbol": "SOLUSDT", "side": "BUY", "margin_usdt": 100, "leverage": 3, "nonce": "live-nonce-01"}
+    with info:
+        first = client.post(url, json=body, headers=OWNER())
+        again = client.post(url, json=body, headers=OWNER())
+    assert first.status_code == 200 and first.json()["sent"] is True and first.json()["binance_order_id"] == 42
+    assert again.status_code == 409                                                    # çift tıklama ikinci emri açmaz
+    posts = [(path, params) for method, path, params in calls if method == "POST"]
+    assert [path for path, _ in posts] == ["/fapi/v1/order/test", "/fapi/v1/leverage", "/fapi/v1/order"]
+    assert posts[2][1]["quantity"] == 3.0 and posts[2][1]["type"] == "MARKET" and "reduceOnly" not in posts[2][1]
+
+
+def test_rule_breach_is_refused_server_side_and_never_reaches_binance(client, monkeypatch):
+    calls, info = prepare(client, monkeypatch, live=True)
+    url = f"/api/v22/managed/admin/members/{managed.member_no('m1')}/orders"
+    with info:
+        out = client.post(url, json={"symbol": "SOLUSDT", "side": "BUY", "margin_usdt": 100, "leverage": 10, "nonce": "too-much-lev1"}, headers=OWNER())
+    assert out.status_code == 422 and "Kaldıraç 10x" in out.json()["detail"]
+    assert not [1 for method, path, _ in calls if method == "POST"]
+
+
+def test_close_is_reduce_only_opposite_side_and_logged(client, monkeypatch):
+    calls, info = prepare(client, monkeypatch, live=True)
+    url = f"/api/v22/managed/admin/members/{managed.member_no('m1')}/close"
+    with info:
+        out = client.post(url, json={"symbol": "BTCUSDT", "nonce": "close-nonce-1"}, headers=OWNER())
+        none = client.post(url, json={"symbol": "ETHUSDT", "nonce": "close-nonce-2"}, headers=OWNER())
+    assert out.status_code == 200 and out.json()["sent"] is True and none.status_code == 409
+    sent = [params for method, path, params in calls if method == "POST" and path == "/fapi/v1/order"][0]
+    assert sent["side"] == "SELL" and sent["reduceOnly"] == "true" and sent["quantity"] == 0.01
+    assert client.get("/api/v22/managed/access-log", headers=M1()).json()["entries"][0]["action"] == "order_close"
+
+
+def test_withdrawal_not_verified_blocks_everything(client, monkeypatch):
+    calls, _ = prepare(client, monkeypatch, live=True)
+    from app import exchange_connections as exchange
+    bad = {"wallet_balance": 1000.0, "available_balance": 900.0, "unrealized_pnl": 0.0, "clock_offset_ms": 0, "api_permissions": {"withdrawal_check": "UNKNOWN"}}
+    url = f"/api/v22/managed/admin/members/{managed.member_no('m1')}/close"
+    with patch.object(exchange, "test_binance_credentials", AsyncMock(return_value=bad)):
+        out = client.post(url, json={"symbol": "BTCUSDT", "nonce": "wd-check-001"}, headers=OWNER())
+    assert out.status_code == 409 and not [1 for method, path, _ in calls if method == "POST"]
