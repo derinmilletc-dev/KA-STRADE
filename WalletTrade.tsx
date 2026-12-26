@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react'
 import {CandlestickSeries, ColorType, createChart, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi, type UTCTimestamp} from 'lightweight-charts'
 import {currentLang} from './i18n'
 import * as hl from './wallet-trade'
+import WalletPicker from './WalletPicker'
 import './wallet-trade.css'
 
 const FRAMES: [string, number][] = [['15m', 900], ['1h', 3600], ['4h', 14400], ['1d', 86400]]
@@ -19,7 +20,8 @@ export default function WalletTrade() {
   const [prices, setPrices] = useState<Record<string, number>>({})
   const [wallets, setWallets] = useState<hl.EvmWallet[] | null>(null)
   const [wallet, setWallet] = useState<hl.EvmWallet | null>(null)
-  const [user, setUser] = useState<`0x${string}` | ''>('')
+  const [user, setUser] = useState<`0x${string}` | ''>(() => hl.linkedWallet()?.address ?? '')
+  const [picking, setPicking] = useState(false)
   const [allowed, setAllowed] = useState(false)
   const [account, setAccount] = useState<hl.Account | null>(null)
   const [margin, setMargin] = useState('')
@@ -36,6 +38,14 @@ export default function WalletTrade() {
   const lev = Math.min(leverage, cap)
 
   useEffect(() => hl.watchEvmWallets(setWallets), [])
+  // Daha önce bağlanan cüzdan hatırlanır; işlem anahtarı kayıtlıysa yeniden onay istenmez.
+  useEffect(() => { if (user) hl.authorized(user).then(setAllowed).catch(() => undefined) }, [user])
+  useEffect(() => {
+    if (!user || wallet || !wallets) return
+    const name = hl.linkedWallet()?.name
+    const match = wallets.find(item => item.name === name) ?? wallets[0]
+    if (match) setWallet(match)
+  }, [user, wallet, wallets])
   useEffect(() => { hl.coins().then(setList).catch(() => setMessage({tone: 'bad', text: L('Borsaya ulaşılamadı. Sayfayı yenile.', 'Could not reach the exchange. Refresh the page.')})) }, [])
   const refresh = () => {
     hl.mids().then(setPrices).catch(() => undefined)
@@ -100,13 +110,14 @@ export default function WalletTrade() {
     catch (error) { setMessage({tone: 'bad', text: errorText(error)}) }
     finally { setBusy(false); refresh() }
   }
-  const pick = (item: hl.EvmWallet) => run(async () => {
-    const address = await hl.connect(item)
-    setWallet(item); setUser(address); setAccount(null)
-    setAllowed(await hl.authorized(address))
-  })
-  const allow = () => run(async () => { await hl.authorize(wallet!, user as `0x${string}`); setAllowed(true) }, L('İşlem yetkisi verildi.', 'Trading permission granted.'))
-  const leave = () => { setWallet(null); setUser(''); setAccount(null); setAllowed(false); setMessage(null) }
+  const linked = (item: hl.EvmWallet, address: `0x${string}`) => { setWallet(item); setUser(address); setAccount(null); setAllowed(false); setMessage(null) }
+  const allow = () => run(async () => {
+    if (!wallet) { setPicking(true); throw new Error('wallet') }
+    // Cüzdanda hesap değişmiş olabilir; imza o anki hesaptan istenir.
+    const address = await hl.connect(wallet)
+    if (address !== user) { hl.linkWallet({address, name: wallet.name}); setUser(address) }
+    await hl.authorize(wallet, address); setAllowed(true) }, L('İşlem yetkisi verildi.', 'Trading permission granted.'))
+  const leave = () => { hl.linkWallet(null); setWallet(null); setUser(''); setAccount(null); setAllowed(false); setMessage(null) }
 
   const ticket = (side: 'buy' | 'sell') => ({isBuy: side === 'buy', margin: num(margin) ?? 0, leverage: lev, price, stop: num(stop), target: num(target)})
   const press = (side: 'buy' | 'sell') => {
@@ -126,9 +137,6 @@ export default function WalletTrade() {
     void run(async () => { await hl.open(user, {...ticket(side), coin: coin!}); setMargin(''); setStop(''); setTarget('') }, L('Emir gerçekleşti.', 'Order filled.'))
   }
 
-  const here = `${window.location.host}/cuzdan`
-  const phone = /Android|iPhone|iPad/i.test(navigator.userAgent)
-
   return <section className="wt" data-i18n-skip>
     <p className="wtTest"><b>{L('Deneme modu', 'Test mode')}</b> {L('Gerçek para kullanılmaz. Cüzdanla Hyperliquid deneme borsasında işlem.', 'No real money. Trade on the Hyperliquid test exchange with your wallet.')}</p>
 
@@ -147,13 +155,9 @@ export default function WalletTrade() {
       <div className="wtBox wtTicket">
         {!user ? <>
           <h2>{L('Cüzdanını bağla', 'Connect your wallet')}</h2>
-          {wallets?.map(item => <button type="button" className="wtPrimary" key={item.name} disabled={busy} onClick={() => void pick(item)}>{item.icon && <img src={item.icon} alt=""/>}{item.name}</button>)}
-          {wallets?.length === 0 && <>
-            <p>{phone ? L('MetaMask gibi bir cüzdan uygulamasının içinden açman gerekiyor.', 'Open this page inside a wallet app such as MetaMask.') : L('Tarayıcında MetaMask ya da benzeri bir cüzdan eklentisi bulunamadı.', 'No wallet extension such as MetaMask was found.')}</p>
-            <a className="wtPrimary" href={phone ? `https://metamask.app.link/dapp/${here}` : 'https://metamask.io/download'} target="_blank" rel="noopener noreferrer">{phone ? L('MetaMask’ta aç', 'Open in MetaMask') : L('MetaMask kur', 'Install MetaMask')}</a>
-          </>}
+          <button type="button" className="wtPrimary" onClick={() => setPicking(true)}>{L('Cüzdan bağla', 'Connect wallet')}</button>
         </> : <>
-          <p className="wtRow"><span>{wallet?.name} · {user.slice(0, 6)}…{user.slice(-4)}</span><button type="button" className="wtLink" onClick={leave}>{L('Değiştir', 'Change')}</button></p>
+          <p className="wtRow"><span>{wallet?.name ?? L('Cüzdan', 'Wallet')} · {user.slice(0, 6)}…{user.slice(-4)}</span><button type="button" className="wtLink" onClick={leave}>{L('Değiştir', 'Change')}</button></p>
           <dl className="wtStats">
             <div><dt>{L('Bakiye', 'Balance')}</dt><dd>{account ? fmt(account.value) : '—'}</dd></div>
             <div><dt>{L('Kullanılabilir', 'Available')}</dt><dd>{account ? fmt(account.free) : '—'}</dd></div>
@@ -193,5 +197,6 @@ export default function WalletTrade() {
         <button type="button" disabled={busy || !allowed} onClick={() => { const item = list.find(one => one.name === o.coin); if (item) void run(() => hl.cancel(user, item, o.oid), L('Emir iptal edildi.', 'Order cancelled.')) }}>{L('İptal', 'Cancel')}</button>
       </div>)}
     </div>}
+    {picking && <WalletPicker onClose={() => setPicking(false)} onLinked={linked}/>}
   </section>
 }

@@ -5,7 +5,8 @@ import {formatPrice, formatSize} from '@nktkas/hyperliquid/utils'
 import {createWalletClient, custom, getAddress} from 'viem'
 import {generatePrivateKey, privateKeyToAccount} from 'viem/accounts'
 
-const API = 'https://api.hyperliquid-testnet.xyz'
+import {info, type Account} from './wallet-account'
+export {account, linkedWallet, linkWallet, type Account, type Linked} from './wallet-account'
 export const DRIP_URL = 'https://app.hyperliquid-testnet.xyz/drip'
 export const MIN_ORDER = 10
 export const MAX_LEVERAGE = 10
@@ -13,16 +14,7 @@ const SLIPPAGE = 0.01
 const AGENT_DAYS = 30
 
 export type Coin = {name: string; asset: number; szDecimals: number; maxLeverage: number}
-export type Position = {coin: string; size: number; entry: number; pnl: number; leverage: number}
-export type OpenOrder = {coin: string; oid: number; isBuy: boolean; price: number; size: number; kind: 'sl' | 'tp' | 'limit'}
-export type Account = {value: number; free: number; spot: number; positions: Position[]; orders: OpenOrder[]}
 export type Candle = {time: number; open: number; high: number; low: number; close: number}
-
-async function info<T>(body: object): Promise<T> {
-  const response = await fetch(`${API}/info`, {method: 'POST', credentials: 'omit', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
-  if (!response.ok) throw new Error('network')
-  return response.json() as Promise<T>
-}
 
 // Sitede öne çıkan coinler listenin başında durur; kalanlar ada göre.
 const FIRST = ['BTC', 'ETH', 'SOL', 'XRP', 'BNB', 'DOGE', 'ADA', 'AVAX', 'LINK']
@@ -37,23 +29,6 @@ export const mids = async () => Object.fromEntries(Object.entries(await info<Rec
 export async function candles(coin: string, interval: string, seconds: number): Promise<Candle[]> {
   const rows = await info<{t: number; o: string; h: string; l: string; c: string}[]>({type: 'candleSnapshot', req: {coin, interval, startTime: Date.now() - seconds * 1000 * 200, endTime: Date.now()}})
   return rows.map(r => ({time: Math.floor(r.t / 1000), open: Number(r.o), high: Number(r.h), low: Number(r.l), close: Number(r.c)}))
-}
-
-export async function account(user: string): Promise<Account> {
-  const [state, orders, spot] = await Promise.all([
-    info<any>({type: 'clearinghouseState', user}),
-    info<any[]>({type: 'frontendOpenOrders', user}),
-    info<any>({type: 'spotClearinghouseState', user}),
-  ])
-  return {
-    value: Number(state.marginSummary?.accountValue ?? 0),
-    free: Number(state.withdrawable ?? 0),
-    spot: Number(spot.balances?.find((item: any) => item.coin === 'USDC')?.total ?? 0),
-    positions: (state.assetPositions ?? []).map((item: any) => item.position).filter((p: any) => Number(p.szi) !== 0)
-      .map((p: any) => ({coin: p.coin, size: Number(p.szi), entry: Number(p.entryPx), pnl: Number(p.unrealizedPnl), leverage: p.leverage?.value ?? 1})),
-    orders: orders.map(o => ({coin: o.coin, oid: o.oid, isBuy: o.side === 'B', size: Number(o.sz),
-      price: Number(o.isTrigger ? o.triggerPx : o.limitPx), kind: !o.isTrigger ? 'limit' as const : String(o.orderType).startsWith('Stop') ? 'sl' as const : 'tp' as const})),
-  }
 }
 
 export type Provider = {request: (args: {method: string; params?: unknown[]}) => Promise<any>}

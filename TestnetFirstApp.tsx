@@ -1,6 +1,6 @@
 import Greeting from './Greeting'
 import {currentLang} from './i18n'
-import { Fragment, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {AnalystIcon, SupportIcon} from './MenuIcons'
 import { CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, type IPriceLine } from 'lightweight-charts'
 import { Activity, BarChart3, Bell, BrainCircuit, ChevronRight, Settings, Trash2, CheckCircle2, CircleDollarSign, CloudCog, Home, KeyRound, LifeBuoy, LockKeyhole, Menu, RefreshCw, ShieldCheck, Sparkles, TestTube2, UsersRound, Coins, X } from 'lucide-react'
@@ -12,6 +12,8 @@ import BackButton from './BackButton'
 import {spotStream, type StreamStatus} from './market-stream'
 import CoinAnalysisCenter from './CoinAnalysisCenter'
 import MobileHome from './MobileHome'
+import {linkedWallet} from './wallet-account'
+const WalletPicker = lazy(() => import('./WalletPicker'))
 import AssistantChat from './AssistantChat'
 import AppReadyPrompt from './AppReadyPrompt'
 import ComplianceContent from './ComplianceContent'
@@ -572,6 +574,7 @@ export default function TestnetFirstApp() {
     return () => media.removeEventListener('change',update)
   },[])
   const initialView = ():View => viewForPath(window.location.pathname)
+  const [walletPicking, setWalletPicking] = useState(false)
   const [view,setView] = useState<View>(initialView)
   const [perfMode,setPerfMode] = useState<'live'|'demo'>('live')
   useEffect(() => {applyPageMetadataForPath(`/${view}`,window.location.pathname)},[view])
@@ -1186,11 +1189,12 @@ export default function TestnetFirstApp() {
             <span><b>{title}</b><small>{note}</small><em>{!connectionStatus ? 'Okunuyor' : item?.active ? 'Bağlı' : item?.configured ? 'Anahtar kayıtlı, bağlı değil' : 'Bağlı değil'}</em></span>
             <button type="button" aria-label={item?.active ? `${title} bağlantısını aç` : label} onClick={open}>{item?.active ? 'Yönet' : 'Bağla'}<ChevronRight/></button>
           </div>)}
-        <div className="cwsConnRow" data-state="off">
-          <span><b>Cüzdan</b><small>Deneme modu</small><em>Hyperliquid</em></span>
-          <button type="button" aria-label="Cüzdan bağla" onClick={() => navigate('wallet')}>Bağla<ChevronRight/></button>
+        <div className="cwsConnRow" data-state={linkedWallet() ? 'ok' : 'off'}>
+          <span><b>Cüzdan</b><small>Deneme modu</small><em>{linkedWallet() ? 'Bağlı' : 'Bağlı değil'}</em></span>
+          <button type="button" aria-label={linkedWallet() ? 'Cüzdanı aç' : 'Cüzdan bağla'} onClick={() => { if (linkedWallet()) navigate('wallet'); else setWalletPicking(true) }}>{linkedWallet() ? 'Yönet' : 'Bağla'}<ChevronRight/></button>
         </div>
       </article>
+      {walletPicking && <Suspense fallback={null}><WalletPicker onClose={() => setWalletPicking(false)} onLinked={() => navigate('wallet')}/></Suspense>}
       <SettingsFold enabled={phoneLayout} icon={<Bell/>} title="Bildirimler"><div className="cwsEmbed"><NotificationSettings/></div></SettingsFold>
       <SettingsFold enabled={phoneLayout} icon={<LockKeyhole/>} title="Açık oturumlar"><div className="cwsEmbed"><ActiveSessionsCard/></div></SettingsFold>
     </section>}
