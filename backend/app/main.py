@@ -1783,6 +1783,8 @@ from .managed_orders import router as managed_orders_router
 app.include_router(managed_orders_router)
 from .managed_member import router as managed_member_router
 app.include_router(managed_member_router)
+from .managed_fee import router as managed_fee_router
+app.include_router(managed_fee_router)
 app.include_router(google_oauth_router)
 app.include_router(v24_commerce_router)
 app.include_router(v25_execution_router)

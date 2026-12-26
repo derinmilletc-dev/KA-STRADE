@@ -195,3 +195,10 @@ html body #root main.v26App .mg .mgFee span{font-size:13px!important;color:#9a9d
 html body #root main.v26App .mg .mgFee b{font-size:16px!important;font-weight:600!important;color:#fff!important;font-variant-numeric:tabular-nums!important}
 html body #root main.v26App .mg .mgFee small{font-size:11px!important;color:#9a9da6!important;font-weight:400!important}
 html body #root main.v26App .mg .mgFee p{grid-column:1/-1!important;margin:0!important;font-size:12px!important;line-height:1.5!important;color:#8a8d96!important}
+html body #root main.v26App .mg .mgx dl.mgxFacts{display:flex!important;flex-direction:column!important;margin:0!important}
+html body #root main.v26App .mg .mgx dl.mgxFacts>div{display:flex!important;justify-content:space-between!important;align-items:baseline!important;gap:12px!important;padding:9px 0!important;border-top:1px solid #1d2028!important}
+html body #root main.v26App .mg .mgx dl.mgxFacts>div:first-child{border-top:0!important;padding-top:0!important}
+html body #root main.v26App .mg .mgx dl.mgxFacts dt{font-size:13px!important;color:#9a9da6!important}
+html body #root main.v26App .mg .mgx dl.mgxFacts dd{margin:0!important;font-size:14px!important;font-weight:600!important;color:#fff!important;text-align:right!important;font-variant-numeric:tabular-nums!important}
+html body #root main.v26App .mg .mgx dl.mgxFacts dd.win{color:#2ebd85!important}
+html body #root main.v26App .mg .mgx dl.mgxFacts dd small{font-size:11px!important;color:#9a9da6!important;font-weight:400!important}

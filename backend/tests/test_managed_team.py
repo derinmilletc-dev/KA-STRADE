@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import sys
+import time
 import uuid
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -38,6 +39,10 @@ def client():
     application.include_router(_orders.router)
     from app import managed_member as _member
     application.include_router(_member.router)
+    from app import managed_fee as _fee
+    from app import nowpayments_routes as _now
+    application.include_router(_fee.router)
+    application.include_router(_now.router)
     state = default_commercial_state()
     state["users"] = users
     application.state.v22_commercial = {"state": state, "secret": SECRET, "lock": asyncio.Lock(), "storage_lock": asyncio.Lock(), "auth_baseline": {}}
@@ -373,3 +378,63 @@ def test_contract_archive_is_owner_only_and_text_is_frozen(client, monkeypatch):
     monkeypatch.setattr(managed, "load_contract", lambda: changed)
     page = client.get(f"/api/v22/managed/admin/members/{no}/contracts/1/copy", headers=OWNER()).text
     assert "Başka metin" not in page and "Madde 1." in page                                 # arşiv, sonradan değişen metni göstermez
+
+
+# ---------------- aylık hizmet ücreti (NOWPayments) ----------------
+from app import managed_fee as fee_api
+from app import nowpayments_payments as nowpay
+
+
+def pay_env(monkeypatch):
+    monkeypatch.setenv("NOWPAYMENTS_API_KEY", "k")
+    monkeypatch.setenv("NOWPAYMENTS_IPN_SECRET", "s")
+
+
+def test_fee_invoice_needs_accepted_contract_and_uses_server_amount(client, monkeypatch):
+    pay_env(monkeypatch)
+    calls = []
+    async def fake_invoice(order_id, amount):
+        calls.append((order_id, str(amount)))
+        return "inv1", "https://nowpayments.io/payment/?iid=inv1"
+    monkeypatch.setattr(fee_api, "request_invoice", fake_invoice)
+    assert client.post("/api/v22/managed/fee/invoice", headers=M1()).status_code == 409           # sözleşme yok
+    make_ready(client, monkeypatch, "m1")
+    out = client.post("/api/v22/managed/fee/invoice", json={"amount": 1}, headers=M1()).json()    # istemci tutarı yok sayılır
+    assert out["amount"] == "120.0" and out["reused"] is False and calls[0][1] == "120.0" and calls[0][0].startswith("ky-" + managed.member_no("m1")[3:])
+    again = client.post("/api/v22/managed/fee/invoice", headers=M1()).json()
+    assert again["reused"] is True and len(calls) == 1                                           # aynı fatura yeniden kullanılır
+
+
+def test_fee_ipn_grants_one_period_and_rejects_wrong_amount(client, monkeypatch):
+    import hashlib, hmac, json as _json
+    pay_env(monkeypatch)
+    async def fake_invoice(order_id, amount):
+        return "inv1", "https://nowpayments.io/payment/?iid=inv1"
+    monkeypatch.setattr(fee_api, "request_invoice", fake_invoice)
+    make_ready(client, monkeypatch, "m1")
+    client.post("/api/v22/managed/fee/invoice", headers=M1())
+    order_id = client.get("/api/v22/managed/fee", headers=M1()).json()
+    assert order_id["monthly_fee"] == 120.0 and order_id["active"] is False and order_id["open_invoice_url"].startswith("https://nowpayments.io/")
+    from app import account_store as store_mod
+    request = type("R", (), {"app": client.app})()
+    oid = asyncio.run(store_mod.read(request, "m1"))["managed_fee"]["payments"][0]["order_id"]
+    def post(payload):
+        raw = _json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+        sig = hmac.new(b"s", raw, hashlib.sha512).hexdigest()
+        return client.post("/api/v22/payments/nowpayments/ipn", content=raw, headers={"x-nowpayments-sig": sig, "content-type": "application/json"}).json()
+    base = {"order_id": oid, "price_currency": "usd", "payment_status": "finished", "actually_paid": 120, "pay_amount": 120}
+    assert post({**base, "price_amount": 10})["result"] == "mismatch"                           # tutar tutmuyor
+    assert client.get("/api/v22/managed/fee", headers=M1()).json()["active"] is False
+    assert post({**base, "price_amount": 120})["result"] == "granted"
+    first = client.get("/api/v22/managed/fee", headers=M1()).json()
+    assert first["active"] is True and first["paid_until"] > time.time() + 29 * 86400
+    assert post({**base, "price_amount": 120})["result"] == "duplicate"                         # tekrar bildirim dönem eklemez
+    assert client.get("/api/v22/managed/fee", headers=M1()).json()["paid_until"] == first["paid_until"]
+
+
+def test_orders_blocked_without_paid_fee_when_required():
+    ctx_ = ctx(fee_required=True, fee_paid=False)
+    plan = orders.plan_open(order(), TERMS, ctx_, MARKET)
+    assert plan["blocked"] and any("ücreti ödenmemiş" in c["text"] for c in plan["checks"] if not c["ok"])
+    assert not orders.plan_open(order(), TERMS, ctx(fee_required=True, fee_paid=True), MARKET)["blocked"]
+    assert not orders.plan_open(order(), TERMS, ctx(), MARKET)["blocked"]                        # bayrak kapalıyken eski davranış

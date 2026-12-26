@@ -117,6 +117,9 @@ async def notification(request: Request):
         raise HTTPException(400, "Geçersiz bildirim.") from None
     if not isinstance(data, dict):
         raise HTTPException(400, "Geçersiz bildirim.")
+    if str(data.get("order_id") or "").startswith("ky-"):      # Kais Yönetsin aylık ücret faturası
+        from .managed_fee import process_ipn
+        return {"ok": True, "result": await process_ipn(request, data)}
     async with connection(request) as conn:
         result, granted_user = await nowpay.process_notification(conn, data)
     logger.info("NOWPayments notification result=%s status=%s", result, str(data.get("payment_status"))[:20])

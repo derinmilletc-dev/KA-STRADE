@@ -27,6 +27,47 @@ async function download(path: string, fallbackName: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 2000)
 }
 
+type Fee = {enabled: boolean; required: boolean; monthly_fee: number | null; paid_until: number | null; active: boolean; open_invoice_url: string | null; history: {at: number; amount: string; status: string; period_end: number | null}[]}
+const dateText = (seconds: number) => new Date(seconds * 1000).toLocaleDateString('tr-TR', {day: '2-digit', month: 'long', year: 'numeric'})
+
+export function FeeCard({accepted}: {accepted: boolean}) {
+  const [fee, setFee] = useState<Fee | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const load = useCallback(() => { accountRequest<Fee>('/managed/fee').then(setFee).catch(() => setFee(null)) }, [])
+  useEffect(() => { if (accepted) load() }, [accepted, load])
+  useEffect(() => {
+    if (!accepted) return
+    const refresh = () => { if (document.visibilityState === 'visible') load() }
+    document.addEventListener('visibilitychange', refresh)
+    return () => document.removeEventListener('visibilitychange', refresh)
+  }, [accepted, load])
+  if (!accepted || !fee || fee.monthly_fee === null) return null
+  const pay = async () => {
+    setBusy(true); setError('')
+    try {
+      const out = await accountRequest<{invoice_url: string}>('/managed/fee/invoice', {method: 'POST'})
+      if (!window.open(out.invoice_url, '_blank', 'noopener')) window.location.assign(out.invoice_url)
+      load()
+    } catch (caught) { setError(caught instanceof Error ? caught.message : 'Ödeme sayfası açılamadı.') }
+    finally { setBusy(false) }
+  }
+  const waiting = !fee.active && fee.history[0] && ['waiting', 'confirming', 'confirmed', 'sending'].includes(fee.history[0].status)
+  return <section className="mgCard mgx" aria-labelledby="mgx-fee">
+    <h3 id="mgx-fee">Aylık hizmet ücreti</h3>
+    <dl className="mgxFacts">
+      <div><dt>Bu ay için ücret</dt><dd>{money(fee.monthly_fee)} <small>USDT</small></dd></div>
+      <div><dt>Durum</dt><dd className={fee.active ? 'win' : ''}>{fee.active ? 'Ödendi' : waiting ? 'Ödeme bekleniyor' : 'Ödenmedi'}</dd></div>
+      {fee.paid_until && <div><dt>Geçerlilik sonu</dt><dd>{dateText(fee.paid_until)}</dd></div>}
+    </dl>
+    {fee.required && !fee.active && <p className="mgMsg bad" role="status">Ücret ödenene kadar ekip hesabında yeni işlem açmaz.</p>}
+    {!fee.enabled && <p className="mgxText">Kripto ödeme şu an kullanılamıyor.</p>}
+    <button type="button" className="mgSave" disabled={busy || !fee.enabled} onClick={() => void pay()}>{busy ? 'Hazırlanıyor…' : fee.active ? 'Sonraki dönemi şimdiden öde' : 'Ücreti kripto ile öde'}</button>
+    <p className="mgxText">Ödeme NOWPayments sayfasında kripto para ile yapılır. 30 günlük dönemdir, kendiliğinden yenilenmez ve geri alınamaz. Ücret işlem sonucundan bağımsızdır.</p>
+    {error && <p className="mgMsg bad" role="status">{error}</p>}
+  </section>
+}
+
 export function LiveStatus({enabled}: {enabled: boolean}) {
   const [live, setLive] = useState<Live | null>(null)
   const [error, setError] = useState('')
