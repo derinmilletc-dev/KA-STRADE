@@ -5,6 +5,10 @@ import './fullscreen-pro.css'
 export type CoinRow = {symbol: string; price: number; change: number; display?: string}
 type Words = (tr: string, en: string) => string
 
+/** En çok tercih edilen semboller: liste her zaman bunlarla başlar (sonra kalan coinler mevcut sırasıyla). */
+const POPULAR = ['BTCUSDT', 'XAUUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'BNBUSDT', 'XAGUSDT', 'DOGEUSDT', 'ADAUSDT', 'AVAXUSDT', 'LINKUSDT']
+const popularRank = (symbol: string) => { const index = POPULAR.indexOf(symbol); return index === -1 ? POPULAR.length : index }
+
 /** Coin listesi: arama + Tümü / Yükselen / Düşen. Uzun adlar kısalır, fiyat ve yüzde sütunu kaymaz. */
 export function CoinList({rows, symbol, query, onQuery, onPick, onClose, name, priceText, tx}: {
   rows: CoinRow[]; symbol: string; query: string; onQuery: (value: string) => void; onPick: (symbol: string) => void; onClose: () => void
@@ -14,6 +18,7 @@ export function CoinList({rows, symbol, query, onQuery, onPick, onClose, name, p
   const q = query.trim().toUpperCase().replace('/', '')
   const found = q ? rows.filter(item => item.symbol.includes(q) || (item.display || '').toUpperCase().replace('/', '').includes(q)) : [...rows]
   if (sort !== 'all') found.sort((a, b) => sort === 'up' ? b.change - a.change : a.change - b.change)
+  else found.sort((a, b) => popularRank(a.symbol) - popularRank(b.symbol))   // kararlı sıralama: popüler olmayanlar kendi sırasını korur
   const list = found.slice(0, 60)
   return <>
     <div className="fsCoinTop">
@@ -21,7 +26,7 @@ export function CoinList({rows, symbol, query, onQuery, onPick, onClose, name, p
         onChange={event => onQuery(event.target.value)} onKeyDown={event => {
           if (event.key === 'Escape') { event.currentTarget.blur(); onClose() }
           else if (event.key === 'Enter' && list.length) { event.preventDefault(); event.currentTarget.blur(); onPick(list[0].symbol) }
-        }} placeholder={tx('Coin ara', 'Search coin')} aria-label="Coin ara"/></label>
+        }} placeholder={tx('Ara', 'Search')} aria-label="Coin ara"/></label>
       <button type="button" className="fsClose" aria-label={tx('Listeyi kapat', 'Close list')} onClick={onClose}><X aria-hidden="true"/></button>
     </div>
     <div className="fsSeg" role="group" aria-label={tx('Sıralama', 'Sort')} data-i18n-skip>
