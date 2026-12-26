@@ -1,0 +1,171 @@
+import {useEffect, useRef, useState} from 'react'
+import {ArrowUpRight, Check, Copy, Wallet as WalletIcon} from 'lucide-react'
+import {currentLang} from './i18n'
+import {DECIMALS, KAIS_MINT, KAIS_POOL, execute, fromUnits, mintsFor, order, toUnits, tokenInfo, type Order, type Side, type TokenInfo} from './kais-swap'
+import {findWallet, signSwap} from './kais-wallet'
+import './kais-coin.css'
+
+const QUICK = ['0.01', '0.05', '0.1', '0.5']
+const WARN_IMPACT = 5
+const MAX_IMPACT = 30
+
+export default function KaisCoin() {
+  const en = currentLang() === 'en'
+  const L = (tr: string, english: string) => en ? english : tr
+  const fmt = (n: number, digits = 2) => n.toLocaleString(en ? 'en-US' : 'tr-TR', {maximumFractionDigits: digits})
+  const [info, setInfo] = useState<TokenInfo | null>(null)
+  const [side, setSide] = useState<Side>('buy')
+  const [amount, setAmount] = useState('')
+  const [quote, setQuote] = useState<Order | null>(null)
+  const [address, setAddress] = useState('')
+  const [accepted, setAccepted] = useState(false)
+  const [busy, setBusy] = useState('')
+  const [message, setMessage] = useState<{tone: 'ok' | 'bad' | 'info'; text: string; link?: string} | null>(null)
+  const [copied, setCopied] = useState(false)
+  const run = useRef(0)
+
+  const {inputMint, outputMint} = mintsFor(side)
+  const inSymbol = side === 'buy' ? 'SOL' : 'KAIS'
+  const outSymbol = side === 'buy' ? 'KAIS' : 'SOL'
+  const units = toUnits(amount, DECIMALS[inputMint])
+
+  const errorText = (error: unknown) => {
+    const code = error instanceof Error ? error.message : ''
+    if (code === 'busy') return L('Takas servisi yoğun. Birkaç saniye sonra tekrar dene.', 'The swap service is busy. Try again in a few seconds.')
+    if (code === 'mismatch') return L('Gelen işlem istediğinle uyuşmadı, hiçbir şey imzalatılmadı.', 'The transaction did not match your request, so nothing was signed.')
+    if (/reject|denied|cancel/i.test(code)) return L('Cüzdanda onaylamadın.', 'You did not approve it in your wallet.')
+    return L('Fiyat alınamadı. Bağlantını kontrol edip tekrar dene.', 'Could not reach the swap service. Check your connection and try again.')
+  }
+
+  useEffect(() => { tokenInfo().then(setInfo).catch(() => undefined) }, [])
+  // Yazmayı bitirince fiyat alınır.
+  useEffect(() => {
+    const id = ++run.current
+    setQuote(null)
+    if (!units) return
+    const timer = window.setTimeout(() => {
+      order(side, units).then(value => { if (run.current === id) setQuote(value) })
+        .catch(error => { if (run.current === id) setMessage({tone: 'bad', text: errorText(error)}) })
+    }, 700)
+    return () => window.clearTimeout(timer)
+  }, [side, units])
+
+  const connect = async () => {
+    const wallet = findWallet()
+    if (!wallet) return
+    setMessage(null)
+    try {
+      await wallet.connect()
+      const key = wallet.publicKey?.toString()
+      if (key) setAddress(key)
+    } catch {
+      setMessage({tone: 'bad', text: L('Cüzdan bağlanmadı.', 'The wallet was not connected.')})
+    }
+  }
+
+  const swap = async () => {
+    const wallet = findWallet()
+    if (!wallet || !units || !quote || !address) return
+    setMessage(null)
+    setBusy(L('Hazırlanıyor…', 'Preparing…'))
+    try {
+      const fresh = await order(side, units, address)
+      if (!fresh.transaction) {
+        setMessage({tone: 'bad', text: fresh.errorCode === 1 || fresh.errorCode === 2
+          ? L('Cüzdanında yeterli bakiye yok. İşlem ücreti için biraz SOL da gerekir.', 'Not enough balance in your wallet. You also need a little SOL for the network fee.')
+          : L('Bu tutar için işlem hazırlanamadı. Farklı bir tutar dene.', 'Could not build a transaction for this amount. Try a different amount.')})
+        return
+      }
+      // Fiyat bu arada belirgin kötüleştiyse yeni rakam gösterilir, kullanıcı tekrar basar.
+      if (Number(fresh.outAmount) < Number(quote.outAmount) * 0.97 || fresh.priceImpact > MAX_IMPACT) {
+        setQuote(fresh)
+        setMessage({tone: 'info', text: L('Fiyat değişti. Yeni tutara bakıp tekrar bas.', 'The price changed. Check the new amount and press again.')})
+        return
+      }
+      setBusy(L('Cüzdanında onayla…', 'Approve in your wallet…'))
+      const signed = await signSwap(wallet, fresh.transaction, address)
+      setBusy(L('Gönderiliyor…', 'Sending…'))
+      // Gönderim başladıktan sonraki hata "başarısız" sayılmaz: işlem zincire ulaşmış olabilir.
+      const result = await execute(signed, fresh.requestId, fresh.lastValidBlockHeight)
+        .catch(() => null)
+      if (!result) {
+        setMessage({tone: 'info', text: L('Sonuç alınamadı. Tekrar denemeden önce cüzdanındaki işlem geçmişine bak.', 'No result came back. Check your wallet history before trying again.')})
+        setAmount('')
+        return
+      }
+      const link = result.signature ? `https://solscan.io/tx/${result.signature}` : undefined
+      if (result.status === 'Success') {
+        setMessage({tone: 'ok', text: L('İşlem tamamlandı.', 'Swap completed.'), link})
+        setAmount('')
+        tokenInfo().then(setInfo).catch(() => undefined)
+      } else setMessage({tone: 'bad', text: L('İşlem gerçekleşmedi. Cüzdanındaki geçmişe bakıp tekrar dene.', 'The swap did not go through. Check your wallet history and try again.'), link})
+    } catch (error) {
+      setMessage({tone: 'bad', text: errorText(error)})
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const copy = () => { void navigator.clipboard?.writeText(KAIS_MINT).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000) }) }
+  const wallet = findWallet()
+  const phone = /iPhone|iPad|Android/i.test(navigator.userAgent)
+  const here = encodeURIComponent(`${window.location.origin}/kais`)
+  const impact = quote?.priceImpact ?? 0
+  const share = info?.topHolders
+  const receive = quote ? fromUnits(quote.outAmount, DECIMALS[outputMint]) : null
+
+  return <section className="kc" data-i18n-skip>
+    <header className="kcHead">
+      <div><h1>KAIS <span>Coin</span></h1><small>Solana</small></div>
+      <b>{info?.usdPrice ? `$${info.usdPrice.toLocaleString('en-US', {maximumSignificantDigits: 4, maximumFractionDigits: 12})}` : '—'}</b>
+    </header>
+    <dl className="kcStats">
+      <div><dt>{L('Havuz', 'Pool')}</dt><dd>{info?.liquidity != null ? `$${fmt(info.liquidity, 0)}` : '—'}</dd></div>
+      <div><dt>{L('Cüzdan sayısı', 'Holders')}</dt><dd>{info?.holders != null ? fmt(info.holders, 0) : '—'}</dd></div>
+      <div><dt>{L('Büyük cüzdanlar', 'Top holders')}</dt><dd>{share != null ? `%${fmt(share, 0)}` : '—'}</dd></div>
+    </dl>
+
+    <div className="kcBox">
+      <div className="kcSides" role="group" aria-label={L('İşlem yönü', 'Direction')}>
+        {(['buy', 'sell'] as const).map(value => <button key={value} type="button" aria-pressed={side === value} disabled={Boolean(busy)}
+          onClick={() => { setSide(value); setAmount(''); setMessage(null) }}>{value === 'buy' ? L('Al', 'Buy') : L('Sat', 'Sell')}</button>)}
+      </div>
+      <label className="kcField"><span>{L('Vereceğin', 'You pay')}</span>
+        <input inputMode="decimal" placeholder="0" value={amount} disabled={Boolean(busy)} onChange={event => { setAmount(event.target.value); setMessage(null) }}/>
+        <b>{inSymbol}</b>
+      </label>
+      {side === 'buy' && <div className="kcQuick">{QUICK.map(value => <button key={value} type="button" disabled={Boolean(busy)} onClick={() => { setAmount(value); setMessage(null) }}>{value}</button>)}</div>}
+      <div className="kcField kcOut"><span>{L('Alacağın (yaklaşık)', 'You get (approx.)')}</span>
+        <output>{receive != null ? fmt(receive, side === 'buy' ? 0 : 6) : units ? '…' : '0'}</output>
+        <b>{outSymbol}</b>
+      </div>
+      {quote && <ul className="kcDetail">
+        <li><span>{L('En az alacağın', 'Minimum received')}</span><b>{fmt(fromUnits(quote.otherAmountThreshold, DECIMALS[outputMint]), side === 'buy' ? 0 : 6)} {outSymbol}</b></li>
+        <li data-high={impact > WARN_IMPACT || undefined}><span>{L('Fiyata etkin', 'Price impact')}</span><b>%{fmt(impact)}</b></li>
+      </ul>}
+      {impact > MAX_IMPACT ? <p className="kcNote bad">{L('Bu tutar küçük havuz için çok büyük. Daha küçük bir tutar gir.', 'This amount is too large for the small pool. Enter a smaller amount.')}</p>
+        : impact > WARN_IMPACT && <p className="kcNote warn">{L('Bu işlem fiyatı belirgin şekilde oynatır; paranın bir kısmı bu farka gider.', 'This trade moves the price noticeably; part of your money is lost to that difference.')}</p>}
+
+      <label className="kcAccept"><input type="checkbox" checked={accepted} onChange={event => setAccepted(event.target.checked)}/>
+        <span>{L('KAIS, KaisTrade kurucusunun coinidir ve coinlerin büyük kısmı ondadır. Havuz çok küçük; paramın tamamını kaybedebileceğimi biliyorum.',
+          'KAIS is the KaisTrade founder’s own coin and he holds most of the supply. The pool is very small; I understand I can lose all my money.')}</span></label>
+
+      {address
+        ? <button type="button" className="kcMain" disabled={Boolean(busy) || !accepted || !quote || impact > MAX_IMPACT} onClick={() => void swap()}>{busy || (side === 'buy' ? L('KAIS al', 'Buy KAIS') : L('KAIS sat', 'Sell KAIS'))}</button>
+        : wallet
+          ? <button type="button" className="kcMain" onClick={() => void connect()}><WalletIcon aria-hidden="true"/>{L('Cüzdanı bağla', 'Connect wallet')}</button>
+          : <a className="kcMain" href={phone ? `https://phantom.app/ul/browse/${here}?ref=${encodeURIComponent(window.location.origin)}` : 'https://phantom.app/download'} target="_blank" rel="noopener noreferrer"><WalletIcon aria-hidden="true"/>{phone ? L('Phantom’da aç', 'Open in Phantom') : L('Phantom cüzdanı kur', 'Install Phantom wallet')}</a>}
+      {address && <p className="kcAddr">{L('Cüzdan', 'Wallet')}: {address.slice(0, 4)}…{address.slice(-4)}</p>}
+      {!address && !wallet && phone && <p className="kcAddr">{L('Phantom içinde KaisTrade’e bir kez daha giriş yapman gerekir.', 'You will need to sign in to KaisTrade once more inside Phantom.')}</p>}
+      {message && <p className={`kcNote ${message.tone === 'ok' ? 'ok' : message.tone === 'bad' ? 'bad' : 'warn'}`} role="status">{message.text}{message.link && <> <a href={message.link} target="_blank" rel="noopener noreferrer">{L('İşlemi gör', 'View transaction')}</a></>}</p>}
+    </div>
+
+    <div className="kcLinks">
+      <button type="button" onClick={copy}><span><small>{L('Coin adresi', 'Token address')}</small><b>{KAIS_MINT.slice(0, 8)}…{KAIS_MINT.slice(-8)}</b></span>{copied ? <Check aria-label={L('Kopyalandı', 'Copied')}/> : <Copy aria-label={L('Kopyala', 'Copy')}/>}</button>
+      <a href={`https://dexscreener.com/solana/${KAIS_POOL}`} target="_blank" rel="noopener noreferrer"><span><b>{L('Grafik ve işlemler', 'Chart and trades')}</b></span><ArrowUpRight aria-hidden="true"/></a>
+      <a href="https://www.instagram.com/kaiscoin" target="_blank" rel="noopener noreferrer"><span><b>Instagram · @kaiscoin</b></span><ArrowUpRight aria-hidden="true"/></a>
+    </div>
+    <p className="kcFoot">{L('Al-sat Jupiter üzerinden, kendi cüzdanınla yapılır. KaisTrade paranı tutmaz, işlem geri alınamaz. Yatırım tavsiyesi değildir.',
+      'Swaps go through Jupiter with your own wallet. KaisTrade never holds your funds and swaps cannot be reversed. This is not investment advice.')}</p>
+  </section>
+}
