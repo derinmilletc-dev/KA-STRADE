@@ -1,16 +1,14 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import {ChevronLeft, ChevronRight, Check, UsersRound, Settings2, Wallet, CalendarDays, FileText} from 'lucide-react'
-import {API_BASE} from './api'
-import {fetchWithTimeout} from './master-trade-request'
 import {accountRequest} from './account-settings-api'
 import {FeeCard, LiveStatus, StopTeam, Documents, KeyGuide, ManagedFaq} from './ManagedLive'
 import {FAQS} from './support-faq'
 import './managed-account.css'
 
-type Row = {id: string; symbol: string; direction?: string; created_at?: string; realized_pnl: number}
+type ReportDay = {date: string; realized: number; fees: number; net: number; trades: number}
+type Report = {month: string; days: ReportDay[]; team_actions: {at: number; action: string; detail?: string}[]; truncated?: boolean}
 type Terms = {managed_amount?: number | null; daily_profit_target: number | null; stop_at_target: boolean; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number; member_no?: string; high_ack_target?: number | null; status: string; updated_at: number | null}
 type Rules = {balance: number | null; min_balance: number; below_min?: boolean; target_ok_max?: number; target_max?: number; daily_loss_max?: number; monthly_loss_max?: number; leverage_max?: number; base?: number; balance_max?: number; balance_over?: boolean}
-type Mode = 'live' | 'demo'
 type Tab = 'setup' | 'account' | 'calendar' | 'docs'
 const TABS: {id: Tab; label: string; Icon: typeof Settings2}[] = [{id: 'setup', label: 'Kurulum', Icon: Settings2}, {id: 'account', label: 'Hesabım', Icon: Wallet}, {id: 'calendar', label: 'Takvim', Icon: CalendarDays}, {id: 'docs', label: 'Belgeler', Icon: FileText}]
 type Contract = {enabled: boolean; version: string; title: string; clauses: {title: string; text: string; items?: string[]; after?: string}[]; intro?: string | null; summary?: string[]; accepted: boolean; accepted_at: number | null; key_ready: boolean; terms_ready: boolean}
@@ -36,9 +34,8 @@ const parseAmount = (text: string): number | null => {
 const toText = (value: number | null) => value === null || value === undefined ? '' : String(value)
 
 export default function ManagedAccount({active}: {active: boolean}) {
-  const [mode, setMode] = useState<Mode>('live')
   const [tab, setTab] = useState<Tab | null>(null)
-  const [rows, setRows] = useState<Row[] | null>(null)
+  const [report, setReport] = useState<Report | null>(null)
   const [loadError, setLoadError] = useState('')
   const [cursor, setCursor] = useState(() => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth(), 1) })
   const [selected, setSelected] = useState<string | null>(null)
@@ -116,34 +113,25 @@ export default function ManagedAccount({active}: {active: boolean}) {
     catch (error) { setSignMsg(error instanceof Error ? error.message : 'Geri çekilemedi.') } finally { setSigning(false) }
   }
 
-  const load = useCallback(async () => {
-    try {
-      const res = await fetchWithTimeout(mode === 'demo' ? `${API_BASE}/v21/summary` : `${API_BASE}/v25/status`, {cache: 'no-store'})
-      if (!res.ok) throw new Error(String(res.status))
-      const body = await res.json() as {journal?: (Row & {verified_realized?: boolean})[]}
-      setRows((body.journal ?? []).filter(item => (mode !== 'demo' || item.verified_realized === true) && typeof item.realized_pnl === 'number' && Number.isFinite(item.realized_pnl)))
-      setLoadError('')
-    } catch {
-      setLoadError('İşlem sonuçları şu an okunamadı. Birazdan tekrar denenecek.')
-    }
-  }, [mode])
+  // Takvim yalnız ekibe emanet edilen Futures hesabının sonucunu gösterir (genel kazanç Performans sayfasındadır).
+  const reportMonth = monthKey(cursor)
   useEffect(() => {
     if (!active) return
-    setRows(null); void load()
-    const timer = window.setInterval(() => void load(), 30000)
-    return () => window.clearInterval(timer)
-  }, [active, load])
+    let cancelled = false
+    setReport(null); setLoadError('')
+    const run = () => accountRequest<Report>(`/managed/report?month=${reportMonth}`)
+      .then(body => { if (!cancelled) { setReport(body); setLoadError('') } })
+      .catch(error => { if (!cancelled) setLoadError(error instanceof Error ? error.message : 'Sonuçlar şu an okunamadı.') })
+    void run()
+    const timer = window.setInterval(() => void run(), 60000)
+    return () => { cancelled = true; window.clearInterval(timer) }
+  }, [active, reportMonth])
 
   const days = useMemo(() => {
-    const map = new Map<string, {net: number; count: number; trades: Row[]}>()
-    for (const row of rows ?? []) {
-      const t = new Date(row.created_at ?? 0); if (Number.isNaN(t.getTime())) continue
-      const key = dayKey(t); const cur = map.get(key) ?? {net: 0, count: 0, trades: []}
-      cur.net += row.realized_pnl; cur.count += 1; cur.trades.push(row); map.set(key, cur)
-    }
-    for (const value of map.values()) value.net = Math.round(value.net * 100) / 100 + 0   // 0,005'ten küçük farklar "−0.0" görünmesin
+    const map = new Map<string, {net: number; count: number; realized: number; fees: number}>()
+    for (const row of report?.days ?? []) map.set(row.date, {net: Math.round(row.net * 100) / 100 + 0, count: row.trades, realized: row.realized, fees: row.fees})
     return map
-  }, [rows])
+  }, [report])
 
   const month = useMemo(() => {
     const key = monthKey(cursor)
@@ -169,6 +157,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
   const monthLoss = month.net < 0 ? Math.abs(month.net) : 0
   const monthLimitHit = !!terms?.monthly_loss_limit && monthLoss >= terms.monthly_loss_limit
   const detail = selected ? days.get(selected) : undefined
+  const dayActions = (selected ? report?.team_actions ?? [] : []).filter(item => new Date(item.at * 1000).toISOString().slice(0, 10) === selected)
 
   const targetValue = parseAmount(target)
   const rulesKnown = !!rules && rules.balance !== null && rules.target_max !== undefined
@@ -299,15 +288,12 @@ export default function ManagedAccount({active}: {active: boolean}) {
 
     {current === 'docs' && <>
     <Documents accepted={!!contract?.accepted} version={contract?.version}/>
-    <KeyGuide/>
+    <KeyGuide open={!contract?.key_ready}/>
     <ManagedFaq items={FAQS.filter(item => item.category === 'managed')}/>
     </>}
 
     {current === 'calendar' && <>
-    <div className="mgMode" role="tablist" aria-label="Hesap türü">
-      <button type="button" role="tab" aria-selected={mode === 'live'} className={mode === 'live' ? 'on' : ''} onClick={() => setMode('live')}>Canlı</button>
-      <button type="button" role="tab" aria-selected={mode === 'demo'} className={mode === 'demo' ? 'on' : ''} onClick={() => setMode('demo')}>Demo</button>
-    </div>
+    <p className="mgScope"><UsersRound aria-hidden="true"/><span><b>Yönetilen hesap</b> Burada yalnızca ekibe emanet ettiğin Futures hesabının sonuçları görünür. Genel kazancını Performans sayfasından izleyebilirsin.</span></p>
 
     <section className="mgCard" aria-labelledby="mg-cal">
       <div className="mgMonthBar">
@@ -334,15 +320,21 @@ export default function ManagedAccount({active}: {active: boolean}) {
           </button>
         })}
       </div>
-      <p className="mgLegend"><span className="up">Kâr</span><span className="down">Zarar</span><span className="tick">Hedefe ulaşıldı</span><span className="lim">Kayıp limiti aşıldı</span><span className="cnt">Sağ üst: işlem sayısı</span></p>
+      <p className="mgLegend"><span className="up">Kâr</span><span className="down">Zarar</span><span className="tick">Hedefe ulaşıldı</span><span className="lim">Kayıp limiti aşıldı</span><span className="cnt">Sağ üst: işlem sayısı</span><span className="cnt">Günler UTC saatine göredir</span></p>
     </section>
 
     {detail && selected && <section className="mgCard" aria-label="Gün detayı">
       <h3>{Number(selected.slice(8))} {monthTitle(cursor)}</h3>
       <div className="mgTotal"><span>Gün sonucu</span><b className={detail.net > 0 ? 'win' : detail.net < 0 ? 'loss' : ''}>{signed(detail.net)} <small>USDT</small></b></div>
-      <ul className="mgTrades">{[...detail.trades].sort((a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime()).map(row => <li key={row.id}>
-        <span><b>{row.symbol.replace('USDT', '')}</b><small>{row.direction === 'SHORT' ? 'SHORT' : row.direction === 'LONG' ? 'LONG' : ''} · {new Date(row.created_at ?? 0).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'})}</small></span>
-        <em className={row.realized_pnl >= 0 ? 'win' : 'loss'}>{signed(row.realized_pnl)}</em></li>)}</ul>
+      <dl className="mgStats mgDayStats">
+        <div><dt>Gerçekleşen</dt><dd className={detail.realized > 0 ? 'win' : detail.realized < 0 ? 'loss' : ''}>{signed(detail.realized)}</dd></div>
+        <div><dt>Komisyon ve fonlama</dt><dd>{signed(detail.fees)}</dd></div>
+        <div><dt>Kapanan işlem</dt><dd>{detail.count}</dd></div>
+      </dl>
+      {dayActions.length > 0 && <><h4 className="mgSubTitle">Ekibin o günkü işlemleri</h4>
+      <ul className="mgTrades">{dayActions.map((row, index) => <li key={`${row.at}-${index}`}>
+        <span><b>{row.action === 'order_open' ? 'İşlem açıldı' : 'İşlem kapatıldı'}</b><small>{row.detail || '—'}</small></span>
+        <em>{new Date(row.at * 1000).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'})}</em></li>)}</ul></>}
     </section>}
 
     <section className="mgCard" aria-label="Ay özeti">
@@ -355,8 +347,9 @@ export default function ManagedAccount({active}: {active: boolean}) {
         <div><dt>En iyi gün</dt><dd className={month.best !== null && month.best > 0 ? 'win' : ''}>{month.best === null ? '—' : signed(month.best)}</dd></div>
         <div><dt>En kötü gün</dt><dd className={month.worst !== null && month.worst < 0 ? 'loss' : ''}>{month.worst === null ? '—' : signed(month.worst)}</dd></div>
       </dl>
-      {rows !== null && rows.length === 0 && <p className="mgEmpty">Bu hesapta henüz kapanmış işlem yok. İşlem kapandıkça takvim dolar.</p>}
-      {rows === null && !loadError && <p className="mgEmpty">Sonuçlar yükleniyor…</p>}
+      {report !== null && report.days.length === 0 && <p className="mgEmpty">Bu ayda ekibin yönettiği hesapta kapanmış işlem yok. İşlem kapandıkça takvim dolar.</p>}
+      {report === null && !loadError && <p className="mgEmpty">Sonuçlar yükleniyor…</p>}
+      {report?.truncated && <p className="mgEmpty">Bu ayın kayıtları çok fazla; liste kısaltıldı. Tam döküm için aylık raporu indir.</p>}
     </section>
     </>}
   </div>

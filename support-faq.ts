@@ -217,25 +217,25 @@ export const FAQS: Faq[] = [
     "id": "m6",
     "category": "managed",
     "q": "Ekibi nasıl durdururum?",
-    "a": "Kais Yönetsin sayfasındaki \"Ekibi şimdi durdur\" düğmesine bas. Onayın geri çekilir ve ekip yeni işlem açamaz. İstersen Binance'ten anahtarı da silebilirsin. Açık pozisyonları kendin kapatmalısın."
+    "a": "\"Hesabım\" sekmesindeki \"Ekibi şimdi durdur\" düğmesine bas. Onayın geri çekilir ve ekip yeni işlem açamaz. İstersen Binance'ten anahtarı da silebilirsin. Açık pozisyonları kendin kapatmalısın."
   },
   {
     "id": "m7",
     "category": "managed",
     "q": "Ekip hesabımda ne zaman işlem açtı, nereden görürüm?",
-    "a": "Kais Yönetsin sayfasında \"Hesabında şu an\" kartı anlık durumu, erişim kaydı ise ekibin yaptıklarını gösterir. İşlem açıldığında ve kapandığında e-posta da alırsın."
+    "a": "\"Hesabım\" sekmesindeki \"Hesabın şu an\" kartı anlık durumu, erişim kaydı ise ekibin yaptıklarını gösterir. Günlük sonuçlarını \"Takvim\" sekmesinde görürsün. İşlem açıldığında ve kapandığında e-posta da alırsın."
   },
   {
     "id": "m8",
     "category": "managed",
     "q": "Ücret nedir?",
-    "a": "Ücret sabit aylık bir tutardır ve kazancından pay alınmaz. Tutar ve ödeme ekranı henüz açılmadı; açıldığında sayfada gösterilir."
+    "a": "Ücret, ekibe emanet ettiğin tutarın %12'si kadar sabit bir aylık tutardır (örnek: 100 USDT için 12 USDT). Kâr da zarar da olsa ödenir; kazancından pay alınmaz. Ödemeyi \"Hesabım\" sekmesinden kripto ile yaparsın. Her dönem 30 gündür ve kendiliğinden yenilenmez."
   },
   {
     "id": "m9",
     "category": "managed",
     "q": "Raporumu nereden alırım?",
-    "a": "Kais Yönetsin sayfasındaki \"Belgelerin\" bölümünden istediğin ayın raporunu CSV olarak, onayladığın sözleşmeyi de kopya olarak indirebilirsin."
+    "a": "\"Belgeler\" sekmesinden istediğin ayın raporunu CSV olarak, onayladığın sözleşmenin kopyasını da indirebilirsin."
   },
   {
     "id": "m10",
