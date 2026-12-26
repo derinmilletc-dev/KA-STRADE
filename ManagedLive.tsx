@@ -176,7 +176,7 @@ export function KeyGuide({open}: {open?: boolean}) {
     'Güvenlik için IP kısıtlaması varsa, KaisTrade\'in gösterdiği IP adresini ekle.',
     'Anahtarı ve gizli anahtarı Master Trade > Bağlantı bölümüne gir. Başka kimseye gönderme.',
   ]
-  return <details className="mgCard mgx mgxGuide" open={open}>
+  return <details id="mg-key-guide" className="mgCard mgx mgxGuide" open={open}>
     <summary><i aria-hidden="true"><KeyRound/></i><span><b>Binance anahtarı nasıl açılır?</b><small>6 adımda, para çekme izni kapalı</small></span><ChevronDown aria-hidden="true"/></summary>
     <ol>{steps.map(step => <li key={step}>{step}</li>)}</ol>
   </details>

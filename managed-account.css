@@ -273,3 +273,20 @@ html body #root main.v26App .mg .mgNo .mgCopy span{color:inherit!important;font-
 html body #root main.v26App .mg .mgNo .mgCopy svg{width:16px!important;height:16px!important;color:#2ebd85!important}
 html body #root main.v26App .mg .mgBlock{margin:10px 0 0!important;padding:10px 12px!important;border-radius:10px!important;background:rgba(227,179,65,.09)!important;color:#e3b341!important;font-size:12.5px!important;line-height:1.5!important}
 html body #root main.v26App .mg .mgSave:disabled{background:#232731!important;color:#a1a5ad!important}
+/* Anahtar rehberi bağlantısı, kurulum tamam kartı */
+html body #root main.v26App .mg .mgLink{align-self:flex-start!important;margin:6px 0 0!important;padding:0!important;min-height:28px!important;border:0!important;background:none!important;color:#2ebd85!important;font:inherit!important;font-size:12.5px!important;font-weight:600!important;text-decoration:underline!important;text-underline-offset:3px!important;cursor:pointer!important}
+html body #root main.v26App .mg .mgDone{display:flex!important;flex-direction:column!important;gap:14px!important;background:linear-gradient(180deg,rgba(46,189,133,.08),rgba(46,189,133,0) 60%),#111318!important;border:1px solid rgba(46,189,133,.22)!important}
+html body #root main.v26App .mg .mgDoneHead{display:flex!important;gap:12px!important;align-items:flex-start!important}
+html body #root main.v26App .mg .mgDoneHead>i{flex:none!important;display:flex!important;align-items:center!important;justify-content:center!important;width:44px!important;height:44px!important;border-radius:12px!important;background:rgba(46,189,133,.16)!important;color:#2ebd85!important}
+html body #root main.v26App .mg .mgDoneHead>i svg{width:22px!important;height:22px!important}
+html body #root main.v26App .mg .mgDoneHead h3{margin:0 0 4px!important}
+html body #root main.v26App .mg .mgDoneHead p{margin:0!important;color:#b4b7bf!important;font-size:13px!important;line-height:1.5!important}
+html body #root main.v26App .mg .mgDoneList{display:flex!important;flex-direction:column!important;gap:8px!important;margin:0!important;padding:0!important;list-style:none!important}
+html body #root main.v26App .mg .mgDoneList button{display:flex!important;align-items:center!important;gap:12px!important;width:100%!important;min-height:56px!important;margin:0!important;padding:10px 12px!important;border:0!important;border-radius:12px!important;background:#171a21!important;color:#fff!important;font:inherit!important;text-align:left!important;cursor:pointer!important}
+html body #root main.v26App .mg .mgDoneList button>i{flex:none!important;display:flex!important;align-items:center!important;justify-content:center!important;width:36px!important;height:36px!important;border-radius:10px!important;background:#1f232b!important;color:#2ebd85!important}
+html body #root main.v26App .mg .mgDoneList button>i svg{width:18px!important;height:18px!important}
+html body #root main.v26App .mg .mgDoneList button>span{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important;flex:1 1 auto!important}
+html body #root main.v26App .mg .mgDoneList b{font-size:14px!important;font-weight:600!important;color:#fff!important}
+html body #root main.v26App .mg .mgDoneList small{font-size:12px!important;color:#8e8e93!important;line-height:1.4!important}
+html body #root main.v26App .mg .mgDoneList button>svg{flex:none!important;width:18px!important;height:18px!important;color:#6f727b!important}
+html body #root main.v26App .mg .mgxGuide,html body #root main.v26App .mg h3#mg-terms{scroll-margin-top:96px!important}
