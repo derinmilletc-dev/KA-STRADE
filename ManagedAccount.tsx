@@ -3,12 +3,11 @@ import {ChevronLeft, ChevronRight, Check, ShieldCheck} from 'lucide-react'
 import {API_BASE} from './api'
 import {fetchWithTimeout} from './master-trade-request'
 import {accountRequest} from './account-settings-api'
-import ManagedTeam from './ManagedTeam'
 import './managed-account.css'
 
 type Row = {id: string; symbol: string; direction?: string; created_at?: string; realized_pnl: number}
-type Terms = {daily_profit_target: number | null; stop_at_target: boolean; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number; member_no?: string; high_ack_target?: number | null; status: string; updated_at: number | null}
-type Rules = {balance: number | null; min_balance: number; below_min?: boolean; target_ok_max?: number; target_max?: number; daily_loss_max?: number; monthly_loss_max?: number; leverage_max?: number}
+type Terms = {managed_amount?: number | null; daily_profit_target: number | null; stop_at_target: boolean; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number; member_no?: string; high_ack_target?: number | null; status: string; updated_at: number | null}
+type Rules = {balance: number | null; min_balance: number; below_min?: boolean; target_ok_max?: number; target_max?: number; daily_loss_max?: number; monthly_loss_max?: number; leverage_max?: number; base?: number; balance_max?: number; balance_over?: boolean}
 type Mode = 'live' | 'demo'
 type Contract = {enabled: boolean; version: string; title: string; clauses: {title: string; text: string}[]; accepted: boolean; accepted_at: number | null; key_ready: boolean; terms_ready: boolean}
 
@@ -44,12 +43,25 @@ export default function ManagedAccount({active}: {active: boolean}) {
   const [stopAtTarget, setStopAtTarget] = useState(true); const [leverage, setLeverage] = useState(5)
   const [contract, setContract] = useState<Contract | null>(null)
   const [accessLog, setAccessLog] = useState<{at: number; by: string; action: string}[]>([])
-  const [rules, setRules] = useState<Rules | null>(null); const [ackHigh, setAckHigh] = useState(false)
+  const [rawRules, setRules] = useState<Rules | null>(null); const [managedAmount, setManagedAmount] = useState(''); const [ackHigh, setAckHigh] = useState(false)
   const [reading, setReading] = useState(false); const [agreeRead, setAgreeRead] = useState(false); const [agreeLoss, setAgreeLoss] = useState(false)
   const [signing, setSigning] = useState(false); const [signMsg, setSignMsg] = useState('')
   const [saving, setSaving] = useState(false); const [message, setMessage] = useState<{kind: 'ok' | 'error'; text: string} | null>(null)
 
+  // Oranlar, ekibe emanet edilen tutardan (bakiye daha azsa bakiyeden) hesaplanır; hesapta en çok %20 fazlası olabilir.
+  const rules = useMemo<Rules | null>(() => {
+    if (!rawRules || rawRules.balance === null || rawRules.balance === undefined) return rawRules
+    const amount = parseAmount(managedAmount)
+    const bal = rawRules.balance
+    const base = amount && !Number.isNaN(amount) && amount > 0 ? Math.min(bal, amount) : bal
+    const r2 = (v: number) => Math.round(v * 100) / 100
+    const cap = base < 500 ? 3 : base < 2000 ? 5 : base < 10000 ? 10 : 20
+    const out: Rules = {...rawRules, base: r2(base), target_ok_max: r2(base * 0.02), target_max: r2(base * 0.04), daily_loss_max: r2(base * 0.05), monthly_loss_max: r2(base * 0.2), leverage_max: cap}
+    if (amount && !Number.isNaN(amount) && amount > 0) { out.balance_max = r2(amount * 1.2); out.balance_over = bal > amount * 1.2 + 1e-9 }
+    return out
+  }, [rawRules, managedAmount])
   const fill = (value: Terms) => {
+    setManagedAmount(toText(value.managed_amount ?? null))
     setTerms(value); setTarget(toText(value.daily_profit_target)); setDailyLoss(toText(value.daily_loss_limit))
     setMonthlyLoss(toText(value.monthly_loss_limit)); setStopAtTarget(value.stop_at_target); setLeverage(value.max_leverage)
   }
@@ -156,24 +168,27 @@ export default function ManagedAccount({active}: {active: boolean}) {
     const values = [target, dailyLoss, monthlyLoss].map(parseAmount)
     if (values.some(v => v !== null && (Number.isNaN(v) || v <= 0))) return 'Tutarlar 0\'dan büyük bir sayı olmalı.'
     const [tgt, daily, monthly] = values
+    const amountValue = parseAmount(managedAmount)
+    if (amountValue !== null && (Number.isNaN(amountValue) || amountValue < 100)) return 'Ekibe emanet edeceğin tutar en az 100 USDT olmalı.'
+    if (rulesKnown && rules?.balance_over) return `Futures hesabında ${money(rules.balance ?? 0)} USDT var ama ekibe ${money(amountValue ?? 0)} USDT emanet ediyorsun. Kayıp anlarında fazladan para gitmesin diye hesapta en çok ${money(rules.balance_max ?? 0)} USDT olmalı. Fazlasını başka cüzdana aktar ya da emanet tutarını yükselt.`
     if (daily && monthly && monthly < daily) return 'Aylık kayıp limiti, günlük kayıp limitinden küçük olamaz.'
     if (rulesKnown && rules) {
-      if (tgt && tgt > (rules.target_max ?? 0)) return `Günlük hedef bakiyene göre gerçekçi değil. ${money(rules.balance ?? 0)} USDT bakiyeyle günlük hedef en çok ${money(rules.target_max ?? 0)} USDT olabilir.`
+      if (tgt && tgt > (rules.target_max ?? 0)) return `Günlük hedef gerçekçi değil. ${money(rules.base ?? rules.balance ?? 0)} USDT üzerinden günlük hedef en çok ${money(rules.target_max ?? 0)} USDT olabilir.`
       if (daily && daily > (rules.daily_loss_max ?? 0)) return `Günlük kayıp limiti en çok ${money(rules.daily_loss_max ?? 0)} USDT olabilir.`
       if (monthly && monthly > (rules.monthly_loss_max ?? 0)) return `Aylık kayıp limiti en çok ${money(rules.monthly_loss_max ?? 0)} USDT olabilir.`
-      if (leverage > (rules.leverage_max ?? 20)) return `Bu bakiyede en yüksek kaldıraç ${rules.leverage_max}x olabilir.`
+      if (leverage > (rules.leverage_max ?? 20)) return `Bu tutarda en yüksek kaldıraç ${rules.leverage_max}x olabilir.`
     }
     if (targetHigh && !targetAcked && !ackHigh) return ''
     return ''
   })()
   const needsAck = targetHigh && !targetAcked && !ackHigh
-  const dirty = !terms || toText(terms.daily_profit_target) !== target.trim() || toText(terms.daily_loss_limit) !== dailyLoss.trim() || toText(terms.monthly_loss_limit) !== monthlyLoss.trim() || terms.stop_at_target !== stopAtTarget || terms.max_leverage !== leverage || (targetHigh && !targetAcked)
+  const dirty = !terms || toText(terms.daily_profit_target) !== target.trim() || toText(terms.daily_loss_limit) !== dailyLoss.trim() || toText(terms.monthly_loss_limit) !== monthlyLoss.trim() || toText(terms.managed_amount ?? null) !== managedAmount.trim() || terms.stop_at_target !== stopAtTarget || terms.max_leverage !== leverage || (targetHigh && !targetAcked)
 
   const save = async () => {
     if (saving || problem || needsAck) return
     setSaving(true); setMessage(null)
     try {
-      const body = {daily_profit_target: parseAmount(target), daily_loss_limit: parseAmount(dailyLoss), monthly_loss_limit: parseAmount(monthlyLoss), stop_at_target: stopAtTarget, max_leverage: leverage, ...(targetHigh && ackHigh ? {acknowledge_high_target: true} : {})}
+      const body = {managed_amount: parseAmount(managedAmount), daily_profit_target: parseAmount(target), daily_loss_limit: parseAmount(dailyLoss), monthly_loss_limit: parseAmount(monthlyLoss), stop_at_target: stopAtTarget, max_leverage: leverage, ...(targetHigh && ackHigh ? {acknowledge_high_target: true} : {})}
       fill(await accountRequest<Terms>('/managed/terms', {method: 'PUT', body: JSON.stringify(body)}))
       setAckHigh(false)
       setMessage({kind: 'ok', text: 'Şartların kaydedildi.'})
@@ -200,7 +215,9 @@ export default function ManagedAccount({active}: {active: boolean}) {
 
     <section className="mgCard" aria-labelledby="mg-terms">
       <h3 id="mg-terms">Şartlarım</h3>
-      {field('Günlük hedef', target, setTarget, rulesKnown && rules ? `Bakiyen ${money(rules.balance ?? 0)} USDT. Günlük hedef en çok ${money(rules.target_max ?? 0)} USDT olabilir; ${money(rules.target_ok_max ?? 0)} USDT üstü yüksek sayılır. Bu bir söz değil, senin seçtiğin hedeftir.` : 'Bir günde kazanmak istediğin tutar. Bu bir söz değil, senin seçtiğin hedeftir. Bakiyene göre sınırlar, Binance anahtarını bağlayınca burada görünür.')}
+      {field('Ekibe emanet edeceğim tutar', managedAmount, setManagedAmount, rulesKnown && rules ? `Futures hesabında ${money(rules.balance ?? 0)} USDT var. Ekip yalnızca bu tutarla çalışır; hesapta en çok ${money(rules.balance_max ?? (rules.balance ?? 0) * 1.2)} USDT (%20 fazlası) olmalı. Örnek: 100 USDT emanet edersen hesapta en çok 120 USDT olmalı; böylece kayıpta fazladan para gitmez.` : 'Ekibin kullanacağı tutar. Hesabındaki para bu tutarın en çok %20 fazlası olabilir (100 USDT için en çok 120 USDT). Fazlasını başka cüzdana aktar.')}
+      {rules?.balance_over && <p className="mgMsg bad" role="status">Hesabında {money(rules.balance ?? 0)} USDT var; emanet tutarının en çok %20 fazlası ({money(rules.balance_max ?? 0)} USDT) olabilir. Fazlasını başka cüzdana aktar ya da tutarı yükselt.</p>}
+      {field('Günlük hedef', target, setTarget, rulesKnown && rules ? `Hesaplama tutarı ${money(rules.base ?? rules.balance ?? 0)} USDT. Günlük hedef en çok ${money(rules.target_max ?? 0)} USDT olabilir; ${money(rules.target_ok_max ?? 0)} USDT üstü yüksek sayılır. Bu bir söz değil, senin seçtiğin hedeftir.` : 'Bir günde kazanmak istediğin tutar. Bu bir söz değil, senin seçtiğin hedeftir. Bakiyene göre sınırlar, Binance anahtarını bağlayınca burada görünür.')}
       {targetHigh && !targetAcked && <label className="mgCheck"><input type="checkbox" checked={ackHigh} onChange={event => setAckHigh(event.target.checked)}/><span>Bu hedef yüksek: zarar etme riskimin belirgin arttığını anladım.</span></label>}
       {rules?.below_min && <p className="mgMsg bad" role="status">Ekip yönetimi için Futures hesabında en az {money(rules.min_balance, 0)} USDT olmalı. Şu an {money(rules.balance ?? 0)} USDT.</p>}
       <label className="mgSwitch"><input type="checkbox" checked={stopAtTarget} onChange={event => setStopAtTarget(event.target.checked)}/><span aria-hidden="true"><i/></span><b>Hedefe ulaşınca o gün dursun</b></label>
@@ -209,7 +226,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
       <div className="mgField">
         <span>En yüksek kaldıraç</span>
         <div className="mgSeg" role="group" aria-label="En yüksek kaldıraç">{LEVERAGES.map(item => <button key={item} type="button" aria-pressed={leverage === item} disabled={rulesKnown && item > (rules?.leverage_max ?? 20)} onClick={() => setLeverage(item)}>{item}x</button>)}</div>
-        <small>Kaldıraç yükseldikçe kâr da zarar da hızlı büyür.{rulesKnown && rules ? ` Bu bakiyede en çok ${rules.leverage_max}x.` : ''}</small>
+        <small>Kaldıraç yükseldikçe kâr da zarar da hızlı büyür.{rulesKnown && rules ? ` Bu tutarda en çok ${rules.leverage_max}x.` : ''}</small>
       </div>
       {(problem || message) && <p className={`mgMsg ${problem || message?.kind === 'error' ? 'bad' : 'good'}`} role="status">{problem || message?.text}</p>}
       <button type="button" className="mgSave" disabled={saving || !!problem || needsAck || !dirty} onClick={() => void save()}>{saving ? 'Kaydediliyor…' : !dirty && terms ? <><Check aria-hidden="true"/>Kayıtlı</> : 'Şartlarımı kaydet'}</button>
@@ -239,8 +256,6 @@ export default function ManagedAccount({active}: {active: boolean}) {
       <h3 id="mg-log">Ekip erişim kaydı</h3>
       <ul className="mgTrades">{accessLog.slice(0, 5).map((entry, index) => <li key={`${entry.at}-${index}`}><span><b>{entry.by}</b><small>Hesabın görüntülendi</small></span><em>{new Date(entry.at * 1000).toLocaleString('tr-TR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</em></li>)}</ul>
     </section>}
-
-    <ManagedTeam active={active}/>
 
     <div className="mgMode" role="tablist" aria-label="Hesap türü">
       <button type="button" role="tab" aria-selected={mode === 'live'} className={mode === 'live' ? 'on' : ''} onClick={() => setMode('live')}>Canlı</button>

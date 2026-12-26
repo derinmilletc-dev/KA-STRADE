@@ -40,7 +40,7 @@ function LiveTradingErrorsPanel() {
   </SectionCard>
 }
 import { useEffect, useRef, useState } from 'react'
-import { Activity, AlertTriangle, ArrowUpRight, CalendarClock, CheckCircle2, ChevronRight, CreditCard, Crown, Database, ExternalLink, Gauge, Globe, Inbox, LayoutDashboard, LogOut, Menu, RefreshCw, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, UserPlus, UserRound, Users, X } from 'lucide-react'
+import { Activity, AlertTriangle, Briefcase, ArrowUpRight, CalendarClock, CheckCircle2, ChevronRight, CreditCard, Crown, Database, ExternalLink, Gauge, Globe, Inbox, LayoutDashboard, LogOut, Menu, RefreshCw, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, UserPlus, UserRound, Users, X } from 'lucide-react'
 import { API_BASE, userSessionToken } from './api'
 import { CUSTOMER_ORIGIN } from './account-surface'
 import './admin.css'
@@ -54,6 +54,7 @@ import AdminNowPayments from './AdminNowPayments'
 import AdminAiSpend from './AdminAiSpend'
 import TrialLiveUsage from './TrialLiveUsage'
 import AdminFounding from './AdminFounding'
+import AdminManaged from './AdminManaged'
 import AdminOriginalRisk from './AdminOriginalRisk'
 import AdminMaintenanceSchedule from './AdminMaintenanceSchedule'
 import {useKaisErrorReaction} from './useKaisPageReactions'
@@ -68,7 +69,7 @@ type ErrorEvent = {id:number;fingerprint:string;source:string;service?:string;ki
 type ErrorResponse = {items:ErrorEvent[];total:number;limit:number;offset:number}
 type MaintenanceMode = 'NORMAL'|'MAINTENANCE'|'EMERGENCY'
 type MaintenanceState = {mode:MaintenanceMode;reason:string;updated_at:number|null;updated_by:string|null;scheduled_at:number|null;now?:number}
-type Section = 'overview'|'users'|'subscriptions'|'activity'|'security'|'system'|'incidents'|'trading'|'approvals'|'moderator'|'binance-payments'|'founding'
+type Section = 'overview'|'users'|'subscriptions'|'activity'|'security'|'system'|'incidents'|'trading'|'approvals'|'moderator'|'binance-payments'|'founding'|'managed'
 type FoundingSnapshot = {counts:Record<string,number>;settings:{seats:number;launch_at:string|null;applications_open:boolean}}
 type NavItem = [Section,string,typeof LayoutDashboard]
 
@@ -92,12 +93,13 @@ const healthServiceForName = (name:string) => { const value = name.toLowerCase()
 /** Menü grupları: en sık kullanılan iş üstte. */
 const NAV_GROUPS:[string,NavItem[]][] = [
   ['Genel',[['overview','Özet',LayoutDashboard]]],
-  ['Üyelik',[['founding','Founding 30',Crown],['users','Kullanıcılar',Users],['subscriptions','Abonelikler',SlidersHorizontal],['binance-payments','Ödemeler',CreditCard],['approvals','Onaylar',Inbox]]],
+  ['Üyelik',[['founding','Founding 30',Crown],['users','Kullanıcılar',Users],['managed','Kais Yönetsin',Briefcase],['subscriptions','Abonelikler',SlidersHorizontal],['binance-payments','Ödemeler',CreditCard],['approvals','Onaylar',Inbox]]],
   ['Operasyon',[['system','Sistem durumu',Database],['incidents','Olaylar',AlertTriangle],['activity','Aktivite',Activity],['security','Güvenlik',ShieldCheck]]],
   ['Araçlar',[['trading','Risk kontrolü',Gauge],['moderator','Moderatör Paneli',Users]]],
 ]
 const SECTION_META:Record<Section,[string,string]> = {
   overview:['Özet','Bugün ilgilenmen gerekenler ve sistemin genel durumu.'],
+  managed:['Kais Yönetsin','Sözleşmesi onaylı üyelerin hesapları, sınırları ve ekip erişim kaydı. Salt okunur.'],
   founding:['Founding 30','Başvurular, davetler ve kurucu üye koltukları.'],
   users:['Kullanıcılar','Hesaplar, üyelik ve güvenlik durumu.'],
   subscriptions:['Abonelikler','Kim hangi planda; başlangıç ve bitiş tarihleri.'],
@@ -110,7 +112,7 @@ const SECTION_META:Record<Section,[string,string]> = {
   trading:['Risk kontrolü','Kullanıcı risk ayarlarında yapılan değişiklikler.'],
   moderator:['Moderatör Paneli',''],
 }
-const DEEP_LINKS:Section[] = ['overview','users','subscriptions','activity','security','system','incidents','trading','approvals','binance-payments','founding']
+const DEEP_LINKS:Section[] = ['overview','users','subscriptions','activity','security','system','incidents','trading','approvals','binance-payments','founding','managed']
 
 export default function AdminPanel({token,onBack}:{token:string;onBack:()=>void}) {
   const [overview,setOverview] = useState<Overview|null>(null); const [health,setHealth] = useState<HealthSnapshot|null>(null); const [maintenance,setMaintenance] = useState<MaintenanceState|null>(null); const [maintenanceBusy,setMaintenanceBusy] = useState(false); const [confirmMode,setConfirmMode] = useState<MaintenanceMode|null>(null); const [section,setSection] = useState<Section>('overview'); const [query,setQuery] = useState(''); const [filter,setFilter] = useState('ALL'); const [page,setPage] = useState(1); const [selected,setSelected] = useState<Customer|null>(null); const [notice,setNotice] = useState<{kind:'success'|'error';text:string}|null>(null); const [busy,setBusy] = useState(false); const [healthBusy,setHealthBusy] = useState(false); const [mobileOpen,setMobileOpen] = useState(false); const [pendingPayments,setPendingPayments] = useState(0); const [founding,setFounding] = useState<FoundingSnapshot|null>(null); const lastErrorTotal = useRef<number|null>(null); const searchRef = useRef<HTMLInputElement>(null); const pageSize = 50
@@ -183,6 +185,7 @@ export default function AdminPanel({token,onBack}:{token:string;onBack:()=>void}
         {section === 'approvals' && <AdminApprovals/>}
         {section === 'binance-payments' && <><AdminNowPayments/><TrialLiveUsage load={loadTrialLive}/><AdminBinancePayments/></>}
         {section === 'founding' && <AdminFounding/>}
+        {section === 'managed' && <AdminManaged/>}
       </div>
     </section>
     {selected && <AdminAccountDetail key={selected.id} id={selected.id} onClose={() => setSelected(null)} onChanged={() => void refresh()} />}

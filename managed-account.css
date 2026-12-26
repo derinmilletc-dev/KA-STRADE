@@ -135,15 +135,3 @@ html body #root main.v26App .mg .mgNo{display:grid!important;grid-template-colum
 html body #root main.v26App .mg .mgNo span{color:#8e8e93!important;font-size:12px!important}
 html body #root main.v26App .mg .mgNo b{color:#fff!important;font-size:15px!important;font-weight:700!important;letter-spacing:.04em!important;font-variant-numeric:tabular-nums!important}
 html body #root main.v26App .mg .mgNo small{grid-column:1/-1!important;color:#6f727b!important;font-size:11.5px!important;line-height:1.4!important}
-html body #root main.v26App .mg .mgHint{color:#8e8e93!important;font-size:12px!important;line-height:1.45!important}
-html body #root main.v26App .mg .mgMembers{display:flex!important;flex-direction:column!important;list-style:none!important;gap:6px!important}
-html body #root main.v26App .mg .mgMembers>li{border-radius:10px!important;background:#171a21!important;overflow:hidden!important}
-html body #root main.v26App .mg .mgMembers>li>button{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;width:100%!important;min-height:52px!important;padding:8px 12px!important;border:0!important;background:transparent!important;color:#fff!important;font-family:inherit!important;text-align:left!important;cursor:pointer!important}
-html body #root main.v26App .mg .mgMembers>li>button span{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important}
-html body #root main.v26App .mg .mgMembers>li>button b{font-size:14px!important;font-weight:600!important;letter-spacing:.03em!important}
-html body #root main.v26App .mg .mgMembers>li>button small{color:#8e8e93!important;font-size:11.5px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
-html body #root main.v26App .mg .mgMembers>li>button em{flex:none!important;font-style:normal!important;color:#8e8e93!important;font-size:12px!important}
-html body #root main.v26App .mg .mgMemberBody{display:flex!important;flex-direction:column!important;gap:10px!important;padding:4px 12px 12px!important}
-html body #root main.v26App .mg .mgMemberBody .mgStats{grid-template-columns:1fr!important}
-html body #root main.v26App .mg .mgMemberBody .mgStats div:nth-child(2){border-top:1px solid #23262e!important}
-html body #root main.v26App .mg .mgMemberBody .mgStats dd{white-space:nowrap!important}

@@ -73,7 +73,7 @@ def make_ready(client, monkeypatch, who="m1"):
     monkeypatch.setattr(managed, "live_key_ready", AsyncMock(return_value=True))
     monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=1000.0))
     headers = M1() if who == "m1" else M2()
-    assert client.put("/api/v22/managed/terms", json={"daily_profit_target": 10, "daily_loss_limit": 20, "monthly_loss_limit": 100}, headers=headers).status_code == 200
+    assert client.put("/api/v22/managed/terms", json={"managed_amount": 1000, "daily_profit_target": 10, "daily_loss_limit": 20, "monthly_loss_limit": 100}, headers=headers).status_code == 200
     body = {"version": final["version"], "understands_loss": True, "confirm": True}
     assert client.post("/api/v22/managed/contract/accept", json=body, headers=headers).status_code == 200
 
@@ -101,7 +101,7 @@ def test_only_owner_even_when_open(client, monkeypatch):
 
 def test_lists_only_contract_accepted_members(client, monkeypatch):
     make_ready(client, monkeypatch, "m1")
-    client.put("/api/v22/managed/terms", json={"daily_loss_limit": 5}, headers=M2())     # m2 şart kaydetti ama onaylamadı
+    client.put("/api/v22/managed/terms", json={"managed_amount": 1000, "daily_loss_limit": 5}, headers=M2())     # m2 şart kaydetti ama onaylamadı
     monkeypatch.setenv("KAISTRADE_MANAGED_TEAM_ENABLED", "1")
     rows = client.get("/api/v22/managed/admin/members", headers=OWNER()).json()["members"]
     assert [row["member_no"] for row in rows] == [managed.member_no("m1")]
@@ -120,13 +120,18 @@ def test_detail_is_read_only_logged_and_verifies_withdrawal(client, monkeypatch)
     monkeypatch.setenv("KAISTRADE_MANAGED_TEAM_ENABLED", "1")
     monkeypatch.setattr(team, "member_credentials", AsyncMock(return_value=("k" * 20, "s" * 20)))
     from app import exchange_connections as exchange
-    info = {"wallet_balance": 1000.0, "available_balance": 900.0, "unrealized_pnl": 1.5, "clock_offset_ms": 0, "api_permissions": {"withdrawal_check": "VERIFIED"}}
-    account = {"positions": [{"symbol": "BTCUSDT", "positionAmt": "0.01", "entryPrice": "90000", "unrealizedProfit": "1.5", "leverage": "3"}, {"symbol": "ETHUSDT", "positionAmt": "0"}]}
-    with patch.object(exchange, "test_binance_credentials", AsyncMock(return_value=info)) as tested, patch.object(exchange, "_signed_get", AsyncMock(return_value=account)):
+    info = {"wallet_balance": 1000.0, "available_balance": 900.0, "unrealized_pnl": -18.0, "clock_offset_ms": 0, "api_permissions": {"withdrawal_check": "VERIFIED"}}
+    risk = [{"symbol": "BTCUSDT", "positionAmt": "0.01", "entryPrice": "90000", "markPrice": "89000", "unRealizedProfit": "-18.0", "leverage": "10", "liquidationPrice": "80000"},
+            {"symbol": "ETHUSDT", "positionAmt": "0"}]
+    with patch.object(exchange, "test_binance_credentials", AsyncMock(return_value=info)) as tested, patch.object(exchange, "_signed_get", AsyncMock(return_value=risk)):
         number = managed.member_no("m1")
         body = client.get(f"/api/v22/managed/admin/members/{number}", headers=OWNER()).json()
     assert tested.await_count == 1                                            # para çekme izni her erişimde yeniden doğrulanır
     assert body["balance"] == 1000.0 and body["orders_enabled"] is False and [p["symbol"] for p in body["positions"]] == ["BTCUSDT"]
+    assert body["positions"][0]["side"] == "LONG" and body["positions"][0]["leverage"] == 10 and body["positions"][0]["notional"] == 890.0
+    texts = " | ".join(alert["text"] for alert in body["alerts"])
+    assert "sınırını (5x) aşıyor" in texts and "günlük kayıp limitinin %90" in texts          # kaldıraç ve kayıp limiti uyarıları
+    assert body["contract"]["balance_at_accept"] == 1000.0
     assert body["rules"]["target_max"] == 40.0                                # 1000 USDT için %4
     log = client.get("/api/v22/managed/access-log", headers=M1()).json()["entries"]
     assert log and log[0]["by"] == "Kais ekibi" and log[0]["action"] == "view"
@@ -143,3 +148,11 @@ def test_detail_rejects_unknown_or_unaccepted_member(client, monkeypatch):
 def test_no_order_endpoints_exist():
     paths = {(tuple(sorted(route.methods - {"HEAD", "OPTIONS"})), route.path) for route in team.router.routes}
     assert all(methods == ("GET",) for methods, _ in paths)
+
+
+def test_alerts_balance_drop_and_minimum():
+    terms = {"daily_profit_target": 30, "daily_loss_limit": 20, "max_leverage": 5, "high_ack_target": 30}
+    texts = " | ".join(a["text"] for a in team.build_alerts(terms, 50.0, 100.0, [], 0.0))
+    assert "altına düştü" in texts and "%50 düştü" in texts and "yüksek bölgedeki hedefini" in texts
+    assert team.build_alerts({"daily_loss_limit": 20, "max_leverage": 5}, 1000.0, 1000.0, [], -25.0)[0]["level"] == "bad"
+    assert team.build_alerts({"daily_profit_target": 10, "max_leverage": 5}, 1000.0, 1000.0, [], 0.0) == []
