@@ -256,6 +256,7 @@ export default function SupportCard({search, faq, writing, setWriting}: Props) {
       {search}
       {tickets !== null && tickets.length > 0 && <div className="spMine">
         <h3>Taleplerim</h3>
+        <div className="spGroup">
         {(allTickets ? tickets : [...tickets].sort((x, y) => (y.unread_replies ?? 0) - (x.unread_replies ?? 0)).slice(0, 2)).map(item => {
           const thread = threadOf(item)
           const last = thread.length ? thread[thread.length - 1] : null
@@ -269,12 +270,16 @@ export default function SupportCard({search, faq, writing, setWriting}: Props) {
             <em>{unread > 0 ? 'Yeni yanıt' : STATUS[item.status] || item.status}</em>
           </button>
         })}
+        </div>
         {tickets.length > 2 && <button type="button" className="spMore" aria-expanded={allTickets} onClick={() => setAllTickets(value => !value)}>{allTickets ? 'Daha az göster' : 'Tüm taleplerim'}</button>}
       </div>}
       {done && <div className="spDone" role="status"><span><Check aria-hidden="true"/></span><b>Talebin alındı</b><small>{warn ? `Talebin kaydedildi ancak dosyalar eklenemedi: ${warn}` : 'En kısa sürede dönüş yapacağız.'}</small></div>}
       {faq}
       {!writing
-        ? <button type="button" className="spOpen" onClick={() => { setDone(false); setWriting(true) }}><MessageCircle aria-hidden="true"/>Destek ekibine yaz</button>
+        ? <div className="spAsk">
+          <span><b>Cevabını bulamadın mı?</b><small>Ekibimiz buradan ve e-postayla yanıtlar.</small></span>
+          <button type="button" className="spOpen" onClick={() => { setDone(false); setWriting(true) }}><MessageCircle aria-hidden="true"/>Destek ekibine yaz</button>
+        </div>
         : <div className="spForm">
           <div className="spFormHead"><h3>Destek ekibine yaz</h3><button type="button" aria-label="Formu kapat" onClick={() => setWriting(false)}><X aria-hidden="true"/></button></div>
           <div className="spTopics" role="radiogroup" aria-label="Konu">
