@@ -1186,6 +1186,10 @@ export default function TestnetFirstApp() {
             <span><b>{title}</b><small>{note}</small><em>{!connectionStatus ? 'Okunuyor' : item?.active ? 'Bağlı' : item?.configured ? 'Anahtar kayıtlı, bağlı değil' : 'Bağlı değil'}</em></span>
             <button type="button" aria-label={item?.active ? `${title} bağlantısını aç` : label} onClick={open}>{item?.active ? 'Yönet' : 'Bağla'}<ChevronRight/></button>
           </div>)}
+        <div className="cwsConnRow" data-state="off">
+          <span><b>Cüzdan</b><small>Deneme modu</small><em>Hyperliquid</em></span>
+          <button type="button" aria-label="Cüzdan bağla" onClick={() => navigate('wallet')}>Bağla<ChevronRight/></button>
+        </div>
       </article>
       <SettingsFold enabled={phoneLayout} icon={<Bell/>} title="Bildirimler"><div className="cwsEmbed"><NotificationSettings/></div></SettingsFold>
       <SettingsFold enabled={phoneLayout} icon={<LockKeyhole/>} title="Açık oturumlar"><div className="cwsEmbed"><ActiveSessionsCard/></div></SettingsFold>
