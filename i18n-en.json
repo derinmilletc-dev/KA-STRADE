@@ -3061,7 +3061,7 @@
   "Ödeme yakında açılacak": "Payment opens soon",
   "Deneme dönemi": "Trial period",
   "Ödeme gecikti": "Payment overdue",
-  "Ödenmedi": "Unpaid",
+  "Ödenmedi": "Not paid",
   "İptal edildi": "Cancelled",
   "MASTER MODE planınızı, erişiminizi ve ödeme seçeneklerini buradan takip edin.": "Follow your MASTER MODE plan, access and payment options here.",
   "PLANLARI GÖR": "SEE PLANS",
@@ -9946,7 +9946,7 @@
   "OTOMATİK ÖDEME": "AUTOMATIC PAYMENT",
   "Otomatik onay": "Automatic approval",
   "Ödeme alındı": "Payment received",
-  "Ödeme bekleniyor": "Waiting for payment",
+  "Ödeme bekleniyor": "Awaiting payment",
   "Durum güncellendi.": "Status updated.",
   "Ödemeler genelde birkaç dakika içinde onaylanır. Takılırsan ": "Payments are usually confirmed within a few minutes. If you get stuck, write from the ",
   "Deneme süren başladı!": "Your trial has started!",
@@ -12401,7 +12401,15 @@
   "Aynı coinde senin açık pozisyonun varsa ekip o coinde yeni işlem açmaz. Hesabın hedge (çift yönlü) modundaysa da işlem açılmaz; tek yönlü moda geçmen gerekir.": "If you already have an open position in a coin, the team opens no new trade in that coin. Trades are also not opened if your account is in hedge (two-way) mode; you need to switch to one-way mode.",
   "Aylık hizmet ücreti": "Monthly service fee",
   "Emanet tutarının %12'si. Ücret kâr ya da zarardan bağımsızdır; ekip işlem sonucundan pay almaz.": "12% of the entrusted amount. The fee does not depend on profit or loss; the team takes no share of trading results.",
-  "Hizmet için, ekibe emanet edilen tutarın %12'si kadar sabit bir aylık ücret alınır (örnek: 100 USDT için 12 USDT, 1.000 USDT için 120 USDT). Ücret işlem sonucundan bağımsızdır: kâr da zarar da olsa ödenir ve kâr payı alınmaz. Ücretin tutarı ve dönemi satın alma ekranında açıkça gösterilir. Ödeme, Kullanıcı Sözleşmesi'nin 10. maddesindeki şartlarla tahsil edilir: kripto para ile NOWPayments üzerinden, 30 günlük dönemler için, otomatik yenileme olmadan. Kripto ödemeler geri alınamaz; iade yalnızca KaisTrade'in kendi kusurundan doğan bir ödeme veya üyelik hatasında ve zorunlu tüketici hakları saklı kalmak üzere değerlendirilir. Emanet tutarın değişirse ücret bir sonraki dönemde yeni tutara göre hesaplanır ve yeni onay istenir.": "A fixed monthly fee of 12% of the amount entrusted to the team is charged for the service (example: 12 USDT for 100 USDT, 120 USDT for 1,000 USDT). The fee does not depend on trading results: it is payable whether there is a profit or a loss, and no share of profits is taken. The amount and period of the fee are shown clearly on the purchase screen. Payment is collected under the terms of Article 10 of the User Agreement: in cryptocurrency through NOWPayments, for 30-day periods, without automatic renewal. Crypto payments cannot be reversed; a refund is considered only for a payment or membership error caused by KaisTrade's own fault, and mandatory consumer rights remain reserved. If the amount you entrust changes, the fee is recalculated for the next period on the new amount and new approval is requested."
+  "Hizmet için, ekibe emanet edilen tutarın %12'si kadar sabit bir aylık ücret alınır (örnek: 100 USDT için 12 USDT, 1.000 USDT için 120 USDT). Ücret işlem sonucundan bağımsızdır: kâr da zarar da olsa ödenir ve kâr payı alınmaz. Ücretin tutarı ve dönemi satın alma ekranında açıkça gösterilir. Ödeme, Kullanıcı Sözleşmesi'nin 10. maddesindeki şartlarla tahsil edilir: kripto para ile NOWPayments üzerinden, 30 günlük dönemler için, otomatik yenileme olmadan. Kripto ödemeler geri alınamaz; iade yalnızca KaisTrade'in kendi kusurundan doğan bir ödeme veya üyelik hatasında ve zorunlu tüketici hakları saklı kalmak üzere değerlendirilir. Emanet tutarın değişirse ücret bir sonraki dönemde yeni tutara göre hesaplanır ve yeni onay istenir.": "A fixed monthly fee of 12% of the amount entrusted to the team is charged for the service (example: 12 USDT for 100 USDT, 120 USDT for 1,000 USDT). The fee does not depend on trading results: it is payable whether there is a profit or a loss, and no share of profits is taken. The amount and period of the fee are shown clearly on the purchase screen. Payment is collected under the terms of Article 10 of the User Agreement: in cryptocurrency through NOWPayments, for 30-day periods, without automatic renewal. Crypto payments cannot be reversed; a refund is considered only for a payment or membership error caused by KaisTrade's own fault, and mandatory consumer rights remain reserved. If the amount you entrust changes, the fee is recalculated for the next period on the new amount and new approval is requested.",
+  "Bu ay için ücret": "Fee for this period",
+  "Ücret ödenene kadar ekip hesabında yeni işlem açmaz.": "Until the fee is paid, the team will not open new trades in your account.",
+  "Kripto ödeme şu an kullanılamıyor.": "Crypto payment is currently unavailable.",
+  "Sonraki dönemi şimdiden öde": "Pay for the next period now",
+  "Ücreti kripto ile öde": "Pay the fee with crypto",
+  "Ödeme NOWPayments sayfasında kripto para ile yapılır. 30 günlük dönemdir, kendiliğinden yenilenmez ve geri alınamaz. Ücret işlem sonucundan bağımsızdır.": "Payment is made in crypto on the NOWPayments page. It covers a 30-day period, does not renew automatically and cannot be reversed. The fee does not depend on trading results.",
+  "Ödeme sayfası açılamadı.": "Could not open the payment page.",
+  "Geçerlilik sonu": "Valid until"
  },
  "p": [
   [

@@ -3,7 +3,7 @@ import {ChevronLeft, ChevronRight, Check, ShieldCheck} from 'lucide-react'
 import {API_BASE} from './api'
 import {fetchWithTimeout} from './master-trade-request'
 import {accountRequest} from './account-settings-api'
-import {LiveStatus, StopTeam, Documents, KeyGuide, ManagedFaq} from './ManagedLive'
+import {FeeCard, LiveStatus, StopTeam, Documents, KeyGuide, ManagedFaq} from './ManagedLive'
 import {FAQS} from './support-faq'
 import './managed-account.css'
 
@@ -272,6 +272,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
       {signMsg && <p className="mgMsg bad" role="status">{signMsg}</p>}
     </section>
 
+    <FeeCard accepted={!!contract?.accepted}/>
     <LiveStatus enabled={!!contract?.accepted}/>
     {!contract?.key_ready && <KeyGuide/>}
     <StopTeam accepted={!!contract?.accepted} onStopped={() => { void accountRequest<Terms>('/managed/terms').then(fill); loadContract() }}/>

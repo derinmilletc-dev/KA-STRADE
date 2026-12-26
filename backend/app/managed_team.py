@@ -87,6 +87,12 @@ async def write_log(request: Request, user_id: str, actor: dict[str, Any], actio
     logger.info("MANAGED_TEAM action=%s member=%s actor=%s", action, managed.member_no(user_id), actor.get("id"))
 
 
+def _fee_view(doc: dict, terms: dict) -> dict:
+    from . import managed_fee
+    view = managed_fee.status_view(doc, terms)
+    return {key: view[key] for key in ("monthly_fee", "paid_until", "active", "required")}
+
+
 @router.get("/members")
 async def list_members(request: Request):
     await owner_only(request)
@@ -204,6 +210,7 @@ async def member_detail(member_no: str, request: Request):
         "contract": {"accepted_at": record.get("accepted_at"), "version": record.get("version"), "balance_at_accept": record.get("balance_at_accept")},
         "positions": positions, "alerts": build_alerts(terms, balance, record.get("balance_at_accept"), positions, unrealized),
         "log": [{"at": row.get("at"), "by": row.get("by"), "action": row.get("action")} for row in (fresh.get("managed_log") or [])[:15]],
+        "fee": _fee_view(fresh, terms),
         "checked_at": int(time.time()), "orders_enabled": _orders_flag(), "orders_live": _orders_live(),
     }
 

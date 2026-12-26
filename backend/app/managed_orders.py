@@ -154,6 +154,8 @@ def plan_open(order: OpenOrder, terms: dict, ctx: dict, market: dict) -> dict:
     pnl_today = ctx["realized_today"] + ctx["unrealized"]
     check(not daily or pnl_today > -daily, f"Bugünkü sonuç {managed.money_text(pnl_today)} USDT, günlük kayıp limiti {managed.money_text(daily or 0)} USDT")
     check(not monthly or ctx["realized_month"] + ctx["unrealized"] > -monthly, f"Bu ayki sonuç {managed.money_text(ctx['realized_month'] + ctx['unrealized'])} USDT, aylık limit {managed.money_text(monthly or 0)} USDT")
+    if ctx.get("fee_required"):
+        check(bool(ctx.get("fee_paid")), "Aylık hizmet ücreti ödenmiş" if ctx.get("fee_paid") else "Üyenin aylık hizmet ücreti ödenmemiş; ödeme gelene kadar yeni işlem açılmaz")
     stop = bool(terms.get("stop_at_target")) and bool(target) and ctx["realized_today"] >= target
     check(not stop, "Günlük hedefe ulaşılmadı" if not stop else "Günlük hedefe ulaşıldı; üyenin şartı gereği bugün yeni işlem açılmaz")
     return {"summary": {"symbol": order.symbol, "side": order.side, "quantity": qty, "price": price, "notional": notional, "margin": margin, "leverage": order.leverage},
@@ -166,6 +168,8 @@ async def load_context(request: Request, member_no: str):
         raise HTTPException(403, "Emir açma/kapama henüz açılmadı.")
     user, doc, terms = await team.find_member(request, member_no)
     user_id = str(user["id"])
+    from . import managed_fee
+    fee_ok = managed_fee.paid_until(doc) is not None
     key, secret = await team.member_credentials(request, user_id)
     from . import exchange_connections as exchange
     try:
@@ -188,6 +192,8 @@ async def load_context(request: Request, member_no: str):
         return sum(team._num(r.get("income")) for r in rows) if isinstance(rows, list) else 0.0
     ctx = {"balance": team._num(info.get("wallet_balance")), "available": team._num(info.get("available_balance")), "unrealized": team._num(info.get("unrealized_pnl")),
            "hedge_mode": info.get("hedge_mode"), "positions": positions, "realized_today": await realized(day), "realized_month": await realized(month)}
+    if managed_fee.fee_required():
+        ctx["fee_required"], ctx["fee_paid"] = True, fee_ok
     return actor, user_id, terms, key, secret, offset, ctx, doc
 
 
