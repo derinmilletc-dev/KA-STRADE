@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useState} from 'react'
-import {ChevronDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, FileText, KeyRound, OctagonX, RefreshCw} from 'lucide-react'
+import {ChevronDown, ChevronLeft, ChevronRight, Download, OctagonX, RefreshCw} from 'lucide-react'
 import {API_BASE} from './api'
 import {currentLang} from './i18n'
 import {fetchWithTimeout} from './master-trade-request'
@@ -145,7 +145,6 @@ export function Documents({accepted, version}: {accepted: boolean; version?: str
   return <section className="mgCard mgx mgxDocs" aria-labelledby="mgx-docs">
     <h3 id="mgx-docs">Belgelerim</h3>
     <div className="mgxDoc">
-      <i aria-hidden="true"><FileSpreadsheet/></i>
       <div className="mgxDocText"><b>Aylık rapor</b><small>Seçtiğin ayın günlük sonuçları: kazanç, komisyon ve net tutar (CSV dosyası).</small></div>
       <div className="mgxDocMonth" role="group" aria-label="Rapor ayı">
         <button type="button" aria-label="Önceki ay" onClick={() => setMonth(shiftMonth(month, -1))}><ChevronLeft aria-hidden="true"/></button>
@@ -155,7 +154,6 @@ export function Documents({accepted, version}: {accepted: boolean; version?: str
       <button type="button" className="mgxDocBtn" disabled={!!busy} onClick={() => void run('report', `/managed/report?month=${encodeURIComponent(month)}&format=csv`, `kais-yonetsin-${month}.csv`)}><Download aria-hidden="true"/>{busy === 'report' ? 'Hazırlanıyor…' : 'İndir'}</button>
     </div>
     <div className="mgxDoc">
-      <i aria-hidden="true"><FileText/></i>
       <div className="mgxDocText"><b>Sözleşme kopyası</b><small>{accepted ? <>Onayladığın sözleşmenin kopyası.<br/>{version ? `Sürüm ${version}` : ''}</> : 'Sözleşmeyi onayladıktan sonra kopyasını buradan indirebilirsin.'}</small></div>
       <button type="button" className="mgxDocBtn" disabled={!accepted || !!busy} onClick={() => void run('copy', '/managed/contract/copy', `kais-yonetsin-sozlesme-${version ?? ''}.html`)}><Download aria-hidden="true"/>{busy === 'copy' ? 'Hazırlanıyor…' : 'İndir'}</button>
     </div>
@@ -177,7 +175,7 @@ export function KeyGuide({open}: {open?: boolean}) {
     'Anahtarı ve gizli anahtarı Master Trade > Bağlantı bölümüne gir. Başka kimseye gönderme.',
   ]
   return <details id="mg-key-guide" className="mgCard mgx mgxGuide" open={open}>
-    <summary><i aria-hidden="true"><KeyRound/></i><span><b>Binance anahtarı nasıl açılır?</b><small>6 adımda, para çekme izni kapalı</small></span><ChevronDown aria-hidden="true"/></summary>
+    <summary><span><b>Binance anahtarı nasıl açılır?</b><small>6 adımda, para çekme izni kapalı</small></span><ChevronDown aria-hidden="true"/></summary>
     <ol>{steps.map(step => <li key={step}>{step}</li>)}</ol>
   </details>
 }

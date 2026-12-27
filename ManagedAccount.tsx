@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import ManagedScrollRow from './ManagedScrollRow'
 import {autoTerms, monthlyFromDaily, netTargetFor, AMOUNT_PICKS, MAX_AMOUNT_PICK, MIN_AMOUNT} from './managed-auto-terms'
-import {ChevronLeft, ChevronRight, Check, Copy, Eye, EyeOff, ShieldCheck, UsersRound, Settings2, Wallet, CalendarDays, FileText} from 'lucide-react'
+import {ChevronLeft, ChevronRight, Check, Wallet, CalendarDays, FileText} from 'lucide-react'
 import {accountRequest} from './account-settings-api'
 import {FeeCard, LiveStatus, StopTeam, Documents, KeyGuide, ManagedFaq, dateLocale} from './ManagedLive'
 import {FAQS} from './support-faq'
@@ -12,7 +12,7 @@ type Report = {month: string; days: ReportDay[]; team_actions: {at: number; acti
 type Terms = {managed_amount?: number | null; daily_profit_target: number | null; stop_at_target: boolean; daily_loss_limit: number | null; monthly_loss_limit: number | null; max_leverage: number; member_no?: string; high_ack_target?: number | null; status: string; updated_at: number | null}
 type Rules = {balance: number | null; min_balance: number; below_min?: boolean; target_ok_max?: number; target_max?: number; daily_loss_max?: number; monthly_loss_max?: number; leverage_max?: number; base?: number; balance_max?: number; balance_over?: boolean}
 type Tab = 'setup' | 'account' | 'calendar' | 'docs'
-const TABS: {id: Tab; label: string; Icon: typeof Settings2}[] = [{id: 'setup', label: 'Kurulum', Icon: Settings2}, {id: 'account', label: 'Hesabım', Icon: Wallet}, {id: 'calendar', label: 'Takvim', Icon: CalendarDays}, {id: 'docs', label: 'Belgeler', Icon: FileText}]
+const TABS: {id: Tab; label: string}[] = [{id: 'setup', label: 'Kurulum'}, {id: 'account', label: 'Hesabım'}, {id: 'calendar', label: 'Takvim'}, {id: 'docs', label: 'Belgeler'}]
 type Contract = {enabled: boolean; version: string; title: string; clauses: {title: string; text: string; items?: string[]; after?: string}[]; intro?: string | null; summary?: string[]; accepted: boolean; accepted_at: number | null; key_ready: boolean; terms_ready: boolean}
 
 const weekdays = () => Array.from({length: 7}, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(dateLocale(), {weekday: 'short'}))   // site dili İngilizceyse otomatik İngilizce
@@ -41,8 +41,8 @@ function DoneCard({onGo, onClose}: {onGo: (tab: Tab) => void; onClose?: () => vo
     {tab: 'docs', Icon: FileText, title: 'Belgeler', text: 'Aylık rapor ve sözleşme kopyan.'},
   ]
   return <section className="mgCard mgDone" aria-labelledby="mg-done">
-    <div className="mgDoneHead"><i aria-hidden="true"><ShieldCheck/></i><div><h3 id="mg-done">Kurulum tamam</h3><p>Ekip artık belirlediğin sınırlar içinde hesabında çalışabilir. Para çekme izni kapalıdır; onayını istediğin an geri çekebilirsin.</p></div></div>
-    <ul className="mgDoneList">{rows.map(({tab, Icon, title, text}) => <li key={tab}><button type="button" onClick={() => onGo(tab)}><i aria-hidden="true"><Icon/></i><span><b>{title}</b><small>{text}</small></span><ChevronRight aria-hidden="true"/></button></li>)}</ul>
+    <div className="mgDoneHead"><div><h3 id="mg-done">Kurulum tamam</h3><p>Ekip artık belirlediğin sınırlar içinde hesabında çalışabilir. Para çekme izni kapalıdır; onayını istediğin an geri çekebilirsin.</p></div></div>
+    <ul className="mgDoneList">{rows.map(({tab, title, text}) => <li key={tab}><button type="button" onClick={() => onGo(tab)}><span><b>{title}</b><small>{text}</small></span><ChevronRight aria-hidden="true"/></button></li>)}</ul>
     {onClose && <button type="button" className="mgGhost" onClick={onClose}>Tamam</button>}
   </section>
 }
@@ -61,8 +61,8 @@ function MemberNo({no}: {no: string}) {
   return <div className="mgNo">
     <span>Üye numaran</span>
     <b aria-label={shown ? no : 'Gizli'}>{shown ? no : masked}</b>
-    <div className="mgNoActs"><button type="button" className="mgCopy mgEye" onClick={() => setShown(value => !value)} aria-label={shown ? 'Numarayı gizle' : 'Numarayı göster'} aria-pressed={shown}>{shown ? <EyeOff aria-hidden="true"/> : <Eye aria-hidden="true"/>}</button>
-    <button type="button" className="mgCopy" onClick={() => void copy()} aria-label="Üye numarasını kopyala">{copied ? <Check aria-hidden="true"/> : <Copy aria-hidden="true"/>}<span>{copied ? 'Kopyalandı' : 'Kopyala'}</span></button></div>
+    <div className="mgNoActs"><button type="button" className="mgCopy mgEye" onClick={() => setShown(value => !value)} aria-label={shown ? 'Numarayı gizle' : 'Numarayı göster'} aria-pressed={shown}><span>{shown ? 'Gizle' : 'Göster'}</span></button>
+    <button type="button" className="mgCopy" onClick={() => void copy()} aria-label="Üye numarasını kopyala"><span>{copied ? 'Kopyalandı' : 'Kopyala'}</span></button></div>
     <small>Ekip seni bu numarayla bulur; yalnızca ekibe ver. Binance anahtarın ve şifren ise kimseyle paylaşılmaz.</small>
   </div>
 }
@@ -256,8 +256,8 @@ export default function ManagedAccount({active}: {active: boolean}) {
   const budgetOutside = dirty && feeAmount !== null && (feeAmount < MIN_AMOUNT || feeAmount > MAX_AMOUNT_PICK)
 
   const stepNow = !contract?.key_ready ? 0 : !contract.terms_ready ? 1 : !contract.accepted ? 2 : 3
-  const needBalance = !!contract?.key_ready && !!rules?.below_min
-  const gated = !!contract && !contract.accepted && (!contract.key_ready || needBalance)
+  const needBalance = !!contract?.key_ready && typeof rules?.balance === 'number' && rules.balance < MIN_AMOUNT
+  const gated = !!contract && !contract.accepted && !contract.key_ready
   const recheck = async () => {
     if (checking) return
     setChecking(true)
@@ -265,8 +265,8 @@ export default function ManagedAccount({active}: {active: boolean}) {
       const next = await accountRequest<Rules>('/managed/rules')
       setRules(next); loadContract()
       if (next.balance === null || next.balance === undefined) flash('Bakiye okunamadı. Biraz sonra tekrar dene.', 'bad')
-      else if (next.below_min) flash(`Bakiye hâlâ yetersiz: ${money(next.balance)} USDT (en az ${money(next.min_balance, 0)} gerekli).`, 'warn')
-      else flash('Bakiye yeterli. Şartlarını doldurabilirsin.', 'ok')
+      else if (next.balance < MIN_AMOUNT) flash(`Bakiye hâlâ yetersiz: ${money(next.balance)} USDT (en az ${MIN_AMOUNT} gerekli).`, 'warn')
+      else flash('Bakiye yeterli. Bütçeni seçebilirsin.', 'ok')
     } catch { flash('Kontrol edilemedi. Biraz sonra tekrar dene.', 'bad') } finally { setChecking(false) }
   }
   const stepsDone = [contract?.terms_ready, contract?.key_ready, contract?.accepted].filter(Boolean).length
@@ -276,18 +276,16 @@ export default function ManagedAccount({active}: {active: boolean}) {
   return <div className="mg">
     {toast && <div className={`mgToast ${toast.kind}`} role="status" aria-live="polite">{toast.text}</div>}
     <header className="mgHead">
-      <span className="mgHeadIcon" aria-hidden="true"><UsersRound/></span>
-      <div><h2>Kais Yönetsin</h2><p>Hesabını ekibe emanet et; sınırlarını sen belirle, sonucu buradan izle.</p></div>
+      <div><h2>Kais Yönetsin</h2><p>Bütçeni seç, gerisini ekip yönetsin. Sonucu buradan izle.</p></div>
       <span className={`mgPill ${contract?.accepted ? 'on' : ''}`}>{contract === null ? 'Yükleniyor' : contract.accepted ? 'Aktif' : `${stepsDone}/3 adım`}</span>
     </header>
 
     <section className={`mgNote ${contract?.accepted ? 'on' : ''}`} aria-label="Durum">
-      {contract?.accepted ? <Check aria-hidden="true"/> : <ShieldCheck aria-hidden="true"/>}
       <p>{contract?.accepted ? <><b>Sözleşmen onaylı.</b> Ekip, belirlediğin sınırlar içinde hesabında işlem açıp kapatabilir. Para çekme izni kapalıdır; kâr garantisi yoktur, zarar olabilir.</> : <><b>Ekip henüz hesabına erişemez.</b> Aşağıdaki 3 adımı tamamlayınca sözleşmeyi onaylayabilirsin. Kâr garantisi yoktur, zarar olabilir.</>}</p>
     </section>
 
     <nav className="mgTabs" role="tablist" aria-label="Bölümler">
-      {TABS.map(({id, label, Icon}) => <button key={id} type="button" role="tab" aria-selected={current === id} className={current === id ? 'on' : ''} onClick={() => pickTab(id)}><Icon aria-hidden="true"/><span>{label}</span></button>)}
+      {TABS.map(({id, label}) => <button key={id} type="button" role="tab" aria-selected={current === id} className={current === id ? 'on' : ''} onClick={() => pickTab(id)}><span>{label}</span></button>)}
     </nav>
 
     {current === 'setup' && <>
@@ -296,13 +294,13 @@ export default function ManagedAccount({active}: {active: boolean}) {
       <h3 id="mg-steps">Başlamak için</h3>
       {terms?.member_no && <MemberNo no={terms.member_no}/>}
       <ol className="mgSteps">
-        <li className={contract?.key_ready ? 'done' : ''}><i aria-hidden="true">{contract?.key_ready ? <Check/> : '1'}</i><span><b>Binance anahtarını bağla</b><small>{contract?.key_ready ? 'Canlı anahtarın bağlı; para çekme izni kapalı olarak doğrulandı.' : 'Master Trade > Bağlantı bölümünden bağla. Para çekme izni açıksa kabul edilmez.'}</small>{!contract?.key_ready && <button type="button" className="mgLink" onClick={openGuide}>Anahtarı nasıl açarım?</button>}</span><em className={`mgStat${stepNow === 0 ? ' now' : ''}`}>{stepNow > 0 ? 'Tamamlandı' : stepNow === 0 ? 'Sırada' : 'Bekliyor'}</em></li>
-        <li className={contract?.terms_ready ? 'done' : ''}><i aria-hidden="true">{contract?.terms_ready ? <Check/> : '2'}</i><span><b>Bütçeni seç</b><small>{contract?.terms_ready ? 'Bütçen kayıtlı.' : needBalance ? 'Önce Futures cüzdanında yeterli bakiye olmalı.' : 'Bütçeni seç.'}</small></span><em className={`mgStat${stepNow === 1 ? ' now' : ''}`}>{stepNow > 1 ? 'Tamamlandı' : stepNow === 1 ? 'Sırada' : 'Bekliyor'}</em></li>
-        <li className={contract?.accepted ? 'done' : ''}><i aria-hidden="true">{contract?.accepted ? <Check/> : '3'}</i><span><b>Sözleşmeyi onayla</b><small>{contract?.accepted ? 'Onaylandı. Şartlarını değiştirirsen yeniden onaylaman gerekir.' : contract && !contract.enabled ? 'Sözleşme onayı henüz açılmadı.' : 'Metni oku, riski anladığını onayla.'}</small></span><em className={`mgStat${stepNow === 2 ? ' now' : ''}`}>{stepNow > 2 ? 'Tamamlandı' : stepNow === 2 ? 'Sırada' : 'Bekliyor'}</em></li>
+        <li className={contract?.key_ready ? 'done' : ''}><i aria-hidden="true">1</i><span><b>Binance anahtarını bağla</b><small>{contract?.key_ready ? 'Canlı anahtarın bağlı; para çekme izni kapalı olarak doğrulandı.' : 'Master Trade > Bağlantı bölümünden bağla. Para çekme izni açıksa kabul edilmez.'}</small>{!contract?.key_ready && <button type="button" className="mgLink" onClick={openGuide}>Anahtarı nasıl açarım?</button>}</span><em className={`mgStat${stepNow === 0 ? ' now' : ''}`}>{stepNow > 0 ? 'Tamamlandı' : stepNow === 0 ? 'Sırada' : 'Bekliyor'}</em></li>
+        <li className={contract?.terms_ready ? 'done' : ''}><i aria-hidden="true">2</i><span><b>Bütçeni seç</b><small>{contract?.terms_ready ? 'Bütçen kayıtlı.' : needBalance ? 'Önce Futures cüzdanında yeterli bakiye olmalı.' : 'En az 150 USDT.'}</small></span><em className={`mgStat${stepNow === 1 ? ' now' : ''}`}>{stepNow > 1 ? 'Tamamlandı' : stepNow === 1 ? 'Sırada' : 'Bekliyor'}</em></li>
+        <li className={contract?.accepted ? 'done' : ''}><i aria-hidden="true">3</i><span><b>Sözleşmeyi onayla</b><small>{contract?.accepted ? 'Onaylandı. Şartlarını değiştirirsen yeniden onaylaman gerekir.' : contract && !contract.enabled ? 'Sözleşme onayı henüz açılmadı.' : 'Metni oku, riski anladığını onayla.'}</small></span><em className={`mgStat${stepNow === 2 ? ' now' : ''}`}>{stepNow > 2 ? 'Tamamlandı' : stepNow === 2 ? 'Sırada' : 'Bekliyor'}</em></li>
       </ol>
       {contract?.enabled && !contract.accepted && !reading && contract.terms_ready && contract.key_ready && <button type="button" className="mgSave" onClick={() => { setAtEnd(false); setAgreeRead(false); setAgreeLoss(false); setReading(true) }}>Sözleşmeyi oku ve onayla</button>}
       {contract?.enabled && !contract.accepted && !reading && !contract.key_ready && <button type="button" className="mgSave" onClick={() => window.location.assign('/master-trade?tab=baglanti')}>Binance anahtarını bağla</button>}
-      {contract?.enabled && !contract.accepted && !reading && contract.key_ready && needBalance && <><p className="mgBlock" role="status">{rules ? `Futures hesabında en az ${money(rules.min_balance, 0)} USDT olmalı; şu an ${money(rules.balance ?? 0)} USDT var. Parayı Futures cüzdanına aktar, sonra aşağıdan yeniden kontrol et.` : ''}</p><button type="button" className="mgSave" disabled={checking} onClick={() => void recheck()}>{checking ? 'Kontrol ediliyor…' : 'Bakiyeyi yeniden kontrol et'}</button></>}
+      {contract?.enabled && !contract.accepted && !reading && contract.key_ready && needBalance && <><p className="mgBlock" role="status">{rules ? `Futures hesabında en az ${MIN_AMOUNT} USDT olmalı; şu an ${money(rules.balance ?? 0)} USDT var. Parayı Futures cüzdanına aktar, sonra aşağıdan yeniden kontrol et.` : ''}</p><button type="button" className="mgSave" disabled={checking} onClick={() => void recheck()}>{checking ? 'Kontrol ediliyor…' : 'Bakiyeyi yeniden kontrol et'}</button></>}
       {contract?.enabled && !contract.accepted && !reading && contract.key_ready && !needBalance && !contract.terms_ready && <button type="button" className="mgSave" onClick={() => document.getElementById('mg-terms')?.scrollIntoView({behavior: 'smooth', block: 'start'})}>Bütçemi seç</button>}
       {contract?.enabled && contract.accepted && <button type="button" className="mgGhost" disabled={signing} onClick={() => void withdraw()}>Onayı geri çek</button>}
       {reading && contract && <div className="mgDoc" role="region" aria-label={contract.title}>
@@ -327,7 +325,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
 
     {gated ? <section className="mgCard mgEmptyCard" aria-labelledby="mg-terms">
       <h3 id="mg-terms">Şartlarım</h3>
-      <p>{!contract?.key_ready ? 'Şartlarını doldurabilmek için önce Binance anahtarını bağlaman gerekiyor. Bakiyene göre sınırlar anahtar bağlanınca burada açılır.' : `Şartlarını doldurabilmek için Futures cüzdanında en az ${money(rules?.min_balance ?? 100, 0)} USDT olmalı. Parayı aktardıktan sonra bu bölüm açılır.`}</p>
+      <p>Bütçeni seçmek için önce Binance anahtarını bağla.</p>
     </section> : <section className="mgCard" aria-labelledby="mg-terms">
       <h3 id="mg-terms">Bütçem</h3>
       <div className="mgAsk">
@@ -346,7 +344,6 @@ export default function ManagedAccount({active}: {active: boolean}) {
       <p className="mgRisk">Garanti yok. Paranın tamamını kaybedebilirsin; Kais payı yine ödenir.</p>
       {rules?.balance_over && !budgetOutside && <p className="mgMsg bad" role="status">Hesabında {money(rules.balance ?? 0)} USDT var; emanet tutarının en çok %20 fazlası ({money(rules.balance_max ?? 0)} USDT) olabilir. Fazlasını başka cüzdana aktar ya da tutarı yükselt.</p>}
       {targetHigh && !targetAcked && <label className="mgCheck"><input type="checkbox" checked={ackHigh} onChange={event => setAckHigh(event.target.checked)}/><span>Bu hedef yüksek: zarar etme riskimin belirgin arttığını anladım.</span></label>}
-      {rules?.below_min && <p className="mgMsg bad" role="status">Ekip yönetimi için Futures hesabında en az {money(rules.min_balance, 0)} USDT olmalı. Şu an {money(rules.balance ?? 0)} USDT.</p>}
       {(problem || message) && <p className={`mgMsg ${problem || message?.kind === 'error' ? 'bad' : 'good'}`} role="status">{problem || message?.text}</p>}
       <button type="button" className="mgSave mgPrime" disabled={saving || !!problem || needsAck || budgetOutside || !dirty || !managedAmount.trim() || !monthlyTarget.trim()} onClick={() => void save()}>{saving ? 'Kaydediliyor…' : !dirty && terms ? <><Check aria-hidden="true"/>Kayıtlı</> : 'Kaydet'}</button>
     </section>}
@@ -372,7 +369,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
     </>}
 
     {current === 'calendar' && <>
-    <p className="mgScope"><UsersRound aria-hidden="true"/><span><b>Yönetilen hesap</b> Burada yalnızca ekibe emanet ettiğin Futures hesabının sonuçları görünür. Genel kazancını Performans sayfasından izleyebilirsin.</span></p>
+    <p className="mgScope"><span><b>Yönetilen hesap</b> Burada yalnızca ekibe emanet ettiğin Futures hesabının sonuçları görünür. Genel kazancını Performans sayfasından izleyebilirsin.</span></p>
 
     <section className="mgCard" aria-labelledby="mg-cal">
       <div className="mgMonthBar">

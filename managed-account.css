@@ -357,3 +357,44 @@ html body #root main.v26App .mg .mgArrow.left{left:4px!important;}
 html body #root main.v26App .mg .mgArrow.right{right:4px!important;}
 html body #root main.v26App .mg .mgArrow svg{width:17px!important;height:17px!important;}
 html body #root main.v26App .mg section.mgCard[aria-labelledby="mg-terms"] h3#mg-terms{color:#e6e8ec!important;font-size:14px!important;margin:0 0 -10px!important;}
+
+/* sade premium görünüm: kutu ve ikon yerine boşluk, ince çizgi, sakin yazı */
+html body #root main.v26App .mg{gap:0!important;}
+html body #root main.v26App .mg .mgHead{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:12px!important;padding:8px 4px 0!important;}
+html body #root main.v26App .mg .mgHead h2{font-size:28px!important;font-weight:600!important;letter-spacing:-.025em!important;line-height:1.2!important;}
+html body #root main.v26App .mg .mgHead p{margin-top:8px!important;font-size:14px!important;color:#8e929b!important;line-height:1.5!important;}
+html body #root main.v26App .mg .mgPill{flex:none!important;margin-top:10px!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;color:#6f737d!important;font-size:12px!important;font-weight:500!important;}
+html body #root main.v26App .mg .mgPill.on{color:#2ebd85!important;}
+html body #root main.v26App .mg .mgNote{display:block!important;margin:18px 0 0!important;padding:0 4px!important;border:0!important;border-radius:0!important;background:none!important;}
+html body #root main.v26App .mg .mgNote p{color:#6f737d!important;font-size:12.5px!important;line-height:1.6!important;}
+html body #root main.v26App .mg .mgNote b{color:#c7cad1!important;font-weight:500!important;}
+html body #root main.v26App .mg .mgTabs{display:flex!important;gap:24px!important;margin:22px 0 0!important;padding:0 4px!important;border:0!important;border-bottom:1px solid #1d2028!important;border-radius:0!important;background:none!important;box-shadow:none!important;overflow-x:auto!important;scrollbar-width:none!important;}
+html body #root main.v26App .mg .mgTabs button{flex:none!important;display:block!important;min-width:0!important;min-height:42px!important;margin:0!important;padding:0 0 2px!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#6f737d!important;font-size:14px!important;font-weight:500!important;}
+html body #root main.v26App .mg .mgTabs button.on{border-bottom-color:#f4f5f7!important;background:none!important;color:#f4f5f7!important;}
+html body #root main.v26App .mg .mgCard{margin:0!important;padding:24px 4px!important;border:0!important;border-bottom:1px solid #1d2028!important;border-radius:0!important;background:none!important;box-shadow:none!important;}
+html body #root main.v26App .mg .mgCard h3{color:#e6e8ec!important;font-size:15px!important;font-weight:500!important;}
+html body #root main.v26App .mg section.mgCard[aria-labelledby="mg-terms"]{padding:28px 4px 24px!important;border-radius:0!important;gap:20px!important;}
+html body #root main.v26App .mg .mgNo{border-top:0!important;}
+html body #root main.v26App .mg .mgNo>span{color:#6f737d!important;font-size:12px!important;font-weight:400!important;letter-spacing:0!important;text-transform:none!important;}
+html body #root main.v26App .mg .mgNo>b{font-size:16px!important;font-weight:500!important;letter-spacing:.04em!important;}
+html body #root main.v26App .mg .mgNo>small{color:#6f737d!important;font-size:12px!important;}
+html body #root main.v26App .mg .mgCopy,html body #root main.v26App .mg.mg .mgCopy.mgEye{width:auto!important;min-width:0!important;min-height:32px!important;padding:0 4px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#c7cad1!important;font-size:13px!important;font-weight:500!important;}
+html body #root main.v26App .mg .mgSteps li{padding:16px 0!important;border-top:1px solid #1d2028!important;border-bottom:0!important;background:none!important;}
+html body #root main.v26App .mg .mgSteps li>i{display:block!important;width:16px!important;height:auto!important;min-width:16px!important;border:0!important;border-radius:0!important;background:none!important;color:#6f737d!important;font-style:normal!important;font-size:14px!important;font-weight:500!important;text-align:left!important;}
+html body #root main.v26App .mg .mgSteps li.done>i,html body #root main.v26App .mg.mg .mgSteps li.done>span>b{color:#6f737d!important;}
+html body #root main.v26App .mg .mgSteps li b{font-size:14px!important;font-weight:500!important;}
+html body #root main.v26App .mg .mgSteps li small{color:#6f737d!important;font-size:12.5px!important;line-height:1.5!important;}
+html body #root main.v26App .mg .mgStat{padding:0!important;border:0!important;background:none!important;color:#6f737d!important;font-size:12px!important;font-weight:400!important;letter-spacing:0!important;text-transform:none!important;}
+html body #root main.v26App .mg .mgStat.now{color:#2ebd85!important;}
+html body #root main.v26App .mg .mgBlock{padding:0!important;border:0!important;background:none!important;color:#8e929b!important;}
+html body #root main.v26App .mg .mgSave{min-height:50px!important;border-radius:12px!important;background:#f4f5f7!important;color:#0b0d11!important;font-size:15px!important;font-weight:600!important;}
+html body #root main.v26App .mg .mgSave:disabled{background:#191c23!important;color:#6f737d!important;}
+html body #root main.v26App .mg .mgSave.mgFlat{background:none!important;}
+html body #root main.v26App .mg header.mgHead{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;}
+html body #root main.v26App .mg .mgCard .mgNo{border:0!important;padding-bottom:0!important;}
+html body #root main.v26App .mg .mgCard .mgNo button.mgCopy{border:0!important;background:none!important;box-shadow:none!important;padding:0 4px!important;}
+html body #root main.v26App .mg section.mgCard[aria-labelledby="mg-terms"]{border-bottom:0!important;}
+html body #root main.v26App .mg .mgxDocs .mgxDoc{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;padding:16px 0!important;border-radius:0!important;background:none!important;border-top:1px solid #1d2028!important}
+html body #root main.v26App .mg .mgxDocs .mgxDocText b{font-weight:500!important}
+html body #root main.v26App .mg .mgxDocs .mgxDocText small{color:#6f737d!important}
+html body #root main.v26App .mg .mgxGuide summary b{font-weight:500!important}
