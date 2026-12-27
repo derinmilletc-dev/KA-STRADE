@@ -38,3 +38,11 @@ html body #root main.v26App .wt .wtItem em { font-style: normal; font-size: 13px
 html body #root main.v26App .wt .wtItem em[data-down] { color: #f6465d; }
 html body #root main.v26App .wt .wtItem button { padding: 7px 12px !important; border-radius: 8px; border: 1px solid rgba(255,255,255,.14) !important; background: transparent !important; color: #e8edf3 !important; font-size: 12.5px; font-weight: 700; }
 @media (min-width: 860px) { html body #root main.v26App .wt .wtMain { grid-template-columns: minmax(0, 1fr) 360px; } html body #root main.v26App .wt .wtChart { height: 440px; } }
+html body #root main.v26App .wt dl.wtStats.wtBox { gap: 8px; }
+html body #root main.v26App .wt .wtStats dd[data-tone="up"] { color: #2ebd85; }
+html body #root main.v26App .wt .wtStats dd[data-tone="down"] { color: #f6465d; }
+html body #root main.v26App .wt .wtAmounts button { flex: 1; padding: 7px 4px !important; }
+html body #root main.v26App .wt .wtRow span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #root main.v26App .wt .wtItem.wtDone { grid-template-columns: minmax(0, 1fr) auto; }
+html body #root main.v26App .wt .wtItem small { overflow-wrap: anywhere; }
+html body #root main.v26App .wt .wtList > .wtLink { justify-self: center; padding: 6px 0 !important; }

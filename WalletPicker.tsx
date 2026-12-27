@@ -4,7 +4,8 @@ import {ChevronLeft, ExternalLink, QrCode, Wallet as WalletIcon, X} from 'lucide
 import {QRCodeSVG} from 'qrcode.react'
 import {WALLET_ICONS} from './kais-wallet-icons'
 import {currentLang} from './i18n'
-import * as hl from './wallet-trade'
+import * as hl from './wallet-detect'
+import {linkWallet} from './wallet-account'
 import * as wc from './wallet-connect'
 import './wallet-picker.css'
 
@@ -20,7 +21,8 @@ const APPS: [string, string, string, ((url: string, ref: string) => string) | nu
 ]
 const key = (name: string) => APPS.find(app => name.toLowerCase().includes(app[0]))?.[0]
 
-export default function WalletPicker({onClose, onLinked}: {onClose: () => void; onLinked?: (wallet: hl.EvmWallet, address: `0x${string}`) => void}) {
+// onTry verilirse cüzdansız deneme düğmesi de görünür.
+export default function WalletPicker({onClose, onLinked, onTry}: {onClose: () => void; onLinked?: (wallet: hl.EvmWallet, address: `0x${string}`) => void; onTry?: () => void}) {
   const en = currentLang() === 'en'
   const L = (tr: string, english: string) => en ? english : tr
   const [wallets, setWallets] = useState<hl.EvmWallet[] | null>(null)
@@ -44,7 +46,7 @@ export default function WalletPicker({onClose, onLinked}: {onClose: () => void; 
 
   const finish = async (wallet: hl.EvmWallet) => {
     const address = await hl.connect(wallet)
-    hl.linkWallet({address, name: wallet.name, wc: wallet.wc})
+    linkWallet({address, name: wallet.name, wc: wallet.wc})
     onLinked?.(wallet, address)
     onClose()
   }
@@ -101,7 +103,8 @@ export default function WalletPicker({onClose, onLinked}: {onClose: () => void; 
         </li>}
       </ul>
       {failed && <p className="bad" role="status">{L('Bağlanamadı. Cüzdanında onaylayıp tekrar dene.', 'Could not connect. Approve it in your wallet and try again.')}</p>}
-      <p>{L('Paran cüzdanında kalır. Şimdilik deneme modu.', 'Your money stays in your wallet. Test mode for now.')}</p>
+      {onTry && <button type="button" className="wpTry" onClick={() => { onTry(); onClose() }}>{L('Cüzdansız dene', 'Try without a wallet')}</button>}
+      <p>{L('Sanal parayla işlem. Cüzdanından para çıkmaz, imza istenmez.', 'You trade with virtual money. Nothing leaves your wallet and no signature is asked.')}</p>
       </>}
   </section>
   </div>, document.querySelector('main.v26App') ?? document.getElementById('root') ?? document.body)

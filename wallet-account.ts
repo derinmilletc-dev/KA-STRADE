@@ -1,36 +1,35 @@
-// Cüzdan hesabının okunması (Hyperliquid DENEME AĞI) ve bağlanan cüzdanın hatırlanması. Ağır kütüphane içermez; ana sayfa da kullanır.
-export const API = 'https://api.hyperliquid-testnet.xyz'
+// Sanal Hesap (KaisTrade'in kendi sanal parası) ve bağlanan cüzdanın hatırlanması. Ağır kütüphane içermez; ana sayfa da kullanır.
+import {API_BASE} from './api'
 
-export type Position = {coin: string; size: number; entry: number; pnl: number; leverage: number}
-export type OpenOrder = {coin: string; oid: number; isBuy: boolean; price: number; size: number; kind: 'sl' | 'tp' | 'limit'}
-export type Account = {value: number; free: number; spot: number; positions: Position[]; orders: OpenOrder[]}
+export type Position = {id: string; symbol: string; side: 'long' | 'short'; qty: number; entry: number; leverage: number; margin: number
+  stop: number | null; target: number | null; price: number; pnl: number; liquidation: number; opened_at: number}
+export type Trade = {id: string; symbol: string; side: 'long' | 'short'; leverage: number; margin: number; entry: number; exit: number
+  reason: 'manual' | 'stop' | 'target' | 'liquidation'; pnl: number; closed_at: number}
+export type Account = {balance: number; available: number; open_pnl: number; start_balance: number; positions: Position[]; history: Trade[]
+  stats: {closed: number; wins: number; win_rate: number; net: number}; rules: {fee_rate: number; max_leverage: number; min_size: number}; price?: number | null}
 
-export async function info<T>(body: object): Promise<T> {
-  const response = await fetch(`${API}/info`, {method: 'POST', credentials: 'omit', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
-  if (!response.ok) throw new Error('network')
-  return response.json() as Promise<T>
+export class VirtualError extends Error { constructor(readonly status: number, message: string) { super(message) } }
+
+async function call<T>(path: string, body?: object, method?: 'POST'): Promise<T> {
+  const response = await fetch(`${API_BASE}/v22/virtual${path}`, {
+    method: body ? 'POST' : method ?? 'GET', cache: 'no-store', credentials: 'include',
+    headers: {'X-Requested-With': 'XMLHttpRequest', ...(body ? {'Content-Type': 'application/json'} : {})}, body: body ? JSON.stringify(body) : undefined,
+  })
+  const data = await response.json().catch(() => null) as (T & {detail?: unknown}) | null
+  if (!response.ok || !data) throw new VirtualError(response.status, typeof data?.detail === 'string' ? data.detail : '')
+  return data
 }
 
-export async function account(user: string): Promise<Account> {
-  const [state, orders, spot] = await Promise.all([
-    info<any>({type: 'clearinghouseState', user}),
-    info<any[]>({type: 'frontendOpenOrders', user}),
-    info<any>({type: 'spotClearinghouseState', user}),
-  ])
-  return {
-    value: Number(state.marginSummary?.accountValue ?? 0),
-    free: Number(state.withdrawable ?? 0),
-    spot: Number(spot.balances?.find((item: any) => item.coin === 'USDC')?.total ?? 0),
-    positions: (state.assetPositions ?? []).map((item: any) => item.position).filter((p: any) => Number(p.szi) !== 0)
-      .map((p: any) => ({coin: p.coin, size: Number(p.szi), entry: Number(p.entryPx), pnl: Number(p.unrealizedPnl), leverage: p.leverage?.value ?? 1})),
-    orders: orders.map(o => ({coin: o.coin, oid: o.oid, isBuy: o.side === 'B', size: Number(o.sz),
-      price: Number(o.isTrigger ? o.triggerPx : o.limitPx), kind: !o.isTrigger ? 'limit' as const : String(o.orderType).startsWith('Stop') ? 'sl' as const : 'tp' as const})),
-  }
-}
+export const account = (symbol?: string) => call<Account>(symbol ? `?symbol=${encodeURIComponent(symbol)}` : '')
+export const symbols = () => call<{symbols: string[]}>('/symbols').then(data => data.symbols)
+export const open = (order: {symbol: string; side: 'long' | 'short'; margin: number; leverage: number; stop: number | null; target: number | null}) => call<Account>('/open', order)
+export const close = (id: string) => call<Account>('/close', {id})
+export const reset = () => call<Account>('/reset', undefined, 'POST')
 
 // wc: WalletConnect ile bağlandıysa hangi uygulama olduğu
 export type Linked = {address: `0x${string}`; name: string; wc?: string}
 const KEY = 'kt_hl_wallet'
+const PRACTICE = 'kt_virtual'
 export const WALLET_EVENT = 'kt-wallet'
 export function linkedWallet(): Linked | null {
   try {
@@ -39,6 +38,14 @@ export function linkedWallet(): Linked | null {
   } catch { return null }
 }
 export function linkWallet(value: Linked | null) {
-  try { if (value) localStorage.setItem(KEY, JSON.stringify(value)); else localStorage.removeItem(KEY) } catch { /* depolama kapalı */ }
+  try { if (value) { localStorage.setItem(KEY, JSON.stringify(value)); localStorage.setItem(PRACTICE, '1') } else localStorage.removeItem(KEY) } catch { /* depolama kapalı */ }
+  window.dispatchEvent(new Event(WALLET_EVENT))
+}
+/** Bu cihazda sanal hesap kullanılmaya başlandı mı (cüzdanlı ya da cüzdansız). */
+export function practicing(): boolean {
+  try { return localStorage.getItem(PRACTICE) === '1' || Boolean(linkedWallet()) } catch { return false }
+}
+export function startPractice() {
+  try { localStorage.setItem(PRACTICE, '1') } catch { /* depolama kapalı */ }
   window.dispatchEvent(new Event(WALLET_EVENT))
 }

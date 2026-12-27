@@ -24,3 +24,4 @@ html body #root .wp.wp .wpOpen { box-sizing: border-box; display: flex; align-it
 html body #root .wp.wp .wpOpen svg { width: 15px; height: 15px; }
 html body #root .wp.wp .wpMore { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; }
 html body #root .wp.wp .wpMore button, html body #root .wp.wp .wpMore a { margin: 0; padding: 6px 0 !important; min-height: 0 !important; height: auto !important; border: 0 !important; background: none !important; box-shadow: none !important; color: #9aa4ad !important; font-size: 12.5px; text-decoration: underline; }
+html body #root .wp.wp .wpTry { display: block; width: 100%; margin: 10px 0 0; min-height: 46px !important; height: auto !important; padding: 0 12px !important; border: 0 !important; border-radius: 12px; background: #2ebd85 !important; color: #04130d !important; box-shadow: none !important; font-size: 14.5px; font-weight: 700; }

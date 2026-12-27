@@ -12,7 +12,7 @@ import BackButton from './BackButton'
 import {spotStream, type StreamStatus} from './market-stream'
 import CoinAnalysisCenter from './CoinAnalysisCenter'
 import MobileHome from './MobileHome'
-import {linkedWallet} from './wallet-account'
+import {practicing, startPractice} from './wallet-account'
 const WalletPicker = lazy(() => import('./WalletPicker'))
 import AssistantChat from './AssistantChat'
 import AppReadyPrompt from './AppReadyPrompt'
@@ -1188,12 +1188,12 @@ export default function TestnetFirstApp() {
             <span><b>{title}</b><small>{note}</small><em>{!connectionStatus ? 'Okunuyor' : item?.active ? 'Bağlı' : item?.configured ? 'Anahtar kayıtlı, bağlı değil' : 'Bağlı değil'}</em></span>
             <button type="button" aria-label={item?.active ? `${title} bağlantısını aç` : label} onClick={open}>{item?.active ? 'Yönet' : 'Bağla'}<ChevronRight/></button>
           </div>)}
-        <div className="cwsConnRow" data-state={linkedWallet() ? 'ok' : 'off'}>
-          <span><b>Cüzdan</b><small>Deneme modu</small><em>{linkedWallet() ? 'Bağlı' : 'Bağlı değil'}</em></span>
-          <button type="button" aria-label={linkedWallet() ? 'Cüzdanı aç' : 'Cüzdan bağla'} onClick={() => { if (linkedWallet()) navigate('wallet'); else setWalletPicking(true) }}>{linkedWallet() ? 'Yönet' : 'Bağla'}<ChevronRight/></button>
+        <div className="cwsConnRow" data-state={practicing() ? 'ok' : 'off'}>
+          <span><b>Cüzdan</b><small>Sanal para</small><em>{practicing() ? 'Açık' : 'Açık değil'}</em></span>
+          <button type="button" aria-label={practicing() ? 'Sanal hesabı aç' : 'Cüzdan bağla'} onClick={() => { if (practicing()) navigate('wallet'); else setWalletPicking(true) }}>{practicing() ? 'Aç' : 'Bağla'}<ChevronRight/></button>
         </div>
       </article>
-      {walletPicking && <Suspense fallback={null}><WalletPicker onClose={() => setWalletPicking(false)} onLinked={() => navigate('wallet')}/></Suspense>}
+      {walletPicking && <Suspense fallback={null}><WalletPicker onClose={() => setWalletPicking(false)} onLinked={() => navigate('wallet')} onTry={() => { startPractice(); navigate('wallet') }}/></Suspense>}
       <SettingsFold enabled={phoneLayout} icon={<Bell/>} title="Bildirimler"><div className="cwsEmbed"><NotificationSettings/></div></SettingsFold>
       <SettingsFold enabled={phoneLayout} icon={<LockKeyhole/>} title="Açık oturumlar"><div className="cwsEmbed"><ActiveSessionsCard/></div></SettingsFold>
     </section>}
