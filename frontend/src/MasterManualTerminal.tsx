@@ -14,7 +14,7 @@ import {
   EXPIRY_CHOICES, SLIPPAGE_CHOICES, DEFAULT_SLIPPAGE, priceFreshness, seenPrice, fillNote, TARGET_CHOICES, TRAIL_CHOICES, breakevenReady, buildDraft, liquidationGap, movingAverage, repriceProblem, checkTicket, conflictNote, formatPx, chartPriceFormat, formatUsd, handleProblem, limitFromPct, limitProblem,
   lossAtStop, parsePrice, fillTargets, levelProblem, pressOutcome, readPending, readPlan, readPositions, readTickets, localPreview, DEFAULT_FEE_RATE, stepMargin, MARGIN_MIN, type Preview, type PreviewRequest, type PreviewBlocker, type Expiry, type Ticket, type HandleKind, type OpenPosition, type PlanView, type Side,
 } from './master-manual-math'
-import {ChartMenu, CoinList, PositionStrip, SizeSheet, type MenuAction} from './FullScreenPro'
+import {ChartMenu, CoinList, PositionMenu, SizeSheet, type MenuAction} from './FullScreenPro'
 import './master-manual-terminal.css'
 import './order-form.css'
 
@@ -232,7 +232,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [dockHidden, setDockHidden] = useState(() => readFlag('mmt-dock-hidden', false))
   const [listOpen, setListOpen] = useState(() => readFlag('mmt-list-open', true))
   const [full, setFull] = useState(false)   // tam ekran grafik
-  const [sheet, setSheet] = useState<'size' | 'coin' | null>(null)   // tam ekranda açık olan pencere
+  const [sheet, setSheet] = useState<'size' | 'coin' | 'positions' | null>(null)   // tam ekranda açık olan pencere
   const [menuPrice, setMenuPrice] = useState<number | null>(null)   // basılı tutulan fiyat
   const hold = useRef<{timer: number; x: number; y: number} | null>(null)
   const [flash, setFlash] = useState(false)   // listeden seçilen pozisyonun seviyeleri kısa süre vurgulanır
@@ -833,7 +833,8 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
 
   useEffect(() => { if (!full) { setSheet(null); setMenuPrice(null) } }, [full])
   useEffect(() => { setMenuPrice(null) }, [symbol])
-  useEffect(() => { setLineCard(null); setPlacing(null) }, [symbol, interval, full])
+  const pendingCard = useRef<{side: Side; y: number} | null>(null)   // listeden başka coine geçince açılacak kart
+  useEffect(() => { setLineCard(pendingCard.current); pendingCard.current = null; setPlacing(null) }, [symbol, interval, full])
 
   useEffect(() => {
     if (!full) return
@@ -1089,7 +1090,6 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
   const draftParts = adding ? [] : [orderType === 'LIMIT' && Number.isFinite(entry) ? `Limit ${formatPx(entry)}` : '', typedStop && Number.isFinite(stopPrice) ? `Stop ${formatPx(stopPrice)}` : '',
     typedTargets && typedPrices ? `${tx('Hedef', 'Target')} ${formatPx(typedPrices[0])}` : ''].filter(Boolean)
   const clearDraft = () => { setOrderType('MARKET'); setStopByPrice(false); setStopPriceText(''); setTargetByPrice(false); setTargetTexts(['', '', '']); setNote(null) }
-  const elsewhere = open.filter(item => item.symbol !== symbol)
   const pickCoin = (target: string) => { setSymbol(target); setPickerOpen(false); setSheet(null); setQuery('') }
   const coinList = (close: () => void) => <CoinList rows={rows} symbol={symbol} query={query} onQuery={setQuery} onPick={pickCoin} onClose={close}
     name={coin} priceText={item => formatPx(livePrice(item.symbol) ?? item.price)} tx={tx}/>
@@ -1147,6 +1147,10 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
         <div className="mmtFrames" role="group" aria-label="Zaman dilimi">
           {INTERVALS.map(item => <button type="button" key={item} aria-pressed={interval === item} onClick={() => setIntervalValue(item)}>{item}</button>)}
         </div>
+        {open.length > 0 && <button type="button" className="fsPosBtn" aria-haspopup="menu" aria-expanded={sheet === 'positions'} data-i18n-skip
+          onClick={() => { setMenuPrice(null); setLineCard(null); setSheet(value => value === 'positions' ? null : 'positions') }}>
+          <span>{tx('Pozisyonlar', 'Positions')}</span><i>{open.length}</i>
+        </button>}
         <button type="button" className="mmtFullExit" onClick={() => setFull(false)} aria-label="Tam ekrandan çık" title="Tam ekrandan çık"><X aria-hidden="true"/></button>
       </div>}
       {full && upright && fullBar}
@@ -1164,13 +1168,13 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
             <strong data-tone={item.pnl >= 0 ? 'up' : 'down'}>{item.pnl >= 0 ? '+' : ''}{formatUsd(item.pnl)} USDT</strong>
             <button type="button" className="mmtLineX" aria-label={tx('Kartı kapat', 'Dismiss')} onClick={() => setLineCard(null)}><X aria-hidden="true"/></button>
           </div>
-          <div className="mmtLineActions" data-three={planId ? true : undefined}>
-            <button type="button" className="go" disabled={busy} onClick={() => { setLineCard(null); pressClose(item) }}>{tx('Kapat', 'Close')}</button>
-            {planId && <button type="button" disabled={busy} onClick={() => { setLineCard(null); act(tx(`${label} pozisyonunun yarısı kapatılacak.`, `Half of the ${label} position will be closed.`), tx('Onayla ve kapat', 'Confirm and close'), tx(`${label} pozisyonunun yarısı kapatıldı.`, `Half of the ${label} position was closed.`), confirmed => onReduce(planId, 50, confirmed)) }}>{tx('Yarısını kapat', 'Close half')}</button>}
-            {planId && <button type="button" disabled={busy || !breakevenReady(item, view?.stop ?? null)} onClick={() => { setLineCard(null); act(tx(`${label} stopu giriş fiyatına (${formatPx(item.entry)}) taşınacak.`, `The ${label} stop will move to the entry price (${formatPx(item.entry)}).`), tx('Onayla ve taşı', 'Confirm and move'), tx(`${label} stopu girişe taşındı.`, `${label} stop moved to entry.`), confirmed => onProtection(planId, {stop_loss: sig(item.entry)}, confirmed)) }}>{tx('Stop = giriş', 'Stop to entry')}</button>}
+          {planId && <div className="mmtLineActions">
+            <button type="button" disabled={busy} onClick={() => { setLineCard(null); act(tx(`${label} pozisyonunun yarısı kapatılacak.`, `Half of the ${label} position will be closed.`), tx('Onayla ve kapat', 'Confirm and close'), tx(`${label} pozisyonunun yarısı kapatıldı.`, `Half of the ${label} position was closed.`), confirmed => onReduce(planId, 50, confirmed)) }}>{tx('Yarısını kapat', 'Close half')}</button>
+            <button type="button" disabled={busy || !breakevenReady(item, view?.stop ?? null)} onClick={() => { setLineCard(null); act(tx(`${label} stopu giriş fiyatına (${formatPx(item.entry)}) taşınacak.`, `The ${label} stop will move to the entry price (${formatPx(item.entry)}).`), tx('Onayla ve taşı', 'Confirm and move'), tx(`${label} stopu girişe taşındı.`, `${label} stop moved to entry.`), confirmed => onProtection(planId, {stop_loss: sig(item.entry)}, confirmed)) }}>{tx('Stop = giriş', 'Stop to entry')}</button>
             {planId && view?.stop === null && <button type="button" disabled={busy} onClick={() => { setLineCard(null); setPlacing({planId, kind: 'stop'}) }}>{tx('Stop koy', 'Set stop')}</button>}
             {planId && view?.targets.every(value => value === null) && (demo || record?.no_targets !== true) && <button type="button" disabled={busy} onClick={() => { setLineCard(null); setPlacing({planId, kind: 'tp1'}) }}>{tx('Hedef koy', 'Set target')}</button>}
-          </div>
+          </div>}
+          <button type="button" className="go" disabled={busy} onClick={() => { setLineCard(null); pressClose(item) }}>{tx('Pozisyonu kapat', 'Close position')}</button>
         </div>
       })()}
       {base?.error && <p className="mmtChartNote">Grafik verisi alınamadı.</p>}
@@ -1193,9 +1197,6 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
         {handle.ghost && <GripHorizontal aria-hidden="true"/>}<span data-i18n-skip>{edge ? (edge === 'up' ? '▲ ' : '▼ ') : ''}{handle.ghost ? (handle.kind === 'stop' ? tx('Stop: sürükle', 'Stop: drag') : tx('Hedef: sürükle', 'Target: drag')) : handle.kind === 'limit' ? (handle.side === 'LONG' ? 'BUY LIMIT' : 'SELL LIMIT') : handle.kind === 'stop' ? 'SL' : handles.some(item => item.planId === handle.planId && (item.kind === 'tp2' || item.kind === 'tp3')) ? handle.kind.toUpperCase() : 'TP'}</span>{(edge || handle.ghost || drag?.key === handle.key) && <b>{formatPx(shown(handle))}</b>}
       </div>)}
       {full && <div className="fsDock">
-        <PositionStrip items={mine.map(item => ({key: item.side, side: item.side, pnl: item.pnl}))} money={money} busy={busy} tx={tx} onOther={pickCoin}
-          onClose={side => { const item = mine.find(position => position.side === side); if (item) pressClose(item) }}
-          others={elsewhere.length ? {count: elsewhere.length, symbol: elsewhere[0].symbol, pnl: elsewhere.reduce((sum, item) => sum + (Number.isFinite(item.pnl) ? item.pnl : 0), 0)} : null}/>
         {!note && whyLines[0] && <p className="mmtNote mmtFullNote" data-tone="warn" role="status">{whyLines[0].text}</p>}
         {note && <p className="mmtNote mmtFullNote" data-tone={note.tone} role={note.tone === 'bad' ? 'alert' : 'status'}>{note.text}</p>}
         {minMargin !== null && <button type="button" className="fsFix" data-i18n-skip onClick={() => { setMargin(String(minMargin)); setNote(null) }}>{tx(`En az tutarı yap: ${minMargin} USDT`, `Use the minimum: ${minMargin} USDT`)}</button>}
@@ -1205,6 +1206,12 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
       {full && sheet === 'size' && <SizeSheet margin={margin} leverage={leverage} margins={MARGINS} leverages={LEVERAGES} maxLeverage={LEVERAGE_MAX} lockLeverage={adding ? (mine[0]?.leverage ?? leverageValue) : null}
         limit={orderType === 'LIMIT'} limitText={limitText} minMargin={minMargin} tx={tx} onMargin={setMargin} onLeverage={setLeverage} onStep={direction => setMargin(String(stepMargin(marginValue, direction)))}
         onMarket={() => switchType('MARKET')} onLimit={() => switchType('LIMIT')} onLimitText={setLimitText} onClose={() => setSheet(null)}/>}
+      {full && sheet === 'positions' && <PositionMenu current={symbol} money={money} tx={tx} onClose={() => setSheet(null)}
+        items={open.map(item => ({key: `${item.symbol}:${item.side}`, symbol: item.symbol, name: coin(item.symbol), side: item.side, leverage: item.leverage || null, pnl: item.pnl}))}
+        onPick={item => {
+          const card = {side: item.side, y: 80}
+          if (item.symbol === symbol) { setSheet(null); setLineCard(card) } else { pendingCard.current = card; pickCoin(item.symbol) }
+        }}/>}
       {full && sheet === 'coin' && <div className="mmtPicker fsCoinSheet" role="listbox" aria-label="Coin seç">{coinList(() => setSheet(null))}</div>}
       {full && menuPrice !== null && <ChartMenu price={formatPx(menuPrice)} actions={menuActions} tx={tx} onClose={() => setMenuPrice(null)}
         empty={mine.some(item => { const record = planRecordFor(item); return record ? readPlan(record)?.manual : false }) ? tx('Bu fiyata stop veya hedef konamaz. Biraz uzağa basılı tut.', 'No stop or target fits this price. Press a bit further away.') : tx('Bu pozisyon burada açılmadığı için stop ve hedef eklenemiyor.', 'This position was not opened here, so stop and target cannot be added.')}/>}

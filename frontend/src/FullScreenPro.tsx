@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {ChevronDown, Minus, Plus, Search, X} from 'lucide-react'
+import {Minus, Plus, Search, X} from 'lucide-react'
 import './fullscreen-pro.css'
 
 export type CoinRow = {symbol: string; price: number; change: number; display?: string}
@@ -81,22 +81,19 @@ export function SizeSheet({margin, leverage, margins, leverages, maxLeverage, lo
 
 export type FullPosition = {key: string; side: 'LONG' | 'SHORT'; pnl: number}
 
-/** Bu coindeki açık işlemler; diğer coinler için tek geçiş düğmesi. */
-export function PositionStrip({items, others, money, busy, onClose, onOther, tx}: {
-  items: FullPosition[]; others: {count: number; pnl: number; symbol: string} | null; money: (value: number) => string; busy: boolean
-  onClose: (key: string) => void; onOther: (symbol: string) => void; tx: Words
+export type MenuPosition = {key: string; symbol: string; name: string; side: 'LONG' | 'SHORT'; leverage: number | null; pnl: number}
+
+/** Tam ekranın sağ üstündeki pozisyon listesi: dokununca o coine geçilir. */
+export function PositionMenu({items, current, money, onPick, onClose, tx}: {
+  items: MenuPosition[]; current: string; money: (value: number) => string; onPick: (item: MenuPosition) => void; onClose: () => void; tx: Words
 }) {
-  if (!items.length && !others) return null
-  const signed = (value: number) => Number.isFinite(value) ? `${value >= 0 ? '+' : ''}${money(value)}` : '—'
-  return <div className="fsPositions" data-i18n-skip>
-    {items.map(item => <div key={item.key} className="fsPos">
-      <i data-side={item.side}>{item.side === 'LONG' ? tx('AL', 'BUY') : tx('SAT', 'SELL')}</i>
-      <b data-tone={item.pnl >= 0 ? 'up' : 'down'}>{signed(item.pnl)} <small>USDT</small></b>
-      <button type="button" disabled={busy} onClick={() => onClose(item.key)}>{tx('Kapat', 'Close')}</button>
-    </div>)}
-    {others && <button type="button" className="fsOthers" onClick={() => onOther(others.symbol)}>
-      <span>{tx(`Diğer açık işlem: ${others.count}`, `Other open trades: ${others.count}`)}</span><b data-tone={others.pnl >= 0 ? 'up' : 'down'}>{signed(others.pnl)}</b><ChevronDown aria-hidden="true"/>
-    </button>}
+  return <div className="fsPosMenu" role="menu" aria-label={tx('Açık pozisyonlar', 'Open positions')} data-i18n-skip>
+    <header><b>{tx('Pozisyonlar', 'Positions')}</b><button type="button" className="fsClose" aria-label={tx('Listeyi kapat', 'Close list')} onClick={onClose}><X aria-hidden="true"/></button></header>
+    {items.map(item => <button type="button" role="menuitem" key={item.key} data-current={item.symbol === current || undefined} onClick={() => onPick(item)}>
+      <b>{item.name}</b>
+      <i data-side={item.side}>{item.side === 'LONG' ? 'Long' : 'Short'}{item.leverage ? ` ${item.leverage}x` : ''}</i>
+      <strong data-tone={item.pnl >= 0 ? 'up' : 'down'}>{Number.isFinite(item.pnl) ? `${item.pnl >= 0 ? '+' : ''}${money(item.pnl)}` : '—'}</strong>
+    </button>)}
   </div>
 }
 
