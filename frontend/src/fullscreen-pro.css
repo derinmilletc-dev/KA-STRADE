@@ -109,6 +109,6 @@ html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mm
 html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtChartWrap[data-full][data-full] .mmtLegend.mmtLegend{right:calc(var(--axis,72px) + 6px)}
 /* Dar telefon: araçlar tam ekran düğmesine değmez; kapanış değeri zaten eksende ve üstte yazdığı için kesik görünmek yerine gizlenir. */
 @media (max-width:360px){
-html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtTooling .mmtPills.mmtPills button{width:28px!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtTooling .mmtPills.mmtPills.mmtPills.mmtPills.mmtPills button:not(#a){width:28px!important;min-width:0!important}
 html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtLegend .mmtOhlc.mmtOhlc>span:last-child{display:none}
 }
