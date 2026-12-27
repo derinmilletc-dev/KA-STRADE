@@ -2120,6 +2120,7 @@ async def _account_snapshot(
         "executed_quantity": float(item.get("executedQty") or 0),
         "reduce_only": bool(item.get("reduceOnly", False)),
         "close_position": str(item.get("closePosition", "false")).lower() == "true",
+        "position_side": str(item.get("positionSide") or "BOTH").upper(),
     } for item in response_rows(orders)]
     open_algos = [{
         "symbol": item.get("symbol"),
@@ -2133,6 +2134,7 @@ async def _account_snapshot(
         "close_position": str(item.get("closePosition", "false")).lower() == "true",
         "working_type": str(item.get("workingType") or "").upper(),
         "reduce_only": str(item.get("reduceOnly", "false")).lower() == "true",
+        "position_side": str(item.get("positionSide") or "BOTH").upper(),
     } for item in response_rows(algo_orders)]
     return {
         "account_identity": str(account.get("uid") or account.get("accountId") or account.get("accountAlias") or "")[:160],

@@ -59,6 +59,7 @@ const CONNECT_GUIDE_POSTER_URL = 'https://res.cloudinary.com/p159z5bv/video/uplo
 
 type LivePolicy = Record<string, unknown>
 type LiveStatus = {
+  manual_hedge?: {available: boolean; enabled: boolean} | null
   original_v2_live?: OriginalV2LiveStatus
   credentials?: {configured?: boolean; fingerprint?: string | null; storage?: string}
   connected?: boolean
@@ -2702,7 +2703,7 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
       const confirmation = confirmed ? 'CANLI POZİSYONU KAPAT' : ''
       if (demo && planId.length < 6) await call(V25, '/position/close', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({symbol: closeSymbol, position_side: status?.manual_hedge?.enabled ? side : 'BOTH'})})
       else if (planId.length >= 6) await call(V25, '/position/close', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, confirmation})})
-      else await call(V25, '/position/close-external', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({symbol: closeSymbol, confirmation})})
+      else await call(V25, '/position/close-external', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({symbol: closeSymbol, confirmation, ...(status?.manual_hedge?.enabled ? {position_side: side} : {})})})
       requestPositionsRefresh(true); void refresh()
     }
     const changeProtection = async (planId: string, change: ProtectionChange, confirmed: boolean) => {
@@ -2763,7 +2764,7 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
       ready={manualOrderReady} blocker={blocker} autoRunning={runtime?.enabled === true || status?.live_auto_trade === true}
       oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition} onProtection={changeProtection} onCancelPending={cancelPendingOrder} onCloseTicket={closeManualTicket}
       dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} intro={status?.manual_intro ?? null} onIntroAck={ackManualIntro} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder} onPreview={previewManualOrder} demo={demo}
-      hedge={demo ? status?.manual_hedge ?? null : null} onHedge={demo ? setManualHedge : undefined}
+      hedge={status?.manual_hedge ?? null} onHedge={setManualHedge}
       onShowPositions={onShowPositions ?? (demo ? undefined : () => {
         const url = new URL(window.location.href); url.searchParams.set('tab', 'pozisyonlar')
         window.history.pushState(window.history.state, '', url); window.dispatchEvent(new PopStateEvent('popstate')); window.scrollTo({top: 0})
