@@ -257,3 +257,4 @@ tests/test_nowpayments.py
 tests/test_market_breadth.py
 tests/test_analyst_single_coin.py
 tests/test_demo_virtual.py
+tests/test_demo_account_null_fields.py
