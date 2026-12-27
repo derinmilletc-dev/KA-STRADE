@@ -1161,20 +1161,22 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
         if (!lineCard || !group) return null
         const item = group.position, planId = group.planId, label = coin(item.symbol)
         const record = planRecordFor(item), view = record ? readPlan(record) : null
-        const top = (box.current?.offsetTop ?? 0) + Math.min(Math.max(lineCard.y + 12, 8), Math.max(8, plotHeight() - 116))
-        return <div className="mmtLineCard" role="dialog" aria-label={`${label} ${tx('pozisyonu', 'position')}`} style={{top}} data-i18n-skip>
+        return <div className="mmtLineCard" role="dialog" aria-label={`${label} ${tx('pozisyonu', 'position')}`} data-i18n-skip>
+          <div className="mmtLineGroup">
           <div className="mmtLineHead">
-            <b>{label}</b><i data-side={item.side}>{sideWord(item.side)}{item.leverage ? ` ${item.leverage}x` : ''}</i>
-            <strong data-tone={item.pnl >= 0 ? 'up' : 'down'}>{item.pnl >= 0 ? '+' : ''}{formatUsd(item.pnl)} USDT</strong>
-            <button type="button" className="mmtLineX" aria-label={tx('Kartı kapat', 'Dismiss')} onClick={() => setLineCard(null)}><X aria-hidden="true"/></button>
+            <b>{label}</b><i data-side={item.side}>{item.side === 'LONG' ? tx('al', 'buy') : tx('sat', 'sell')} {formatQty(item.quantity)}</i>
+            <strong data-tone={item.pnl >= 0 ? 'up' : 'down'}>{item.pnl >= 0 ? '+' : ''}{formatUsd(item.pnl)}</strong>
+            <small>{formatPx(item.entry)} → {formatPx(price)}{item.leverage ? ` · ${item.leverage}x` : ''}</small>
           </div>
+          <button type="button" className="go" disabled={busy} onClick={() => { setLineCard(null); pressClose(item) }}>{tx('Pozisyonu kapat', 'Close position')}</button>
           {planId && <div className="mmtLineActions">
             <button type="button" disabled={busy} onClick={() => { setLineCard(null); act(tx(`${label} pozisyonunun yarısı kapatılacak.`, `Half of the ${label} position will be closed.`), tx('Onayla ve kapat', 'Confirm and close'), tx(`${label} pozisyonunun yarısı kapatıldı.`, `Half of the ${label} position was closed.`), confirmed => onReduce(planId, 50, confirmed)) }}>{tx('Yarısını kapat', 'Close half')}</button>
             <button type="button" disabled={busy || !breakevenReady(item, view?.stop ?? null)} onClick={() => { setLineCard(null); act(tx(`${label} stopu giriş fiyatına (${formatPx(item.entry)}) taşınacak.`, `The ${label} stop will move to the entry price (${formatPx(item.entry)}).`), tx('Onayla ve taşı', 'Confirm and move'), tx(`${label} stopu girişe taşındı.`, `${label} stop moved to entry.`), confirmed => onProtection(planId, {stop_loss: sig(item.entry)}, confirmed)) }}>{tx('Stop = giriş', 'Stop to entry')}</button>
             {planId && view?.stop === null && <button type="button" disabled={busy} onClick={() => { setLineCard(null); setPlacing({planId, kind: 'stop'}) }}>{tx('Stop koy', 'Set stop')}</button>}
             {planId && view?.targets.every(value => value === null) && (demo || record?.no_targets !== true) && <button type="button" disabled={busy} onClick={() => { setLineCard(null); setPlacing({planId, kind: 'tp1'}) }}>{tx('Hedef koy', 'Set target')}</button>}
           </div>}
-          <button type="button" className="go" disabled={busy} onClick={() => { setLineCard(null); pressClose(item) }}>{tx('Pozisyonu kapat', 'Close position')}</button>
+          </div>
+          <button type="button" className="mmtLineCancel" onClick={() => setLineCard(null)}>{tx('Vazgeç', 'Cancel')}</button>
         </div>
       })()}
       {base?.error && <p className="mmtChartNote">Grafik verisi alınamadı.</p>}
