@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode} from 'react'
 import {CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi} from 'lightweight-charts'
 import {ChartToolbar, useChartTools} from './ChartTools'
-import {AlertTriangle, ChevronDown, ChevronRight, ChevronUp, ChevronsRight, Clock, GripHorizontal, Info, Maximize2, Minimize2, Minus, Pencil, Plus, ShieldCheck, SlidersHorizontal, X, Zap} from 'lucide-react'
+import {ArrowLeftRight, AlertTriangle, ChevronDown, ChevronRight, ChevronUp, ChevronsRight, Clock, GripHorizontal, Info, Maximize2, Minimize2, Minus, Pencil, Plus, ShieldCheck, SlidersHorizontal, X, Zap} from 'lucide-react'
 import {API_BASE} from './api'
 import {fetchWithTimeout} from '../../master-trade-request'
 import {useLiveCandles} from '../../useLiveCandles'
@@ -57,6 +57,9 @@ type Props = {
   // Emir ön hesabı (sunucu /ticket/preview). Emir göndermez. Yoksa ya da cevap vermezse ekran aynı formüllerle yerel tahmin gösterir (≈).
   onPreview?: (request: PreviewRequest, signal: AbortSignal) => Promise<Preview>
   demo?: boolean
+  // Hedge (yalnız sanal Demo): açıksa aynı coinde Al ve Sat işlemleri ayrı tutulur. available=false ise anahtar hiç görünmez.
+  hedge?: {available: boolean; enabled: boolean} | null
+  onHedge?: (enabled: boolean) => Promise<void>
 }
 export type DailyLimit = {set_today: boolean; mode: 'fixed' | 'auto' | 'none' | null; usdt: number | null; auto_pct: number; fallback_usdt: number | null
   // Sunucunun emir yolundaki günlük kontrolle aynı sonuç: bugün geçerli tutar, bugünkü net kâr/zarar, açık kâr/zarar, kalan, dolu mu, sıfırlanma anı (UTC gece yarısı).
@@ -156,7 +159,7 @@ type Group = {position: OpenPosition; planId: string | null; tickets: Ticket[]}
 type Ask = {kind: 'order'; order: ManualOrder; add: boolean} | {kind: 'close'; position: OpenPosition} | {kind: 'ticket'; group: Group; ticket: Ticket} | {kind: 'closeAll'} | {kind: 'level'; handle: Handle; price: number} | {kind: 'cancel'; id: string; symbol: string}
   | {kind: 'action'; text: string; button: string; okText: string; run: (confirmed: boolean) => Promise<void>} | {kind: 'daily'}
 
-export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice, onPreview, intro, onIntroAck, demo}: Props) {
+export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice, onPreview, intro, onIntroAck, demo, hedge, onHedge}: Props) {
   // Demo'da tutar/kaldıraç hatırlaması canlıdan ayrı tutulur: demo ayarı gerçek hesaba taşınmaz.
   const prefsKey = demo ? 'mmt-demo-order-prefs' : PREFS_KEY
   const notReadyText = demo ? 'Demo işlem şu an hazır değil.' : 'Canlı işlem şu an hazır değil.'
@@ -283,7 +286,9 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const conflict = conflictNote(symbol, open, autoRunning)
   const pendingOnCoin = minePending.length > 0
   const foreignOrders = orders.some(item => String(item.symbol ?? '').toUpperCase() === symbol)
-  const adding = mine.length > 0   // bu coinde açık işlem var: yeni basış ayrı işlem olarak eklenir
+  const hedged = Boolean(hedge?.enabled)
+  // Bu coinde açık işlem var: yeni basış ayrı işlem olarak eklenir. Hedge'de iki taraf da açıksa; tek taraf açıkken öbür yön yeni işlemdir.
+  const adding = hedged ? mine.some(item => item.side === 'LONG') && mine.some(item => item.side === 'SHORT') : mine.length > 0
 
   useEffect(() => { if (initialSymbol && rows.some(item => item.symbol === initialSymbol)) setSymbol(initialSymbol) }, [initialSymbol])  // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -767,7 +772,7 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
   const press = (side: Side) => {
     if (!ready) { setNote({tone: 'bad', text: blocker || notReadyText}); return }   // sebep hem üstteki uyarıda hem burada görünür
     unlockAudio()
-    const outcome = pressOutcome(side, orderType, mine, pendingOnCoin, foreignOrders)
+    const outcome = pressOutcome(side, orderType, hedged ? mine.filter(item => item.side === side) : mine, pendingOnCoin, foreignOrders && !(hedged && mine.length > 0))
     if (outcome.kind === 'blocked') { setNote({tone: 'bad', text: outcome.text}); return }
     if (!check.ok) { setNote({tone: 'bad', text: check.reason}); return }
     const sideStop = side === 'LONG' ? longStop : shortStop
@@ -1343,7 +1348,9 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
       </details>}
       {!adding && pendingOnCoin && <p className="mmtWarn" role="status">{coin(symbol)} için bekleyen limit emir var; dolmasını bekle ya da iptal et.</p>}
       {conflict && <p className="mmtWarn" role="status">{conflict}</p>}
-
+      {hedged && mine.length > 0 && !adding && <p className="mmtWarn" role="status" data-i18n-skip>{tx(
+        `Açık ${mine[0].side === 'LONG' ? 'Al' : 'Sat'} işlemine ekleme, onun stop ve hedefini kullanır. Aşağıdaki stop/hedef yalnız yeni ${mine[0].side === 'LONG' ? 'Sat' : 'Al'} için.`,
+        `Adding to the open ${mine[0].side === 'LONG' ? 'Buy' : 'Sell'} uses its stop and targets. The stop/targets here apply only to a new ${mine[0].side === 'LONG' ? 'Sell' : 'Buy'}.`)}</p>}
 
       <div className="mmtSafety2" role="group" aria-label="Güvenlik" data-warn={noDailyLimit || undefined}>
         <button type="button" role="switch" aria-checked={oneClick} className="mmtSafeTap" onClick={() => { void onOneClick(!oneClick).catch(failure => setNote({tone: 'bad', text: errorText(failure)})) }}>
@@ -1358,6 +1365,12 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
           <ChevronRight aria-hidden="true"/>
         </button>}
       </div>
+      {hedge?.available && onHedge && <div className="mmtSafety2 mmtHedge" role="group" aria-label="Hedge">
+        <button type="button" role="switch" aria-checked={hedged} className="mmtSafeTap" disabled={busy}
+          onClick={() => { setBusy(true); setNote(null); void onHedge(!hedged).then(() => setNote({tone: 'ok', text: hedged ? tx('Hedge kapatıldı.', 'Hedge is off.') : tx('Hedge açıldı: aynı coinde Al ve Sat ayrı tutulur.', 'Hedge is on: Buy and Sell on one coin stay separate.')}), failure => setNote({tone: 'bad', text: errorText(failure)})).finally(() => setBusy(false)) }}>
+          <ArrowLeftRight aria-hidden="true"/><span data-i18n-skip>{tx('Hedge (Al ve Sat aynı anda)', 'Hedge (Buy and Sell at once)')}</span><i className="mmtToggleVis" aria-hidden="true"/>
+        </button>
+      </div>}
     </div>
 
     {/* Açık pozisyonlar Pozisyonlar sekmesinde. Burada yalnız dolmamış limit emri kalır: iptali başka yerde yok. */}

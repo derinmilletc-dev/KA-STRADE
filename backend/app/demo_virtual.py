@@ -603,7 +603,7 @@ async def fill_events(api_key: str) -> list[dict]:
     return [{"e": "ORDER_TRADE_UPDATE", "E": t["time"], "T": t["time"], "o": {
         "s": t["symbol"], "c": t["clientOrderId"], "S": t["side"], "o": "MARKET", "ot": t["orderType"], "X": "FILLED",
         "x": "TRADE", "i": t["orderId"], "t": t["id"], "q": t["qty"], "l": t["qty"], "z": t["qty"], "L": t["price"],
-        "ap": t["price"], "rp": t["realizedPnl"], "n": t["commission"], "N": "USDT", "ps": "BOTH", "R": t["reduceOnly"],
+        "ap": t["price"], "rp": t["realizedPnl"], "n": t["commission"], "N": "USDT", "ps": t.get("positionSide") or "BOTH", "R": t["reduceOnly"],
         "T": t["time"]}} for t in ready]
 
 

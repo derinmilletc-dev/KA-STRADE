@@ -36,3 +36,30 @@ class SideClient:
         if verb == "GET" and path in _FILTERED and isinstance(result, list):
             return [row for row in result if str(row.get("positionSide") or "BOTH").upper() == self.side]
         return result
+
+
+def client_for_plan(client: Any, plan: dict[str, Any]) -> Any:
+    """Planın tarafı varsa o tarafın görünümü; tek yön planlarında istemci aynen döner."""
+    side = str(plan.get("position_side") or "BOTH").upper()
+    return SideClient(client, side) if side in SIDES else client
+
+
+def plan_side(plan: dict[str, Any]) -> str:
+    return str(plan.get("position_side") or "BOTH").upper()
+
+
+def same_side(plan: dict[str, Any], side: str) -> bool:
+    """`side` BOTH ise ayrım yok; değilse yalnız o tarafın (ya da tek yön dönemi) planı."""
+    return side == "BOTH" or plan_side(plan) in ("BOTH", side)
+
+
+def without_other_side(rows: list[dict[str, Any]], symbol: str, side: str) -> list[dict[str, Any]]:
+    """Bu coinin karşı taraftaki pozisyonu yeni girişe engel sayılmaz; diğer her şey (limitler için) sayılır."""
+    return [row for row in rows
+            if not (str(row.get("symbol")).upper() == symbol and str(row.get("position_side")) not in ("BOTH", side))]
+
+
+def state_for_entry(state: dict[str, Any], symbol: str, side: str) -> dict[str, Any]:
+    plans = {key: plan for key, plan in (state.get("plans") or {}).items()
+             if not isinstance(plan, dict) or str(plan.get("symbol") or "").upper() != symbol or same_side(plan, side)}
+    return {**state, "plans": plans}

@@ -1154,3 +1154,5 @@ html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .m
 html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mmtChartWrap[data-full] .mt5Bar.mt5Bar.mt5Bar.mt5Bar.mt5Bar.mt5Bar[data-in-full]{grid-template-columns:minmax(0,1fr);height:auto;gap:4px;border:0!important}
 html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mmtChartWrap[data-full] .mt5Bar.mt5Bar.mt5Bar.mt5Bar.mt5Bar.mt5Bar[data-in-full] :is(.mt5Key,.mt5Size){height:44px}
 }
+
+#root .masterTradePage .mmt .mmtHedge{grid-template-columns:minmax(0,1fr)}

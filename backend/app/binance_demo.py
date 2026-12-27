@@ -28,6 +28,7 @@ from pathlib import Path
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import urlencode
+from .demo_hedge import SideClient, client_for_plan, plan_side, same_side, state_for_entry, without_other_side
 from . import instruments
 from .web_security import env_flag
 
@@ -143,7 +144,7 @@ def confirmed_slot_key(plan: dict[str, Any]) -> tuple[str, str] | None:
         symbol = normalize_symbol(str(plan.get("symbol") or ""))
     except BinanceDemoError:
         return None
-    return symbol, "BOTH"
+    return symbol, plan_side(plan)
 
 
 def find_conflicting_confirmed_plan(
@@ -732,6 +733,7 @@ class MoveStopRequest(BaseModel):
     symbol: str = Field(min_length=5, max_length=20)
     stop_loss: float = Field(gt=0)
     confirmation: str = Field(min_length=1, max_length=32)
+    position_side: Literal["BOTH", "LONG", "SHORT"] = "BOTH"
 
 
 class MoveTargetsRequest(BaseModel):
@@ -740,12 +742,14 @@ class MoveTargetsRequest(BaseModel):
     tp2: float | None = Field(default=None, gt=0)
     tp3: float | None = Field(default=None, gt=0)
     confirmation: str = Field(min_length=1, max_length=32)
+    position_side: Literal["BOTH", "LONG", "SHORT"] = "BOTH"
 
 
 class TrailRequest(BaseModel):
     symbol: str = Field(min_length=5, max_length=20)
     pct: float | None = Field(default=None, gt=0, le=100)
     confirmation: str = Field(min_length=1, max_length=32)
+    position_side: Literal["BOTH", "LONG", "SHORT"] = "BOTH"
 
 
 class ReducePositionRequest(BaseModel):
@@ -1820,7 +1824,7 @@ async def _cleanup_reconciled_closed_plans(
         if plan.get("status") != "KAPANDI" and can_mutate_lifecycle(plan):
             continue
         cleaned = await cleanup_closed_plan(
-            client,
+            client_for_plan(client, plan),
             plan,
             allow_closed_position_cleanup=True,
             plans=plans,
@@ -2169,9 +2173,9 @@ def enrich_snapshot_with_plans(snapshot: dict[str, Any], state: dict[str, Any]) 
     active_by_symbol: dict[str, dict[str, Any]] = {}
     for plan in plans:
         if plan.get("status") not in {"KAPANDI", "İPTAL", "GÜVENLİK İÇİN KAPATILDI", "ACİL DURDURULDU"}:
-            active_by_symbol[str(plan.get("symbol") or "")] = plan
+            active_by_symbol[(str(plan.get("symbol") or ""), plan_side(plan))] = plan
     for position in snapshot.get("positions", []):
-        plan = active_by_symbol.get(str(position.get("symbol") or ""))
+        plan = active_by_symbol.get((str(position.get("symbol") or ""), str(position.get("position_side") or "BOTH")))
         if not plan:
             continue
         position["plan_source"] = str(plan.get("source") or "") or None
@@ -2455,7 +2459,7 @@ async def cancel_entry_if_open(client: BinanceDemoClient, plan: dict[str, Any]) 
 
 async def close_symbol_position(client: BinanceDemoClient, symbol: str, position_side: str = "BOTH") -> dict[str, Any] | None:
     rows = await client.signed("GET", "/fapi/v3/positionRisk", {"symbol": symbol})
-    normalized_side = str(position_side or "BOTH").upper()
+    normalized_side = str(getattr(client, "side", None) or position_side or "BOTH").upper()
     row = next((item for item in response_rows(rows)
                 if str(item.get("positionSide") or "BOTH").upper() == normalized_side
                 and position_amount(item.get("positionAmt")) != 0), None)
@@ -2937,7 +2941,7 @@ async def demo_trailing_step(client: BinanceDemoClient, state: dict[str, Any], p
 
 async def reduce_symbol_position(client: BinanceDemoClient, symbol: str, quantity: Decimal, position_side: str = "BOTH") -> dict[str, Any] | None:
     rows = await client.signed("GET", "/fapi/v3/positionRisk", {"symbol": symbol})
-    normalized_side = str(position_side or "BOTH").upper()
+    normalized_side = str(getattr(client, "side", None) or position_side or "BOTH").upper()
     row = next((item for item in response_rows(rows)
                 if str(item.get("positionSide") or "BOTH").upper() == normalized_side
                 and position_amount(item.get("positionAmt")) != 0), None)
@@ -4398,9 +4402,11 @@ async def _protect_demo_state(application: Any, user_id: str, state: dict[str, A
         await recover_pending_entry_intents(client, state)
         changed = False
         plans = [candidate for candidate in state["plans"].values() if isinstance(candidate, dict)]
+        account_client = client
         for plan in plans:
             if plan.get("status") in {"KAPANDI", "İPTAL", "GÜVENLİK İÇİN KAPATILDI"}:
                 continue
+            client = client_for_plan(account_client, plan)  # Hedge planı yalnız kendi tarafını görür
             rows = response_rows(
                 await client.signed("GET", "/fapi/v3/positionRisk", {"symbol": plan["symbol"]})
             )
@@ -4681,6 +4687,20 @@ async def demo_order(request: Request, body: DemoOrderRequest) -> dict[str, Any]
     return await execute_demo_order(request.app, body, source="MANUAL", request=request)
 
 
+def _virtual_hedge(client: Any) -> bool:
+    from . import demo_virtual
+
+    return demo_virtual.is_virtual(str(getattr(client, "api_key", "") or ""))
+
+
+async def _risk_snapshot(account_client: Any, snapshot: dict[str, Any], symbol: str, side: str) -> dict[str, Any]:
+    """Hedge girişinde pozisyon sayısı ve toplam risk iki tarafı da sayar."""
+    if side == "BOTH":
+        return snapshot
+    full = await account_snapshot(account_client)
+    return {**snapshot, "positions": without_other_side(full["positions"], symbol, side)}
+
+
 async def execute_demo_order(
     application: Any,
     body: DemoOrderRequest,
@@ -4741,27 +4761,32 @@ async def execute_demo_order(
                 else BinanceDemoClient(application.state.http, *load_demo_credentials())
             )
             client.trace_request_id = request_id
+            # Hedge yalnız sanal Demo hesabında ve elle açılan işlemde: motor seçilen tarafı tek yön gibi görür.
+            account_client, entry_side = client, "BOTH"
+            if source == "MANUAL" and _virtual_hedge(client) and await position_mode(client):
+                client, entry_side = SideClient(client, body.direction), body.direction
             await traced_stage("ensure_one_way_position_mode", request_id, ensure_one_way_position_mode(client), client=client)
             snapshot = await traced_stage("first_account_snapshot", request_id, account_snapshot(client, request_id), client=client)
             symbol = await resolve_demo_symbol(client, body.symbol)
             body = body.model_copy(update={"symbol": symbol})
-            reconciliation = reconcile_demo_plans(state, snapshot)
+            full = snapshot if entry_side == "BOTH" else await account_snapshot(account_client, request_id)
+            reconciliation = reconcile_demo_plans(state, full)
             cleanup_changed = await _cleanup_reconciled_closed_plans(
-                client,
+                account_client,
                 state,
-                snapshot,
+                full,
                 reconciliation_changed=reconciliation["changed"],
             )
             if reconciliation["changed"] or cleanup_changed:
                 persist_runtime(state)
-            stale_reason = stale_protection_entry_reason(snapshot, state, symbol)
+            stale_reason = stale_protection_entry_reason(snapshot, state_for_entry(state, symbol, entry_side), symbol)
             if stale_reason:
                 raise BinanceDemoError(stale_reason, http_status=409)
             if demo_grid_busy(application, state, symbol):
                 raise BinanceDemoError(f"Entry blocked: {symbol} üzerinde çalışan bir Demo grid var.", http_status=409)
             confirmed_slot_conflict = find_conflicting_confirmed_plan(
                 state.get("plans"),
-                {"symbol": symbol},
+                {"symbol": symbol, "position_side": entry_side},
             )
             if confirmed_slot_conflict is not None:
                 raise BinanceDemoError(
@@ -4797,7 +4822,7 @@ async def execute_demo_order(
                 )
             else:
                 validate_entry_risk(
-                    snapshot, body, spec, policy,
+                    await _risk_snapshot(account_client, snapshot, symbol, entry_side), body, spec, policy,
                     daily_realized_pnl=entry_day_realized(risk_state, source),
                     paper_positions=risk_state.get("paper_positions", []),
                     use_auto_universe=source != "MANUAL",
@@ -4818,7 +4843,7 @@ async def execute_demo_order(
                 spec["risk_per_trade"] = entry_risk(spec)
                 spec["risk_adjusted"] = False
             snapshot = await traced_stage("second_account_snapshot", request_id, account_snapshot(client, request_id), client=client)
-            stale_reason = stale_protection_entry_reason(snapshot, state, body.symbol)
+            stale_reason = stale_protection_entry_reason(snapshot, state_for_entry(state, body.symbol, entry_side), body.symbol)
             if stale_reason:
                 raise BinanceDemoError(stale_reason, http_status=409)
             if original_execution is not None and strategy_result is not None:
@@ -4828,7 +4853,7 @@ async def execute_demo_order(
                 )
             else:
                 validate_entry_risk(
-                    snapshot, body, spec, policy,
+                    await _risk_snapshot(account_client, snapshot, symbol, entry_side), body, spec, policy,
                     daily_realized_pnl=entry_day_realized(risk_state, source),
                     paper_positions=risk_state.get("paper_positions", []),
                     use_auto_universe=source != "MANUAL",
@@ -4868,6 +4893,7 @@ async def execute_demo_order(
                 "created_at": utc_now(),
                 "demo_only": True,
                 "source": source,
+                **({} if entry_side == "BOTH" else {"position_side": entry_side}),
                 "initial_stop_loss": spec["stop_loss"],
                 **{key: spec[key] for key in ("tp1_fraction", "tp2_fraction", "good_till_ms", "limit_expiry_minutes", "no_stop", "no_targets") if key in spec},
                 "notional_usdt": spec["notional_usdt"],
@@ -5042,11 +5068,12 @@ async def demo_cancel_algo(request: Request, body: CancelAlgoRequest) -> dict[st
         raise safe_exchange_error(exc) from exc
 
 
-async def _close_filled_waiting_plans(client: BinanceDemoClient, state: dict[str, Any], symbol: str, user_id: str) -> None:
+async def _close_filled_waiting_plans(client: BinanceDemoClient, state: dict[str, Any], symbol: str, user_id: str,
+                                      side: str = "BOTH") -> None:
     """Limit emir dolar dolmaz (takip başlamadan) kapatılan işlem "bekliyor"da kalıp coini kilitlemesin."""
     for plan in list(state.get("plans", {}).values()):
         if (
-            not isinstance(plan, dict) or str(plan.get("symbol") or "").upper() != symbol
+            not isinstance(plan, dict) or str(plan.get("symbol") or "").upper() != symbol or not same_side(plan, side)
             or str(plan.get("user_id") or plan.get("_user_id") or "").strip() != user_id
             or plan.get("status") != "DOLUM BEKLİYOR" or plan.get("position_status") in {"OPEN", "CLOSED"}
             or _plan_protection_ids(plan) or not plan.get("entry_order_id")
@@ -5068,6 +5095,8 @@ async def demo_close_position(request: Request, body: ClosePositionRequest) -> d
         symbol = normalize_symbol(body.symbol)
         state = state_for(request)
         client = client_for(request)
+        if body.position_side != "BOTH":
+            client = SideClient(client, body.position_side)
         result = await close_symbol_position(client, symbol, body.position_side)
         if result is None:
             raise BinanceDemoError("Bu paritede açık Demo pozisyonu yok.", http_status=404)
@@ -5075,7 +5104,7 @@ async def demo_close_position(request: Request, body: ClosePositionRequest) -> d
 
         capture_close_order(state, symbol, body.position_side, result, "APP_MANUAL_CLOSE")
         for plan in state.get("plans", {}).values():
-            if str(plan.get("symbol") or "").upper() == symbol and str(plan.get("user_id") or plan.get("_user_id") or "").strip() == _current_user_id(request=request, state=state) and plan.get("position_status") == "OPEN":
+            if str(plan.get("symbol") or "").upper() == symbol and same_side(plan, body.position_side) and str(plan.get("user_id") or plan.get("_user_id") or "").strip() == _current_user_id(request=request, state=state) and plan.get("position_status") == "OPEN":
                 cleaned = await cleanup_closed_plan(
                     client,
                     plan,
@@ -5084,7 +5113,7 @@ async def demo_close_position(request: Request, body: ClosePositionRequest) -> d
                 )
                 if cleaned and can_mutate_lifecycle(plan):
                     plan.update({"status": "KAPANDI", "position_status": "CLOSED", "remaining_quantity": "0", "closed_at": utc_now()})
-        await _close_filled_waiting_plans(client, state, symbol, _current_user_id(request=request, state=state))
+        await _close_filled_waiting_plans(client, state, symbol, _current_user_id(request=request, state=state), body.position_side)
         add_event(state, "POZİSYON KAPATILDI", f"{symbol} Demo pozisyonu reduce-only piyasa emriyle kapatıldı.")
         persist_runtime(state)
         return {"ok": True, "symbol": symbol, "order_id": result.get("orderId")}
@@ -5105,7 +5134,7 @@ async def demo_move_stop(request: Request, body: MoveStopRequest) -> dict[str, A
             candidates = [
                 plan for plan in state.get("plans", {}).values()
                 if isinstance(plan, dict)
-                and str(plan.get("symbol") or "").upper() == symbol
+                and str(plan.get("symbol") or "").upper() == symbol and same_side(plan, body.position_side)
                 and plan.get("position_status") == "OPEN"
                 and (not user_id or str(plan.get("user_id") or plan.get("_user_id") or "").strip() == user_id)
             ]
@@ -5114,7 +5143,7 @@ async def demo_move_stop(request: Request, body: MoveStopRequest) -> dict[str, A
             from .v21_demo import state_for as v21_state_for
 
             result = await move_demo_stop(
-                client_for(request), state, candidates[0], body.stop_loss, v21_state_for(request).get("settings", {}),
+                client_for_plan(client_for(request), candidates[0]), state, candidates[0], body.stop_loss, v21_state_for(request).get("settings", {}),
             )
         return result
     except BinanceDemoError as exc:
@@ -5137,13 +5166,13 @@ async def demo_move_targets(request: Request, body: MoveTargetsRequest) -> dict[
             candidates = [
                 plan for plan in state.get("plans", {}).values()
                 if isinstance(plan, dict)
-                and str(plan.get("symbol") or "").upper() == symbol
+                and str(plan.get("symbol") or "").upper() == symbol and same_side(plan, body.position_side)
                 and plan.get("position_status") == "OPEN"
                 and (not user_id or str(plan.get("user_id") or plan.get("_user_id") or "").strip() == user_id)
             ]
             if len(candidates) != 1:
                 raise HTTPException(404, "Bu paritede hedefi değişebilir tek bir manuel Demo pozisyonu bulunamadı.")
-            return await move_demo_targets(client_for(request), state, candidates[0], wanted)
+            return await move_demo_targets(client_for_plan(client_for(request), candidates[0]), state, candidates[0], wanted)
     except BinanceDemoError as exc:
         raise safe_exchange_error(exc) from exc
 
@@ -5166,7 +5195,7 @@ async def demo_set_trail(request: Request, body: TrailRequest) -> dict[str, Any]
     async with position_guard(state, symbol):
         candidates = [
             plan for plan in state.get("plans", {}).values()
-            if isinstance(plan, dict) and str(plan.get("symbol") or "").upper() == symbol
+            if isinstance(plan, dict) and str(plan.get("symbol") or "").upper() == symbol and same_side(plan, body.position_side)
             and plan.get("position_status") == "OPEN" and plan.get("source") == "MANUAL" and can_mutate_lifecycle(plan)
             and (not user_id or str(plan.get("user_id") or plan.get("_user_id") or "").strip() == user_id)
         ]
@@ -5192,7 +5221,10 @@ async def demo_reduce_position(request: Request, body: ReducePositionRequest) ->
         state = state_for(request)
         if not _has_user_plan_access(state, symbol=symbol, request=request):
             raise HTTPException(404, "Bu pozisyon sizde değil veya bulunamadı")
-        result = await reduce_symbol_position(client_for(request), symbol, Decimal(str(body.quantity)), body.position_side)
+        client = client_for(request)
+        if body.position_side != "BOTH":
+            client = SideClient(client, body.position_side)
+        result = await reduce_symbol_position(client, symbol, Decimal(str(body.quantity)), body.position_side)
         if result is None:
             raise BinanceDemoError("Bu paritede açık Demo pozisyonu yok.", http_status=404)
         add_event(state, "POZİSYON AZALTILDI", f"{symbol} Demo pozisyonu reduce-only piyasa emriyle azaltıldı.")
@@ -5244,7 +5276,7 @@ async def demo_emergency(request: Request, body: EmergencyRequest) -> dict[str, 
                         pass
             if body.close_positions:
                 for item in snapshot["positions"]:
-                    if await close_symbol_position(client, item["symbol"]) is not None:
+                    if await close_symbol_position(client, item["symbol"], item.get("position_side") or "BOTH") is not None:
                         closed_positions += 1
             state["armed_until"] = 0
             for plan in state.get("plans", {}).values():
