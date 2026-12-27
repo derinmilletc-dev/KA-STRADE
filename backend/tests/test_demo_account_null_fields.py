@@ -1,5 +1,6 @@
 """Borsa bir sayı alanını boş (null) döndürürse demo hesap ekranı 500 vermez."""
 import asyncio
+from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -44,3 +45,24 @@ def test_plans_come_back_after_a_restart_when_the_database_returns_text():
     application = SimpleNamespace(state=SimpleNamespace(db_pool=Pool()))
     state = asyncio.run(binance_demo.restore_demo_state_for_user(application, "u1"))
     assert state["_restore_status"] == "restored" and "p1" in state["plans"] and state["_persistence_blocked"] is False
+
+
+def test_an_order_without_stop_can_be_prepared(monkeypatch):
+    """Stopsuz açışta stop_loss None kalmalı; metne çevirmeye çalışmak sunucuyu düşürüyordu."""
+    async def symbol(client, value):
+        return "BTCUSDT"
+
+    async def price(client, value):
+        return Decimal("100000")
+
+    async def rules(client, value):
+        return {"step": Decimal("0.001"), "tick": Decimal("0.1"), "min_qty": Decimal("0.001"),
+                "max_qty": Decimal("100"), "min_notional": Decimal("5")}
+
+    monkeypatch.setattr(binance_demo, "resolve_demo_symbol", symbol)
+    monkeypatch.setattr(binance_demo, "ticker_price", price)
+    monkeypatch.setattr(binance_demo, "symbol_rules", rules)
+    order = binance_demo.DemoOrderRequest(symbol="BTCUSDT", direction="LONG", order_type="MARKET", margin_usdt=100,
+                                          leverage=5, no_stop=True, no_targets=True, confirmation="DEMO EMİR GÖNDER")
+    spec = asyncio.run(binance_demo.build_order_spec(object(), order))
+    assert spec["stop_loss"] is None and spec["targets"] == []
