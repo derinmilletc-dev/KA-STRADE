@@ -3405,6 +3405,7 @@ def normalize_open_algo_rows(payload: Any) -> list[dict[str, Any]]:
         "working_type": str(row.get("workingType") or "").upper(),
         "quantity": row.get("quantity"),
         "reduce_only": _truthy(row.get("reduceOnly")),
+        "position_side": str(row.get("positionSide") or "BOTH").upper(),
     } for row in response_rows(payload)]
 
 
@@ -4321,6 +4322,23 @@ async def manual_close_target_step(client: BinanceLiveClient, state: dict[str, A
     return True
 
 
+def hedge_side(record: dict[str, Any] | None) -> str | None:
+    """Kaydın Hedge tarafı (LONG/SHORT); tek yön kayıtlarında None."""
+    side = str((record or {}).get("position_side") or "BOTH").upper()
+    return side if side in {"LONG", "SHORT"} else None
+
+
+def plan_client(client: "BinanceLiveClient", plan: dict[str, Any]) -> "BinanceLiveClient":
+    """Hedge planı borsada yalnız kendi tarafını görür; tek yön planında istemci aynen döner."""
+    side = hedge_side(plan)
+    return client.side_view(side) if side else client
+
+
+def algos_for_plan(rows: list[dict[str, Any]], plan: dict[str, Any]) -> list[dict[str, Any]]:
+    side = hedge_side(plan)
+    return [row for row in rows if str(row.get("position_side") or "BOTH").upper() == side] if side else rows
+
+
 async def run_manual_close_targets(client: BinanceLiveClient, state: dict[str, Any], positions: dict[str, Any], books: dict[str, Any] | None = None) -> None:
     """Kapanış hedefi (fiyat / net kâr) koruma durumundan BAĞIMSIZ kontrol edilir.
 
@@ -4330,11 +4348,13 @@ async def run_manual_close_targets(client: BinanceLiveClient, state: dict[str, A
     for plan in list(state.get("plans", {}).values()):
         if not isinstance(plan.get("close_target"), dict) or plan.get("status") in {"KAPANDI", "İPTAL"}:
             continue
-        position = positions.get(plan.get("symbol"))
-        if position is None:
-            continue
         try:
-            await manual_close_target_step(client, state, plan, position, (books or {}).get(plan.get("symbol")))
+            own = plan_client(client, plan)
+            # `positions` coin başına tek satırdır; Hedge planı kendi tarafını ayrıca okur.
+            position = await live_plan_position(own, plan.get("symbol")) if hedge_side(plan) else positions.get(plan.get("symbol"))
+            if position is None:
+                continue
+            await manual_close_target_step(own, state, plan, position, (books or {}).get(plan.get("symbol")))
         except Exception as exc:  # noqa: BLE001 - kapanış hedefi hatası ana koruma döngüsünü asla durdurmaz
             logger.warning("MANUAL_TARGET_DEFERRED symbol=%s error=%s", plan.get("symbol"), type(exc).__name__)
 
@@ -5721,7 +5741,7 @@ def recover_plan_from_intent(intent_id: str, intent: dict[str, Any], order: dict
 async def recover_orphan_plans(client: BinanceLiveClient, state: dict[str, Any], positions: dict[str, dict[str, Any]]) -> int:
     recovered_count = 0
     active_symbols = {
-        str(plan.get("symbol") or "") for plan in state.get("plans", {}).values()
+        (str(plan.get("symbol") or ""), hedge_side(plan)) for plan in state.get("plans", {}).values()
         if plan.get("status") not in {"KAPANDI", "İPTAL"}
     }
     intents = sorted(
@@ -5732,7 +5752,13 @@ async def recover_orphan_plans(client: BinanceLiveClient, state: dict[str, Any],
     for intent_id, intent in intents:
         symbol = str(intent.get("symbol") or "")
         client_id = str(intent.get("client_order_id") or "")
-        if not symbol or symbol not in positions or symbol in active_symbols or not client_id.startswith(LIVE_CLIENT_PREFIX):
+        side = hedge_side(intent.get("spec") if isinstance(intent.get("spec"), dict) else None)
+        if not symbol or (symbol, side) in active_symbols or not client_id.startswith(LIVE_CLIENT_PREFIX):
+            continue
+        if side:
+            if await live_plan_position(client.side_view(side), symbol) is None:
+                continue
+        elif symbol not in positions:
             continue
         order = await find_order(client, symbol, client_id)
         if not order:
@@ -5749,8 +5775,10 @@ async def recover_orphan_plans(client: BinanceLiveClient, state: dict[str, Any],
         plan = recover_plan_from_intent(intent_id, intent, order)
         if plan is None:
             continue
+        if side:
+            plan["position_side"] = side
         state["plans"] = {plan["id"]: plan, **state.get("plans", {})}
-        active_symbols.add(symbol)
+        active_symbols.add((symbol, side))
         add_event(
             state,
             "LIVE_PLAN_RECOVERED",
@@ -5771,7 +5799,7 @@ async def cleanup_orphan_protection_orders(
     """Cancel V25-owned Stop/TP algos left on the exchange with no matching
     position and no tracked plan (e.g. after a plan record was lost on restart)."""
     active_plan_symbols = {
-        str(plan.get("symbol") or "").upper() for plan in state.get("plans", {}).values()
+        (str(plan.get("symbol") or "").upper(), hedge_side(plan)) for plan in state.get("plans", {}).values()
         if plan.get("status") not in {"KAPANDI", "İPTAL"}
     }
     cancelled = 0
@@ -5783,7 +5811,11 @@ async def cleanup_orphan_protection_orders(
         algo_id = row.get("algo_id")
         if not symbol or not algo_id or not client_algo_id.startswith(LIVE_CLIENT_PREFIX):
             continue
-        if symbol in positions or symbol in active_plan_symbols:
+        side = hedge_side(row)
+        if side:
+            if (symbol, side) in active_plan_symbols or await live_plan_position(client.side_view(side), symbol) is not None:
+                continue
+        elif symbol in positions or any(active == symbol for active, _side in active_plan_symbols):
             continue
         try:
             await client.signed("DELETE", "/fapi/v1/algoOrder", {"symbol": symbol, "algoId": algo_id})
@@ -8250,7 +8282,9 @@ async def reconcile(application: Any, credentials: tuple[str, str] | None = None
     state["recovery_error"] = None
     state["connected"] = True
     state["connection"].update({"last_checked": now_iso(), "last_error": None, "clock_offset_ms": client.time_offset_ms})
-    positions = {item["symbol"]: item for item in snapshot.get("positions", [])}
+    rows = snapshot.get("positions", [])
+    positions = {item["symbol"]: item for item in rows}
+    hedged = {(item["symbol"], hedge_side(item)): item for item in rows if hedge_side(item)}
     open_algos = snapshot.get("open_algo_orders", [])
     # Kapanış hedefi, aşağıdaki plan/koruma işlemlerinden önce de bakılır: oradaki bir hata ya da bekleme hedefi geciktirmesin.
     await run_manual_close_targets(client, state, positions)
@@ -8366,7 +8400,11 @@ async def reconcile(application: Any, credentials: tuple[str, str] | None = None
         if plan.get("status") in {"KAPANDI", "İPTAL"}:
             continue
         symbol = plan.get("symbol")
-        position = positions.get(symbol)
+        # Hedge planı yalnız kendi tarafının pozisyonunu ve emirlerini görür; tek yön planında hiçbir şey değişmez.
+        side = hedge_side(plan)
+        own = plan_client(client, plan)
+        own_algos = algos_for_plan(open_algos, plan)
+        position = hedged.get((symbol, side)) if side else positions.get(symbol)
         if retire_superseded_plan(state, plan, position):
             continue
         if retire_orphan_broken_plan(state, plan, position):
@@ -8404,28 +8442,28 @@ async def reconcile(application: Any, credentials: tuple[str, str] | None = None
         if position is None:
             if plan.get("entry_remainder_pending"):
                 try:
-                    await settle_live_entry_remainder(client, state, plan)
-                    late_position = await live_plan_position(client, symbol)
+                    await settle_live_entry_remainder(own, state, plan)
+                    late_position = await live_plan_position(own, symbol)
                     if late_position is not None:
                         if not confirm_live_plan_provenance(plan, late_position):
                             plan["provenance_state"] = "BROKEN"
                             plan["protection_state"] = "UNKNOWN"
                             raise LiveExchangeError("Geç dolum pozisyon sahipliği doğrulanamadı.", unknown_execution=True)
-                        await install_protection(client, state, plan, existing_algos=open_algos)
+                        await install_protection(own, state, plan, existing_algos=own_algos)
                         continue
                     plan["entry_remainder_pending"] = False
                 except LiveExchangeError as exc:
                     record_entry_remainder_uncertain(state, plan, exc)
                     raise
             if plan.get("status") == "DOLUM BEKLİYOR":
-                entry = await find_order(client, symbol, str(plan.get("entry_client_order_id") or ""))
+                entry = await find_order(own, symbol, str(plan.get("entry_client_order_id") or ""))
                 entry_status = str((entry or {}).get("status") or "")
                 if entry_status in {"CANCELED", "EXPIRED", "REJECTED", "EXPIRED_IN_MATCH"}:
                     plan.update({"status": "İPTAL", "closed_at": now_iso()})
                     add_event(state, "LIVE_ENTRY_CANCELLED", f"{symbol} giriş emri {entry_status}; pozisyon oluşmadı.", symbol=symbol, plan_id=plan.get("id"))
                 elif entry_status not in {"FILLED"}:
                     continue
-            cancelled = await cancel_owned_algos_for_symbol(client, open_algos, plan)
+            cancelled = await cancel_owned_algos_for_symbol(own, own_algos, plan)
             if cancelled:
                 add_event(
                     state,
@@ -8436,7 +8474,7 @@ async def reconcile(application: Any, credentials: tuple[str, str] | None = None
                 )
             cleanup_state = str(plan.get("protection_cleanup_state") or "UNKNOWN")
             if cleanup_state == "CLEAN":
-                await settle_closed_plan(client, state, plan)
+                await settle_closed_plan(own, state, plan)
             else:
                 plan["settle_deferred_reason"] = f"protection_cleanup_{cleanup_state.lower()}"
                 if cleanup_state == "UNKNOWN":
@@ -8447,13 +8485,13 @@ async def reconcile(application: Any, credentials: tuple[str, str] | None = None
             state["reconciliation_required"] = True
             lock_live_execution(state, "PROTECTION_SNAPSHOT_UNKNOWN", unknown=True, symbol=str(symbol))
             continue
-        reconcile_monitoring_targets(state, plan, open_algos)
+        reconcile_monitoring_targets(state, plan, own_algos)
         from . import original_v2_live
         if original_v2_live.plan_is_original(plan):
             if not entry_remainder_needs_settlement(plan):
                 await original_v2_live.audit_fill(state, plan, position)
-            await original_v2_live.verify_targets(client, state, plan, open_algos)
-        protection_state, _matched_stops, protection_reason = classify_plan_protection(plan, open_algos)
+            await original_v2_live.verify_targets(own, state, plan, own_algos)
+        protection_state, _matched_stops, protection_reason = classify_plan_protection(plan, own_algos)
         plan["protection_state"] = protection_state
         plan["protection_status"] = protection_state
         plan["protection_match_confidence"] = "EXACT" if protection_reason == "EXACT_IDENTITY" else "LOW" if protection_state == "UNKNOWN" else "NONE"
@@ -8470,18 +8508,18 @@ async def reconcile(application: Any, credentials: tuple[str, str] | None = None
                 continue
             state["protection_repairs"] += 1
             add_event(state, "PROTECTION_REPAIR", f"{symbol} Stop eksik; koruma yeniden kuruluyor.", symbol=symbol)
-            await install_protection(client, state, plan)
+            await install_protection(own, state, plan)
         elif protection_state == "MATCHED" and entry_remainder_needs_settlement(plan):
-            await install_protection(client, state, plan, existing_algos=open_algos)
+            await install_protection(own, state, plan, existing_algos=own_algos)
         elif protection_state == "MATCHED" and plan.get("status") == "DOLUM BEKLİYOR":
             plan["status"] = "KORUMA AKTİF"
         if protection_state == "MATCHED" and plan.get("source") == "MANUAL" and not original_v2_live.plan_is_original(plan):
             try:
-                await manual_breakeven_after_tp1(client, state, plan, position, open_algos)
+                await manual_breakeven_after_tp1(own, state, plan, position, own_algos)
             except LiveExchangeError as exc:
                 logger.warning("MANUAL_BREAKEVEN_DEFERRED symbol=%s reason=%s", symbol, sanitized_exception_message(exc))
             try:
-                await manual_trailing_step(client, state, plan, position)
+                await manual_trailing_step(own, state, plan, position)
             except Exception as exc:  # noqa: BLE001 - iz süren hata ana koruma döngüsünü asla durdurmaz
                 logger.warning("MANUAL_TRAIL_DEFERRED symbol=%s error=%s", symbol, type(exc).__name__)
     await run_manual_close_targets(client, state, positions)
