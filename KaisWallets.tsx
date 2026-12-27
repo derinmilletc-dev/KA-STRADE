@@ -25,13 +25,18 @@ export default function KaisWallets({en, wallets, onPick}: {en: boolean; wallets
   // Cüzdanın kendi tarayıcısında yalnız o cüzdan listelenir. Trust'ın iPhone'da site tarayıcısı yok.
   const others = phone && wallets.length ? [] : APPS.filter(([id]) => !wallets.some(wallet => key(wallet.name) === id) && !(id === 'trust' && phone && !android))
 
+  // Telefonda, sayfada cüzdan yoksa tek dokunuşla Phantom; diğerleri listede.
+  const quick = phone && !wallets.length ? APPS[0] : null
+  const listed = quick ? others.filter(app => app !== quick) : others
+
   return <div className="kcWallets">
-    <button type="button" className="kcMain" aria-expanded={open} onClick={() => setOpen(value => !value)}><WalletIcon aria-hidden="true"/>{L('Cüzdan bağla', 'Connect wallet')}<ChevronDown className="kcTurn" aria-hidden="true"/></button>
+    {quick && <a className="kcMain" href={quick[3](here, ref)} target="_blank" rel="noopener noreferrer"><img src={WALLET_ICONS[quick[0]]} alt=""/>{L('Phantom ile aç', 'Open in Phantom')}</a>}
+    <button type="button" className={quick ? 'kcOther' : 'kcMain'} aria-expanded={open} onClick={() => setOpen(value => !value)}>{!quick && <WalletIcon aria-hidden="true"/>}{quick ? L('Başka cüzdan', 'Another wallet') : L('Cüzdan bağla', 'Connect wallet')}<ChevronDown className="kcTurn" aria-hidden="true"/></button>
     {open && <ul className="kcList">
       {wallets.map(wallet => { const icon = wallet.icon ?? WALLET_ICONS[key(wallet.name) ?? '']; return <li key={wallet.name}>
         <button type="button" onClick={() => { setOpen(false); onPick(wallet) }}>{icon ? <img src={icon} alt=""/> : <WalletIcon aria-hidden="true"/>}<span>{wallet.name}</span><em>{L('Bağlan', 'Connect')}</em></button>
       </li> })}
-      {others.map(([id, name, install, browse]) => <li key={id}>
+      {listed.map(([id, name, install, browse]) => <li key={id}>
         <a href={phone ? browse(here, ref) : install} target="_blank" rel="noopener noreferrer"><img src={WALLET_ICONS[id]} alt=""/><span>{name}</span><em>{phone ? L('Aç', 'Open') : L('Kur', 'Install')}<ExternalLink aria-hidden="true"/></em></a>
       </li>)}
     </ul>}

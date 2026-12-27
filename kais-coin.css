@@ -136,3 +136,19 @@ html body #root main.v26App .kc .kcShare .kcIcon { flex: none; width: 46px; min-
 html body #root main.v26App .kc .kcPreview { display: block; width: 100%; height: auto; border-radius: 10px; -webkit-touch-callout: default; user-select: auto; -webkit-user-select: auto; }
 html body #root main.v26App .kc .kcPerks svg { width: 17px; height: 17px; }
 html body #root main.v26App .kc .kcPerks button.kcLink { justify-self: start; min-height: 0; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: #8b98a8 !important; font-size: 12px; text-decoration: underline; }
+
+/* Kolay alım: telefonda önce alım kutusu; adım şeridi; tek dokunuşla cüzdan */
+@media (max-width: 899px) {
+  html body #root main.v26App .kc > .kcLeft { order: 2; }
+}
+html body #root main.v26App .kc ol.kcSteps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+html body #root main.v26App .kc .kcSteps li { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 0 6px; border-bottom: 2px solid rgba(255,255,255,.08); color: #748496; font-size: 12px; font-weight: 600; }
+html body #root main.v26App .kc .kcSteps i { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,.08); font-size: 10px; font-style: normal; }
+html body #root main.v26App .kc .kcSteps li[data-done] { border-color: #2ebd85; color: #aab6c4; }
+html body #root main.v26App .kc .kcSteps li[data-done] i { background: #2ebd85; color: #07130d; }
+html body #root main.v26App .kc .kcSteps li[aria-current="step"] { border-color: #e8edf3; color: #fff; }
+html body #root main.v26App .kc .kcNote button { min-height: 0; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: inherit !important; font-size: 12.5px; font-weight: 700; text-decoration: underline; }
+html body #root main.v26App .kc .kcWallets a.kcMain { text-decoration: none; color: #04170f !important; }
+html body #root main.v26App .kc .kcWallets a.kcMain img { width: 22px; height: 22px; border-radius: 6px; }
+html body #root main.v26App .kc .kcWallets button.kcOther { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; border: 0 !important; background: transparent !important; box-shadow: none !important; color: #8b98a8 !important; font-size: 12.5px; font-weight: 600; }
+html body #root main.v26App .kc .kcWallets button.kcOther svg { width: 15px; height: 15px; }
