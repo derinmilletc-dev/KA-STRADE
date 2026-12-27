@@ -319,3 +319,8 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlatforms em{di
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlatforms em svg{width:16px;height:16px}
 }
 @media(max-width:700px) and (max-height:700px){ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlatforms button{min-height:36px} html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlatforms{gap:4px} }
+@keyframes hcoinsFlashUp{from{color:#2ebd85}to{color:inherit}}
+@keyframes hcoinsFlashDown{from{color:#e0525e}to{color:inherit}}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li strong.flash.up{animation:hcoinsFlashUp .9s ease-out}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li strong.flash.down{animation:hcoinsFlashDown .9s ease-out}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li svg path{transition:d .4s linear}
