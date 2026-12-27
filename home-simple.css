@@ -324,3 +324,5 @@ html body #root main.v26App .mobileHome.mobileHome.mobileHome .khPlatforms em sv
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li strong.flash.up{animation:hcoinsFlashUp .9s ease-out}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li strong.flash.down{animation:hcoinsFlashDown .9s ease-out}
 html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li svg path{transition:d .4s linear}
+@keyframes hcoinsPulse{0%,100%{opacity:.35}50%{opacity:1}}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome .hcoins li i.liveDot{display:inline-block;flex:none;align-self:center;width:6px!important;height:6px!important;min-height:0;margin-left:6px;border-radius:50%;background:#2ebd85;vertical-align:middle;animation:hcoinsPulse 1.6s ease-in-out infinite}
