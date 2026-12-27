@@ -9,6 +9,7 @@ import {useBookTicker} from '../../useBookTicker'
 import {closeEstimate} from './live-quote'
 import {useLiveQuotes} from './useLiveQuotes'
 import {currentLang} from '../../i18n'
+import {CloseQueue} from '../../close-queue'
 import {
   EXPIRY_CHOICES, SLIPPAGE_CHOICES, DEFAULT_SLIPPAGE, priceFreshness, seenPrice, fillNote, TARGET_CHOICES, TRAIL_CHOICES, breakevenReady, buildDraft, liquidationGap, movingAverage, repriceProblem, checkTicket, conflictNote, formatPx, chartPriceFormat, formatUsd, handleProblem, limitFromPct, limitProblem,
   lossAtStop, parsePrice, fillTargets, levelProblem, pressOutcome, readPending, readPlan, readPositions, readTickets, localPreview, DEFAULT_FEE_RATE, stepMargin, MARGIN_MIN, type Preview, type PreviewRequest, type PreviewBlocker, type Expiry, type Ticket, type HandleKind, type OpenPosition, type PlanView, type Side,
@@ -473,6 +474,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const view = record ? readPlan(record) : null
     return {position, planId: view && view.manual ? view.id : null, tickets: readTickets(view && view.manual ? record : null, position)}
   }), [open, planRecordFor])
+  const groupsNow = useRef(groups)
+  groupsNow.current = groups
   const totalPnl = open.reduce((sum, item) => sum + (Number.isFinite(item.pnl) ? item.pnl : 0), 0)
   const ticketCount = groups.reduce((sum, group) => sum + Math.max(1, group.tickets.length), 0)
   const mineTickets = groups.filter(group => group.position.symbol === symbol).flatMap(group => group.tickets.length > 1 ? group.tickets : [])
@@ -590,10 +593,20 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     if (demo || joins) { if (flying.current < 10) void fire(order, confirmed); return }
     queue.current.push({order, confirmed}); setSending(queue.current.length + (draining.current ? 1 : 0)); void drain() }
 
+  // Seri kapatma: aynı coindeki kapatmalar kendi sırasına girer, farklı coinler birbirini beklemez; hiçbir dokunuş kaybolmaz, aynısı iki kez gitmez.
+  const closers = useRef(new CloseQueue())
+  const closerKeys = useRef(new Set<string>())
+  const closedTickets = useRef(new Set<string>())
+  const inLine = (coinSymbol: string, key: string, work: () => Promise<void>, alongside: () => boolean = () => false) => {
+    if (closerKeys.current.has(key)) return
+    closerKeys.current.add(key)
+void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKeys.current.delete(key) })
+  }
+
   const closeOne = useCallback(async (item: OpenPosition, confirmed: boolean) => {
-    setBusy(true); setNote(null)
+    setNote(null)
     try { await onClose(item.symbol, item.side, confirmed); setNote({tone: 'ok', text: `${coin(item.symbol)} kapatma emri gönderildi.`}) }
-    catch (failure) { setNote({tone: 'bad', text: errorText(failure)}) } finally { setBusy(false) }
+    catch (failure) { setNote({tone: 'bad', text: errorText(failure)}) }
   }, [onClose])
 
   const applyLevel = useCallback(async (handle: Handle, value: number, confirmed: boolean) => {
@@ -604,20 +617,25 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   }, [onProtection])
 
   const closeTicketNow = useCallback(async (group: Group, ticket: Ticket, confirmed: boolean) => {
-    setBusy(true); setNote(null)
+    setNote(null)
+    const {symbol: closeSymbol, side} = group.position
+    const id = (ticketId: string) => `${group.planId}/${ticketId}`
+    if (closedTickets.current.has(id(ticket.id))) return   // zaten kapandı; liste birazdan yenilenir
     try {
-      if (group.tickets.length <= 1 || !group.planId) await onClose(group.position.symbol, group.position.side, confirmed)
+      // Sıra gelene kadar öncekiler kapanmış olabilir: geriye tek işlem kaldıysa pozisyonun tamamı kapatılır.
+      const now = groupsNow.current.find(entry => entry.position.symbol === closeSymbol && entry.position.side === side) ?? group
+      const left = now.tickets.filter(entry => !closedTickets.current.has(id(entry.id)))
+      if (left.length <= 1 || !group.planId) await onClose(closeSymbol, side, confirmed)
       else await onCloseTicket(group.planId, ticket.id, confirmed)
-      setNote({tone: 'ok', text: `${coin(group.position.symbol)} #${ticket.id.slice(1)} kapatıldı.`})
-    } catch (failure) { setNote({tone: 'bad', text: errorText(failure)}) } finally { setBusy(false) }
+      closedTickets.current.add(id(ticket.id))
+      setNote({tone: 'ok', text: `${coin(closeSymbol)} #${ticket.id.slice(1)} kapatıldı.`})
+    } catch (failure) { setNote({tone: 'bad', text: errorText(failure)}) }
   }, [onClose, onCloseTicket])
 
   const closeAllNow = useCallback(async (confirmed: boolean) => {
     setBusy(true); setNote(null)
     const failed: string[] = []
-    for (const item of open) {
-      try { await onClose(item.symbol, item.side, confirmed) } catch (failure) { failed.push(`${coin(item.symbol)}: ${errorText(failure)}`) }
-    }
+    await Promise.all(open.map(item => onClose(item.symbol, item.side, confirmed).then(() => undefined, failure => { failed.push(`${coin(item.symbol)}: ${errorText(failure)}`) })))
     setBusy(false)
     setNote(failed.length ? {tone: 'bad', text: `Kapatılamayanlar — ${failed.join(' · ')}`} : {tone: 'ok', text: 'Tüm işlemler için kapatma emri gönderildi.'})
   }, [open, onClose])
@@ -721,9 +739,10 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     if (oneClick) enqueue(order, false)
     else { setRemember(false); setAsk({kind: 'order', order, add: outcome.kind === 'add'}) }
   }
-  const pressTicket = (group: Group, ticket: Ticket) => { if (busy) return; if (oneClick) void closeTicketNow(group, ticket, false); else { setRemember(false); setAsk({kind: 'ticket', group, ticket}) } }
+  const pressTicket = (group: Group, ticket: Ticket) => { if (oneClick) inLine(group.position.symbol, `${group.planId}/${ticket.id}`, () => closeTicketNow(group, ticket, false),
+    () => group.planId !== null && group.tickets.some(entry => !closerKeys.current.has(`${group.planId}/${entry.id}`) && !closedTickets.current.has(`${group.planId}/${entry.id}`))); else { setRemember(false); setAsk({kind: 'ticket', group, ticket}) } }
   const pressCloseAll = () => { if (busy || !open.length) return; if (oneClick) void closeAllNow(false); else { setRemember(false); setAsk({kind: 'closeAll'}) } }
-  const pressClose = (item: OpenPosition) => { if (busy) return; if (oneClick) void closeOne(item, false); else { setRemember(false); setAsk({kind: 'close', position: item}) } }
+  const pressClose = (item: OpenPosition) => { if (oneClick) inLine(item.symbol, `${item.symbol}/${item.side}`, () => closeOne(item, false)); else { setRemember(false); setAsk({kind: 'close', position: item}) } }
   const pressCancel = (id: string, cancelSymbol: string) => { if (busy) return; if (oneClick) void cancelOne(id, cancelSymbol, false); else { setRemember(false); setAsk({kind: 'cancel', id, symbol: cancelSymbol}) } }
   const confirmAsk = async () => {
     const current = ask

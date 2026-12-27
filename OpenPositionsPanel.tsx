@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react'
 import {MoreHorizontal, Plus} from 'lucide-react'
 import {currentLang} from './i18n'
 import type {BulkKind} from './positions-bulk'
+import {CloseQueue} from './close-queue'
 import {closeSteps, liveRow, tradeRows, withNow, type LiveTicket, type OrderLine, type TradeRow} from './positions-live'
 import {useLiveQuotes} from './frontend/src/useLiveQuotes'
 import './open-positions.css'
@@ -33,7 +34,7 @@ type Props = {
   onAskClose?: (symbol: string) => void
   onManage: (planId: string, action: ManageAction) => Promise<string | null>
 }
-type Job = {keys: string[]; closes?: boolean; run: () => Promise<string | null>; name: string}
+type Job = {planId?: string; alongside?: () => boolean; keys: string[]; closes?: boolean; run: () => Promise<string | null>; name: string}
 
 export default function OpenPositionsPanel({rows: serverRows, orders = [], formatPrice, unavailable, busy = false, status, account, instant, onNew, onClose, onAskClose, onManage}: Props) {
   const tx = (tr: string, en: string) => currentLang() === 'tr' ? tr : en
@@ -62,7 +63,10 @@ export default function OpenPositionsPanel({rows: serverRows, orders = [], forma
   const [closing, setClosing] = useState<ReadonlySet<string>>(new Set())
   const [problem, setProblem] = useState('')
   const [ask, setAsk] = useState<{text: string; jobs: Job[]} | null>(null)
-  const chain = useRef<Promise<void>>(Promise.resolve())   // art arda dokunuşlar sıraya girer; hiçbiri kaybolmaz, iki kez gitmez
+  const queue = useRef(new CloseQueue())   // seri dokunuşların hiçbiri kaybolmaz, aynısı iki kez gitmez
+  const closed = useRef(new Set<string>())   // plan kimliğiyle: aynı coinde sonradan açılan yeni işlemle karışmaz
+  const tradesNow = useRef<readonly TradeRow<OpenRow>[]>([])
+  tradesNow.current = trades
   const pending = useRef(new Set<string>())
 
   const money = (value: number | undefined) => value === undefined || !Number.isFinite(value) ? '—'
@@ -79,11 +83,11 @@ export default function OpenPositionsPanel({rows: serverRows, orders = [], forma
       const keys = job.keys.filter(key => !pending.current.has(key))
       if (!keys.length) continue
       keys.forEach(key => pending.current.add(key)); setClosing(new Set(pending.current))
-      chain.current = chain.current.then(async () => {
+      void queue.current.add(job.name, job.alongside?.() ?? false, async () => {
         try {
           const reason = await job.run()
           if (reason) setProblem(`${job.name}: ${reason}`)
-          else if (job.closes) setGone(current => ({...current, ...Object.fromEntries(keys.map(key => [key, Date.now()]))}))
+          else if (job.closes) { if (job.planId) keys.forEach(key => closed.current.add(`${job.planId}/${key}`)); setGone(current => ({...current, ...Object.fromEntries(keys.map(key => [key, Date.now()]))})) }
         } catch { setProblem(`${job.name}: ${tx('Cevap alınamadı; listeyi kontrol et.', 'No answer; check the list.')}`) }
         finally { keys.forEach(key => pending.current.delete(key)); setClosing(new Set(pending.current)) }
       })
@@ -92,7 +96,11 @@ export default function OpenPositionsPanel({rows: serverRows, orders = [], forma
   const send = (text: string, jobs: Job[]) => { if (unavailable || !jobs.length) return; if (instant) start(jobs); else { setMenu(null); setAsk({text, jobs}) } }
   const closeJobs = (chosen: readonly TradeRow<OpenRow>[]): Job[] => closeSteps(trades, chosen).map(step => {
     const planId = rows.find(row => row.symbol === step.symbol)?.manage?.planId
-    return {keys: step.keys, closes: true, name: coin(step.symbol), run: () => step.ticketId && planId ? onManage(planId, {kind: 'ticket', ticketId: step.ticketId}) : onClose(step.symbol)}
+    // Sıra gelene kadar aynı coindeki diğerleri kapandıysa kalan tek işlem "tamamını kapat" ile kapanır.
+    const others = () => tradesNow.current.some(row => row.source.symbol === step.symbol && !step.keys.includes(row.key) && !closed.current.has(`${planId}/${row.key}`))
+    // Geride dokunulmamış başka işlem kalıyorsa beklemeden gider; sonuncusu öncekileri bekler.
+    const alongside = () => Boolean(step.ticketId && planId) && tradesNow.current.some(row => row.source.symbol === step.symbol && !pending.current.has(row.key) && !closed.current.has(`${planId}/${row.key}`))
+    return {keys: step.keys, closes: true, planId, alongside, name: coin(step.symbol), run: () => step.ticketId && planId && others() ? onManage(planId, {kind: 'ticket', ticketId: step.ticketId}) : onClose(step.symbol)}
   })
   const closeOne = (trade: TradeRow<OpenRow>) => {
     if (!instant && !trade.ticketId && onAskClose) { onAskClose(trade.source.symbol); return }
