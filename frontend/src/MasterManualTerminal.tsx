@@ -60,6 +60,8 @@ type Props = {
   // Hedge (yalnız sanal Demo): açıksa aynı coinde Al ve Sat işlemleri ayrı tutulur. available=false ise anahtar hiç görünmez.
   hedge?: {available: boolean; enabled: boolean} | null
   onHedge?: (enabled: boolean) => Promise<void>
+  // Tam ekrandaki "Pozisyonlar" tuşu doğrudan Pozisyonlar ekranına gider. Verilmezse küçük liste açılır.
+  onShowPositions?: () => void
 }
 export type DailyLimit = {set_today: boolean; mode: 'fixed' | 'auto' | 'none' | null; usdt: number | null; auto_pct: number; fallback_usdt: number | null
   // Sunucunun emir yolundaki günlük kontrolle aynı sonuç: bugün geçerli tutar, bugünkü net kâr/zarar, açık kâr/zarar, kalan, dolu mu, sıfırlanma anı (UTC gece yarısı).
@@ -159,7 +161,7 @@ type Group = {position: OpenPosition; planId: string | null; tickets: Ticket[]}
 type Ask = {kind: 'order'; order: ManualOrder; add: boolean} | {kind: 'close'; position: OpenPosition} | {kind: 'ticket'; group: Group; ticket: Ticket} | {kind: 'closeAll'} | {kind: 'level'; handle: Handle; price: number} | {kind: 'cancel'; id: string; symbol: string}
   | {kind: 'action'; text: string; button: string; okText: string; run: (confirmed: boolean) => Promise<void>} | {kind: 'daily'}
 
-export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice, onPreview, intro, onIntroAck, demo, hedge, onHedge}: Props) {
+export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice, onPreview, intro, onIntroAck, demo, hedge, onHedge, onShowPositions}: Props) {
   // Demo'da tutar/kaldıraç hatırlaması canlıdan ayrı tutulur: demo ayarı gerçek hesaba taşınmaz.
   const prefsKey = demo ? 'mmt-demo-order-prefs' : PREFS_KEY
   const notReadyText = demo ? 'Demo işlem şu an hazır değil.' : 'Canlı işlem şu an hazır değil.'
@@ -773,7 +775,11 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
     if (!ready) { setNote({tone: 'bad', text: blocker || notReadyText}); return }   // sebep hem üstteki uyarıda hem burada görünür
     unlockAudio()
     const outcome = pressOutcome(side, orderType, hedged ? mine.filter(item => item.side === side) : mine, pendingOnCoin, foreignOrders && !(hedged && mine.length > 0))
-    if (outcome.kind === 'blocked') { setNote({tone: 'bad', text: outcome.text}); return }
+    if (outcome.kind === 'blocked') {
+      // Ters yön: Hedge kapalıysa nasıl açılacağı da söylenir (açık işlem varken anahtar değiştirilemez).
+      const opposite = !hedged && Boolean(hedge?.available) && mine.some(item => item.side !== side)
+      setNote({tone: 'bad', text: opposite ? tx(`Hedge kapalı. Açık işlemi kapat, sonra sayfanın altındaki Hedge anahtarını aç.`, 'Hedge is off. Close the open trade, then turn on the Hedge switch at the bottom of the page.') : outcome.text}); return
+    }
     if (!check.ok) { setNote({tone: 'bad', text: check.reason}); return }
     const sideStop = side === 'LONG' ? longStop : shortStop
     if (sideStop) { setNote({tone: 'bad', text: sideStop}); return }   // düğme zaten pasif; klavye kısayolu da aynı kurala uyar
@@ -1148,7 +1154,7 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
           {INTERVALS.map(item => <button type="button" key={item} aria-pressed={interval === item} onClick={() => setIntervalValue(item)}>{item}</button>)}
         </div>
         {open.length > 0 && <button type="button" className="fsPosBtn" aria-haspopup="menu" aria-expanded={sheet === 'positions'} data-i18n-skip
-          onClick={() => { setMenuPrice(null); setLineCard(null); setSheet(value => value === 'positions' ? null : 'positions') }}>
+          onClick={() => { setMenuPrice(null); setLineCard(null); if (onShowPositions) { setFull(false); onShowPositions() } else setSheet(value => value === 'positions' ? null : 'positions') }}>
           <span>{tx('Pozisyonlar', 'Positions')}</span><i>{open.length}</i>
         </button>}
         <button type="button" className="mmtFullExit" onClick={() => setFull(false)} aria-label="Tam ekrandan çık" title="Tam ekrandan çık"><X aria-hidden="true"/></button>

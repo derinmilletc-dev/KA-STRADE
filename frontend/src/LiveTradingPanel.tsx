@@ -128,7 +128,7 @@ export type SharedConnectionStatus = ConnectionStatus
 
 const normalizeCredentialFingerprint = (value: string | null | undefined) => (value || '').trim().toUpperCase().replace(/^SHA256:/, '')
 
-type Props = {exchangeSlot?: ReactNode; demo?: boolean; practice?: boolean; onOpenManual?: () => void; active: boolean; symbol: string; analysis?: {direction?: string | null; confidence?: number; entry?: number; stop_loss?: number; tp1?: number; tp2?: number; tp3?: number} | null; masterTrade?: boolean; masterTradeTab?: 'analiz' | 'canli' | 'pozisyonlar' | 'baglanti'; sharedStatus?: LiveStatus | null; sharedStatusVerified?: boolean; sharedStatusError?: string; sharedStatusLoading?: boolean; sharedConnections?: ConnectionStatus | null; onRefreshStatus?: (force?: boolean) => Promise<void>}
+type Props = {onShowPositions?: () => void; exchangeSlot?: ReactNode; demo?: boolean; practice?: boolean; onOpenManual?: () => void; active: boolean; symbol: string; analysis?: {direction?: string | null; confidence?: number; entry?: number; stop_loss?: number; tp1?: number; tp2?: number; tp3?: number} | null; masterTrade?: boolean; masterTradeTab?: 'analiz' | 'canli' | 'pozisyonlar' | 'baglanti'; sharedStatus?: LiveStatus | null; sharedStatusVerified?: boolean; sharedStatusError?: string; sharedStatusLoading?: boolean; sharedConnections?: ConnectionStatus | null; onRefreshStatus?: (force?: boolean) => Promise<void>}
 
 const LIVE_V25 = `${API_BASE}/v25`
 // Demo ikizi: aynı ekran, adresler demo motoruna gider (/binance-demo/cockpit = canlı /v25'in demo karşılığı).
@@ -266,7 +266,7 @@ function errorMessage(payload: unknown, fallback: string): string {
 
 const showInView = (el: HTMLElement | null) => { el?.scrollIntoView?.({block: 'center', behavior: 'smooth'}) }
 
-export default function LiveTradingPanel({practice = false, exchangeSlot = null, onOpenManual, active, symbol, analysis, masterTrade, masterTradeTab, sharedStatus, sharedStatusVerified = true, sharedStatusError = '', sharedStatusLoading, sharedConnections, onRefreshStatus, demo = false}: Props) {
+export default function LiveTradingPanel({onShowPositions, practice = false, exchangeSlot = null, onOpenManual, active, symbol, analysis, masterTrade, masterTradeTab, sharedStatus, sharedStatusVerified = true, sharedStatusError = '', sharedStatusLoading, sharedConnections, onRefreshStatus, demo = false}: Props) {
   const V25 = demo ? DEMO_TWIN : LIVE_V25
   const GRID = demo ? DEMO_BASE : V25
   const gridPath = (path: string) => demo ? path.replace('/grid/live', '/grid') : path
@@ -2763,7 +2763,11 @@ export default function LiveTradingPanel({practice = false, exchangeSlot = null,
       ready={manualOrderReady} blocker={blocker} autoRunning={runtime?.enabled === true || status?.live_auto_trade === true}
       oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition} onProtection={changeProtection} onCancelPending={cancelPendingOrder} onCloseTicket={closeManualTicket}
       dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} intro={status?.manual_intro ?? null} onIntroAck={ackManualIntro} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder} onPreview={previewManualOrder} demo={demo}
-      hedge={demo ? status?.manual_hedge ?? null : null} onHedge={demo ? setManualHedge : undefined}/>
+      hedge={demo ? status?.manual_hedge ?? null : null} onHedge={demo ? setManualHedge : undefined}
+      onShowPositions={onShowPositions ?? (demo ? undefined : () => {
+        const url = new URL(window.location.href); url.searchParams.set('tab', 'pozisyonlar')
+        window.history.pushState(window.history.state, '', url); window.dispatchEvent(new PopStateEvent('popstate')); window.scrollTo({top: 0})
+      })}/>
     return <PremiumWorkspace practice={demo && practice}><TrialLiveGate open={demo && practice}>{modeSwitch}{liveMode === 'manual' ? manualTerminal : cockpit}</TrialLiveGate></PremiumWorkspace>
   }
   if (masterTrade) {
