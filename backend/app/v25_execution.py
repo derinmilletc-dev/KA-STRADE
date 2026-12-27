@@ -10,6 +10,7 @@ closure remain available because they reduce risk.
 from __future__ import annotations
 
 import asyncio
+import copy
 from copy import deepcopy
 from contextlib import nullcontext
 from .symbol_lock import SymbolAwareLock, entry_guard, position_guard
@@ -1964,6 +1965,11 @@ def auto_session_is_active(state: dict[str, Any]) -> bool:
 from .account_fence import ENTRY_ORDER_PATHS  # noqa: E402  (fence giriş emri yolları)
 
 
+SIDE_FILTERED_PATHS = {"/fapi/v3/positionRisk", "/fapi/v1/openOrders", "/fapi/v1/openAlgoOrders", "/fapi/v1/allOrders",
+                       "/fapi/v1/allAlgoOrders", "/fapi/v1/userTrades"}
+SIDE_ORDER_PATHS = {"/fapi/v1/order", "/fapi/v1/order/test", "/fapi/v1/algoOrder"}
+
+
 class BinanceLiveClient:
     def __init__(self, http: httpx.AsyncClient, api_key: str, secret_key: str, *, require_credentials: bool = True, diagnostic_state: dict[str, Any] | None = None, application: Any | None = None, background_session: bool = False) -> None:
         if require_credentials and (len(api_key) < 10 or len(secret_key) < 10):
@@ -1977,6 +1983,15 @@ class BinanceLiveClient:
         self.time_offset_ms = 0
         self.last_time_sync = 0.0
         self._clock_lock = asyncio.Lock()
+        self.position_side: str | None = None  # yalnız Hedge görünümünde LONG/SHORT; tek yön akışında None
+
+    def side_view(self, side: str) -> "BinanceLiveClient":
+        """Hedge: motor bu istemciyle yalnız bir tarafı görür ve emirleri o tarafa gider."""
+        if side not in {"LONG", "SHORT"}:
+            raise LiveExchangeError("Geçersiz pozisyon tarafı; emir gönderilmedi.", http_status=500)
+        view = copy.copy(self)
+        view.position_side = side
+        return view
 
     @property
     def last_used_weight_1m(self) -> int | None:
@@ -2078,6 +2093,8 @@ class BinanceLiveClient:
         method = method.upper()
         if (method, path) not in PRIVATE_PATHS:
             raise LiveExchangeError("İzin verilmeyen canlı hesap API işlemi.", http_status=500)
+        if self.position_side and method == "GET" and path == "/fapi/v1/positionSide/dual":
+            return {"dualSidePosition": False}  # motor "tek yön mü" diye sorar; bu görünüm tek yönlüdür
         if self.background_session and not await background_authorization_recent(self.application, self.diagnostic_state):
             raise LiveExchangeError("Canlı oturum iptal edildi veya yetki kanıtı doğrulanamadı.", http_status=423)
         trial_slot, trial_user = False, ""
@@ -2100,7 +2117,10 @@ class BinanceLiveClient:
         self._require_global_ban_clear(method, path)
         payload = {key: value for key, value in dict(params or {}).items() if value is not None}
         try:
-            return await self._request(method, path, payload, signed=True)
+            result = await self._request(method, path, payload, signed=True)
+            if self.position_side and method == "GET" and path in SIDE_FILTERED_PATHS and isinstance(result, list):
+                result = [row for row in result if str(row.get("positionSide") or "BOTH").upper() == self.position_side]
+            return result
         except LiveExchangeError as exc:
             if trial_slot and not exc.unknown_execution and not exc.timed_out:
                 await self._refund_trial_slot(trial_user)  # borsa emri açıkça reddetti: deneme hakkı yenmez
@@ -2196,6 +2216,11 @@ class BinanceLiveClient:
                     store = getattr(self.application.state, "live_account_cache", None)
                     if store is not None:
                         store.update(value=None, expires=0.0, generation=store.get("generation", 0) + 1)
+                # Taraf, tüm giriş/çıkış kontrollerinden SONRA yazılır: kontroller reduceOnly ile çıkışı tanımaya devam eder.
+                # Binance Hedge modunda reduceOnly kabul etmez.
+                if self.position_side and method == "POST" and path in SIDE_ORDER_PATHS:
+                    params = {key: value for key, value in params.items() if key != "reduceOnly"}
+                    params["positionSide"] = self.position_side
                 if signed:
                     params = {**params, "timestamp": int(time.time() * 1000) + self.time_offset_ms, "recvWindow": 5000}
                     query = urlencode(list(params.items()), doseq=True)
@@ -2519,7 +2544,7 @@ async def account_snapshot(
     source: str = "entry_verification",
 ) -> dict[str, Any]:
     application = getattr(client, "application", None)
-    if application is not None:
+    if application is not None and not getattr(client, "position_side", None):
         import copy
         state = application.state.v25_execution
         authorization = state.get("live_session_authorization") or {}
