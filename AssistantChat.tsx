@@ -1027,7 +1027,7 @@ function AssistantSession({userId, pageContext, language, launcherTarget, onNavi
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect className="b1" x="4" y="9" width="2.4" height="6" rx="1.2"/><rect className="b2" x="8.6" y="5" width="2.4" height="14" rx="1.2"/><rect className="b3" x="13" y="7" width="2.4" height="10" rx="1.2"/><rect className="b4" x="17.6" y="9.5" width="2.4" height="5" rx="1.2"/></svg>
             </button>}
             <button type="submit" className="assistantPrimary" disabled={busy || !usage || expired || !draft.trim()} aria-label={copy.send}><Send aria-hidden="true"/></button></div>
-          {(voice.active || voice.message) && <p className={voice.message && !voice.active ? 'assistantError' : 'assistantVoiceStatus'} role="status" aria-live="polite">{voice.active ? (voice.message || phaseLabel) : voice.message}</p>}
+          {(voice.active || voice.message) && <p className={voice.message ? 'assistantError' : 'assistantVoiceStatus'} role="status" aria-live="polite">{voice.active ? (voice.message || phaseLabel) : voice.message}</p>}
           {!voice.active && !voice.message && voice.inputSupported && fresh && <p className="assistantVoiceHint">{voice.copy.hint}</p>}
           <footer><small id="assistant-secret">{!privateDraft && <><LockKeyhole aria-hidden="true"/>{copy.secret}</>}</small><small id="assistant-length" hidden={!usage || Array.from(draft).length < Math.ceil(usage.limits.max_input_chars * .8)}>{usage && `${Array.from(draft).length}/${usage.limits.max_input_chars}`}</small></footer>
           {privateDraft && <p id="assistant-secret-warning" className="assistantError" role="status">{copy.secret}</p>}
