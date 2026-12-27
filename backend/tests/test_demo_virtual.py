@@ -253,3 +253,17 @@ def test_reset_cancels_only_the_virtual_sessions_plans():
 
 def test_demo_order_preflight_can_read_the_spread():
     assert "/fapi/v1/ticker/bookTicker" in binance_demo.PUBLIC_PATHS
+
+
+def test_virtual_orders_keep_working_while_binance_blocks_the_server(app):
+    """Canlı hata: saat eşitleme Binance'e çıkıyordu; engel sırasında stop kurulamayıp pozisyon kapanıyordu."""
+    blocked = {"active": True, "message": "Binance geçici olarak engelledi."}
+    api = binance_demo.BinanceDemoClient(None, f"{virtual.TOKEN}:u1", virtual.TOKEN)  # saat eşitleme taklit edilmiyor
+    with patch.object(binance_demo, "DEMO_CLOCK_SYNCED_AT", -10**9), \
+            patch.object(binance_demo.BINANCE_GLOBAL_BAN, "public_status", lambda *_: blocked):
+        async def flow():
+            await open_account(app)
+            await order(api)
+            await algo(api, "STOP_MARKET", "90", closePosition="true")
+            return await positions(api)
+        assert run(flow())
