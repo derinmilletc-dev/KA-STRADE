@@ -105,3 +105,7 @@
 @media (prefers-reduced-motion: reduce) { .assistantAsks button, .assistantSettingsMenu input::after { transition: none; } }
 .assistantDialog:focus { outline: none; }
 .assistantDialog .assistantMessage.proactive .assistantBubble { padding: 12px 14px; border: 0; border-radius: 10px; background: var(--assistant-card); }
+
+/* Uyarılar kırpılmadan, okunur görünsün. */
+.assistantDialog .assistantError.assistantError { max-height: 45%; color: #ffc9c4; background: #2a1618; border: 1px solid #6b2f33; border-radius: 10px; margin: 8px 12px 0; padding: 10px 12px; font-size: 13px; line-height: 1.45; }
+.assistantDialog .assistantComposer .assistantError.assistantError { flex: none; max-height: none; overflow: visible; margin: 8px 0 0; }
