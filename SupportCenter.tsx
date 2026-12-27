@@ -1,11 +1,11 @@
 import {useMemo, useState} from 'react'
-import {ChevronDown, CreditCard, KeyRound, LineChart, Search, ShieldCheck, UserRound, X} from 'lucide-react'
+import {ChevronDown, CreditCard, KeyRound, LineChart, Search, ShieldCheck, UserRound, Users, X} from 'lucide-react'
 import SupportCard from './SupportCard'
 import {FAQ_CATEGORIES, FAQS, type Faq, type FaqCategory} from './support-faq'
 import {translateText} from './i18n'
 import './support-center.css'
 
-const ICONS: Record<FaqCategory, typeof UserRound> = {account: UserRound, billing: CreditCard, binance: KeyRound, trading: LineChart, security: ShieldCheck}
+const ICONS: Record<FaqCategory, typeof UserRound> = {account: UserRound, billing: CreditCard, binance: KeyRound, trading: LineChart, security: ShieldCheck, managed: Users}
 // En sık sorulanlar; gerisi "Tümünü gör" ile açılır.
 const TOP = ['f12', 'f14', 'f9', 'f6']
 
