@@ -63,6 +63,12 @@ export function quickUsd(liquidity: number | null, maxImpact: number): number[] 
   const fits = [1, 2, 5, 10, 25, 50, 100].filter(usd => { const impact = poolImpact(usd, liquidity); return impact != null && impact <= maxImpact })
   return liquidity == null ? [1, 2, 5, 10] : fits.slice(-4)
 }
+/** Phantom'un kendi takas ekranını coinler seçili açan bağlantı. SOL verilmezse Phantom onu kendisi seçer. */
+export function phantomSwapLink(side: Side, coin: Coin): string {
+  const {inputMint, outputMint} = mintsFor(side, coin)
+  const token = (mint: string) => encodeURIComponent(`solana:101/address:${mint}`)
+  return `https://phantom.app/ul/v1/swap?buy=${outputMint === SOL_MINT ? '' : token(outputMint)}&sell=${inputMint === SOL_MINT ? '' : token(inputMint)}`
+}
 /** Ağ ücreti için cüzdanda kalması gereken SOL. */
 export const FEE_SOL = 0.005
 

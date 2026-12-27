@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
 import {Check, Copy} from 'lucide-react'
 import {currentLang} from './i18n'
-import {poolImpact, COINS, type Coin, DECIMALS, KAIS_MINT, poolInfo, type Pool, execute, fromUnits, mintsFor, order, toUnits, tokenInfo, balances, solPrice, usdToAmount, quickUsd, FEE_SOL, type Balances, type Order, type Side, type TokenInfo} from './kais-swap'
+import {poolImpact, COINS, type Coin, DECIMALS, KAIS_MINT, poolInfo, type Pool, execute, fromUnits, mintsFor, order, toUnits, tokenInfo, balances, solPrice, usdToAmount, quickUsd, phantomSwapLink, FEE_SOL, type Balances, type Order, type Side, type TokenInfo} from './kais-swap'
 import {userSessionToken} from './api'
 import {watchWallets, signSwap, type Wallet} from './kais-wallet'
 import KaisChart from './KaisChart'
@@ -33,6 +33,8 @@ export default function KaisCoin() {
   const [wallets, setWallets] = useState<Wallet[]>([])
   const [wallet, setWallet] = useState<Wallet | null>(null)
   const [sol, setSol] = useState<number | null>(null)   // SOL'ün dolar fiyatı; hazır tutarlar için
+  const [more, setMore] = useState(false)   // telefonda tutarı sitede seçmek ya da başka cüzdan
+  const phone = /Android|iPhone|iPad/i.test(navigator.userAgent)
   const run = useRef(0)
   useEffect(() => watchWallets(setWallets), [])
 
@@ -151,6 +153,9 @@ export default function KaisCoin() {
     : !quote ? L('Fiyat alınıyor…', 'Getting the price…') : known == null ? L('Havuz bilgisi alınamadı', 'Pool data unavailable') : impact > MAX_IMPACT ? L('Tutar çok büyük', 'Amount too large')
     : side === 'buy' ? L('KAIS al', 'Buy KAIS') : L('KAIS sat', 'Sell KAIS'))
 
+  // Telefon tarayıcısında cüzdan yok: tek dokunuşla Phantom'un takas ekranı.
+  const direct = phone && !wallets.length && !more
+
   return <section className="kc" data-i18n-skip>
 
     <div className="kcLeft">
@@ -169,6 +174,16 @@ export default function KaisCoin() {
         {(['buy', 'sell'] as const).map(value => <button key={value} type="button" aria-pressed={side === value} disabled={Boolean(busy)}
           onClick={() => { setSide(value); setAmount(''); setMessage(null) }}>{value === 'buy' ? L('Al', 'Buy') : L('Sat', 'Sell')}</button>)}
       </div>
+      {direct ? <div className="kcDirect">
+        <div className="kcCoins" role="group" aria-label={side === 'buy' ? L('Ödeme coini', 'Pay with') : L('Alacağın coin', 'Receive in')}>
+          <span>{side === 'buy' ? L('Ödeme', 'Pay with') : L('Karşılığında', 'Receive')}</span>
+          {(Object.keys(COINS) as Coin[]).map(value => <button key={value} type="button" aria-pressed={coin === value} onClick={() => { setCoin(value); setQuote(null); setAmount('') }}>{value}</button>)}
+        </div>
+        <a className="kcMain" data-side={side} href={phantomSwapLink(side, coin)} target="_blank" rel="noopener noreferrer">{side === 'buy' ? L('Phantom’da KAIS al', 'Buy KAIS in Phantom') : L('Phantom’da KAIS sat', 'Sell KAIS in Phantom')}</a>
+        <p>{L('Phantom açılır, KAIS seçili gelir. Tutarı yaz ve onayla.', 'Phantom opens with KAIS selected. Enter the amount and confirm.')}</p>
+        <p>{L('Havuz çok küçük: küçük tutarla dene ve onaylamadan önce fiyat etkisine bak.', 'The pool is very small: start small and check the price impact before confirming.')}</p>
+        <button type="button" className="kcLink" onClick={() => setMore(true)}>{L('Başka cüzdan ya da tutarı burada seç', 'Another wallet, or set the amount here')}</button>
+      </div> : <>
       {side === 'buy' && <ol className="kcSteps">{[L('Cüzdan', 'Wallet'), 'SOL', 'KAIS'].map((name, index) =>
         <li key={name} aria-current={index === step ? 'step' : undefined} data-done={index < step && (index === 0 || held != null) || undefined}><i>{index + 1}</i>{name}</li>)}</ol>}
       <div className="kcField"><span>{L('Vereceğin', 'You pay')}{have != null && <em>{L('Bakiye', 'Balance')}: {fmt(have, side === 'sell' ? 0 : coin === 'SOL' ? 4 : 2)}</em>}</span>
@@ -203,6 +218,8 @@ export default function KaisCoin() {
       {address
         ? <button type="button" className="kcMain" data-side={side} disabled={Boolean(busy) || !quote || short || known == null || impact > MAX_IMPACT} onClick={() => void swap()}>{action}</button>
         : <KaisWallets en={en} wallets={wallets} onPick={item => void connect(item)}/>}
+
+      </>}
 
       {guest && <p className="kcHint">{L('İşlem yaparak ', 'By trading you accept the ')}<a href="/terms" target="_blank" rel="noopener noreferrer">{L('Kullanım Şartları’nı ve riskleri', 'Terms and the risks')}</a>{L(' kabul etmiş olursun.', '.')}</p>}
 
