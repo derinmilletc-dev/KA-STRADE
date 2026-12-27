@@ -68,3 +68,18 @@ def test_an_order_without_stop_can_be_prepared(monkeypatch):
     assert spec["stop_loss"] is None and spec["targets"] == []
     # Ekran her emirde tp_split yollar; bu "stopsuz/hedefsiz" seçimini silmemeli.
     assert spec["no_stop"] is True and spec["no_targets"] is True and spec["tp1_fraction"]
+
+
+def test_closing_right_after_a_limit_fill_does_not_lock_the_coin():
+    """Dolan limit emrin planı kapanır; hâlâ bekleyen başka limit emre dokunulmaz."""
+    class Client:
+        async def signed(self, method, path, params):
+            return {"status": "FILLED" if params["orderId"] == 1 else "NEW"}
+
+    def waiting(order_id):
+        return {"symbol": "BTCUSDT", "user_id": "u1", "status": "DOLUM BEKLİYOR", "position_status": "PENDING",
+                "entry_order_id": order_id}
+
+    state = {"plans": {"a": waiting(1), "b": waiting(2)}}
+    asyncio.run(binance_demo._close_filled_waiting_plans(Client(), state, "BTCUSDT", "u1"))
+    assert state["plans"]["a"]["status"] == "KAPANDI" and state["plans"]["b"]["status"] == "DOLUM BEKLİYOR"

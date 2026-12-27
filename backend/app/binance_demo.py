@@ -3966,7 +3966,8 @@ async def _install_protection(
     rows = await traced_stage("protection.positionRisk", correlation_id, client.signed("GET", "/fapi/v3/positionRisk", {"symbol": symbol}), client=client)
     position = next((item for item in response_rows(rows) if position_amount(item.get("positionAmt")) != 0), None)
     if position is None:
-        plan["status"] = "DOLUM BEKLİYOR"
+        if plan.get("position_status") != "CLOSED":  # bu arada elle kapatıldıysa "bekliyor"a geri dönmesin
+            plan["status"] = "DOLUM BEKLİYOR"
         return
     amount = position_amount(position.get("positionAmt"))
     update_position_lifecycle(plan, amount)
@@ -5005,6 +5006,24 @@ async def demo_cancel_algo(request: Request, body: CancelAlgoRequest) -> dict[st
         raise safe_exchange_error(exc) from exc
 
 
+async def _close_filled_waiting_plans(client: BinanceDemoClient, state: dict[str, Any], symbol: str, user_id: str) -> None:
+    """Limit emir dolar dolmaz (takip başlamadan) kapatılan işlem "bekliyor"da kalıp coini kilitlemesin."""
+    for plan in list(state.get("plans", {}).values()):
+        if (
+            not isinstance(plan, dict) or str(plan.get("symbol") or "").upper() != symbol
+            or str(plan.get("user_id") or plan.get("_user_id") or "").strip() != user_id
+            or plan.get("status") != "DOLUM BEKLİYOR" or plan.get("position_status") in {"OPEN", "CLOSED"}
+            or _plan_protection_ids(plan) or not plan.get("entry_order_id")
+        ):
+            continue
+        try:
+            entry = await client.signed("GET", "/fapi/v1/order", {"symbol": symbol, "orderId": plan["entry_order_id"]})
+        except BinanceDemoError:
+            continue  # doğrulanamadı: olduğu gibi bırak
+        if isinstance(entry, dict) and str(entry.get("status") or "").upper() == "FILLED":
+            plan.update({"status": "KAPANDI", "position_status": "CLOSED", "remaining_quantity": "0", "closed_at": utc_now()})
+
+
 @router.post("/position/close")
 async def demo_close_position(request: Request, body: ClosePositionRequest) -> dict[str, Any]:
     if body.confirmation.strip().upper() != "DEMO KAPAT":
@@ -5029,6 +5048,7 @@ async def demo_close_position(request: Request, body: ClosePositionRequest) -> d
                 )
                 if cleaned and can_mutate_lifecycle(plan):
                     plan.update({"status": "KAPANDI", "position_status": "CLOSED", "remaining_quantity": "0", "closed_at": utc_now()})
+        await _close_filled_waiting_plans(client, state, symbol, _current_user_id(request=request, state=state))
         add_event(state, "POZİSYON KAPATILDI", f"{symbol} Demo pozisyonu reduce-only piyasa emriyle kapatıldı.")
         persist_runtime(state)
         return {"ok": True, "symbol": symbol, "order_id": result.get("orderId")}
