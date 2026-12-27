@@ -156,8 +156,6 @@ type Group = {position: OpenPosition; planId: string | null; tickets: Ticket[]}
 type Ask = {kind: 'order'; order: ManualOrder; add: boolean} | {kind: 'close'; position: OpenPosition} | {kind: 'ticket'; group: Group; ticket: Ticket} | {kind: 'closeAll'} | {kind: 'level'; handle: Handle; price: number} | {kind: 'cancel'; id: string; symbol: string}
   | {kind: 'action'; text: string; button: string; okText: string; run: (confirmed: boolean) => Promise<void>} | {kind: 'daily'}
 
-const MAX_AHEAD = 10
-
 export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice, onPreview, intro, onIntroAck, demo}: Props) {
   // Demo'da tutar/kaldıraç hatırlaması canlıdan ayrı tutulur: demo ayarı gerçek hesaba taşınmaz.
   const prefsKey = demo ? 'mmt-demo-order-prefs' : PREFS_KEY
@@ -395,7 +393,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       localization: {priceFormatter: (value: number) => { const digits = chartPriceFormat(value).precision; return value.toLocaleString(numberLocale('tr-TR'), {minimumFractionDigits: digits, maximumFractionDigits: digits}) }},
       layout: {background: {type: ColorType.Solid, color: '#000000'}, textColor: '#c9ccd1', fontSize: 11, attributionLogo: false},
       grid: {vertLines: {color: '#262626', style: LineStyle.Dashed}, horzLines: {color: '#262626', style: LineStyle.Dashed}},
-      rightPriceScale: {borderColor: '#3a3a3a', scaleMargins: {top: 0.22, bottom: 0.1}}, timeScale: {borderColor: '#3a3a3a', timeVisible: true, rightOffset: 6, barSpacing: 6.5, fixLeftEdge: true, lockVisibleTimeRangeOnResize: true, minBarSpacing: 2},
+      rightPriceScale: {borderColor: '#3a3a3a', scaleMargins: {top: 0.22, bottom: 0.1}}, timeScale: {borderColor: '#3a3a3a', timeVisible: true, rightOffset: 0, fixRightEdge: true, barSpacing: 6.5, fixLeftEdge: true, lockVisibleTimeRangeOnResize: true, minBarSpacing: 2},
       // Telefonda dikey kaydırma sayfayı kaydırsın: dikey parmak sürüklemesi grafiği kaydırıp otomatik ölçeği kapatıyordu
       // (mumlar ekranın bir köşesine kayıyordu). Fiyat ekseninden ölçek değiştirme yalnız tam ekranda ve farede açıktır (aşağıda).
       handleScroll: {mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false},
@@ -423,10 +421,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const bump = () => {
       setLayoutTick(value => value + 1)
       try {
-        let offset = instance.timeScale().scrollPosition()
-        // Sağda boşluğa sonsuz kaydırılmasın: son mumdan en fazla MAX_AHEAD mumluk yer bırakılır.
-        if (offset > MAX_AHEAD + 0.01) { offset = MAX_AHEAD; instance.timeScale().scrollToPosition(MAX_AHEAD, false) }
-        const manual = !instance.priceScale('right').options().autoScale
+        const offset = instance.timeScale().scrollPosition(), manual = !instance.priceScale('right').options().autoScale
         setAwayFromLatest(offset < -1.5 || manual)
         const pane = instance.panes()[0]?.getHeight() ?? container.clientHeight
         container.parentElement?.style.setProperty('--chart-top', `${container.offsetTop}px`)
@@ -498,7 +493,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const time = chart.current?.timeScale()
     chart.current?.priceScale('right').applyOptions({autoScale: true})
     if (zoom) time?.applyOptions({barSpacing: 6.5})
-    time?.scrollToPosition(6, false)
+    time?.scrollToPosition(0, false)
   }
   useEffect(() => {
     const mouse = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches === true
