@@ -10,7 +10,7 @@ import {closeEstimate} from './live-quote'
 import {useLiveQuotes} from './useLiveQuotes'
 import {currentLang} from '../../i18n'
 import {CloseQueue} from '../../close-queue'
-import {droppedByClose, orderStamp} from '../../order-flight'
+import {droppedByClose, orderStamp, settleAllOrders} from '../../order-flight'
 import {
   EXPIRY_CHOICES, SLIPPAGE_CHOICES, DEFAULT_SLIPPAGE, priceFreshness, seenPrice, fillNote, TARGET_CHOICES, TRAIL_CHOICES, breakevenReady, buildDraft, liquidationGap, movingAverage, repriceProblem, checkTicket, conflictNote, formatPx, chartPriceFormat, formatUsd, handleProblem, limitFromPct, limitProblem,
   lossAtStop, parsePrice, fillTargets, levelProblem, pressOutcome, readPending, readPlan, readPositions, readTickets, localPreview, DEFAULT_FEE_RATE, stepMargin, MARGIN_MIN, type Preview, type PreviewRequest, type PreviewBlocker, type Expiry, type Ticket, type HandleKind, type OpenPosition, type PlanView, type Side,
@@ -527,6 +527,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const view = record ? readPlan(record) : null
     return {position, planId: view && view.manual ? view.id : null, tickets: readTickets(view && view.manual ? record : null, position)}
   }), [open, planRecordFor])
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
   const groupsNow = useRef(groups)
   groupsNow.current = groups
   const totalPnl = open.reduce((sum, item) => sum + (Number.isFinite(item.pnl) ? item.pnl : 0), 0)
@@ -697,10 +699,18 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
   const closeAllNow = useCallback(async (confirmed: boolean) => {
     setBusy(true); setNote(null)
     const failed: string[] = []
-    await Promise.all(open.map(item => onClose(item.symbol, item.side, confirmed).then(() => undefined, failure => { failed.push(`${coin(item.symbol)}: ${errorText(failure)}`) })))
+    const closeItem = (item: {symbol: string; side: Side}) => closeRef.current(item.symbol, item.side, confirmed).then(() => undefined, failure => { failed.push(`${coin(item.symbol)}: ${errorText(failure)}`) })
+    const known = new Set(open.map(item => `${item.symbol}/${item.side}`))
+    const late = settleAllOrders()
+    await Promise.all(open.map(closeItem))
+    // Henüz görünmeyen bir coindeki yoldaki emir sonradan açıldıysa o da kapatılır.
+    if (await late) {
+      await new Promise(resolve => window.setTimeout(resolve, 1500))
+      await Promise.all(groupsNow.current.map(group => group.position).filter(item => !known.has(`${item.symbol}/${item.side}`)).map(closeItem))
+    }
     setBusy(false)
     setNote(failed.length ? {tone: 'bad', text: `Kapatılamayanlar — ${failed.join(' · ')}`} : {tone: 'ok', text: 'Tüm işlemler için kapatma emri gönderildi.'})
-  }, [open, onClose])
+  }, [open])
 
   const cancelOne = useCallback(async (id: string, cancelSymbol: string, confirmed: boolean) => {
     setBusy(true); setNote(null)
