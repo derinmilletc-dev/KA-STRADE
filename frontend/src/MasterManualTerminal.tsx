@@ -127,6 +127,14 @@ const readPrefs = (storageKey: string): OrderPrefs => {
 
 /** "49,425.42" → ["49,425.", "42"]: son iki hane büyük yazılır (arada ayraç varsa onunla birlikte). */
 const splitPrice = (text: string): [string, string] => { const at = text.search(/\d[^\d]?\d$/); return at < 1 ? [text, ''] : [text.slice(0, at), text.slice(at)] }
+type Bar = {time: number; open: number; high: number; low: number; close: number; volume: number}
+const STEP: Record<string, number> = {m: 60, h: 3600, d: 86400}
+/** Son mumun kapanışını taze satış fiyatına getirir. Mumun süresi dolduysa ya da fiyat bayatsa dokunmaz. */
+export const withQuote = <T extends Bar>(candles: T[], book: {bid: number; at: number} | null, interval: string, now: number): T[] => {
+  const last = candles[candles.length - 1], span = (parseInt(interval, 10) || 0) * (STEP[interval.slice(-1)] ?? 0)
+  if (!last || !book || now - book.at > 3000 || !(book.bid > 0) || now / 1000 >= last.time + span) return candles
+  return [...candles.slice(0, -1), {...last, close: book.bid, high: Math.max(last.high, book.bid), low: Math.min(last.low, book.bid)}]
+}
 const decimalMark = () => currentLang() === 'en' ? '.' : ','
 const decimalsOf = (text: string) => { const at = text.lastIndexOf(decimalMark()); return at < 0 ? 0 : text.length - at - 1 }
 /** Sondaki sıfırlar düşmesin: fiyat akarken yazının boyu oynamaz. */
@@ -227,6 +235,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [flash, setFlash] = useState(false)   // listeden seçilen pozisyonun seviyeleri kısa süre vurgulanır
   const [lineCard, setLineCard] = useState<{side: Side; y: number} | null>(null)   // giriş çizgisine dokununca açılan kart
   const [placing, setPlacing] = useState<{planId: string; kind: 'stop' | 'tp1'} | null>(null)   // karttan "Stop/Hedef koy" denince çıkan taslak tutamaç
+  const lastTap = useRef<{x: number; y: number; at: number} | null>(null)
   const tap = useRef<{x: number; y: number; at: number} | null>(null)
   const [awayFromLatest, setAwayFromLatest] = useState(false)   // grafik son muma bakmıyorsa "güncele dön" çıkar
   const [hoverBar, setHoverBar] = useState<{open: number; high: number; low: number; close: number} | null>(null)
@@ -282,7 +291,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   useEffect(() => {
     const controller = new AbortController()
     setBase(null)
-    void fetchWithTimeout(`${API_BASE}/klines/${encodeURIComponent(symbol)}?interval=${interval}&limit=160`, {cache: 'no-store', signal: controller.signal}).then(async response => {
+    void fetchWithTimeout(`${API_BASE}/klines/${encodeURIComponent(symbol)}?interval=${interval}&limit=500`, {cache: 'no-store', signal: controller.signal}).then(async response => {
       if (!response.ok) throw new Error('klines')
       const candles = parse(await response.json())
       if (candles.length < 2) throw new Error('empty')
@@ -290,12 +299,15 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     }).catch(failure => { if (failure?.name !== 'AbortError' && !controller.signal.aborted) setBase({key, candles: [], error: true}) })
     return () => controller.abort()
   }, [symbol, interval])  // eslint-disable-line react-hooks/exhaustive-deps
-  const live = useLiveCandles(symbol, interval, base && base.key === key ? base.candles : [])
+  const stream = useLiveCandles(symbol, interval, base && base.key === key ? base.candles : [])
+  const {book, open: bookOpen} = useBookTicker(symbol)
+  // Son mum, SELL fiyatıyla aynı anda oynar (MetaTrader grafiği de satış fiyatını çizer); grafik ile düğmede iki ayrı fiyat görünmez.
+  const candles = useMemo(() => withQuote(stream.candles, book?.symbol === symbol ? book : null, interval, Date.now()), [stream.candles, book, interval, symbol])
+  const live = {...stream, candles}
   // Fiyat: canlı akan son mum; yoksa panelin canlı fiyatı; o da yoksa liste fiyatı.
   const lastClose = live.candles.length ? live.candles[live.candles.length - 1].close : NaN
   const price = Number.isFinite(lastClose) ? lastClose : livePrice(symbol) ?? (row && Number.isFinite(row.price) ? row.price : NaN)
   // Canlılık: kline ve alış/satış (bookTicker) yayınlarından en yenisi. 5 sn sessizlik "sessiz", 15 sn veya bağlantı yoksa "bayat" (Al/Sat kilitlenir).
-  const {book, open: bookOpen} = useBookTicker(symbol)
   const [clock, setClock] = useState(() => Date.now())
   useEffect(() => { const timer = window.setInterval(() => setClock(Date.now()), 1000); return () => window.clearInterval(timer) }, [])
   const freshness = priceFreshness(Math.max(live.updatedAt, book?.at ?? 0), clock, live.connected || bookOpen)
@@ -381,14 +393,14 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       localization: {priceFormatter: (value: number) => { const digits = chartPriceFormat(value).precision; return value.toLocaleString(numberLocale('tr-TR'), {minimumFractionDigits: digits, maximumFractionDigits: digits}) }},
       layout: {background: {type: ColorType.Solid, color: '#000000'}, textColor: '#c9ccd1', fontSize: 11, attributionLogo: false},
       grid: {vertLines: {color: '#262626', style: LineStyle.Dashed}, horzLines: {color: '#262626', style: LineStyle.Dashed}},
-      rightPriceScale: {borderColor: '#3a3a3a', scaleMargins: {top: 0.22, bottom: 0.1}}, timeScale: {borderColor: '#3a3a3a', timeVisible: true, rightOffset: 5, fixLeftEdge: true, fixRightEdge: true, lockVisibleTimeRangeOnResize: true, minBarSpacing: 2},
+      rightPriceScale: {borderColor: '#3a3a3a', scaleMargins: {top: 0.22, bottom: 0.1}}, timeScale: {borderColor: '#3a3a3a', timeVisible: true, rightOffset: 6, barSpacing: 6.5, fixLeftEdge: true, lockVisibleTimeRangeOnResize: true, minBarSpacing: 2},
       // Telefonda dikey kaydırma sayfayı kaydırsın: dikey parmak sürüklemesi grafiği kaydırıp otomatik ölçeği kapatıyordu
-      // (mumlar ekranın bir köşesine kayıyordu). Fiyat ekseninden sürükleyerek ölçek değiştirme de kazayla tetiklendiği için kapalı.
+      // (mumlar ekranın bir köşesine kayıyordu). Fiyat ekseninden ölçek değiştirme yalnız tam ekranda ve farede açıktır (aşağıda).
       handleScroll: {mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false},
       handleScale: {axisDoubleClickReset: {time: true, price: true}, axisPressedMouseMove: {time: true, price: false}, mouseWheel: true, pinch: true},
       crosshair: {mode: 0, horzLine: {color: '#8a8a8a', labelBackgroundColor: '#3a3a3a'}, vertLine: {color: '#8a8a8a', labelBackgroundColor: '#3a3a3a'}},
     })
-    series.current = instance.addSeries(CandlestickSeries, {upColor: '#4fa59b', downColor: '#e05c55', wickUpColor: '#4fa59b', wickDownColor: '#e05c55', borderVisible: false, priceLineColor: '#4fa59b', priceLineStyle: LineStyle.Dashed,
+    series.current = instance.addSeries(CandlestickSeries, {upColor: '#4fa59b', downColor: '#e05c55', wickUpColor: '#4fa59b', wickDownColor: '#e05c55', borderVisible: false, priceLineVisible: false, lastValueVisible: false,
       autoscaleInfoProvider: (original: () => {priceRange: {minValue: number; maxValue: number} | null; margins?: {above: number; below: number}} | null) => {
         const base = original(); const extra = levelRange.current
         if (!base || !base.priceRange || !extra) return base
@@ -408,7 +420,13 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     chart.current = instance
     const bump = () => {
       setLayoutTick(value => value + 1)
-      try { const offset = instance.timeScale().scrollPosition(); setAwayFromLatest(offset < -1.5 || offset > 8) } catch { /* grafik kapanıyor */ }
+      try {
+        const offset = instance.timeScale().scrollPosition(), manual = !instance.priceScale('right').options().autoScale
+        setAwayFromLatest(offset < -1.5 || offset > 14 || manual)
+        const pane = instance.panes()[0]?.getHeight() ?? container.clientHeight
+        container.parentElement?.style.setProperty('--chart-top', `${container.offsetTop}px`)
+        container.parentElement?.style.setProperty('--chart-end', `${container.offsetTop + pane}px`)
+      } catch { /* grafik kapanıyor */ }
     }
     instance.timeScale().subscribeVisibleLogicalRangeChange(bump)
     instance.subscribeCrosshairMove(param => {
@@ -418,7 +436,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(bump) : null
     observer?.observe(container)
     const timer = window.setInterval(bump, 500)   // dikey ölçek değişimi için olay yok; tutamaçlar buradan yerini bulur
-    return () => { window.clearInterval(timer); observer?.disconnect(); instance.remove(); chart.current = null; series.current = null; lines.current = []; maSeries.current = []; volSeries.current = null }
+    return () => { window.clearInterval(timer); observer?.disconnect(); instance.remove(); nowLine.current = null; drawn.current = []; chart.current = null; series.current = null; lines.current = []; maSeries.current = []; volSeries.current = null }
   }, [])
   useEffect(() => {
     // Fiyat ekseni ilk açılışta veriden sonra genişler; zaman ekseninin boyu değişince yeniden ölçülür.
@@ -437,12 +455,23 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const late = window.setTimeout(measure, 600)
     return () => { cancelAnimationFrame(frame); window.clearTimeout(late); scale?.unsubscribeSizeChange(measure) }
   }, [live.candles, full, showMa, showVol])
+  const drawn = useRef<typeof live.candles>([])
+  const nowLine = useRef<IPriceLine | null>(null)
   useEffect(() => {
     if (!series.current || !live.candles.length) return
+    const before = drawn.current, size = live.candles.length
+    drawn.current = live.candles
     const priceFormat = chartPriceFormat(live.candles[live.candles.length - 1]?.close ?? 0)
     series.current.applyOptions({priceFormat})
     maSeries.current.forEach(line => line.applyOptions({priceFormat}))
-    series.current.setData(live.candles.map(item => ({time: item.time as never, open: item.open, high: item.high, low: item.low, close: item.close})))
+    const bar = (item: typeof live.candles[number]) => ({time: item.time as never, open: item.open, high: item.high, low: item.low, close: item.close})
+    // Yalnız son mum değiştiyse tek mum güncellenir: kaydırırken grafik takılmaz.
+    if (size > 1 && before.length === size && before[0] === live.candles[0] && before[size - 2] === live.candles[size - 2] && before[size - 1].time === live.candles[size - 1].time) series.current.update(bar(live.candles[size - 1]))
+    else series.current.setData(live.candles.map(bar))
+    // Fiyat çizgisi ve etiketi hep şu anki fiyattır; geçmişe kaydırınca eski mumun fiyatına dönmez.
+    const now = live.candles[size - 1].close
+    if (nowLine.current) nowLine.current.applyOptions({price: now})
+    else nowLine.current = series.current.createPriceLine({price: now, color: '#4fa59b', lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: ''})
     setLayoutTick(value => value + 1)
   }, [live.candles])
   // Göstergeler: 20 ve 50 mumluk ortalama, hacim çubukları (açılıp kapanır, tercih saklanır).
@@ -459,8 +488,21 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       color: item.close >= item.open ? 'rgba(79,165,155,.22)' : 'rgba(224,92,85,.22)'})) : [])
   }, [live.candles, showMa, showVol])
   const tools = useChartTools({chart, series, candles: live.candles, symbol, interval, onBar: setHoverBar})
+  // Coin ya da zaman dilimi değişince kullanıcının yakınlığı korunur, görüntü son muma ve otomatik ölçeğe döner.
+  const resetView = (zoom: boolean) => {
+    const time = chart.current?.timeScale()
+    chart.current?.priceScale('right').applyOptions({autoScale: true})
+    if (zoom) time?.applyOptions({barSpacing: 6.5})
+    time?.scrollToPosition(6, false)
+  }
+  useEffect(() => {
+    const mouse = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches === true
+    // Fiyat ölçeği otomatikken dikey sürükleme mumları kaydırmaz; eksenden elle ölçeklenince grafik her yöne taşınır.
+    chart.current?.applyOptions({handleScroll: {vertTouchDrag: full && !tools.cross}, handleScale: {axisPressedMouseMove: {time: true, price: full || mouse}}})
+    if (!full && !mouse) chart.current?.priceScale('right').applyOptions({autoScale: true})   // elle ölçek yalnız tam ekranda kalır
+  }, [full, tools.cross])
   const firstFit = useRef('')
-  useEffect(() => { if (base && base.key === key && base.candles.length && firstFit.current !== key) { firstFit.current = key; chart.current?.timeScale().fitContent() } }, [base, key])
+  useEffect(() => { if (base && base.key === key && base.candles.length && firstFit.current !== key) { firstFit.current = key; resetView(false) } }, [base, key])
 
   // Sürüklenebilir seviyeler: yalnız bu coindeki MANUEL planların stop ve hedefleri. Stopsuz pozisyonda soluk "Stop ekle" tutamacı.
   const planRecordFor = useCallback((position: OpenPosition): Record<string, unknown> | null => plans.find(item => {
@@ -872,6 +914,7 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
   // MT5 gibi: giriş çizgisine (±16 px) kısa dokunuş pozisyon kartını açar; sürükleme ve basılı tutma sayılmaz.
   const tapStart = (event: ReactPointerEvent<HTMLDivElement>) => { tap.current = event.button === 0 && event.isPrimary ? {x: event.clientX, y: event.clientY, at: Date.now()} : null }
   const tapEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch' && !tools.cross) window.setTimeout(() => { try { chart.current?.clearCrosshairPosition() } catch { /* grafik kapandı */ } }, 80)   // dokunuş ekranda artı işareti bırakmasın
     const start = tap.current
     tap.current = null
     if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8 || Date.now() - start.at > 450) return
@@ -879,6 +922,9 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
     const y = event.clientY - box.top
     if (tools.draw) { if (y < plotHeight()) tools.place(event.clientX - box.left, y); return }
     if (tools.cross) return
+    const last = lastTap.current
+    lastTap.current = {x: event.clientX, y: event.clientY, at: Date.now()}
+    if (last && Date.now() - last.at < 320 && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 24) { lastTap.current = null; setLineCard(null); resetView(true); return }   // çift dokunuş: ilk görünüme dön
     let best: {side: Side; y: number; gap: number} | null = null
     for (const item of mine) {
       const at = series.current?.priceToCoordinate(item.entry)
@@ -894,6 +940,7 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
     tapStart(event)
     if (tools.cross) { event.currentTarget.setPointerCapture(event.pointerId); aimAt(event); return }
     if (tools.draw || !full || event.button !== 0 || !event.isPrimary) return
+    if (event.clientX - event.currentTarget.getBoundingClientRect().left > event.currentTarget.clientWidth - (chart.current?.priceScale('right').width() ?? 0)) return   // fiyat ekseni ölçek içindir
     const {clientX: x, clientY: y} = event
     hold.current = {x, y, timer: window.setTimeout(() => { hold.current = null; openMenuAt(y) }, 500)}
   }
@@ -1130,7 +1177,7 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
         </div>}
       </div>
       <div className="mmtChartBtns">
-        {awayFromLatest && <button type="button" className="mmtJump" onClick={() => { chart.current?.priceScale('right').applyOptions({autoScale: true}); chart.current?.timeScale().scrollToRealTime() }} aria-label="Son muma dön" title="Son muma dön"><ChevronsRight aria-hidden="true"/><span>Güncel</span></button>}
+        {awayFromLatest && <button type="button" className="mmtJump" onClick={() => resetView(false)} aria-label="Son muma dön" title="Son muma dön"><ChevronsRight aria-hidden="true"/><span>Güncel</span></button>}
         <button type="button" className="mmtSizeBtn" onClick={() => setFull(value => !value)} aria-label={full ? 'Tam ekrandan çık' : 'Tam ekran'} aria-pressed={full} title={full ? 'Tam ekrandan çık' : 'Tam ekran'}>{full ? <Minimize2 aria-hidden="true"/> : <Maximize2 aria-hidden="true"/>}</button>
       </div>
 
