@@ -2716,6 +2716,10 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
       await call(V25, '/ticket/close', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, ticket_id: ticketId, confirmation: confirmed ? 'CANLI POZİSYONU KAPAT' : ''})})
       requestPositionsRefresh(true); void refresh()
     }
+    const setTicketProtection = async (planId: string, ticketId: string, stop: number | null, target: number | null) => {
+      await call(V25, '/ticket/protection', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, ticket_id: ticketId, stop_loss: stop, take_profit: target})})
+      requestPositionsRefresh(true); void refresh()
+    }
     const setManualHedge = async (enabled: boolean) => {
       await call(V25, '/manual/hedge', {method: 'POST', timeoutMs: 30000, body: JSON.stringify({enabled})})
       await refresh()
@@ -2766,7 +2770,7 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
       ready={manualOrderReady} blocker={blocker} autoRunning={runtime?.enabled === true || status?.live_auto_trade === true}
       oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition} onProtection={changeProtection} onCancelPending={cancelPendingOrder} onCloseTicket={closeManualTicket}
       dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} intro={status?.manual_intro ?? null} onIntroAck={ackManualIntro} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder} onPreview={previewManualOrder} demo={demo}
-      hedge={status?.manual_hedge ?? null} onHedge={setManualHedge}
+      hedge={status?.manual_hedge ?? null} onHedge={setManualHedge} onTicketProtection={demo ? setTicketProtection : undefined}
       onShowPositions={onShowPositions ?? (demo ? undefined : () => {
         const url = new URL(window.location.href); url.searchParams.set('tab', 'pozisyonlar')
         window.history.pushState(window.history.state, '', url); window.dispatchEvent(new PopStateEvent('popstate')); window.scrollTo({top: 0})

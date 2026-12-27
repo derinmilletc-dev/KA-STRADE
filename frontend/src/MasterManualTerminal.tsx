@@ -9,6 +9,7 @@ import {useBookTicker} from '../../useBookTicker'
 import {closeEstimate} from './live-quote'
 import {useLiveQuotes} from './useLiveQuotes'
 import {currentLang} from '../../i18n'
+import TicketRows, {type TicketOrders} from './TicketRows'
 import {CloseQueue} from '../../close-queue'
 import {droppedByClose, orderStamp, settleAllOrders} from '../../order-flight'
 import {
@@ -46,6 +47,7 @@ type Props = {
   onCancelPending: (planId: string, confirmed: boolean) => Promise<void>
   // Aynı coindeki işlemlerden yalnız birini kapatır (sunucu: /ticket/close).
   onCloseTicket: (planId: string, ticketId: string, confirmed: boolean) => Promise<void>
+  onTicketProtection?: (planId: string, ticketId: string, stop: number | null, target: number | null) => Promise<void>
   // Bugünkü günlük zarar sınırı (sunucudan). null: bilgi yok, ekran sormaz.
   dailyLimit: DailyLimit | null
   onDailyLimit: (mode: 'fixed' | 'auto' | 'none', usdt: number | null) => Promise<void>
@@ -162,7 +164,7 @@ type Group = {position: OpenPosition; planId: string | null; tickets: Ticket[]}
 type Ask = {kind: 'order'; order: ManualOrder; add: boolean} | {kind: 'close'; position: OpenPosition} | {kind: 'ticket'; group: Group; ticket: Ticket} | {kind: 'closeAll'} | {kind: 'level'; handle: Handle; price: number} | {kind: 'cancel'; id: string; symbol: string}
   | {kind: 'action'; text: string; button: string; okText: string; run: (confirmed: boolean) => Promise<void>} | {kind: 'daily'}
 
-export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice, onPreview, intro, onIntroAck, demo, hedge, onHedge, onShowPositions}: Props) {
+export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice, onPreview, intro, onIntroAck, demo, hedge, onHedge, onShowPositions, onTicketProtection}: Props) {
   // Demo'da tutar/kaldıraç hatırlaması canlıdan ayrı tutulur: demo ayarı gerçek hesaba taşınmaz.
   const prefsKey = demo ? 'mmt-demo-order-prefs' : PREFS_KEY
   const notReadyText = demo ? 'Demo işlem şu an hazır değil.' : 'Canlı işlem şu an hazır değil.'
@@ -566,7 +568,11 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const shown = (handle: Handle) => drag && drag.key === handle.key ? drag.price : handle.price
 
   // Çizgiler: açık pozisyonun girişi, stop/hedefler (sürüklerken önizleme), bekleyen limit emirleri ve taslak limit fiyatı.
-  const lineSignature = [typedStop ? stopPriceText : '', typedTargets ? targetTexts[0] : '', mine.map(item => item.planKey + item.entry + item.liquidation + item.quantity).join(','), lineCard ? mineTickets.map(item => item.id + item.entry).join(',') : '', currentLang(), ghosts.map(item => item.id).join(','), symbol, handles.map(item => `${item.key}${shown(item)}`).join(','), minePending.map(item => item.id + item.price).join(','), orderType === 'LIMIT' ? entry : ''].join('|')
+  const ticketLines = groups.filter(group => group.position.symbol === symbol).flatMap(group => {
+    const orders = (planRecordFor(group.position)?.ticket_orders ?? {}) as TicketOrders
+    return Object.entries(orders).flatMap(([id, entry]) => [{title: `SL #${id.slice(1)}`, price: Number(entry.stop?.price), color: '#ef5350'}, {title: `TP #${id.slice(1)}`, price: Number(entry.tp?.price), color: '#4aa3ff'}])
+  })
+  const lineSignature = [ticketLines.map(item => item.title + item.price).join(','), typedStop ? stopPriceText : '', typedTargets ? targetTexts[0] : '', mine.map(item => item.planKey + item.entry + item.liquidation + item.quantity).join(','), lineCard ? mineTickets.map(item => item.id + item.entry).join(',') : '', currentLang(), ghosts.map(item => item.id).join(','), symbol, handles.map(item => `${item.key}${shown(item)}`).join(','), minePending.map(item => item.id + item.price).join(','), orderType === 'LIMIT' ? entry : ''].join('|')
   useEffect(() => {
     const target = series.current
     if (!target) return
@@ -580,6 +586,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     if (lineCard) mineTickets.slice(0, 20).forEach(item => add(item.entry, 'rgba(139,151,167,.45)', '', LineStyle.Dotted, false))   // her işlemin girişi: sade, etiketsiz
     mine.forEach(item => add(item.entry, item.side === 'LONG' ? '#2f8bff' : '#ff6b63', `${item.side === 'LONG' ? (EN() ? 'BUY' : 'AL') : (EN() ? 'SELL' : 'SAT')} ${formatQty(item.quantity)}`, LineStyle.Dashed))
     ghosts.filter(item => item.symbol === symbol).slice(-5).forEach(item => add(item.price, item.side === 'LONG' ? '#2f8bff' : '#ff6b63', `${item.side === 'LONG' ? (EN() ? 'BUY' : 'AL') : (EN() ? 'SELL' : 'SAT')} …`, LineStyle.Dotted))
+    ticketLines.slice(0, 20).forEach(item => add(item.price, item.color, item.title, LineStyle.Dotted))
     mine.forEach(item => { if (item.liquidation > 0) add(item.liquidation, '#ff8a3d', EN() ? 'LIQ' : 'TASFİYE', LineStyle.SparseDotted) })
     handles.forEach(item => { if (!item.ghost || (drag && drag.key === item.key)) add(shown(item), item.kind === 'stop' ? '#ef5350' : item.kind === 'limit' ? '#f0b429' : '#4aa3ff', '') })   // adı tutamaçta yazıyor
     if (orderType === 'LIMIT' && Number.isFinite(entry)) add(entry, '#f0b429', EN() ? 'Limit (draft)' : 'Limit (taslak)')
@@ -1204,6 +1211,9 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
             {planId && view?.stop === null && <button type="button" disabled={busy} onClick={() => { setLineCard(null); setPlacing({planId, kind: 'stop'}) }}>{tx('Stop koy', 'Set stop')}</button>}
             {planId && view?.targets.every(value => value === null) && (demo || record?.no_targets !== true) && <button type="button" disabled={busy} onClick={() => { setLineCard(null); setPlacing({planId, kind: 'tp1'}) }}>{tx('Hedef koy', 'Set target')}</button>}
           </div>}
+          {onTicketProtection && planId && group.tickets.length > 1 && <TicketRows key={`${planId}:${item.side}`} tickets={group.tickets} orders={(record?.ticket_orders ?? {}) as TicketOrders} busy={busy} tx={tx} formatQty={formatQty} formatPx={formatPx}
+            onClose={ticket => { setLineCard(null); pressTicket(group, ticket) }}
+            onSave={(ticketId, stop, target) => { setLineCard(null); act(tx(`${label} #${ticketId.slice(1)} işleminin Stop/Hedefi güncellenecek.`, `Stop/target of ${label} #${ticketId.slice(1)} will be updated.`), tx('Onayla', 'Confirm'), tx(`${label} #${ticketId.slice(1)} Stop/Hedef güncellendi.`, `${label} #${ticketId.slice(1)} stop/target updated.`), () => onTicketProtection(planId, ticketId, stop, target)) }}/>}
           </div>
           <button type="button" className="mmtLineCancel" onClick={() => setLineCard(null)}>{tx('Vazgeç', 'Cancel')}</button>
         </div>

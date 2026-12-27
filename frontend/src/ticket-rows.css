@@ -1,0 +1,7 @@
+html body .mmtLineCard .mmtTickets{display:grid;border-top:1px solid rgba(255,255,255,.1)}
+html body .mmtLineCard .mmtTicket{display:grid;grid-template-columns:1fr 1fr auto;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.08)}
+html body .mmtLineCard .mmtTicket span{grid-column:1 / 3;font-size:13px;color:#c7c7cc}
+html body .mmtLineCard .mmtTicket input{min-width:0;width:100%;min-height:36px;padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:#2c2c2e;color:#fff;font-size:16px}
+html body .mmtLineCard .mmtTicket button{min-height:36px;padding:0 12px;border:0;border-radius:8px;background:#0a84ff;color:#fff;font-size:13px}
+html body .mmtLineCard .mmtTicket button.x{background:#3a3a3c}
+html body .mmtLineCard .mmtTicket button:disabled{opacity:.4}
