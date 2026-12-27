@@ -292,3 +292,30 @@ def test_target_added_later_closes_the_whole_position(app):
     algos = run(flow())
     assert [(a["triggerPrice"], a["closePosition"]) for a in algos] == [("120", True)]
     assert plan["targets"] == ["120"] and plan["protection_ids"] == [plan["tp1_algo_id"]]
+
+
+def test_prices_come_from_the_live_stream_only_while_it_is_fresh(app):
+    stream = SimpleNamespace(last_message_at=virtual.time.monotonic(), snapshot=lambda: [{"symbol": "BTCUSDT", "lastPrice": "123"}])
+    with patch.object(virtual, "TICKER_STREAM", stream):
+        assert run(virtual.all_prices(app)) == {"BTCUSDT": Decimal("123")}
+        stream.last_message_at -= 10  # yayın sustu: eski fiyatla işlem açılmaz
+        assert run(virtual.all_prices(app)) == {"BTCUSDT": Decimal("100")}
+
+
+def test_orders_tapped_at_the_same_moment_are_queued_not_rejected():
+    from app import demo_manual
+
+    state, running, seen = {}, [], []
+
+    async def slow(request, body):
+        running.append(body)
+        seen.append(len(running))
+        await asyncio.sleep(0.01)
+        running.remove(body)
+        return body
+
+    async def flow():
+        with patch.object(binance_demo, "state_for", return_value=state), patch.object(demo_manual, "_open_ticket", slow):
+            return await asyncio.gather(*(demo_manual.ticket_open(None, n) for n in range(5)))
+
+    assert run(flow()) == [0, 1, 2, 3, 4] and max(seen) == 1

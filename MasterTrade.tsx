@@ -254,6 +254,7 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
   const accountRef = useRef<AccountSnapshot | null>(null)
   const historyRef = useRef<TradeHistoryRow[]>([])
   const positionActionInFlight = useRef(false)
+  const quickActions = useRef(new Set<string>())   // tek dokunuşla giden işler: aynı işlem iki kez gitmez, farklıları birbirini beklemez
   const timelineKeysRef = useRef<string[]>([])
   const [decisionTimeline, setDecisionTimeline] = useState<Array<{ time: string; message: string }>>([])
   const triggerLifecycleRef = useRef<TriggerLifecycle | null>(null)
@@ -424,6 +425,9 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
           connectionVerified = true
           setLiveConnections(connections)
         }, forceLiveSnapshot)
+        // Tek seferlik sunucu/bağlantı aksaması hata göstermesin: aşağıdaki 45 sn kuralına düşer, sonraki okuma düzeltir.
+        const transient = (response: Response) => response.status === 429 || response.status >= 500
+        if ((transient(accountResponse) || transient(connectionResponse)) && Date.now() - liveStatusOkAt.current < 45000) throw new Error('Canlı durum kısa süre alınamadı.')
         const nextConnections = connectionResponse.ok ? await connectionResponse.json() as SharedConnectionStatus : null
         setLiveConnections(nextConnections)
         connectionVerified = connectionResponse.ok
@@ -845,9 +849,9 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
       marginValue: position.leverage && position.entry_price ? Number(position.quantity) * Number(position.entry_price) / position.leverage : plan?.margin_usdt !== undefined ? Number(plan.margin_usdt) : undefined}
   })
   const managePosition = async (planId: string, action: ManageAction): Promise<string | null> => {
-    if (positionActionInFlight.current) return 'Başka bir işlem sürüyor, birazdan tekrar dene.'
-    positionActionInFlight.current = true
-    setPositionActionBusy(true)
+    const key = `${planId}/${JSON.stringify(action)}`
+    if (quickActions.current.has(key)) return null
+    quickActions.current.add(key)
     try {
       const token = userSessionToken()
       const headers = new Headers({'Content-Type': 'application/json'})
@@ -866,12 +870,10 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
       } catch {
         problem = 'Cevap alınamadı; işlem borsaya gitmiş olabilir. Tekrar denemeden önce listeyi kontrol et.'
       }
-      await refreshAccountData().catch(() => false)
-      setAccountRefreshNonce(value => value + 1)
+      void refreshAccountData().catch(() => false).then(() => setAccountRefreshNonce(value => value + 1))   // liste arkada tazelenir, sıradaki kapatma beklemez
       return problem
     } finally {
-      positionActionInFlight.current = false
-      setPositionActionBusy(false)
+      quickActions.current.delete(key)
     }
   }
   const openPositionAction = (mode: 'DETAILS' | 'CLOSE', symbol: string) => {
@@ -882,10 +884,10 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
   }
   // Tek dokunuş açıkken: sormadan kapatır. Sorun yoksa null, varsa sebebi döner.
   const closeNow = async (symbol: string): Promise<string | null> => {
-    if (positionActionInFlight.current) return 'Başka bir işlem sürüyor, birazdan tekrar dene.'
+    if (quickActions.current.has(symbol)) return null
     const position = (accountRef.current?.positions ?? []).find(item => item.symbol === symbol && Number(item.quantity || 0) > 0)
     if (!position) return null
-    positionActionInFlight.current = true
+    quickActions.current.add(symbol)
     setCloseLifecycle({state: 'IDLE', message: 'READY'})
     try {
       const token = userSessionToken()
@@ -899,7 +901,7 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
     } catch {
       return 'Cevap alınamadı; emir gitmiş olabilir. Tekrar denemeden önce listeyi kontrol et.'
     } finally {
-      positionActionInFlight.current = false
+      quickActions.current.delete(symbol)
       void refreshAccountData().catch(() => undefined).then(() => setAccountRefreshNonce(value => value + 1))
     }
   }

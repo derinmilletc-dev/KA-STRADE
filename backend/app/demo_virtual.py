@@ -17,6 +17,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 
 from . import account_store as store
+from .binance_ticker_stream import TICKER_STREAM
 from .v22_commercial import authenticated_user_async
 
 logger = logging.getLogger(__name__)
@@ -312,6 +313,11 @@ async def market(application: Any, path: str, params: dict[str, Any]) -> Any:
 
 
 async def all_prices(application: Any) -> dict[str, Decimal]:
+    # Bütün fiyatlar zaten canlı yayından geliyor; yayın sağlıklıysa tarayıcı kuyruğunda beklenmez.
+    seen = TICKER_STREAM.last_message_at
+    live = TICKER_STREAM.snapshot() if seen is not None and time.monotonic() - seen < 3 else None
+    if live is not None:
+        return {row["symbol"]: D(row["lastPrice"]) for row in live if D(row["lastPrice"]) > 0}
     rows = await market(application, "/fapi/v1/ticker/price", {})
     return {str(r["symbol"]): D(r["price"]) for r in rows if D(r["price"]) > 0}
 

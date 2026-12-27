@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode} from 'react'
 import {CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi} from 'lightweight-charts'
 import {ChartToolbar, useChartTools} from './ChartTools'
-import {AlertTriangle, ChevronDown, ChevronRight, ChevronUp, ChevronsRight, Clock, GripHorizontal, Info, Maximize2, Minimize2, Minus, Pencil, Plus, ShieldCheck, SlidersHorizontal, TrendingDown, TrendingUp, X, Zap} from 'lucide-react'
+import {AlertTriangle, ChevronDown, ChevronRight, ChevronUp, ChevronsRight, Clock, GripHorizontal, Info, Maximize2, Minimize2, Minus, Pencil, Plus, ShieldCheck, SlidersHorizontal, X, Zap} from 'lucide-react'
 import {API_BASE} from './api'
 import {fetchWithTimeout} from '../../master-trade-request'
 import {useLiveCandles} from '../../useLiveCandles'
@@ -9,6 +9,7 @@ import {useBookTicker} from '../../useBookTicker'
 import {closeEstimate} from './live-quote'
 import {useLiveQuotes} from './useLiveQuotes'
 import {currentLang} from '../../i18n'
+import {CloseQueue} from '../../close-queue'
 import {
   EXPIRY_CHOICES, SLIPPAGE_CHOICES, DEFAULT_SLIPPAGE, priceFreshness, seenPrice, fillNote, TARGET_CHOICES, TRAIL_CHOICES, breakevenReady, buildDraft, liquidationGap, movingAverage, repriceProblem, checkTicket, conflictNote, formatPx, chartPriceFormat, formatUsd, handleProblem, limitFromPct, limitProblem,
   lossAtStop, parsePrice, fillTargets, levelProblem, pressOutcome, readPending, readPlan, readPositions, readTickets, localPreview, DEFAULT_FEE_RATE, stepMargin, MARGIN_MIN, type Preview, type PreviewRequest, type PreviewBlocker, type Expiry, type Ticket, type HandleKind, type OpenPosition, type PlanView, type Side,
@@ -124,10 +125,27 @@ const readPrefs = (storageKey: string): OrderPrefs => {
   } catch { return fallback }
 }
 
+/** "49,425.42" → ["49,425.", "42"]: son iki hane büyük yazılır (arada ayraç varsa onunla birlikte). */
+const splitPrice = (text: string): [string, string] => { const at = text.search(/\d[^\d]?\d$/); return at < 1 ? [text, ''] : [text.slice(0, at), text.slice(at)] }
+const decimalMark = () => currentLang() === 'en' ? '.' : ','
+const decimalsOf = (text: string) => { const at = text.lastIndexOf(decimalMark()); return at < 0 ? 0 : text.length - at - 1 }
+/** Sondaki sıfırlar düşmesin: fiyat akarken yazının boyu oynamaz. */
+const padDecimals = (text: string, count: number) => !/\d$/.test(text) || decimalsOf(text) >= count ? text : (decimalsOf(text) ? text : text + decimalMark()) + '0'.repeat(count - decimalsOf(text))
+const useUpright = () => {
+  const query = '(orientation: portrait), (min-width: 1000px)'
+  const [value, setValue] = useState(() => typeof window === 'undefined' || !window.matchMedia || window.matchMedia(query).matches)
+  useEffect(() => {
+    const media = window.matchMedia?.(query)
+    if (!media) return
+    const change = () => setValue(media.matches)
+    change(); media.addEventListener('change', change)
+    return () => media.removeEventListener('change', change)
+  }, [])
+  return value
+}
 type Handle = {key: string; kind: LevelKind; price: number; side: Side; planId: string; symbol: string; ghost: boolean}
 type Group = {position: OpenPosition; planId: string | null; tickets: Ticket[]}
-type AskWhy = 'large'
-type Ask = {kind: 'order'; order: ManualOrder; add: boolean; why?: AskWhy | null} | {kind: 'close'; position: OpenPosition} | {kind: 'ticket'; group: Group; ticket: Ticket} | {kind: 'closeAll'} | {kind: 'level'; handle: Handle; price: number} | {kind: 'cancel'; id: string; symbol: string}
+type Ask = {kind: 'order'; order: ManualOrder; add: boolean} | {kind: 'close'; position: OpenPosition} | {kind: 'ticket'; group: Group; ticket: Ticket} | {kind: 'closeAll'} | {kind: 'level'; handle: Handle; price: number} | {kind: 'cancel'; id: string; symbol: string}
   | {kind: 'action'; text: string; button: string; okText: string; run: (confirmed: boolean) => Promise<void>} | {kind: 'daily'}
 
 export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice, onPreview, intro, onIntroAck, demo}: Props) {
@@ -178,7 +196,6 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [targetTexts, setTargetTexts] = useState<[string, string, string]>(['', '', ''])
   const [editing, setEditing] = useState<'margin' | 'leverage' | null>(null)   // özel değer kutusu açık
   const [advOpen, setAdvOpen] = useState(() => readFlag('mmt-adv-open', false))
-  const skipAsk = useRef<{large: boolean}>({large: false})   // bu oturumda tekrar sorma
   const [busy, setBusy] = useState(false)
   const [sending, setSending] = useState(0)   // sıradaki emir sayısı (art arda basışlar)
   const queue = useRef<Array<{order: ManualOrder; confirmed: boolean}>>([])
@@ -285,6 +302,13 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const quote = freshness === 'stale' ? null : book
   const buyPx = quote ? quote.ask : price
   const sellPx = quote ? quote.bid : price
+  const [tick, setTick] = useState<'up' | 'down'>('up')   // MetaTrader gibi: fiyat çıktıysa mavi, indiyse kırmızı
+  const lastSell = useRef(Number.NaN)
+  const decimalsSeen = useRef({symbol: '', count: 0})   // coinin fiyat hane sayısı
+  useEffect(() => {
+    if (Number.isFinite(sellPx) && Number.isFinite(lastSell.current) && sellPx !== lastSell.current) setTick(sellPx > lastSell.current ? 'up' : 'down')
+    lastSell.current = sellPx
+  }, [sellPx])
   const limitValue = Number(limitText.replace(',', '.'))
   const entry = orderType === 'LIMIT' && Number.isFinite(limitValue) && limitValue > 0 ? limitValue : price
   const noTargets = targetSet >= TARGET_CHOICES.length
@@ -450,6 +474,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const view = record ? readPlan(record) : null
     return {position, planId: view && view.manual ? view.id : null, tickets: readTickets(view && view.manual ? record : null, position)}
   }), [open, planRecordFor])
+  const groupsNow = useRef(groups)
+  groupsNow.current = groups
   const totalPnl = open.reduce((sum, item) => sum + (Number.isFinite(item.pnl) ? item.pnl : 0), 0)
   const ticketCount = groups.reduce((sum, group) => sum + Math.max(1, group.tickets.length), 0)
   const mineTickets = groups.filter(group => group.position.symbol === symbol).flatMap(group => group.tickets.length > 1 ? group.tickets : [])
@@ -530,6 +556,13 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         try {
           const result = await onOrder(job.order, job.confirmed)
           if (job.order.order_type === 'MARKET') chimeRef.current()
+          // İlk işlem açıldı: aynı coinde aynı yöndeki sıradakiler artık ek işlemdir, birbirini beklemeden gider.
+          if (job.order.order_type === 'MARKET') {
+            const joins = (next: {order: ManualOrder}) => next.order.order_type === 'MARKET' && next.order.symbol === job.order.symbol && next.order.direction === job.order.direction
+            const rest = queue.current.filter(joins)
+            queue.current = queue.current.filter(next => !joins(next))
+            rest.forEach(next => void fire(next.order, next.confirmed))
+          }
           const filled = job.order.order_type === 'MARKET' ? fillNote(result.fill) : null
           if (result.targetProblem) setNote({tone: 'bad', text: `${label} işlemi açıldı ama hedef konamadı. ${result.targetProblem}`})
           else setNote({tone: 'ok', text: job.order.order_type === 'LIMIT' ? `${coin(job.order.symbol)} ${job.order.direction === 'LONG' ? (currentLang() === 'en' ? 'Buy' : 'Al') : (currentLang() === 'en' ? 'Sell' : 'Sat')} limit emri gönderildi. Fiyata gelince dolacak.`
@@ -542,12 +575,38 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       }
     } finally { draining.current = false; setSending(0) }
   }
-  const enqueue = (order: ManualOrder, confirmed: boolean) => { queue.current.push({order, confirmed}); setSending(queue.current.length + (draining.current ? 1 : 0)); void drain() }
+  // Emirler beklemeden, aynı anda yola çıkar; sırayı ve çakışmayı sunucu düzenler (coin başına kilit).
+  // Gerçek hesapta yalnız coindeki İLK emir tek başına gider: pozisyon oluşmadan gelen ikinci emri borsa akışı reddeder.
+  const flying = useRef(0)
+  const fire = async (order: ManualOrder, confirmed: boolean) => {
+    const label = `${coin(order.symbol)} ${sideWord(order.direction)}`
+    flying.current += 1
+    try {
+      const result = await onOrder(order, confirmed)
+      if (order.order_type === 'MARKET') chimeRef.current()
+      if (result.targetProblem) setNote({tone: 'bad', text: `${label} işlemi açıldı ama hedef konamadı. ${result.targetProblem}`})
+    } catch (failure) { setNote({tone: 'bad', text: `${label}: ${errorText(failure)}`}) }
+    finally { flying.current -= 1 }
+  }
+  const enqueue = (order: ManualOrder, confirmed: boolean) => {
+    const joins = order.order_type === 'MARKET' && !draining.current && mine.some(item => item.symbol === order.symbol && item.side === order.direction)
+    if (demo || joins) { if (flying.current < 10) void fire(order, confirmed); return }
+    queue.current.push({order, confirmed}); setSending(queue.current.length + (draining.current ? 1 : 0)); void drain() }
+
+  // Seri kapatma: aynı coindeki kapatmalar kendi sırasına girer, farklı coinler birbirini beklemez; hiçbir dokunuş kaybolmaz, aynısı iki kez gitmez.
+  const closers = useRef(new CloseQueue())
+  const closerKeys = useRef(new Set<string>())
+  const closedTickets = useRef(new Set<string>())
+  const inLine = (coinSymbol: string, key: string, work: () => Promise<void>, alongside: () => boolean = () => false) => {
+    if (closerKeys.current.has(key)) return
+    closerKeys.current.add(key)
+void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKeys.current.delete(key) })
+  }
 
   const closeOne = useCallback(async (item: OpenPosition, confirmed: boolean) => {
-    setBusy(true); setNote(null)
+    setNote(null)
     try { await onClose(item.symbol, item.side, confirmed); setNote({tone: 'ok', text: `${coin(item.symbol)} kapatma emri gönderildi.`}) }
-    catch (failure) { setNote({tone: 'bad', text: errorText(failure)}) } finally { setBusy(false) }
+    catch (failure) { setNote({tone: 'bad', text: errorText(failure)}) }
   }, [onClose])
 
   const applyLevel = useCallback(async (handle: Handle, value: number, confirmed: boolean) => {
@@ -558,20 +617,25 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   }, [onProtection])
 
   const closeTicketNow = useCallback(async (group: Group, ticket: Ticket, confirmed: boolean) => {
-    setBusy(true); setNote(null)
+    setNote(null)
+    const {symbol: closeSymbol, side} = group.position
+    const id = (ticketId: string) => `${group.planId}/${ticketId}`
+    if (closedTickets.current.has(id(ticket.id))) return   // zaten kapandı; liste birazdan yenilenir
     try {
-      if (group.tickets.length <= 1 || !group.planId) await onClose(group.position.symbol, group.position.side, confirmed)
+      // Sıra gelene kadar öncekiler kapanmış olabilir: geriye tek işlem kaldıysa pozisyonun tamamı kapatılır.
+      const now = groupsNow.current.find(entry => entry.position.symbol === closeSymbol && entry.position.side === side) ?? group
+      const left = now.tickets.filter(entry => !closedTickets.current.has(id(entry.id)))
+      if (left.length <= 1 || !group.planId) await onClose(closeSymbol, side, confirmed)
       else await onCloseTicket(group.planId, ticket.id, confirmed)
-      setNote({tone: 'ok', text: `${coin(group.position.symbol)} #${ticket.id.slice(1)} kapatıldı.`})
-    } catch (failure) { setNote({tone: 'bad', text: errorText(failure)}) } finally { setBusy(false) }
+      closedTickets.current.add(id(ticket.id))
+      setNote({tone: 'ok', text: `${coin(closeSymbol)} #${ticket.id.slice(1)} kapatıldı.`})
+    } catch (failure) { setNote({tone: 'bad', text: errorText(failure)}) }
   }, [onClose, onCloseTicket])
 
   const closeAllNow = useCallback(async (confirmed: boolean) => {
     setBusy(true); setNote(null)
     const failed: string[] = []
-    for (const item of open) {
-      try { await onClose(item.symbol, item.side, confirmed) } catch (failure) { failed.push(`${coin(item.symbol)}: ${errorText(failure)}`) }
-    }
+    await Promise.all(open.map(item => onClose(item.symbol, item.side, confirmed).then(() => undefined, failure => { failed.push(`${coin(item.symbol)}: ${errorText(failure)}`) })))
     setBusy(false)
     setNote(failed.length ? {tone: 'bad', text: `Kapatılamayanlar — ${failed.join(' · ')}`} : {tone: 'ok', text: 'Tüm işlemler için kapatma emri gönderildi.'})
   }, [open, onClose])
@@ -671,23 +735,20 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     if (orderType === 'MARKET' && freshness === 'stale') { setNote({tone: 'bad', text: 'Fiyat yenileniyor, canlı fiyat gelince tekrar dene. Emir gönderilmedi.'}); return }
     const order = buildOrder(side)
     if (!order) { setNote({tone: 'bad', text: 'Fiyat henüz gelmedi. Birkaç saniye sonra tekrar dene.'}); return }
-    // Tek dokunuş açıksa sormadan gider. Demoda hiç istisna yok; gerçek hesapta yalnız üç durumda sorulur: otomatik işlemle çakışma,
-    // ters taraftaki limit ve kullanılabilir bakiyenin dörtte birinden büyük tutar (sonuncusu bu oturumda kapatılabilir).
-    const large = available !== null && available > 0 && marginValue > available * 0.25
-    const why: AskWhy | null = large && !skipAsk.current.large ? 'large' : null
-    if (oneClick && (demo || !conflict && !crossing && !why)) enqueue(order, false)
-    else { setRemember(false); setAsk({kind: 'order', order, add: outcome.kind === 'add', why: oneClick ? why : null}) }
+    // Tek dokunuş açıksa sormadan gider (demo ve canlı aynı); kapalıysa her emirde onay istenir.
+    if (oneClick) enqueue(order, false)
+    else { setRemember(false); setAsk({kind: 'order', order, add: outcome.kind === 'add'}) }
   }
-  const pressTicket = (group: Group, ticket: Ticket) => { if (busy) return; if (oneClick) void closeTicketNow(group, ticket, false); else { setRemember(false); setAsk({kind: 'ticket', group, ticket}) } }
+  const pressTicket = (group: Group, ticket: Ticket) => { if (oneClick) inLine(group.position.symbol, `${group.planId}/${ticket.id}`, () => closeTicketNow(group, ticket, false),
+    () => group.planId !== null && group.tickets.some(entry => !closerKeys.current.has(`${group.planId}/${entry.id}`) && !closedTickets.current.has(`${group.planId}/${entry.id}`))); else { setRemember(false); setAsk({kind: 'ticket', group, ticket}) } }
   const pressCloseAll = () => { if (busy || !open.length) return; if (oneClick) void closeAllNow(false); else { setRemember(false); setAsk({kind: 'closeAll'}) } }
-  const pressClose = (item: OpenPosition) => { if (busy) return; if (oneClick) void closeOne(item, false); else { setRemember(false); setAsk({kind: 'close', position: item}) } }
+  const pressClose = (item: OpenPosition) => { if (oneClick) inLine(item.symbol, `${item.symbol}/${item.side}`, () => closeOne(item, false)); else { setRemember(false); setAsk({kind: 'close', position: item}) } }
   const pressCancel = (id: string, cancelSymbol: string) => { if (busy) return; if (oneClick) void cancelOne(id, cancelSymbol, false); else { setRemember(false); setAsk({kind: 'cancel', id, symbol: cancelSymbol}) } }
   const confirmAsk = async () => {
     const current = ask
     if (!current) return
     setAsk(null)
     if (remember && !oneClick) { try { await onOneClick(true) } catch (failure) { setNote({tone: 'bad', text: `Tek tıkla ayarı kaydedilemedi. ${errorText(failure)}`}) } }
-    if (remember && oneClick && current.kind === 'order' && current.why) skipAsk.current[current.why] = true
     if (current.kind === 'order') enqueue(current.order, true)
     else if (current.kind === 'close') await closeOne(current.position, true)
     else if (current.kind === 'ticket') await closeTicketNow(current.group, current.ticket, true)
@@ -934,7 +995,6 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   }
   const usedMargin = summaryPreview && summaryPreview.long.quantity > 0 ? summaryPreview.long.margin_usdt : null
   const rounded = usedMargin !== null && Number.isFinite(marginValue) && marginValue > 0 && Math.abs(usedMargin - marginValue) / marginValue > 0.01
-  const sizeLabel = !Number.isFinite(marginValue) ? '—' : rounded && usedMargin !== null ? `${usedMargin.toLocaleString(english ? 'en-US' : 'tr-TR', {maximumFractionDigits: usedMargin < 100 ? 2 : 0})}` : String(marginValue)
   const nextStep = summaryPreview?.long.next_step_margin_usdt ?? null
   const stepText = summaryPreview?.qty_step ? summaryPreview.qty_step.toLocaleString(english ? 'en-US' : 'tr-TR', {maximumFractionDigits: 8}) : null
   const leveragePreset = LEVERAGES.some(value => String(value) === leverage)
@@ -982,6 +1042,21 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const coinList = (close: () => void) => <CoinList rows={rows} symbol={symbol} query={query} onQuery={setQuery} onPick={pickCoin} onClose={close}
     name={coin} priceText={item => formatPx(livePrice(item.symbol) ?? item.price)} tx={tx}/>
 
+  const upright = useUpright()
+  const digits = decimalsSeen.current
+  if (digits.symbol !== symbol) { digits.symbol = symbol; digits.count = 0 }
+  const pxDecimals = digits.count = Math.max(digits.count, decimalsOf(formatPx(sellPx)), decimalsOf(formatPx(buyPx)))
+  const tradeKey = (side: Side) => {
+    const sell = side === 'SHORT', limit = orderType === 'LIMIT', word = `${sell ? sellWord : buyWord}${limit ? ` ${limitWord}` : ''}`
+    const [head, tail] = splitPrice(padDecimals(formatPx(limit ? entry : sell ? sellPx : buyPx), pxDecimals))
+    return <button type="button" className={`mt5Key ${sell ? 'sell' : 'buy'}`} data-tick={tick} disabled={sell ? sellOff : buyOff} onClick={() => press(side)} aria-label={word}><small>{word}</small><b>{head}<em>{tail}</em></b></button>
+  }
+  const fullBar = <div className="mt5Bar" data-in-full data-i18n-skip data-blocked={!ready || undefined} data-fresh={freshness}>
+    {tradeKey('SHORT')}
+    <div className="mt5Size" data-single><button type="button" aria-haspopup="dialog" aria-expanded={sheet === 'size'} aria-label={english ? 'Change amount and leverage' : 'Tutar ve kaldıracı değiştir'} onClick={() => { setMenuPrice(null); setSheet(value => value === 'size' ? null : 'size') }}>
+      <b>{Number.isFinite(marginValue) ? marginValue : '—'}</b><small>{adding && mine[0].leverage ? mine[0].leverage : leverageValue}x</small></button></div>
+    {tradeKey('LONG')}
+  </div>
   return <section className="mmt" data-full={full || undefined} data-dock={dockShown ? (dockHidden ? 'mini' : 'bar') : undefined} lang={currentLang()} aria-label="Manuel işlem" ref={rootRef}>
     <header className="mmtBar">
       <button type="button" className="mmtCoin" aria-haspopup="listbox" aria-expanded={pickerOpen} onClick={() => setPickerOpen(value => !value)}>
@@ -997,21 +1072,17 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       {pickerOpen && !full && <div className="mmtPicker" role="listbox" aria-label="Coin seç">{coinList(() => { setPickerOpen(false); setQuery('') })}</div>}
     </header>
 
-    {!ready && <p className="mmtWarn" role="status">{blocker || notReadyText}</p>}
+    {!ready && !whyLines.length && <p className="mmtWarn" role="status">{blocker || notReadyText}</p>}
 
     <div className="mmtTradeWrap">
-    <div className="mmtTrade" role="group" aria-label={`${buyWord} / ${sellWord}`} data-blocked={!ready || undefined} data-fresh={freshness} ref={tradeRef} data-i18n-skip>
-      <button type="button" className="sell" disabled={sellOff} onClick={() => press('SHORT')} aria-label={orderType === 'LIMIT' ? `${sellWord} ${limitWord}` : sellWord}>
-        <span className="mmtTradeWord"><TrendingDown aria-hidden="true"/>{orderType === 'LIMIT' ? sellWord + ' ' + limitWord : sellWord}</span><b>{formatPx(orderType === 'LIMIT' ? entry : sellPx)}</b>
-      </button>
-      <div className="mmtSize">
-        {sending === 0 && <button type="button" onClick={() => setMargin(String(stepMargin(marginValue, -1)))} aria-label={english ? 'Decrease amount' : 'Hızlı tutar azalt'} disabled={!(marginValue > MARGIN_MIN)}><Minus aria-hidden="true"/></button>}
-        <span>{sending > 0 ? <><b>{sending}</b><small>{sendingWord}</small></> : <><b data-i18n-skip>{sizeLabel}</b><small>USDT · {adding && mine[0].leverage ? mine[0].leverage : Number.isFinite(leverageValue) ? leverageValue : '—'}x</small></>}</span>
-        {sending === 0 && <button type="button" onClick={() => setMargin(String(stepMargin(marginValue, 1)))} aria-label={english ? 'Increase amount' : 'Hızlı tutar artır'}><Plus aria-hidden="true"/></button>}
+    <div className="mt5Bar" role="group" aria-label={`${buyWord} / ${sellWord}`} data-blocked={!ready || undefined} data-fresh={freshness} ref={tradeRef} data-i18n-skip>
+      {tradeKey('SHORT')}
+      <div className="mt5Size">
+        <button type="button" onClick={() => setMargin(String(stepMargin(marginValue, -1)))} aria-label={english ? 'Decrease amount' : 'Tutarı azalt'} disabled={!(marginValue > MARGIN_MIN)}><ChevronDown aria-hidden="true"/></button>
+        <span><b>{Number.isFinite(marginValue) ? marginValue : '—'}</b><small>{adding && mine[0].leverage ? mine[0].leverage : Number.isFinite(leverageValue) ? leverageValue : '—'}x</small></span>
+        <button type="button" onClick={() => setMargin(String(stepMargin(marginValue, 1)))} aria-label={english ? 'Increase amount' : 'Tutarı artır'}><ChevronUp aria-hidden="true"/></button>
       </div>
-      <button type="button" className="buy" disabled={buyOff} onClick={() => press('LONG')} aria-label={orderType === 'LIMIT' ? `${buyWord} ${limitWord}` : buyWord}>
-        <span className="mmtTradeWord"><TrendingUp aria-hidden="true"/>{orderType === 'LIMIT' ? buyWord + ' ' + limitWord : buyWord}</span><b>{formatPx(orderType === 'LIMIT' ? entry : buyPx)}</b>
-      </button>
+      {tradeKey('LONG')}
     </div>
     {whyLines.map(line => <p key={`${line.who}-${line.text}`} className="mmtWhy" role="status">{line.who && <b data-i18n-skip>{line.who}</b>}<span>{line.text}</span></p>)}
     {note && <p className="mmtNote" data-tone={note.tone} role={note.tone === 'bad' ? 'alert' : 'status'}>{note.text}</p>}
@@ -1026,6 +1097,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         </div>
         <button type="button" className="mmtFullExit" onClick={() => setFull(false)} aria-label="Tam ekrandan çık" title="Tam ekrandan çık"><X aria-hidden="true"/></button>
       </div>}
+      {full && upright && fullBar}
       <div ref={box} className="mmtChart" data-tool={tools.cross || tools.draw ? true : undefined} aria-label={`${symbol} mum grafiği`} onPointerDown={holdStart} onPointerMove={holdMove} onPointerUp={event => { holdEnd(); tapEnd(event) }} onPointerCancel={() => { holdEnd(); tap.current = null }} onPointerLeave={holdEnd}
         onContextMenu={event => { if (!full) return; event.preventDefault(); holdEnd(); openMenuAt(event.clientY) }}/>
       {(() => {
@@ -1076,12 +1148,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         {note && <p className="mmtNote mmtFullNote" data-tone={note.tone} role={note.tone === 'bad' ? 'alert' : 'status'}>{note.text}</p>}
         {minMargin !== null && <button type="button" className="fsFix" data-i18n-skip onClick={() => { setMargin(String(minMargin)); setNote(null) }}>{tx(`En az tutarı yap: ${minMargin} USDT`, `Use the minimum: ${minMargin} USDT`)}</button>}
         {draftParts.length > 0 && <div className="fsDraft" data-i18n-skip><span>{draftParts.join(' · ')}</span><button type="button" className="fsClose" aria-label={tx('Taslağı temizle', 'Clear draft')} onClick={clearDraft}><X aria-hidden="true"/></button></div>}
-        <div className="mmtFullTrade" data-i18n-skip data-blocked={!ready || undefined} data-fresh={freshness}>
-          <button type="button" className="sell" disabled={sellOff} onClick={() => press('SHORT')} aria-label={orderType === 'LIMIT' ? `${sellWord} ${limitWord}` : sellWord}><span>{orderType === 'LIMIT' ? sellWord + ' ' + limitWord : sellWord}</span><b>{formatPx(orderType === 'LIMIT' ? entry : sellPx)}</b></button>
-          <div className="mmtSize"><button type="button" aria-haspopup="dialog" aria-expanded={sheet === 'size'} aria-label={tx('Tutar ve kaldıracı değiştir', 'Change amount and leverage')} onClick={() => { setMenuPrice(null); setSheet(value => value === 'size' ? null : 'size') }}>
-            <b>{sending > 0 ? sending : sizeLabel}</b><small>{sending > 0 ? sendingWord : <>USDT · {adding && mine[0].leverage ? mine[0].leverage : leverageValue}x<ChevronDown aria-hidden="true"/></>}</small></button></div>
-          <button type="button" className="buy" disabled={buyOff} onClick={() => press('LONG')} aria-label={orderType === 'LIMIT' ? `${buyWord} ${limitWord}` : buyWord}><span>{orderType === 'LIMIT' ? buyWord + ' ' + limitWord : buyWord}</span><b>{formatPx(orderType === 'LIMIT' ? entry : buyPx)}</b></button>
-        </div>
+        {!upright && fullBar}
       </div>}
       {full && sheet === 'size' && <SizeSheet margin={margin} leverage={leverage} margins={MARGINS} leverages={LEVERAGES} maxLeverage={LEVERAGE_MAX} lockLeverage={adding ? (mine[0]?.leverage ?? leverageValue) : null}
         limit={orderType === 'LIMIT'} limitText={limitText} minMargin={minMargin} tx={tx} onMargin={setMargin} onLeverage={setLeverage} onStep={direction => setMargin(String(stepMargin(marginValue, direction)))}
@@ -1227,7 +1294,6 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
           </div></div>}
         </div>
       </details>}
-      {adding && <p className="mmtInfo" role="status">{`${coin(symbol)}: ${sideWord(mine[0].side)} işlemler açık. Her basış yeni işlem ekler (${margin} USDT, ${mine[0].leverage ?? '—'}x); stop ve hedef ortak, grafikte sürükle.`}</p>}
       {!adding && pendingOnCoin && <p className="mmtWarn" role="status">{coin(symbol)} için bekleyen limit emir var; dolmasını bekle ya da iptal et.</p>}
       {conflict && <p className="mmtWarn" role="status">{conflict}</p>}
 
@@ -1321,14 +1387,10 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
             : `${english ? 'worst case' : 'en kötü durum'} −${money(side.max_loss_usdt ?? NaN)} USDT`)
           return <p className="mmtAskSum" data-i18n-skip>{parts.join(' · ')}</p>
         })()}
-        {ask.kind === 'order' && ask.why === 'large' && <p className="mmtWarn" data-i18n-skip>{english
-          ? `This order uses ${Math.round(ask.order.margin_usdt / Math.max(available ?? 1, 1e-9) * 100)}% of your available balance.`
-          : `Bu emir kullanılabilir bakiyenin %${Math.round(ask.order.margin_usdt / Math.max(available ?? 1, 1e-9) * 100)}'ini kullanıyor.`}</p>}
         {conflict && ask.kind === 'order' && <p className="mmtWarn">{conflict}</p>}
         {ask.kind === 'order' && ask.order.order_type === 'LIMIT' && limitProblem(ask.order.direction, ask.order.limit_price ?? NaN, price)?.text && <p className="mmtWarn">{limitProblem(ask.order.direction, ask.order.limit_price ?? NaN, price)?.text}</p>}
         {ask.kind === 'order' && <p className="mmtReal">{demo ? 'Demo hesap: gerçek para kullanılmaz.' : 'Gerçek para kullanılır.'}</p>}
         {!oneClick && <label className="mmtRemember"><input type="checkbox" checked={remember} onChange={event => setRemember(event.target.checked)}/> Bundan sonra sorma, tek tıkla yap</label>}
-        {oneClick && ask.kind === 'order' && ask.why && <label className="mmtRemember"><input type="checkbox" checked={remember} onChange={event => setRemember(event.target.checked)}/> Bu oturumda tekrar sorma</label>}
         <div className="mmtAskBtns"><button type="button" onClick={cancelAsk}>Vazgeç</button><button type="button" className="go" onClick={() => void confirmAsk()}>{ask.kind === 'order' ? 'Onayla ve aç' : ask.kind === 'close' || ask.kind === 'ticket' || ask.kind === 'closeAll' ? 'Onayla ve kapat' : ask.kind === 'cancel' ? 'Onayla ve iptal et' : ask.kind === 'action' ? ask.button : 'Onayla ve değiştir'}</button></div>
       </div>
     </div>}
@@ -1338,9 +1400,9 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
           <ChevronUp aria-hidden="true"/><span data-i18n-skip>{buyWord} / {sellWord}</span>
         </button>
       : <div className="mmtDock" role="group" aria-label="Hızlı Al ve Sat" data-blocked={!ready || undefined}>
-          <button type="button" className="sell" disabled={sellOff} onClick={() => press('SHORT')} data-i18n-skip aria-label={orderType === 'LIMIT' ? `${sellWord} ${limitWord}` : sellWord}><span>{orderType === 'LIMIT' ? sellWord + ' ' + limitWord : sellWord}</span><small>{formatPx(orderType === 'LIMIT' ? entry : sellPx)}</small></button>
+          {tradeKey('SHORT')}
           <div className="mmtDockSize">{sending > 0 ? <><b>{sending}</b><small>{sendingWord}</small></> : <><b>{Number.isFinite(marginValue) ? marginValue : '—'}</b><small>USDT · {adding && mine[0].leverage ? mine[0].leverage : Number.isFinite(leverageValue) ? leverageValue : '—'}x</small></>}</div>
-          <button type="button" className="buy" disabled={buyOff} onClick={() => press('LONG')} data-i18n-skip aria-label={orderType === 'LIMIT' ? `${buyWord} ${limitWord}` : buyWord}><span>{orderType === 'LIMIT' ? buyWord + ' ' + limitWord : buyWord}</span><small>{formatPx(orderType === 'LIMIT' ? entry : buyPx)}</small></button>
+          {tradeKey('LONG')}
           <button type="button" className="mmtDockHide" onClick={() => { setDockHidden(true); writeFlag('mmt-dock-hidden', true) }} aria-label="Al/Sat çubuğunu küçült"><ChevronDown aria-hidden="true"/></button>
         </div>)}
   </section>

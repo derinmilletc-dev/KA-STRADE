@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
-import { RefreshCw, Sparkles, WifiOff } from 'lucide-react'
+import { CircleAlert, Sparkles } from 'lucide-react'
 import './app-error.css'
 import { reportClientError } from './api'
 import { isStaffView, isStaleBuildError, reloadForNewVersion } from './error-visibility'
@@ -34,15 +34,10 @@ export default class AppErrorBoundary extends Component<Props,State> {
     const stale = this.state.stale
     return <main className="appRecoveryShell errScreen" role="alert">
       <section className="errCard">
-        <div className="errIcon" aria-hidden="true"><span className="errIconCore">{stale ? <Sparkles size={30} strokeWidth={1.8}/> : <WifiOff size={30} strokeWidth={1.8}/>}</span></div>
-        <span className="errPill"><i aria-hidden="true"/>{stale ? 'Yeni sürüm hazır' : 'Bağlantı sorunu'}</span>
-        <h1>{stale ? 'Site güncellendi' : 'Sayfa yüklenemedi'}</h1>
-        <p className="errText">{stale ? 'Sitenin yeni bir sürümü yayınlandı. Sayfayı yenilemen yeterli.' : 'Bu bölüm şu anda açılamadı. Hesabın ve işlem kayıtların korunuyor.'}</p>
-        <button className="errBtn" type="button" onClick={this.recover}>
-          <RefreshCw size={18} aria-hidden="true" />
-          Sayfayı yenile
-        </button>
-        <p className="errHint">{stale ? 'Yenilemeden sonra sorun sürerse tarayıcıda Ctrl+F5 ile tekrar dene.' : 'Sorun sürerse birkaç dakika sonra tekrar dene.'}</p>
+        <span className="errIcon" aria-hidden="true">{stale ? <Sparkles size={26} strokeWidth={1.8}/> : <CircleAlert size={26} strokeWidth={1.8}/>}</span>
+        <h1>{stale ? 'Site güncellendi' : 'Sayfa açılamadı'}</h1>
+        <p className="errText">{stale ? 'Yenilemen yeterli.' : 'Hesabın ve işlemlerin güvende.'}</p>
+        <button className="errBtn" type="button" onClick={this.recover}>Yenile</button>
         {isStaffView() && <details className="appRecoveryDetails errDetails">
           <summary>Teknik ayrıntılar (yalnızca yönetici)</summary>
           <pre>{this.state.message || 'Veri yeniden istenecek.'}</pre>

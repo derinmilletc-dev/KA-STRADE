@@ -451,6 +451,20 @@ async def position_reduce(request: Request, body: ReduceBody) -> dict[str, Any]:
 
 @router.post("/ticket/open")
 async def ticket_open(request: Request, body: OrderBody) -> dict[str, Any]:
+    """Art arda basışlar aynı anda gelir: üyenin emirleri burada sıraya girer, ikincisi ilkinin açtığı pozisyona eklenir."""
+    import asyncio
+
+    from . import binance_demo as demo
+
+    try:
+        lock = demo.state_for(request).setdefault("_ticket_lock", asyncio.Lock())
+    except demo.BinanceDemoError as exc:
+        raise demo.safe_exchange_error(exc) from exc
+    async with lock:
+        return await _open_ticket(request, body)
+
+
+async def _open_ticket(request: Request, body: OrderBody) -> dict[str, Any]:
     from . import binance_demo as demo
     from . import v21_demo
 
