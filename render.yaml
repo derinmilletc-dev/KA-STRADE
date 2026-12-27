@@ -52,6 +52,10 @@ services:
         value: claude-sonnet-5-5
       - key: ANTHROPIC_API_KEY
         sync: false
+      - key: AZURE_SPEECH_KEY
+        sync: false
+      - key: AZURE_SPEECH_REGION
+        sync: false
       - key: ASSISTANT_MAX_INPUT_CHARS
         value: "2000"
       - key: ASSISTANT_VOICE_MAX_INPUT_CHARS

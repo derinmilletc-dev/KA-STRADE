@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {fixVoiceText, pickAlternative, vocabularyHits} from '../assistant-voice-text.ts'
+import {fixVoiceText, isTailEcho, pickAlternative, vocabularyHits} from '../assistant-voice-text.ts'
 
 test('Misheard trading terms and the assistant name are corrected', () => {
   assert.equal(fixVoiceText('bit koyun ne durumda'), 'Bitcoin ne durumda')
@@ -32,4 +32,13 @@ test('Daha fazla coin ve platform terimi doğru yazılır, normal cümleler bozu
   assert.equal(fixVoiceText('oto treyd açık mı'), 'Auto Trade açık mı')
   assert.equal(fixVoiceText('ey ti ar kaç'), 'ATR kaç')
   assert.equal(fixVoiceText('bu hafta nasıl gitti'), 'bu hafta nasıl gitti')
+})
+
+test('Yankı yalnız cevabın son sözleridir; kısa cevap ve yeni soru kaybolmaz', () => {
+  const reply = 'Bitcoin analizi hazır. Ethereum için de bakayım mı?'
+  assert.equal(isTailEcho('için de bakayım mı', reply), true)
+  assert.equal(isTailEcho('Ethereum', reply), false)
+  assert.equal(isTailEcho('bakayım mı', reply), false)
+  assert.equal(isTailEcho('Ethereum analizi yap', reply), false)
+  assert.equal(isTailEcho('Bitcoin analizi hazır mı', reply), false)
 })

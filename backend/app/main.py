@@ -27,6 +27,7 @@ from .market_breadth import USED_WEIGHT_CEILING, IDLE_SECONDS as BREADTH_IDLE_SE
 from .analyst_v2 import evaluate as evaluate_analyst_v2
 from .analyst_credits import router as analyst_credits_router
 from .assistant_api import router as assistant_router, shutdown_assistant
+from .kais_tts import router as speech_router
 from .chart_ai_api import router as chart_ai_router, shutdown_chart_ai
 from .instagram_showcase import router as instagram_showcase_router
 from .public_ticker import router as public_ticker_router
@@ -1802,6 +1803,7 @@ app.include_router(v27_cloud_router)
 app.include_router(exchange_connections_router)
 app.include_router(analyst_credits_router)
 app.include_router(assistant_router)
+app.include_router(speech_router)
 from .web_push import router as web_push_router
 app.include_router(web_push_router)
 from .price_alerts_routes import router as price_alerts_router

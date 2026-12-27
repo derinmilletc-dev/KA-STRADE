@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from 'react'
-import {fixVoiceText, pickAlternative} from './assistant-voice-text'
+import {fixVoiceText, isTailEcho, normalWords, pickAlternative} from './assistant-voice-text'
 import {emitVoiceActivity} from './kais-voice-activity'
+import {playPremiumVoice, stopPremiumVoice, unlockPremiumVoice} from './kais-premium-voice'
 import {startMicMeter, stopMicMeter} from './kais-mic-meter'
 
 export type VoiceLanguage = string
@@ -39,8 +40,6 @@ export const voiceCopy = {
 
 type RecognitionEvent = {results: ArrayLike<ArrayLike<{transcript: string; confidence?: number}> & {isFinal?: boolean}>}
 
-// Kelime kökü (ilk 4 harf): ses tanıma ekleri farklı yazsa da eşleşsin.
-const normalWords = (value: string) => value.toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(word => word.length > 1).map(word => word.slice(0, 4))
 /** Duyulan metin büyük ölçüde Kais'in okuduğu metinse yankıdır. */
 export function isEcho(heard: string, spoken: string): boolean {
   const words = normalWords(heard)
@@ -146,6 +145,7 @@ function pickVoice(voices: SpeechSynthesisVoice[], tag: string, language: string
 /** iPhone Safari, sesli okumayı yalnız kullanıcı dokunuşuyla başlatılmış bir konuşmadan sonra serbest bırakır. Cevap ağdan geç geldiği için
  *  o dokunuşta sessiz bir okuma başlatıp tarayıcının ses kilidini açarız; yoksa Kais "konuşuyor" görünür ama ses gelmez. */
 export function unlockSpeech() {
+  unlockPremiumVoice()
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
   try {
     const synth = window.speechSynthesis
@@ -176,7 +176,7 @@ export function speakPlain(text: string, language: string, onDone?: () => void):
     utterance.lang = tag
     if (voice) utterance.voice = voice
     utterance.rate = savedRate()
-    utterance.pitch = savedVoiceName() || isKnownMale(voice) ? 1 : .7
+    utterance.pitch = savedVoiceName() || isKnownMale(voice) ? 1 : .95
     if (index === parts.length - 1) { utterance.onend = done; utterance.onerror = done }
     synth.speak(utterance)
   })
@@ -234,7 +234,7 @@ export function useVoice(language: VoiceLanguage, onTranscript: (text: string) =
   if (tagRef.current !== tag) conversationTag.current = null
   tagRef.current = tag
 
-  const stopSpeaking = useCallback(() => { speakToken.current += 1; if (outputSupported) window.speechSynthesis.cancel() }, [outputSupported])
+  const stopSpeaking = useCallback(() => { speakToken.current += 1; stopPremiumVoice(); if (outputSupported) window.speechSynthesis.cancel() }, [outputSupported])
   const speak = useCallback((text: string, onDone?: () => void, mark?: SpeechMark | null, replyLanguage?: string) => {
     // Cevap kendi dilinde okunur (Türkçe cevap Türkçe sesle, İngilizce cevap İngilizce sesle). Dil yoksa site dili.
     const speakTag = replyLanguage ? speechTag(replyLanguage) : tag
@@ -245,34 +245,47 @@ export function useVoice(language: VoiceLanguage, onTranscript: (text: string) =
     if (window.speechSynthesis.speaking || window.speechSynthesis.pending) window.speechSynthesis.cancel()
     window.speechSynthesis.resume()
     const token = ++speakToken.current
-    const voices = window.speechSynthesis.getVoices()
-    const voice = pickVoice(voices, speakTag, speakBase, speakBase !== base)
-    const parts = chunks(clean)
-    let finished = false
-    const done = () => { if (finished || token !== speakToken.current) return; finished = true; onDone?.() }
-    // Bazı tarayıcılarda "bitti" olayı gelmeyebilir; metin uzunluğuna göre yedek süre.
-    const fallback = window.setTimeout(done, 4000 + clean.length * 90)
-    parts.forEach((part, index) => {
-      const utterance = new SpeechSynthesisUtterance(part)
-      utterance.lang = speakTag
-      if (voice) utterance.voice = voice
-      // İlk ses = gerçek çalma başlangıcı (start olayı); yalnızca bu konuşmanın kendi isteğine bağlı işaret güncellenir.
-      if (index === 0 && mark) utterance.onstart = () => { if (mark.speechMs === undefined) mark.speechMs = Math.round(performance.now() - mark.t0) }
-      utterance.rate = savedRate()
-      utterance.pitch = savedVoiceName() || isKnownMale(voice) ? 1 : .7
-      if (index === parts.length - 1) {
-        utterance.onend = () => { window.clearTimeout(fallback); done() }
-        utterance.onerror = () => { window.clearTimeout(fallback); done() }
-      }
-      // Görsel tepki için gerçek konuşma ilerleyişi (kelime sınırları); okumayı etkilemez.
-      utterance.addEventListener('start', () => { if (token === speakToken.current) emitVoiceActivity('output') })
-      utterance.addEventListener('boundary', () => { if (token === speakToken.current) emitVoiceActivity('output') })
-      utterance.addEventListener('error', event => {
-        const reason = (event as SpeechSynthesisErrorEvent).error
-        if (reason && reason !== 'canceled' && reason !== 'interrupted' && token === speakToken.current) setMessage(copy.speechFailed)
+    stopPremiumVoice()
+    const speakOnDevice = () => {
+      const voices = window.speechSynthesis.getVoices()
+      const voice = pickVoice(voices, speakTag, speakBase, speakBase !== base)
+      const parts = chunks(clean)
+      let finished = false
+      const done = () => { if (finished || token !== speakToken.current) return; finished = true; onDone?.() }
+      // Bazı tarayıcılarda "bitti" olayı gelmeyebilir; metin uzunluğuna göre yedek süre.
+      const fallback = window.setTimeout(done, 4000 + clean.length * 90)
+      parts.forEach((part, index) => {
+        const utterance = new SpeechSynthesisUtterance(part)
+        utterance.lang = speakTag
+        if (voice) utterance.voice = voice
+        // İlk ses = gerçek çalma başlangıcı (start olayı); yalnızca bu konuşmanın kendi isteğine bağlı işaret güncellenir.
+        if (index === 0 && mark) utterance.onstart = () => { if (mark.speechMs === undefined) mark.speechMs = Math.round(performance.now() - mark.t0) }
+        utterance.rate = savedRate()
+        utterance.pitch = savedVoiceName() || isKnownMale(voice) ? 1 : .95
+        if (index === parts.length - 1) {
+          utterance.onend = () => { window.clearTimeout(fallback); done() }
+          utterance.onerror = () => { window.clearTimeout(fallback); done() }
+        }
+        // Görsel tepki için gerçek konuşma ilerleyişi (kelime sınırları); okumayı etkilemez.
+        utterance.addEventListener('start', () => { if (token === speakToken.current) emitVoiceActivity('output') })
+        utterance.addEventListener('boundary', () => { if (token === speakToken.current) emitVoiceActivity('output') })
+        utterance.addEventListener('error', event => {
+          const reason = (event as SpeechSynthesisErrorEvent).error
+          if (reason && reason !== 'canceled' && reason !== 'interrupted' && token === speakToken.current) setMessage(copy.speechFailed)
+        })
+        window.speechSynthesis.speak(utterance)
       })
-      window.speechSynthesis.speak(utterance)
-    })
+    }
+    // Kullanıcı listeden bir cihaz sesi seçtiyse ona uyulur; "Otomatik"te önce premium ses denenir.
+    if (savedVoiceName()) { speakOnDevice(); return }
+    let pulse = 0
+    const ended = () => { window.clearInterval(pulse); if (token === speakToken.current) onDone?.() }
+    const started = () => {
+      if (mark && mark.speechMs === undefined) mark.speechMs = Math.round(performance.now() - mark.t0)
+      emitVoiceActivity('output')
+      pulse = window.setInterval(() => { if (token === speakToken.current) emitVoiceActivity('output'); else window.clearInterval(pulse) }, 350)
+    }
+    void playPremiumVoice(clean, speakBase, savedRate(), started, ended).then(played => { if (!played && token === speakToken.current) speakOnDevice() })
   }, [base, copy, outputSupported, tag])
 
   const end = useCallback((note = '') => {
@@ -339,7 +352,8 @@ export function useVoice(language: VoiceLanguage, onTranscript: (text: string) =
   /** Cevap alınamadıysa aynı soruyu bir kez daha gönderir (yalnızca sohbet isteği; emir/onay içermez). */
   const retryAnswer = useCallback(() => {
     if (!active.current || !lastQuestion.current || phaseRef.current === 'thinking') return
-    recognition.current?.abort()
+    const current = recognition.current
+    if (current) { current.onend = null; current.abort(); recognition.current = null }
     answer(lastQuestion.current)
   }, [answer])
 
@@ -370,6 +384,7 @@ export function useVoice(language: VoiceLanguage, onTranscript: (text: string) =
     let fatal = false
     instance.onresult = event => {
       const rows = Array.from(event.results)
+      failures.current = 0  // tanıyıcı ses duyuyor: önceki geçici hatalar birikmesin
       if (!bargeIn) {
         transcript = rows.map(result => pickAlternative(result)).join(' ').trim()
         setHeard(fixVoiceText(transcript))
@@ -409,6 +424,8 @@ export function useVoice(language: VoiceLanguage, onTranscript: (text: string) =
     instance.onend = () => {
       clearSilence()
       clearCap()
+      // Yerine yenisi açıldıysa bu eski tanıyıcı sessizce kapanır; yoksa yeni dinlemeyi iptal ederdi.
+      if (recognition.current && recognition.current !== instance) return
       if (recognition.current === instance) recognition.current = null
       if (barge.current === state) barge.current = null
       if (!active.current || fatal || state.retired) return
@@ -426,7 +443,7 @@ export function useVoice(language: VoiceLanguage, onTranscript: (text: string) =
         return
       }
       // Kais'in az önce söylediğinin yankısı geldiyse soru sayma, dinlemeye devam et.
-      if (!bargeIn && lastReply.current.endedAt && Date.now() - lastReply.current.endedAt < 5000 && isEcho(question, lastReply.current.text)) {
+      if (!bargeIn && lastReply.current.endedAt && Date.now() - lastReply.current.endedAt < 5000 && isTailEcho(question, lastReply.current.text)) {
         window.setTimeout(() => listenRef.current(false), 150)
         return
       }
@@ -499,7 +516,7 @@ export function useVoice(language: VoiceLanguage, onTranscript: (text: string) =
     document.addEventListener('visibilitychange', resume)
     return () => document.removeEventListener('visibilitychange', resume)
   }, [listen])
-  useEffect(() => () => { active.current = false; stopMicMeter(); recognition.current?.abort(); if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel() }, [])
+  useEffect(() => () => { active.current = false; stopMicMeter(); recognition.current?.abort(); stopPremiumVoice(); if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel() }, [])
   // Hata: oturum açılamadı/bitti ve nedeni var (normal bitiş notları hata sayılmaz).
   const failed = phase === 'off' && !starting && message !== '' && message !== copy.ended && message !== copy.idleEnded
   return {inputSupported, outputSupported, starting, failed, active: phase !== 'off', phase, listening: phase === 'listening', message, replies, heard, start, stop, interrupt, retry: retryAnswer, speak, stopSpeaking, toggleReplies, copy}
