@@ -5,6 +5,7 @@ Demo motoruna (binance_demo) gider; canlı motor (v25_execution) içe aktarılma
 """
 from __future__ import annotations
 
+import asyncio
 import math
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -12,6 +13,8 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
+
+from .demo_hedge import client_for_plan, plan_side
 
 router = APIRouter(prefix="/api/binance-demo/cockpit", tags=["Demo Manual Terminal"])
 
@@ -66,6 +69,10 @@ class ReduceBody(PlanBody):
 class DailyLimitBody(BaseModel):
     mode: Literal["fixed", "auto", "none"]
     usdt: float | None = Field(default=None, ge=5, le=1_000_000, allow_inf_nan=False)
+
+
+class HedgeBody(BaseModel):
+    enabled: bool
 
 
 class IntroBody(BaseModel):
@@ -144,6 +151,15 @@ def daily_limit_view(state: dict[str, Any], realized: float, unrealized: float, 
     }
 
 
+def _is_virtual_request(request: Request) -> bool:
+    from . import binance_demo as demo
+
+    try:
+        return demo._virtual_hedge(demo.client_for(request))
+    except (demo.BinanceDemoError, HTTPException):
+        return False
+
+
 def manual_status(request: Request, account: dict[str, Any]) -> dict[str, Any]:
     """Durum cevabına manuel ekranın okuduğu alanlar eklenir."""
     from . import binance_demo as demo
@@ -153,7 +169,9 @@ def manual_status(request: Request, account: dict[str, Any]) -> dict[str, Any]:
     v21 = v21_demo.state_for(request)
     fallback = _num((v21.get("settings") or {}).get("daily_loss_limit"))
     ack = state.get("manual_intro_ack") or {}
+    virtual = bool((account or {}).get("connected", True)) and _is_virtual_request(request)
     return {
+        "manual_hedge": {"available": virtual, "enabled": virtual and bool((account or {}).get("hedge_mode"))},
         "manual_daily_limit": daily_limit_view(
             state, realized_today(v21), _num(account.get("unrealized_pnl")) or 0.0,
             _num(account.get("wallet_balance")), fallback),
@@ -212,12 +230,13 @@ async def ticket_preview(request: Request, body: PreviewBody) -> dict[str, Any]:
     return {"ok": True, **preview, "notes": notes}
 
 
-def _open_manual_plan(request: Request, symbol: str) -> dict[str, Any]:
+def _open_manual_plan(request: Request, symbol: str, side: str = "BOTH") -> dict[str, Any]:
     from . import binance_demo as demo
+    from .demo_hedge import same_side
 
     plans = [plan for plan in demo.state_for(request).get("plans", {}).values()
              if isinstance(plan, dict) and str(plan.get("symbol") or "").upper() == symbol
-             and plan.get("position_status") == "OPEN" and plan.get("status") not in CLOSED]
+             and plan.get("position_status") == "OPEN" and plan.get("status") not in CLOSED and same_side(plan, side)]
     if len(plans) != 1 or plans[0].get("source") != "MANUAL":
         raise HTTPException(409, "Bu coinde uygulamadan elle açılmış tek bir işlem bulunamadı; ek işlem açılmadı.")
     if not demo.can_mutate_lifecycle(plans[0]):
@@ -285,6 +304,7 @@ async def _confirm_virtual_entry(client: Any, state: dict[str, Any], symbol: str
                and plan.get("status") not in CLOSED and not demo.can_mutate_lifecycle(plan)]
     if not waiting:
         return
+    client = getattr(client, "_client", client)  # doğrulama bütün hesabı okur (iki taraf birden)
     trades = demo.response_rows(await client.signed("GET", "/fapi/v1/userTrades", {"symbol": symbol}))
     for plan in waiting:
         fills = [row for row in trades if str(row.get("orderId")) == str(plan["entry_order_id"])]
@@ -293,14 +313,15 @@ async def _confirm_virtual_entry(client: Any, state: dict[str, Any], symbol: str
         for row in sorted(fills, key=lambda item: int(item["id"])):
             total += Decimal(str(row["qty"]))
             demo.record_entry_trade_observation(
-                state, symbol=symbol, position_side="BOTH", order_id=row["orderId"],
+                state, symbol=symbol, position_side=plan.get("position_side") or "BOTH", order_id=row["orderId"],
                 client_order_id=plan.get("entry_client_order_id"), trade_id=row["id"],
                 last_fill_quantity=row["qty"], cumulative_fill_quantity=total, observation_cycle=cycle)
     await demo.confirm_provenance_from_snapshot(
         state, await demo.account_snapshot(client), _next_provenance_reconciliation_cycle(state))
 
 
-async def _add_ticket(request: Request, client: Any, symbol: str, data: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]:
+async def _add_ticket(request: Request, client: Any, symbol: str, data: dict[str, Any], snapshot: dict[str, Any],
+                      side: str = "BOTH") -> dict[str, Any]:
     """MetaTrader tarzı ayrı işlem: borsada pozisyon tek kalır, işlemler listede ayrı tutulur (canlıdaki gibi)."""
     from . import binance_demo as demo
     from . import manual_tickets
@@ -309,7 +330,8 @@ async def _add_ticket(request: Request, client: Any, symbol: str, data: dict[str
     state = demo.state_for(request)
     direction = data["direction"]
     async with demo.position_guard(state, symbol):
-        plan = _open_manual_plan(request, symbol)
+        plan = _open_manual_plan(request, symbol, side)
+        client = client_for_plan(client, plan)
         if plan.get("direction") != direction:
             side = "Long" if plan.get("direction") == "LONG" else "Short"
             raise HTTPException(409, f"Bu coinde açık {side} işlemler var; ters yönde işlem için önce onları kapat.")
@@ -376,9 +398,9 @@ async def ticket_close(request: Request, body: TicketCloseBody) -> dict[str, Any
     state = demo.state_for(request)
     symbol = str(_plan(request, body.plan_id).get("symbol") or "").upper()
     async with demo.position_guard(state, symbol):
-        plan = _open_manual_plan(request, symbol)
+        plan = _open_manual_plan(request, symbol, plan_side(_plan(request, body.plan_id)))
         try:
-            client = demo.client_for(request)
+            client = client_for_plan(demo.client_for(request), plan)
             rules = await demo.symbol_rules(client, symbol)
             row = await _position(client, symbol, plan["direction"])
             before = abs(demo.position_amount(row.get("positionAmt")))
@@ -390,7 +412,7 @@ async def ticket_close(request: Request, body: TicketCloseBody) -> dict[str, Any
             size = Decimal(ticket["quantity"])
             if len(tickets) <= 1 or size >= before:
                 raise HTTPException(409, "Bu coindeki son işlem; pozisyonun tamamını kapat.")
-            if await demo.reduce_symbol_position(client, symbol, size) is None:
+            if await demo.reduce_symbol_position(client, symbol, size, plan_side(plan)) is None:
                 raise HTTPException(409, "Açık pozisyon bulunamadı.")
             row = await _position(client, symbol, plan["direction"])
         except demo.BinanceDemoError as exc:
@@ -418,9 +440,9 @@ async def position_reduce(request: Request, body: ReduceBody) -> dict[str, Any]:
     state = demo.state_for(request)
     symbol = str(_plan(request, body.plan_id).get("symbol") or "").upper()
     async with demo.position_guard(state, symbol):
-        plan = _open_manual_plan(request, symbol)
+        plan = _open_manual_plan(request, symbol, plan_side(_plan(request, body.plan_id)))
         try:
-            client = demo.client_for(request)
+            client = client_for_plan(demo.client_for(request), plan)
             rules = await demo.symbol_rules(client, symbol)
             row = await _position(client, symbol, plan["direction"])
             before = abs(demo.position_amount(row.get("positionAmt")))
@@ -430,7 +452,7 @@ async def position_reduce(request: Request, body: ReduceBody) -> dict[str, Any]:
             if size < rules["min_qty"] or left < rules["min_qty"] or left * mark < rules["min_notional"]:
                 raise HTTPException(422, "Pozisyon kısmi kapatma için çok küçük (kalan kısım Binance alt sınırının altında "
                                          "kalır); tamamını kapat.")
-            if await demo.reduce_symbol_position(client, symbol, size) is None:
+            if await demo.reduce_symbol_position(client, symbol, size, plan_side(plan)) is None:
                 raise HTTPException(409, "Açık pozisyon bulunamadı.")
             row = await _position(client, symbol, plan["direction"])
         except demo.BinanceDemoError as exc:
@@ -492,12 +514,14 @@ async def _open_ticket(request: Request, body: OrderBody) -> dict[str, Any]:
         worse = (now_price / body.seen_price - 1) * 100 * (1 if body.direction == "LONG" else -1)
         if worse > body.max_slippage_pct:
             raise HTTPException(409, f"Fiyat %{worse:.2f} aleyhine değişti; emir gönderilmedi.")
-    if any(str(row.get("symbol")).upper() == symbol for row in snapshot.get("positions", [])):
+    side = body.direction if snapshot.get("hedge_mode") and demo._virtual_hedge(client) else "BOTH"
+    if any(str(row.get("symbol")).upper() == symbol and (side == "BOTH" or row.get("position_side") == side)
+           for row in snapshot.get("positions", [])):
         try:
             await _confirm_virtual_entry(client, state, symbol)
         except demo.BinanceDemoError as exc:
             raise demo.safe_exchange_error(exc) from exc
-        return await _add_ticket(request, client, symbol, data, snapshot)
+        return await _add_ticket(request, client, symbol, data, snapshot, side)
     fields = set(demo.DemoOrderRequest.model_fields)
     try:
         order = demo.DemoOrderRequest(**{key: value for key, value in data.items() if key in fields and value is not None})
@@ -521,7 +545,7 @@ async def _open_ticket(request: Request, body: OrderBody) -> dict[str, Any]:
     if target and target > 0 and order.no_targets and order.order_type == "MARKET":
         # Kullanıcı tek hedef yazdıysa yalnız o konur; 2. ve 3. hedef uydurulmaz. Konamazsa işlem açık kalır, sebebi söylenir.
         try:
-            await demo.demo_move_targets(request, demo.MoveTargetsRequest(symbol=symbol, tp1=target, confirmation="DEMO HEDEF GÜNCELLE"))
+            await demo.demo_move_targets(request, demo.MoveTargetsRequest(symbol=symbol, tp1=target, position_side=side, confirmation="DEMO HEDEF GÜNCELLE"))
         except HTTPException as exc:
             result = {**result, "target_problem": str(exc.detail)}
     return {**result, "added": False}
@@ -596,7 +620,7 @@ async def position_trail(request: Request, body: TrailBody) -> dict[str, Any]:
 
     plan = _plan(request, body.plan_id)
     return await demo.demo_set_trail(
-        request, demo.TrailRequest(symbol=plan["symbol"], pct=body.pct, confirmation="DEMO İZ SÜREN"))
+        request, demo.TrailRequest(symbol=plan["symbol"], pct=body.pct, position_side=plan_side(plan), confirmation="DEMO İZ SÜREN"))
 
 
 @router.post("/manual/daily-limit")
@@ -609,6 +633,32 @@ async def manual_daily_limit(request: Request, body: DailyLimitBody) -> dict[str
     state["manual_daily_limit"] = {"day": _today(), "mode": body.mode, "usdt": body.usdt if body.mode == "fixed" else None}
     demo.persist_runtime(state)
     return {"ok": True}
+
+
+@router.post("/manual/hedge")
+async def manual_hedge(request: Request, body: HedgeBody) -> dict[str, Any]:
+    """Hedge anahtarı (yalnız sanal Demo): aynı coinde long ve short ayrı tutulur. Açık iş varken değiştirilemez."""
+    from . import binance_demo as demo
+    from . import v21_demo
+
+    try:
+        client = demo.client_for(request)
+        if not demo._virtual_hedge(client):
+            raise HTTPException(409, "Hedge modu şimdilik yalnız sanal Demo hesabında.")
+        state = demo.state_for(request)
+        async with state.setdefault("_ticket_lock", asyncio.Lock()):
+            if any(isinstance(plan, dict) and plan.get("status") not in CLOSED for plan in state.get("plans", {}).values()):
+                raise HTTPException(409, "Açık ya da bekleyen işlem varken mod değiştirilemez; kapattıysan birkaç saniye bekle.")
+            if body.enabled and (v21_demo.state_for(request).get("auto") or {}).get("enabled"):
+                raise HTTPException(409, "Otomatik işlem açıkken Hedge açılamaz; önce otomatiği kapat.")
+            if body.enabled and any(demo.demo_grid_busy(request.app, state, symbol)
+                                    for symbol in (v21_demo.state_for(request).get("settings") or {}).get("allowed_symbols") or []):
+                raise HTTPException(409, "Çalışan Demo grid varken Hedge açılamaz.")
+            await client.signed("POST", "/fapi/v1/positionSide/dual", {"dualSidePosition": "true" if body.enabled else "false"})
+            demo.add_event(state, "HEDGE MODU", f"Demo Hedge modu {'açıldı' if body.enabled else 'kapatıldı'}.")
+    except demo.BinanceDemoError as exc:
+        raise demo.safe_exchange_error(exc) from exc
+    return {"ok": True, "enabled": body.enabled}
 
 
 @router.post("/manual/intro-ack")

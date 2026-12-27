@@ -83,12 +83,24 @@ def take_id(account: dict) -> int:
     return value
 
 
+# Tek yön modunda pozisyon anahtarı coinin adıdır ("BTCUSDT", taraf "BOTH"). Hedge modunda aynı coinde
+# iki ayrı pozisyon durur: "BTCUSDT|LONG" ve "BTCUSDT|SHORT". Hedge varsayılan olarak kapalıdır.
+
+def position_key(symbol: str, position_side: str = "BOTH") -> str:
+    return symbol if position_side == "BOTH" else f"{symbol}|{position_side}"
+
+
+def key_parts(key: str) -> tuple[str, str]:
+    symbol, _, position_side = key.partition("|")
+    return symbol, position_side or "BOTH"
+
+
 def leverage_of(account: dict, symbol: str) -> int:
     return int(account["leverage"].get(symbol, 20))
 
 
-def position_qty(account: dict, symbol: str) -> Decimal:
-    return D(account["positions"].get(symbol, {}).get("qty", "0"))
+def position_qty(account: dict, symbol: str, position_side: str = "BOTH") -> Decimal:
+    return D(account["positions"].get(position_key(symbol, position_side), {}).get("qty", "0"))
 
 
 def upnl(position: dict, mark: Decimal) -> Decimal:
@@ -106,7 +118,8 @@ def margin_used(account: dict, prices: dict[str, Decimal]) -> Decimal:
 
 
 def available(account: dict, prices: dict[str, Decimal]) -> Decimal:
-    loss = sum((min(Decimal(0), upnl(p, prices.get(s, D(p["entry"])))) for s, p in account["positions"].items()), Decimal(0))
+    loss = sum((min(Decimal(0), upnl(p, prices.get(key_parts(k)[0], D(p["entry"])))) for k, p in account["positions"].items()),
+               Decimal(0))
     return max(Decimal(0), D(account["balance"]) - margin_used(account, prices) + loss)
 
 
@@ -119,7 +132,9 @@ def apply_fill(account: dict, symbol: str, side: str, qty: Decimal, price: Decim
                fee_rate: Decimal = FEE, order: dict | None = None) -> Decimal:
     """Dolumu pozisyona işler; gerçekleşen kâr/zararı döndürür."""
     signed = qty if side == "BUY" else -qty
-    position = account["positions"].get(symbol)
+    position_side = order.get("positionSide", "BOTH") if order else "BOTH"
+    key = position_key(symbol, position_side)
+    position = account["positions"].get(key)
     held = D(position["qty"]) if position else Decimal(0)
     entry = D(position["entry"]) if position else price
     realized = Decimal(0)
@@ -132,13 +147,15 @@ def apply_fill(account: dict, symbol: str, side: str, qty: Decimal, price: Decim
     account["balance"] = text(max(Decimal(0), D(account["balance"]) + realized - fee))
     after = held + signed
     if after == 0:
-        account["positions"].pop(symbol, None)
+        account["positions"].pop(key, None)
+        # Yalnız kapanan tarafın koruma ve azaltma emirleri düşer; karşı taraftakiler kalır.
         for algo in account["algos"]:
-            if algo["symbol"] == symbol and algo["algoStatus"] == "NEW":
+            if algo["symbol"] == symbol and algo.get("positionSide", "BOTH") == position_side and algo["algoStatus"] == "NEW":
                 algo["algoStatus"] = "EXPIRED"
-        for order in account["orders"]:
-            if order["symbol"] == symbol and order["status"] == "NEW" and order["reduceOnly"]:
-                order["status"] = "EXPIRED"
+        for resting in account["orders"]:
+            if resting["symbol"] == symbol and resting.get("positionSide", "BOTH") == position_side \
+                    and resting["status"] == "NEW" and resting["reduceOnly"]:
+                resting["status"] = "EXPIRED"
     else:
         if held == 0 or held * after < 0:
             new_entry, since = price, at
@@ -146,25 +163,26 @@ def apply_fill(account: dict, symbol: str, side: str, qty: Decimal, price: Decim
             new_entry, since = (entry * abs(held) + price * qty) / abs(after), at
         else:
             new_entry, since = entry, position["since"]
-        account["positions"][symbol] = {"qty": text(after), "entry": text(new_entry), "since": since,
+        account["positions"][key] = {"qty": text(after), "entry": text(new_entry), "since": since,
                                         "leverage": leverage_of(account, symbol) if held == 0 or held * after < 0 else position["leverage"]}
     account["trades"] = [{"id": take_id(account), "symbol": symbol, "side": side, "qty": text(qty), "price": text(price),
                           "realizedPnl": text(realized), "commission": text(fee), "commissionAsset": "USDT", "time": at,
                           "orderId": order["orderId"] if order else 0, "clientOrderId": order["clientOrderId"] if order else "",
-                          "orderType": order["type"] if order else "LIQUIDATION", "reduceOnly": bool(order and order["reduceOnly"])},
+                          "orderType": order["type"] if order else "LIQUIDATION", "reduceOnly": bool(order and order["reduceOnly"]),
+                          "positionSide": position_side},
                          *account["trades"]][:ORDER_HISTORY]
     return realized
 
 
-def reducible(account: dict, symbol: str, side: str) -> Decimal:
-    held = position_qty(account, symbol)
+def reducible(account: dict, symbol: str, side: str, position_side: str = "BOTH") -> Decimal:
+    held = position_qty(account, symbol, position_side)
     return abs(held) if (held > 0 and side == "SELL") or (held < 0 and side == "BUY") else Decimal(0)
 
 
 def fill_order(account: dict, order: dict, price: Decimal, at: int) -> None:
     qty = D(order["origQty"])
     if order["reduceOnly"]:
-        qty = min(qty, reducible(account, order["symbol"], order["side"]))
+        qty = min(qty, reducible(account, order["symbol"], order["side"], order.get("positionSide", "BOTH")))
         if not qty:
             order["status"] = "EXPIRED"
             return
@@ -173,10 +191,19 @@ def fill_order(account: dict, order: dict, price: Decimal, at: int) -> None:
     apply_fill(account, order["symbol"], order["side"], qty, price, at, order=order)
 
 
-def increase_cost(account: dict, symbol: str, side: str, qty: Decimal, price: Decimal) -> Decimal:
+def increase_cost(account: dict, symbol: str, side: str, qty: Decimal, price: Decimal,
+                  position_side: str = "BOTH") -> Decimal:
     """Pozisyonu büyüten bölümün teminat + ücreti."""
-    extra = max(Decimal(0), qty - reducible(account, symbol, side))
+    extra = max(Decimal(0), qty - reducible(account, symbol, side, position_side))
     return extra * price / D(leverage_of(account, symbol)) + extra * price * FEE
+
+
+def checked_position_side(account: dict, params: dict) -> str:
+    position_side = str(params.get("positionSide") or "BOTH").upper()
+    allowed = {"LONG", "SHORT"} if account.get("hedge") else {"BOTH"}
+    if position_side not in allowed:
+        raise Reject(-4061, "Emrin pozisyon tarafı hesabın moduyla uyuşmuyor.")
+    return position_side
 
 
 def place_order(account: dict, params: dict, price: Decimal, prices: dict[str, Decimal]) -> dict:
@@ -185,19 +212,23 @@ def place_order(account: dict, params: dict, price: Decimal, prices: dict[str, D
     reduce_only = str(params.get("reduceOnly", "false")).lower() == "true"
     if qty <= 0:
         raise Reject(-4003, "Miktar sıfırdan büyük olmalı.")
+    position_side = checked_position_side(account, params)
+    if position_side != "BOTH" and side == ("SELL" if position_side == "LONG" else "BUY"):
+        # Hedge modunda kapatan yöndeki emir her zaman yalnız azaltır; karşı tarafı açmaz.
+        reduce_only = True
     client_id = str(params.get("newClientOrderId") or f"v{take_id(account)}")
     if any(o["clientOrderId"] == client_id for o in account["orders"]):
         raise Reject(-4116, "Bu emir zaten gönderilmiş.")
-    if reduce_only and not reducible(account, symbol, side):
+    if reduce_only and not reducible(account, symbol, side, position_side):
         raise Reject(-2022, "Azaltılacak açık pozisyon yok.")
     limit = D(params["price"]) if kind == "LIMIT" else price
-    if not reduce_only and increase_cost(account, symbol, side, qty, limit) > available(account, prices):
+    if not reduce_only and increase_cost(account, symbol, side, qty, limit, position_side) > available(account, prices):
         raise Reject(-2019, "Sanal hesapta yeterli teminat yok.")
     now = now_ms()
     order = {"orderId": take_id(account), "clientOrderId": client_id, "symbol": symbol, "side": side, "type": kind,
              "origType": kind, "status": "NEW", "price": text(limit) if kind == "LIMIT" else "0", "avgPrice": "0",
              "origQty": text(qty), "executedQty": "0", "cumQty": "0", "cumQuote": "0", "reduceOnly": reduce_only,
-             "closePosition": False, "positionSide": "BOTH", "timeInForce": str(params.get("timeInForce") or "GTC"),
+             "closePosition": False, "positionSide": position_side, "timeInForce": str(params.get("timeInForce") or "GTC"),
              "goodTillDate": int(params.get("goodTillDate") or 0), "time": now, "updateTime": now}
     account["orders"].insert(0, order)
     open_orders = [o for o in account["orders"] if o["status"] == "NEW"]
@@ -220,9 +251,10 @@ def place_algo(account: dict, params: dict, price: Decimal) -> dict:
     trigger = D(params["triggerPrice"])
     if would_trigger(side, kind, trigger, price, price):
         raise Reject(-2021, "Order would immediately trigger.")
+    position_side = checked_position_side(account, params)
     now = now_ms()
     algo = {"algoId": take_id(account), "clientAlgoId": str(params.get("clientAlgoId") or f"va{now}"), "algoType": "CONDITIONAL",
-            "symbol": symbol, "side": side, "type": kind, "orderType": kind, "positionSide": "BOTH", "algoStatus": "NEW",
+            "symbol": symbol, "side": side, "type": kind, "orderType": kind, "positionSide": position_side, "algoStatus": "NEW",
             "triggerPrice": text(trigger), "quantity": str(params.get("quantity") or "0"),
             "closePosition": str(params.get("closePosition", "false")).lower() == "true",
             "reduceOnly": str(params.get("reduceOnly", "false")).lower() == "true",
@@ -234,7 +266,8 @@ def place_algo(account: dict, params: dict, price: Decimal) -> dict:
 
 
 def fire_algo(account: dict, algo: dict, at: int) -> None:
-    held = reducible(account, algo["symbol"], algo["side"])
+    position_side = algo.get("positionSide", "BOTH")
+    held = reducible(account, algo["symbol"], algo["side"], position_side)
     qty = held if algo["closePosition"] else min(held, D(algo["quantity"]))
     if not qty:
         return
@@ -245,7 +278,7 @@ def fire_algo(account: dict, algo: dict, at: int) -> None:
     order = {"orderId": now_id, "clientOrderId": algo["clientAlgoId"], "symbol": algo["symbol"], "side": algo["side"],
              "type": "MARKET", "origType": algo["type"], "status": "FILLED", "price": "0", "avgPrice": text(price),
              "origQty": text(qty), "executedQty": text(qty), "cumQty": text(qty), "cumQuote": text(qty * price),
-             "reduceOnly": True, "closePosition": algo["closePosition"], "positionSide": "BOTH", "timeInForce": "GTC",
+             "reduceOnly": True, "closePosition": algo["closePosition"], "positionSide": position_side, "timeInForce": "GTC",
              "goodTillDate": 0, "time": at, "updateTime": at}
     account["orders"].insert(0, order)
     algo["actualOrderId"] = now_id
@@ -270,11 +303,18 @@ def step(account: dict, symbol: str, low: Decimal, high: Decimal, start: int, at
     for algo in armed("STOP_MARKET"):
         if algo["algoStatus"] == "NEW" and would_trigger(algo["side"], algo["type"], D(algo["triggerPrice"]), low, high):
             fire_algo(account, algo, at)
-    position = account["positions"].get(symbol)
-    if position and position["since"] <= start:
+    for key, position in list(account["positions"].items()):
+        name, position_side = key_parts(key)
+        if name != symbol or position["since"] > start:
+            continue
         liq, is_long = liquidation_price(position), D(position["qty"]) > 0
         if (is_long and low <= liq) or (not is_long and high >= liq):
-            apply_fill(account, symbol, "SELL" if is_long else "BUY", abs(D(position["qty"])), liq, at, Decimal(0))
+            qty, side = abs(D(position["qty"])), "SELL" if is_long else "BUY"
+            if position_side == "BOTH":
+                apply_fill(account, symbol, side, qty, liq, at, Decimal(0))
+            else:
+                forced = {"orderId": 0, "clientOrderId": "", "type": "LIQUIDATION", "reduceOnly": False, "positionSide": position_side}
+                apply_fill(account, symbol, side, qty, liq, at, Decimal(0), order=forced)
     targets = armed("TAKE_PROFIT_MARKET")
     for algo in sorted(targets, key=lambda a: D(a["triggerPrice"]), reverse=bool(targets) and targets[0]["side"] == "BUY"):
         if algo["algoStatus"] == "NEW" and would_trigger(algo["side"], algo["type"], D(algo["triggerPrice"]), low, high):
@@ -282,7 +322,7 @@ def step(account: dict, symbol: str, low: Decimal, high: Decimal, start: int, at
 
 
 def watched(account: dict) -> set[str]:
-    return (set(account["positions"])
+    return ({key_parts(key)[0] for key in account["positions"]}
             | {o["symbol"] for o in account["orders"] if o["status"] == "NEW"}
             | {a["symbol"] for a in account["algos"] if a["algoStatus"] == "NEW"})
 
@@ -372,7 +412,7 @@ async def refresh(application: Any, user_id: str, *, force: bool = False) -> tup
 # --- Binance yanıtları ------------------------------------------------------------------------------------------------
 
 def account_payload(account: dict, prices: dict[str, Decimal], user_id: str) -> dict:
-    open_pnl = sum((upnl(p, prices.get(s, D(p["entry"]))) for s, p in account["positions"].items()), Decimal(0))
+    open_pnl = sum((upnl(p, prices.get(key_parts(k)[0], D(p["entry"]))) for k, p in account["positions"].items()), Decimal(0))
     wallet = D(account["balance"])
     return {"uid": f"virtual-{user_id}", "totalWalletBalance": text(wallet), "availableBalance": text(available(account, prices)),
             "totalMarginBalance": text(wallet + open_pnl), "totalUnrealizedProfit": text(open_pnl), "multiAssetsMargin": False,
@@ -381,11 +421,12 @@ def account_payload(account: dict, prices: dict[str, Decimal], user_id: str) -> 
 
 def position_rows(account: dict, prices: dict[str, Decimal], symbol: str | None) -> list[dict]:
     rows = []
-    for name, position in account["positions"].items():
+    for key, position in account["positions"].items():
+        name, position_side = key_parts(key)
         if symbol and name != symbol:
             continue
         qty, mark = D(position["qty"]), prices.get(name, D(position["entry"]))
-        rows.append({"symbol": name, "positionSide": "BOTH", "positionAmt": position["qty"], "entryPrice": position["entry"],
+        rows.append({"symbol": name, "positionSide": position_side, "positionAmt": position["qty"], "entryPrice": position["entry"],
                      "breakEvenPrice": position["entry"], "markPrice": text(mark), "unRealizedProfit": text(upnl(position, mark)),
                      "liquidationPrice": text(max(Decimal(0), liquidation_price(position))), "leverage": str(position["leverage"]),
                      "marginType": "isolated", "notional": text(qty * mark),
@@ -407,7 +448,8 @@ async def answer(application: Any, user_id: str, method: str, path: str, params:
 
     if method == "GET":
         if path == "/fapi/v1/positionSide/dual":
-            return {"dualSidePosition": False}
+            account = await load(application, user_id) or {}
+            return {"dualSidePosition": bool(account.get("hedge"))}
         if path == "/fapi/v1/multiAssetsMargin":
             return {"multiAssetsMargin": False}
         if path == "/fapi/v1/commissionRate":
@@ -421,7 +463,7 @@ async def answer(application: Any, user_id: str, method: str, path: str, params:
         if path == "/fapi/v3/positionRisk":
             return position_rows(account, prices, symbol)
         if path == "/fapi/v1/symbolConfig":
-            names = [symbol] if symbol else sorted(set(account["leverage"]) | set(account["positions"]))
+            names = [symbol] if symbol else sorted(set(account["leverage"]) | {key_parts(k)[0] for k in account["positions"]})
             return [{"symbol": n, "leverage": leverage_of(account, n), "marginType": "ISOLATED"} for n in names]
         if path == "/fapi/v1/openOrders":
             return of(account["orders"], "status")
@@ -450,8 +492,6 @@ async def answer(application: Any, user_id: str, method: str, path: str, params:
 
     if path == "/fapi/v1/order/test":
         return {}
-    if path == "/fapi/v1/positionSide/dual":
-        return {"code": 200, "msg": "success"}
     if path == "/fapi/v1/marginType":
         return {"code": 200, "msg": "success"}
 
@@ -474,12 +514,21 @@ def change(doc: dict, method: str, path: str, params: dict, symbol: str | None, 
     account = doc.get(KEY)
     if not account or not account.get("on"):
         raise Reject(-2015, "Sanal hesap kapalı.")
-    if method == "POST" and path == "/fapi/v1/leverage":
+    if method == "POST" and path == "/fapi/v1/positionSide/dual":
+        wanted = str(params.get("dualSidePosition", "false")).lower() == "true"
+        if wanted != bool(account.get("hedge")):
+            # Binance gibi: açık pozisyon ya da bekleyen emir varken mod değişmez.
+            if watched(account):
+                raise Reject(-4068, "Açık pozisyon ya da emir varken pozisyon modu değiştirilemez.")
+            account["hedge"] = wanted
+        result: Any = {"code": 200, "msg": "success"}
+    elif method == "POST" and path == "/fapi/v1/leverage":
         value = max(1, min(MAX_LEVERAGE, int(params["leverage"])))
         account["leverage"][symbol] = value
-        if symbol in account["positions"]:
-            account["positions"][symbol]["leverage"] = value
-        result: Any = {"symbol": symbol, "leverage": value, "maxNotionalValue": "1000000"}
+        for key, position in account["positions"].items():
+            if key_parts(key)[0] == symbol:
+                position["leverage"] = value
+        result = {"symbol": symbol, "leverage": value, "maxNotionalValue": "1000000"}
     elif method == "POST" and path in {"/fapi/v1/order", "/fapi/v1/algoOrder"}:
         if symbol not in prices:
             raise Reject(-1121, "Bu coin şu an işleme açık değil.")
@@ -554,7 +603,7 @@ async def fill_events(api_key: str) -> list[dict]:
     return [{"e": "ORDER_TRADE_UPDATE", "E": t["time"], "T": t["time"], "o": {
         "s": t["symbol"], "c": t["clientOrderId"], "S": t["side"], "o": "MARKET", "ot": t["orderType"], "X": "FILLED",
         "x": "TRADE", "i": t["orderId"], "t": t["id"], "q": t["qty"], "l": t["qty"], "z": t["qty"], "L": t["price"],
-        "ap": t["price"], "rp": t["realizedPnl"], "n": t["commission"], "N": "USDT", "ps": "BOTH", "R": t["reduceOnly"],
+        "ap": t["price"], "rp": t["realizedPnl"], "n": t["commission"], "N": "USDT", "ps": t.get("positionSide") or "BOTH", "R": t["reduceOnly"],
         "T": t["time"]}} for t in ready]
 
 

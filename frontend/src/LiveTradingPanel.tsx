@@ -1406,7 +1406,7 @@ export default function LiveTradingPanel({practice = false, exchangeSlot = null,
   const findActivePlanForPosition = (position: Record<string, unknown>) => {
     const candidates = (status?.plans ?? []).filter(plan => String(plan.symbol || '').toUpperCase() === String(position.symbol || '').toUpperCase() && !terminalPlanStatuses.includes(String(plan.status || '').toUpperCase()))
     const direction = String(position.direction || '').toUpperCase()
-    return candidates.find(plan => String(plan.direction || '').toUpperCase() === direction) ?? candidates[0]
+    return candidates.find(plan => String(plan.direction || '').toUpperCase() === direction) ?? (status?.manual_hedge?.enabled ? undefined : candidates[0])   // Hedge'de karşı tarafın planına düşülmez
   }
   const recentOrder = status?.events?.find(event => ['LIVE_ENTRY', 'LIVE_ENTRY_RECOVERED', 'LIVE_ORDER_UPDATE'].includes(String(event.kind)))
   const protectionLabelForPlan = (plan: Record<string, unknown> | undefined) => {
@@ -2700,7 +2700,7 @@ export default function LiveTradingPanel({practice = false, exchangeSlot = null,
       const position = (status?.account?.positions ?? []).find(item => String(item.symbol || '').toUpperCase() === closeSymbol && String(item.direction || '').toUpperCase() === side)
       const planId = String((position ? findActivePlanForPosition(position)?.id : '') ?? '')
       const confirmation = confirmed ? 'CANLI POZİSYONU KAPAT' : ''
-      if (demo && planId.length < 6) await call(V25, '/position/close', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({symbol: closeSymbol})})
+      if (demo && planId.length < 6) await call(V25, '/position/close', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({symbol: closeSymbol, position_side: status?.manual_hedge?.enabled ? side : 'BOTH'})})
       else if (planId.length >= 6) await call(V25, '/position/close', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, confirmation})})
       else await call(V25, '/position/close-external', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({symbol: closeSymbol, confirmation})})
       requestPositionsRefresh(true); void refresh()
@@ -2712,6 +2712,10 @@ export default function LiveTradingPanel({practice = false, exchangeSlot = null,
     const closeManualTicket = async (planId: string, ticketId: string, confirmed: boolean) => {
       await call(V25, '/ticket/close', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, ticket_id: ticketId, confirmation: confirmed ? 'CANLI POZİSYONU KAPAT' : ''})})
       requestPositionsRefresh(true); void refresh()
+    }
+    const setManualHedge = async (enabled: boolean) => {
+      await call(V25, '/manual/hedge', {method: 'POST', timeoutMs: 30000, body: JSON.stringify({enabled})})
+      await refresh()
     }
     const setManualDailyLimit = async (mode: 'fixed' | 'auto' | 'none', usdt: number | null) => {
       await call(V25, '/manual/daily-limit', {method: 'POST', timeoutMs: 30000, body: JSON.stringify({mode, usdt})})
@@ -2758,7 +2762,8 @@ export default function LiveTradingPanel({practice = false, exchangeSlot = null,
       available={Number.isFinite(available) ? available : null}
       ready={manualOrderReady} blocker={blocker} autoRunning={runtime?.enabled === true || status?.live_auto_trade === true}
       oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition} onProtection={changeProtection} onCancelPending={cancelPendingOrder} onCloseTicket={closeManualTicket}
-      dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} intro={status?.manual_intro ?? null} onIntroAck={ackManualIntro} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder} onPreview={previewManualOrder} demo={demo}/>
+      dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} intro={status?.manual_intro ?? null} onIntroAck={ackManualIntro} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder} onPreview={previewManualOrder} demo={demo}
+      hedge={demo ? status?.manual_hedge ?? null : null} onHedge={demo ? setManualHedge : undefined}/>
     return <PremiumWorkspace practice={demo && practice}><TrialLiveGate open={demo && practice}>{modeSwitch}{liveMode === 'manual' ? manualTerminal : cockpit}</TrialLiveGate></PremiumWorkspace>
   }
   if (masterTrade) {

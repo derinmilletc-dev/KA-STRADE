@@ -400,11 +400,12 @@ async def protection(request: Request, body: Loose | None = None) -> dict[str, A
     if data.get("stop_loss") is None and not wanted_tps:
         raise HTTPException(422, "Değiştirilecek stop veya hedef yok.")
     symbol = _plan_symbol(request, data.get("plan_id"))
+    side = _plan_position_side(request, data.get("plan_id"))
     if data.get("stop_loss") is not None:
-        await demo.demo_move_stop(request, demo.MoveStopRequest(symbol=symbol, stop_loss=float(data["stop_loss"]), confirmation="DEMO STOP GÜNCELLE"))
+        await demo.demo_move_stop(request, demo.MoveStopRequest(symbol=symbol, stop_loss=float(data["stop_loss"]), position_side=side, confirmation="DEMO STOP GÜNCELLE"))
     if wanted_tps:
         await demo.demo_move_targets(request, demo.MoveTargetsRequest(
-            symbol=symbol, confirmation="DEMO HEDEF GÜNCELLE", **{f"tp{k}": float(v) for k, v in wanted_tps.items()},
+            symbol=symbol, position_side=side, confirmation="DEMO HEDEF GÜNCELLE", **{f"tp{k}": float(v) for k, v in wanted_tps.items()},
         ))
     return await build_status(request)
 
@@ -418,6 +419,16 @@ def _plan_symbol(request: Request, plan_id: Any) -> str:
     raise HTTPException(404, "Bu pozisyon bulunamadı.")
 
 
+def _plan_position_side(request: Request, plan_id: Any, fallback: Any = None) -> str:
+    from . import binance_demo as demo
+
+    for plan in demo.state_for(request).get("plans", {}).values():
+        if isinstance(plan, dict) and plan_id and str(plan.get("id")) == str(plan_id):
+            return str(plan.get("position_side") or "BOTH").upper()
+    side = str(fallback or "BOTH").upper()
+    return side if side in ("LONG", "SHORT") else "BOTH"
+
+
 @router.post("/position/close")
 async def close_position(request: Request, body: Loose) -> dict[str, Any]:
     from . import binance_demo as demo
@@ -425,7 +436,9 @@ async def close_position(request: Request, body: Loose) -> dict[str, Any]:
     data = body.model_dump()
     symbol = _plan_symbol(request, data.get("plan_id")) if data.get("plan_id") else str(data.get("symbol") or "").upper()
     await demo.demo_close_position(
-        request, demo.ClosePositionRequest(symbol=symbol, confirmation="DEMO KAPAT"),
+        request, demo.ClosePositionRequest(
+            symbol=symbol, confirmation="DEMO KAPAT",
+            position_side=_plan_position_side(request, data.get("plan_id"), data.get("position_side"))),
     )
     return await build_status(request)
 
@@ -438,14 +451,16 @@ async def reduce_position(request: Request, body: Loose) -> dict[str, Any]:
     symbol = _plan_symbol(request, data.get("plan_id")) if data.get("plan_id") else str(data.get("symbol") or "").upper()
     percent = _clamp(_num(data.get("percent")), 1, 99)
     account, _ = await _account(request)
-    position = next((p for p in account.get("positions") or [] if str(p.get("symbol")).upper() == symbol), None)
+    side = _plan_position_side(request, data.get("plan_id"), data.get("position_side"))
+    position = next((p for p in account.get("positions") or [] if str(p.get("symbol")).upper() == symbol
+                     and (side == "BOTH" or p.get("position_side") == side)), None)
     if not position:
         raise HTTPException(404, "Bu paritede açık Demo pozisyonu yok.")
     quantity = _num(position.get("quantity")) * percent / 100
     if quantity <= 0:
         raise HTTPException(422, "Azaltılacak miktar bulunamadı.")
     await demo.demo_reduce_position(
-        request, demo.ReducePositionRequest(symbol=symbol, quantity=quantity, confirmation="DEMO AZALT"),
+        request, demo.ReducePositionRequest(symbol=symbol, quantity=quantity, position_side=side, confirmation="DEMO AZALT"),
     )
     return await build_status(request)
 

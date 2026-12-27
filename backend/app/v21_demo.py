@@ -1454,24 +1454,27 @@ def risk_size_values(entry: float, stop: float, max_loss: float, leverage: int, 
     }
 
 
-def _position_map(snapshot: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
-    return {item["symbol"]: item for item in (snapshot or {}).get("positions", []) if item.get("symbol")}
+def _position_map(snapshot: dict[str, Any] | None) -> dict[tuple[str, str], dict[str, Any]]:
+    return {(item["symbol"], str(item.get("position_side") or "BOTH")): item
+            for item in (snapshot or {}).get("positions", []) if item.get("symbol")}
 
 
 def reconcile_positions(state: dict[str, Any], previous: dict[str, Any] | None, current: dict[str, Any]) -> bool:
     changed = False
     old_positions = _position_map(previous)
     new_positions = _position_map(current)
-    for symbol, row in new_positions.items():
-        if symbol not in old_positions:
+    for key, row in new_positions.items():
+        symbol = key[0]
+        if key not in old_positions:
             changed |= record_event(
                 state, "POSITION_OPEN", f"{symbol} Demo pozisyonu hesapta görünmeye başladı.",
                 symbol=symbol, status="OPEN", side=row.get("direction"), price=row.get("entry_price"),
                 quantity=row.get("quantity"), source="RECONCILER",
                 event_id=f"pos-open-{symbol}-{row.get('entry_price')}-{row.get('quantity')}",
             ) is not None
-    for symbol, row in old_positions.items():
-        if symbol not in new_positions:
+    for key, row in old_positions.items():
+        symbol = key[0]
+        if key not in new_positions:
             changed |= record_event(
                 state, "POSITION_MISSING", f"{symbol} Demo pozisyonu snapshot'tan kayboldu; doğrulanmış kapanış sonucu bekleniyor.",
                 symbol=symbol, status="CLOSED", side=row.get("direction"), price=row.get("mark_price"),
