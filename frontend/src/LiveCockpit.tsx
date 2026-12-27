@@ -657,7 +657,8 @@ export default function LiveCockpit(props: Props) {
       const limitPrice = typeof seen === 'number' && Number.isFinite(seen) && seen > 0 ? {limit_price: seen} : {}
       const result = await (target.planId.length >= 6
         ? request('/position/close', {plan_id: target.planId, confirmation: CLOSE_POSITION_PHRASE, ...limitPrice})
-        : request('/position/close-external', {symbol: target.symbol.toUpperCase(), confirmation: CLOSE_POSITION_PHRASE, ...limitPrice})) as {fill_price?: unknown; close_mode?: unknown} | undefined
+        : request('/position/close-external', {symbol: target.symbol.toUpperCase(), confirmation: CLOSE_POSITION_PHRASE, ...limitPrice,
+          ...(status?.manual_hedge?.enabled ? {position_side: target.direction.toUpperCase() === 'SHORT' ? 'SHORT' : 'LONG'} : {})})) as {fill_price?: unknown; close_mode?: unknown} | undefined
       setSheet(null); setCloseTarget(null)
       setHiddenClosed(current => ({...current, [target.symbol.toUpperCase()]: Date.now()}))
       // Gerçek dolum fiyatı ve süre: "bastığım an" ile "dolduğu an" arasındaki farkı görünür kılar.
