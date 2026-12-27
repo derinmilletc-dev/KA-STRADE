@@ -128,7 +128,7 @@ export type SharedConnectionStatus = ConnectionStatus
 
 const normalizeCredentialFingerprint = (value: string | null | undefined) => (value || '').trim().toUpperCase().replace(/^SHA256:/, '')
 
-type Props = {exchangeSlot?: ReactNode; demo?: boolean; onOpenManual?: () => void; active: boolean; symbol: string; analysis?: {direction?: string | null; confidence?: number; entry?: number; stop_loss?: number; tp1?: number; tp2?: number; tp3?: number} | null; masterTrade?: boolean; masterTradeTab?: 'analiz' | 'canli' | 'pozisyonlar' | 'baglanti'; sharedStatus?: LiveStatus | null; sharedStatusVerified?: boolean; sharedStatusError?: string; sharedStatusLoading?: boolean; sharedConnections?: ConnectionStatus | null; onRefreshStatus?: (force?: boolean) => Promise<void>}
+type Props = {exchangeSlot?: ReactNode; demo?: boolean; practice?: boolean; onOpenManual?: () => void; active: boolean; symbol: string; analysis?: {direction?: string | null; confidence?: number; entry?: number; stop_loss?: number; tp1?: number; tp2?: number; tp3?: number} | null; masterTrade?: boolean; masterTradeTab?: 'analiz' | 'canli' | 'pozisyonlar' | 'baglanti'; sharedStatus?: LiveStatus | null; sharedStatusVerified?: boolean; sharedStatusError?: string; sharedStatusLoading?: boolean; sharedConnections?: ConnectionStatus | null; onRefreshStatus?: (force?: boolean) => Promise<void>}
 
 const LIVE_V25 = `${API_BASE}/v25`
 // Demo ikizi: aynı ekran, adresler demo motoruna gider (/binance-demo/cockpit = canlı /v25'in demo karşılığı).
@@ -266,7 +266,7 @@ function errorMessage(payload: unknown, fallback: string): string {
 
 const showInView = (el: HTMLElement | null) => { el?.scrollIntoView?.({block: 'center', behavior: 'smooth'}) }
 
-export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, active, symbol, analysis, masterTrade, masterTradeTab, sharedStatus, sharedStatusVerified = true, sharedStatusError = '', sharedStatusLoading, sharedConnections, onRefreshStatus, demo = false}: Props) {
+export default function LiveTradingPanel({practice = false, exchangeSlot = null, onOpenManual, active, symbol, analysis, masterTrade, masterTradeTab, sharedStatus, sharedStatusVerified = true, sharedStatusError = '', sharedStatusLoading, sharedConnections, onRefreshStatus, demo = false}: Props) {
   const V25 = demo ? DEMO_TWIN : LIVE_V25
   const GRID = demo ? DEMO_BASE : V25
   const gridPath = (path: string) => demo ? path.replace('/grid/live', '/grid') : path
@@ -1585,7 +1585,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
       if (!manualOrderReady || !reviewed) { setNotice({kind: 'error', text: sendBlock || 'Emir göndermeden önce dry-run kontrolü gerekir.'}); if (!authorizationValid && !freeTrial && !permissionBlocked) focusPermission(); return }
       const payload = {...order, margin_usdt: marginValue, leverage: leverageValue, limit_price: order.order_type === 'LIMIT' ? Number(order.limit_price) : null, stop_loss: noStop ? null : stopValue, ...(noStop ? {no_stop: true} : {}), tp1: tp1Value, tp2: Number(order.tp2), tp3: Number(order.tp3), ...orderExtras(order), intent_id: `ui-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`}
       const done = {symbol: order.symbol, direction: order.direction, type: order.order_type, margin: marginValue, leverage: leverageValue, entry: entryRef, stop: noStop ? 0 : stopValue}
-      setConfirm({title: demo ? 'DEMO MANUEL EMİR' : 'CANLI MANUEL EMİR', message: `${demo ? 'DEMO HESAP, gerçek para kullanılmaz.' : 'GERÇEK PARA KULLANILACAK.'} ${order.symbol} · ${order.direction} · ${order.order_type === 'LIMIT' ? 'LİMİT' : 'PİYASA'} · marjin ${marginValue} USDT · ${leverageValue}x · ${noStop ? 'STOPSUZ (zarar sınırı yok, tasfiye olabilir; stopu sonradan Pozisyonlar\'dan ekleyebilirsin)' : `stop ${order.stop_loss}`}. Emir tüm V25 güvenlik kontrollerinden geçerse gönderilir.`, expected: noStop ? 'STOPSUZ AÇ' : 'CANLI EMİR GÖNDER', busyKey: 'send', action: async () => {
+      setConfirm({title: demo ? 'DEMO MANUEL EMİR' : 'CANLI MANUEL EMİR', message: `${demo ? 'DEMO HESAP, gerçek para kullanılmaz.' : 'GERÇEK PARA KULLANILACAK.'} ${order.symbol} · ${order.direction} · ${order.order_type === 'LIMIT' ? 'LİMİT' : 'PİYASA'} · marjin ${marginValue} USDT · ${leverageValue}x · ${noStop ? 'STOPSUZ (zarar sınırı yok, tasfiye olabilir; stopu sonradan Pozisyonlar\'dan ekleyebilirsin)' : `stop ${order.stop_loss}`}. Emir tüm V25 güvenlik kontrollerinden geçerse gönderilir.`, expected: noStop ? 'STOPSUZ AÇ' : demo ? 'DEMO EMİR GÖNDER' : 'CANLI EMİR GÖNDER', busyKey: 'send', action: async () => {
         try {
           // Emir + koruma kurulumu 15 sn'den uzun sürebilir; erken kesilirse ekran hata gösterir ama emir borsada açılmış olur.
           await call(V25, '/order', {method: 'POST', timeoutMs: 90000, body: JSON.stringify({...payload, confirmation: demo ? 'DEMO EMİR GÖNDER' : 'CANLI EMİR GÖNDER'})})
@@ -2759,7 +2759,7 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
       ready={manualOrderReady} blocker={blocker} autoRunning={runtime?.enabled === true || status?.live_auto_trade === true}
       oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition} onProtection={changeProtection} onCancelPending={cancelPendingOrder} onCloseTicket={closeManualTicket}
       dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} intro={status?.manual_intro ?? null} onIntroAck={ackManualIntro} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder} onPreview={previewManualOrder} demo={demo}/>
-    return <PremiumWorkspace><TrialLiveGate>{modeSwitch}{liveMode === 'manual' ? manualTerminal : cockpit}</TrialLiveGate></PremiumWorkspace>
+    return <PremiumWorkspace practice={demo && practice}><TrialLiveGate open={demo && practice}>{modeSwitch}{liveMode === 'manual' ? manualTerminal : cockpit}</TrialLiveGate></PremiumWorkspace>
   }
   if (masterTrade) {
     const running = Boolean(status?.live_auto_trade)
@@ -2859,9 +2859,9 @@ export default function LiveTradingPanel({exchangeSlot = null, onOpenManual, act
       {connectGuideModal}
     </div>
     const manualOrderCard = renderManualOrderCard()
-    return <PremiumWorkspace>
+    return <PremiumWorkspace practice={demo && practice}>
       {notice.kind !== 'info' && <div className={`liveNotice masterTradeLiveNotice ${notice.kind}`} {...(noticeTarget ? {onClick: () => openFix(noticeTarget), onKeyDown: (event: {key: string}) => { if (event.key === 'Enter') openFix(noticeTarget) }, tabIndex: 0, style: {cursor: 'pointer'}} : {})} role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.kind === 'error' ? <TriangleAlert/> : <CheckCircle2/>}<span>{notice.text}</span></div>}
-      <TrialLiveGate><section id="master-trade-live-terminal" className="liveWs" aria-label="Canlı işlem" hidden={masterTradeTab === 'pozisyonlar'}>
+      <TrialLiveGate open={demo && practice}><section id="master-trade-live-terminal" className="liveWs" aria-label="Canlı işlem" hidden={masterTradeTab === 'pozisyonlar'}>
         {masterTradeTab === 'canli' && <>
           <section className="liveWsSection liveWsBand masterTradeLiveAccountHud" aria-label="Hesap özeti">
             <h3>Hesap özeti</h3>

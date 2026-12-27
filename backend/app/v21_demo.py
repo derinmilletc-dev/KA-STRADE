@@ -1725,6 +1725,10 @@ def _user_stream_contexts(application: Any) -> set[tuple[str, str]]:
     for user_id, demo_state in demo_store.items():
         state = v21_store.get(user_id)
         session_id = str(demo_state.get("_session_id") or "") if isinstance(demo_state, dict) else ""
+        from .exchange_connections import _SESSION_META
+
+        if _SESSION_META.get((session_id, "TESTNET"), {}).get("virtual"):
+            continue  # sanal hesabın Binance kullanıcı akışı yoktur
         if session_id and isinstance(state, dict) and str(state.get("_session_id") or "") == session_id:
             contexts.add((str(user_id), session_id))
     return contexts
@@ -2091,6 +2095,8 @@ def _next_provenance_reconciliation_cycle(demo_state: dict[str, Any]) -> int:
 
 
 async def reconciliation_loop(application: Any) -> None:
+    from . import demo_virtual
+
     previous: dict[str, dict[str, Any] | None] = {}
     while True:
         try:
@@ -2109,6 +2115,9 @@ async def reconciliation_loop(application: Any) -> None:
                     state["stream"]["last_sync"] = now_iso()
                     demo_state.update({"connected": True, "last_checked": now_iso(), "last_error": None})
                     changed = False
+                    if demo_virtual.is_virtual(client.api_key):
+                        for event in await demo_virtual.fill_events(client.api_key):
+                            changed |= bool(process_stream_event(state, event, demo_state))
                     if has_demo_plans:
                         changed = reconcile_positions(state, previous.get(user_id), snapshot)
                         changed |= _observe_legacy_results(

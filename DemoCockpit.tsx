@@ -15,7 +15,7 @@ const detailText = (payload: unknown, fallback: string) => {
   return fallback
 }
 
-export default function DemoCockpit({onOpenManual, symbol = 'BTCUSDT', analysis = null}: {onNavigate?: (tab: string) => void; onOpenManual?: () => void; symbol?: string; analysis?: React.ComponentProps<typeof LiveTradingPanel>['analysis']}) {
+export default function DemoCockpit({practice = false, onOpenManual, symbol = 'BTCUSDT', analysis = null}: {practice?: boolean; onNavigate?: (tab: string) => void; onOpenManual?: () => void; symbol?: string; analysis?: React.ComponentProps<typeof LiveTradingPanel>['analysis']}) {
   const {userId} = useMemberAccess()
   const [status, setStatus] = useState<SharedLiveStatus | null>(null)
   const [error, setError] = useState('')
@@ -52,7 +52,7 @@ export default function DemoCockpit({onOpenManual, symbol = 'BTCUSDT', analysis 
     connections: {LIVE: {configured: status?.credentials?.configured === true, active: connected, last_test_ok: connected, fingerprint: null, last_error: error || null, account: {wallet_balance: wallet ?? undefined}}},
   }
   // Canlı İşlem ekranının AYNISI; tek fark adreslerin demo motoruna gitmesi (demo prop'u). Gerçek hesaba hiçbir istek gitmez.
-  return <LiveTradingPanel demo active onOpenManual={onOpenManual} masterTrade masterTradeTab="canli" key={userId} symbol={symbol} analysis={analysis}
+  return <LiveTradingPanel demo practice={practice} active onOpenManual={onOpenManual} masterTrade masterTradeTab="canli" key={userId} symbol={symbol} analysis={analysis}
     sharedStatus={status} sharedStatusVerified={status !== null && !error} sharedStatusError={error} sharedStatusLoading={loading}
     sharedConnections={connections} onRefreshStatus={async () => { await load() }}/>
 }

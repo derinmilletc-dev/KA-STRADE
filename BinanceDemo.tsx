@@ -73,6 +73,7 @@ type DemoStatus = {
   version:string
   mode:string
   configured:boolean
+  virtual?:boolean
   connected:boolean
   armed:boolean
   armed_until:string|null
@@ -1142,7 +1143,7 @@ export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymb
       const used = dailyLimit !== null && dailyLeft !== null ? Math.max(0, dailyLimit - dailyLeft) : null
       // Demo İşlem sekmesi: Master Canlı İşlem'in Rehber / Kais Koç kokpiti (demo ikizi). Ayarlar sekmesi eski özeti korur.
       if (tab === 'trade') return <section className="masterTradePage masterTrade masterLayoutV2 demoMasterCockpit" data-layout-tab="canli" aria-label="Demo işlem kokpiti">
-        <DemoCockpit onNavigate={target => onMasterTab?.(target as 'analiz'|'canli'|'pozisyonlar'|'baglanti')}/>
+        <DemoCockpit practice={Boolean(status?.virtual)} onNavigate={target => onMasterTab?.(target as 'analiz'|'canli'|'pozisyonlar'|'baglanti')}/>
         {ticketOpen && <><div className="demoTicketShade" role="presentation" onClick={() => setTicketOpen(false)}/><button type="button" className="demoTicketClose" aria-label="Manuel işlem panelini kapat" onClick={() => setTicketOpen(false)}><X aria-hidden="true"/></button></>}
       </section>
       return <section className="masterTradePage masterTrade masterLayoutV2 demoMasterCockpit" data-layout-tab="canli" aria-label="Demo işlem durumu">
@@ -1185,7 +1186,7 @@ export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymb
       </section>
     })()}
     {masterTab === 'pozisyonlar' && !isolatedRisk && <DemoPositions account={account} configured={Boolean(status?.configured)} apiCall={apiCall} onRefresh={async () => { await refreshStatus(); await refreshAccount(true) }}/>}
-    {masterTab === 'baglanti' && !isolatedRisk && <DemoConnection onTab={onMasterTab} connected={Boolean(status?.connected)} configured={Boolean(status?.configured)} busy={busy || v21Busy} error={status?.last_error} lastChecked={status?.last_checked} events={status?.events || []}
+    {masterTab === 'baglanti' && !isolatedRisk && <DemoConnection virtual={Boolean(status?.virtual)} onReload={async () => { await refreshStatus(); await refreshAccount(true); await refreshV21(true) }} onTab={onMasterTab} connected={Boolean(status?.connected)} configured={Boolean(status?.configured)} busy={busy || v21Busy} error={status?.last_error} lastChecked={status?.last_checked} events={status?.events || []}
       credentials={demoCredentials} onCredentials={setDemoCredentials} onTest={testDemoKeys} onSave={testDemoConnection} onDisconnect={disconnectDemo}
       positions={account?.positions || []} plans={account?.plans || []} wallet={account?.wallet_balance} available={account?.available_balance} dailyPnl={v21?.daily.realized_pnl}/>}
     {tab === 'trade' && <section className="demoHero">

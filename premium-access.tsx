@@ -165,9 +165,11 @@ function buttonText(node: ReactNode): string {
   return Children.toArray(node).map(child => typeof child === 'string' ? child : isValidElement(child) ? buttonText((child as PresentationElement).props.children) : '').join(' ')
 }
 
-function restrictTree(node: ReactNode): ReactNode {
+// practice: sanal bakiyeli demoda elle emir formu herkese açıktır (gerçek para yok); diğer kilitler aynen kalır.
+function restrictTree(node: ReactNode, practice = false): ReactNode {
   if (!isValidElement(node)) return node
   const element = node as PresentationElement
+  if (practice && element.props.className?.split(' ').includes('liveUxOrderGrid')) return element
   const privateClass = element.props.className?.split(' ').find(className => PRIVATE_CLASSES.has(className))
   if (privateClass) return <PremiumBoundary key={element.key} label={LOCK_LABELS[privateClass]}/>
   const label = element.type === 'button' ? buttonText(element.props.children) : ''
@@ -175,20 +177,20 @@ function restrictTree(node: ReactNode): ReactNode {
     return <PremiumBoundary key={element.key} label={label.trim()} compact/>
   }
   if (element.props.children === undefined) return element
-  return cloneElement(element, {children: Children.map(element.props.children, restrictTree)})
+  return cloneElement(element, {children: Children.map(element.props.children, child => restrictTree(child, practice))})
 }
 
-export function PremiumWorkspace({children}: {children: ReactNode}) {
+export function PremiumWorkspace({children, practice = false}: {children: ReactNode; practice?: boolean}) {
   const {premium} = useMemberAccess()
-  return premium ? children : Children.map(children, restrictTree)
+  return premium ? children : Children.map(children, child => restrictTree(child, practice))
 }
 
 const GATE_ACTION = 'button, input, select, textarea, [role="button"]'
 
 /** Deneme üyesi canlı işlem alanını görür; içindeki işlem düğmelerine basınca ücretli plan penceresi açılır. */
-export function TrialLiveGate({children}: {children: ReactNode}) {
+export function TrialLiveGate({children, open = false}: {children: ReactNode; open?: boolean}) {
   const {freeTrial, liveAllowed, ready, openUpgrade} = useMemberAccess()
-  if (!ready || !freeTrial || liveAllowed) return <>{children}</>
+  if (open || !ready || !freeTrial || liveAllowed) return <>{children}</>
   const onClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement
     if (target.closest('[aria-expanded]')) return
