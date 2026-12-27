@@ -30,9 +30,6 @@ html body #root main.v26App .pf .pfMonths small,html body #root main.v26App .pf 
 html body #root main.v26App .pf .pfText{min-height:36px!important;color:#2ebd85!important}
 html body #root main.v26App .pf .pfNet{display:block!important;margin:2px 0 0!important;font-size:28px!important;font-weight:700!important;font-variant-numeric:tabular-nums!important;line-height:1.3!important}
 html body #root main.v26App .pf .pfNet small{font-size:13px!important;color:#8e8e93!important;font-weight:600!important}
-html body #root main.v26App .pf .pfLine{display:block!important;width:100%!important;height:64px!important;margin:10px 0 0!important;fill:none!important}
-html body #root main.v26App .pf .pfLine polyline{stroke:currentColor!important;stroke-width:1.6px!important;fill:none!important;vector-effect:non-scaling-stroke}
-html body #root main.v26App .pf .pfLine line{stroke:#2a2d35!important;stroke-width:1px!important;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
 html body #root main.v26App .pf .pfRatio{display:flex!important;gap:2px!important;height:4px!important;margin:12px 0 6px!important;border-radius:2px!important;overflow:hidden!important}
 html body #root main.v26App .pf .pfRatio i{display:block!important;flex-basis:0!important}
 html body #root main.v26App .pf .pfRatio i.win{background:#2ebd85!important}
@@ -40,26 +37,81 @@ html body #root main.v26App .pf .pfRatio i.loss{background:#f6465d!important}
 html body #root main.v26App .pf .pfRatioText{display:flex!important;justify-content:space-between!important;gap:8px!important;color:#8e8e93!important;font-size:12px!important}
 html body #root main.v26App .pf .pfRatioText span:nth-child(2){color:#fff!important;font-weight:600!important;text-align:center!important}
 html body #root main.v26App .pf .pfHint{margin-top:10px!important;color:#d6d8dd!important;font-size:13px!important;line-height:1.5!important}
-html body #root main.v26App .pf .pfStats{padding-top:2px!important;padding-bottom:2px!important}
-html body #root main.v26App .pf .pfStats>div{display:flex!important;justify-content:space-between!important;align-items:baseline!important;gap:12px!important;padding:11px 0!important;border-bottom:1px solid #1b1e25!important}
-html body #root main.v26App .pf .pfStats>div:last-child,html body #root main.v26App .pf .pfList li:last-child{border-bottom:0!important}
-html body #root main.v26App .pf .pfStats dt{color:#8e8e93!important;font-size:13px!important}
-html body #root main.v26App .pf .pfStats dd{color:#fff;font-size:14px!important;font-weight:600!important;font-variant-numeric:tabular-nums!important}
-html body #root main.v26App .pf .pfTitle{display:flex!important;gap:8px!important;align-items:baseline!important;margin-top:8px!important;padding:0 2px!important;font-size:15px!important;font-weight:600!important;color:#fff!important}
-html body #root main.v26App .pf .pfTitle span{font-size:12px!important;color:#8e8e93!important}
-html body #root main.v26App .pf .pfList{padding-top:2px!important;padding-bottom:2px!important}
-html body #root main.v26App .pf .pfList li{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:2px 10px!important;align-items:center!important;padding:10px 0!important;border-bottom:1px solid #1b1e25!important}
-html body #root main.v26App .pf .pfList li>div{display:flex!important;gap:8px!important;align-items:baseline!important}
-html body #root main.v26App .pf .pfList b{color:#fff!important;font-size:14px!important}
-html body #root main.v26App .pf .pfList em{font-style:normal!important;font-size:12px!important}
-html body #root main.v26App .pf .pfList strong{grid-column:2!important;grid-row:1 / span 2!important;font-size:14px!important;font-weight:600!important;font-variant-numeric:tabular-nums!important}
-html body #root main.v26App .pf .pfList small{color:#8e8e93!important;font-size:12px!important}
 html body #root main.v26App .pf .pfMore{min-height:42px!important;background:#111318!important;color:#fff!important}
 html body #root main.v26App .pf .pfEmpty{text-align:center!important}
 html body #root main.v26App .pf .pfEmpty b{color:#fff!important;font-size:14px!important}
 html body #root main.v26App .pf .pfEmpty p,html body #root main.v26App .pf .pfMuted{color:#8e8e93!important;line-height:1.5!important}
 html body #root main.v26App .pf .pfEmpty p{margin-top:4px!important}
 html body #root main.v26App .pf .pfFoot{padding:0 2px!important;color:#6b6f78!important;font-size:11px!important}
+html body #root main.v26App .pf .pfReadout{display:block!important;min-height:18px!important;margin-top:8px!important;color:#8e8e93!important;font-size:12px!important;font-variant-numeric:tabular-nums!important}
+html body #root main.v26App .pf .pfReadout b{color:#d6d8dd;font-weight:600!important}
+html body #root main.v26App .pf .pfPlot{margin-top:6px!important;touch-action:pan-y!important;cursor:crosshair!important}
+html body #root main.v26App .pf .pfPlot svg{display:block!important;width:100%!important;height:120px!important;overflow:visible!important}
+html body #root main.v26App .pf .pfPlot polyline{stroke:currentColor!important;stroke-width:1.6px!important;fill:none!important;vector-effect:non-scaling-stroke}
+html body #root main.v26App .pf .pfPlot polygon{fill:currentColor!important;fill-opacity:.08!important;stroke:none!important}
+html body #root main.v26App .pf .pfPlot line{stroke:#3a3e48!important;stroke-width:1px!important;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}
+html body #root main.v26App .pf .pfPlot line.pfCross{stroke:#8e8e93!important;stroke-dasharray:none}
+html body #root main.v26App .pf .pfAxis{display:flex!important;justify-content:space-between!important;margin-top:6px!important;color:#6b6f78!important;font-size:11px!important}
+html body #root main.v26App .pf .pfTabs{display:flex!important;gap:18px!important;padding:0 4px!important;border-bottom:1px solid #1b1e25!important}
+html body #root main.v26App .pf .pfTabs button{min-height:40px!important;height:40px!important;padding:0 2px!important;border-bottom:2px solid transparent!important;border-radius:0!important}
+html body #root main.v26App .pf .pfTabs button[aria-selected="true"]{color:#fff!important;border-bottom-color:#2ebd85!important}
+html body #root main.v26App .pf .pfTabs span{margin-left:5px!important;color:#6b6f78!important;font-size:11px!important}
+html body #root main.v26App .pf .pfRate .pfRatio{margin-top:0!important}
+html body #root main.v26App .pf dl.pfStats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:1px!important;padding:0!important;overflow:hidden!important;background:#1b1e25!important}
+html body #root main.v26App .pf dl.pfStats>div{display:flex!important;flex-direction:column!important;gap:3px!important;padding:11px 10px!important;background:#111318!important}
+html body #root main.v26App .pf dl.pfStats dt{color:#8e8e93!important;font-size:11px!important;line-height:1.3!important}
+html body #root main.v26App .pf dl.pfStats dd{color:#fff;font-size:14px!important;font-weight:600!important;font-variant-numeric:tabular-nums!important}
+html body #root main.v26App .pf .pfTable{padding-top:6px!important;padding-bottom:6px!important}
+html body #root main.v26App .pf .pfTable p{position:relative!important;display:grid!important;grid-template-columns:minmax(0,1.4fr) .8fr 1fr 1.2fr!important;gap:8px!important;align-items:baseline!important;padding:9px 0 11px!important;font-variant-numeric:tabular-nums!important}
+html body #root main.v26App .pf .pfTable p>span{color:#8e8e93!important;text-align:right!important}
+html body #root main.v26App .pf .pfTable p>b{color:#fff!important}
+html body #root main.v26App .pf .pfTable p>strong{text-align:right!important;font-weight:600!important}
+html body #root main.v26App .pf .pfTable p>i{position:absolute!important;left:0!important;bottom:3px!important;height:2px!important;border-radius:1px!important;background:currentColor!important;opacity:.5!important}
+html body #root main.v26App .pf .pfTable p.pfRowHead{padding:6px 0!important;border-bottom:1px solid #1b1e25!important}
+html body #root main.v26App .pf .pfRowHead span{color:#6b6f78!important;font-size:11px!important}
+html body #root main.v26App .pf .pfTable .pfRowHead span:first-child{text-align:left!important}
+html body #root main.v26App .pf .pfCalHead{display:flex!important;align-items:center!important;justify-content:space-between!important}
+html body #root main.v26App .pf .pfCalHead b{color:#fff!important;font-size:14px!important;text-transform:capitalize!important}
+html body #root main.v26App .pf .pfCalHead button{display:grid!important;place-items:center!important;width:36px!important;height:36px!important;min-height:0!important;padding:0!important;background:#1a1d24!important}
+html body #root main.v26App .pf .pfCalHead button:disabled{opacity:.3!important;cursor:default!important}
+html body #root main.v26App .pf .pfCalHead svg{width:16px!important;height:16px!important}
+html body #root main.v26App .pf .pfCalSum{display:flex!important;justify-content:space-between!important;gap:8px!important;margin:10px 0!important;color:#8e8e93!important;font-size:12px!important;font-variant-numeric:tabular-nums!important}
+html body #root main.v26App .pf .pfGrid{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:4px!important}
+html body #root main.v26App .pf .pfGrid small{text-align:center!important;color:#6b6f78!important;font-size:11px!important}
+html body #root main.v26App .pf .pfGrid>i,html body #root main.v26App .pf .pfGrid>button{box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;width:100%!important;height:46px!important;min-height:0!important;padding:0!important;border-radius:7px!important;font-style:normal!important;overflow:hidden!important}
+html body #root main.v26App .pf .pfGrid span{color:#6b6f78!important;font-size:11px!important;font-weight:500!important}
+html body #root main.v26App .pf .pfGrid em{font-style:normal!important;font-size:11px!important;font-weight:600!important;letter-spacing:-.02em!important;white-space:nowrap!important}
+html body #root main.v26App .pf .pfGrid>button.up{background:rgba(46,189,133,.14)!important}
+html body #root main.v26App .pf .pfGrid>button.up em{color:#2ebd85!important}
+html body #root main.v26App .pf .pfGrid>button.down{background:rgba(246,70,93,.14)!important}
+html body #root main.v26App .pf .pfGrid>button.down em{color:#f6465d!important}
+html body #root main.v26App .pf .pfDay{display:flex!important;justify-content:space-between!important;align-items:center!important;color:#fff!important;font-weight:600!important}
+html body #root main.v26App .pf .pfList{padding-top:2px!important;padding-bottom:2px!important}
+html body #root main.v26App .pf .pfList .pfRowHead{display:none!important}
+html body #root main.v26App .pf .pfList li{display:grid!important;gap:3px 8px!important;align-items:baseline!important;padding:10px 0!important;border-bottom:1px solid #1b1e25!important;font-variant-numeric:tabular-nums!important}
+html body #root main.v26App .pf .pfList li>b{color:#fff!important;font-size:14px!important}
+html body #root main.v26App .pf .pfList li>em{font-style:normal!important;font-size:12px!important}
+html body #root main.v26App .pf .pfList li>time,html body #root main.v26App .pf .pfList li>span{color:#8e8e93!important;font-size:12px!important}
+html body #root main.v26App .pf .pfList li>strong{font-size:14px!important;font-weight:600!important}
+html body #root main.v26App .pf .pfList li:last-child{border-bottom:0!important}
+@media (max-width:900px){
+  html body #root main.v26App .pf .pfList li{grid-template-columns:auto auto minmax(0,1fr) auto!important;grid-template-areas:"coin side . result" "date reason r result"!important}
+  html body #root main.v26App .pf .pfList li>b{grid-area:coin!important}
+  html body #root main.v26App .pf .pfList li>em{grid-area:side!important}
+  html body #root main.v26App .pf .pfList li>time{grid-area:date!important}
+  html body #root main.v26App .pf .pfList li>span{grid-area:reason!important}
+  html body #root main.v26App .pf .pfList li>span.pfR{grid-area:r!important}
+  html body #root main.v26App .pf .pfList li>strong{grid-area:result!important;align-self:center!important}
+}
+@media (min-width:901px){
+  html body #root main.v26App .pf{max-width:960px!important}
+  html body #root main.v26App .perfSwitch{max-width:960px!important}
+  html body #root main.v26App .pf .pfPlot svg{height:200px!important}
+  html body #root main.v26App .pf .pfGrid>i,html body #root main.v26App .pf .pfGrid>button{height:64px!important}
+  html body #root main.v26App .pf .pfList .pfRowHead,html body #root main.v26App .pf .pfList li{display:grid!important;grid-template-columns:1fr .8fr 1.4fr 1.2fr .8fr 1fr!important;gap:12px!important;align-items:baseline!important}
+  html body #root main.v26App .pf .pfList .pfRowHead{padding:8px 0!important;border-bottom:1px solid #1b1e25!important}
+  html body #root main.v26App .pf .pfList li>strong,html body #root main.v26App .pf .pfList .pfRowHead span:last-child{text-align:right!important}
+}
 @media (max-width:900px){
   /* Ana sayfa alt menüde var; üstteki düğme boşluk yapıyordu. */
   body:has(.pf) #root main .homeBackButton{display:none!important}
