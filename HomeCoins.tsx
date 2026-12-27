@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react'
+import {useEffect, useMemo, useRef, useState} from 'react'
 import {ChevronRight} from 'lucide-react'
 import {API_BASE} from './api'
 import {currentLang} from './i18n'
@@ -51,6 +51,45 @@ export default function HomeCoins({onOpen, onAll}: {onOpen: (symbol: string) => 
     const timer = window.setInterval(() => void load(), 60_000)
     return () => { alive = false; window.clearInterval(timer) }
   }, [])
+  // Canlı fiyat: Binance Futures akışı (sitenin liste kaynağıyla aynı). Akış yoksa 60 sn'lik yoklama aynen sürer.
+  const symbols = useMemo(() => coins.map(coin => coin.symbol).join(','), [coins])
+  const [live, setLive] = useState<Record<string, {price: number; change: number; flash: 'up' | 'down' | ''}>>({})
+  const liveRef = useRef<Record<string, {price: number; change: number; flash: 'up' | 'down' | ''}>>({})
+  useEffect(() => {
+    if (!symbols || typeof WebSocket === 'undefined') return
+    const names = symbols.split(',').filter(name => /^[A-Z0-9]{2,30}$/.test(name))
+    let alive = true, socket: WebSocket | undefined, retry = 0, delay = 1000
+    const pending: Record<string, {price: number; change: number}> = {}
+    const flush = window.setInterval(() => {
+      const keys = Object.keys(pending)
+      if (!keys.length || document.hidden) return
+      const next = {...liveRef.current}
+      keys.forEach(key => {
+        const old = next[key]
+        const flash = old && pending[key].price !== old.price ? (pending[key].price > old.price ? 'up' : 'down') : ''
+        next[key] = {...pending[key], flash}
+        delete pending[key]
+      })
+      liveRef.current = next
+      setLive(next)
+    }, 1000)
+    const connect = () => {
+      if (!alive) return
+      try { socket = new WebSocket(`wss://fstream.binance.com/market/stream?streams=${names.map(name => `${name.toLowerCase()}@miniTicker`).join('/')}`) } catch { retry = window.setTimeout(connect, delay); return }
+      socket.onopen = () => { delay = 1000 }
+      socket.onmessage = event => {
+        try {
+          const tick = JSON.parse(String(event.data))?.data
+          const last = Number(tick?.c), open = Number(tick?.o)
+          if (tick?.s && last > 0 && open > 0) pending[tick.s] = {price: last, change: (last - open) / open * 100}
+        } catch { /* bozuk mesajı yok say */ }
+      }
+      socket.onerror = () => socket?.close()
+      socket.onclose = () => { if (alive) { retry = window.setTimeout(connect, delay); delay = Math.min(delay * 2, 15000) } }
+    }
+    connect()
+    return () => { alive = false; window.clearInterval(flush); window.clearTimeout(retry); socket?.close() }
+  }, [symbols])
   const path = (line: number[]) => {
     const low = Math.min(...line), span = Math.max(...line) - low || 1
     return line.map((value, index) => `${index ? 'L' : 'M'}${(index / (line.length - 1) * 100).toFixed(1)} ${(30 - (value - low) / span * 28).toFixed(1)}`).join('')
@@ -59,11 +98,14 @@ export default function HomeCoins({onOpen, onAll}: {onOpen: (symbol: string) => 
     <header><b data-i18n-skip>Briefs</b>
       <button type="button" onClick={onAll}>{en ? 'All' : 'Tümü'}<ChevronRight aria-hidden="true"/></button>
     </header>
-    {coins.length ? <ol>{coins.map(coin => {
+    {coins.length ? <ol>{coins.map(item => {
+      const tick = live[item.symbol]
+      // Canlı veri geldiyse fiyat, yüzde ve grafiğin son noktası onunla güncellenir.
+      const coin = tick ? {...item, price: tick.price, change: tick.change, line: item.line.length > 1 ? [...item.line.slice(0, -1), tick.price] : item.line} : item
       const tone = coin.change > 0 ? 'up' : coin.change < 0 ? 'down' : ''
       return <li key={coin.symbol}><button type="button" onClick={() => onOpen(coin.symbol)}>
         <span><b>{coin.display.replace('/USDT', '')}</b><em className={tone}>{coin.change > 0 ? '+' : coin.change < 0 ? '−' : ''}{en ? `${Math.abs(coin.change).toFixed(2)}%` : `%${Math.abs(coin.change).toLocaleString('tr-TR', {maximumFractionDigits: 2})}`}</em></span>
-        <strong>{price(coin.price)}</strong>
+        <strong className={tick?.flash ? `flash ${tick.flash}` : ''} key={`${coin.symbol}-${tick?.price ?? ''}`}>{price(coin.price)}</strong>
         {coin.line.length > 1 ? <svg className={tone} viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><path d={path(coin.line)}/></svg> : <i/>}
         {TRADFI[coin.symbol] && !coin.direction ? <small>{TRADFI[coin.symbol][en ? 1 : 0]}<b>24/7</b></small> : <small>{en ? '15m signal' : '15 dk sinyal'}<b className={coin.direction === 'LONG' ? 'up' : coin.direction === 'SHORT' ? 'down' : ''}>{coin.direction === 'LONG' ? 'Long' : coin.direction === 'SHORT' ? 'Short' : coin.direction ? (en ? 'Wait' : 'Bekle') : '—'}{coin.score !== null && (coin.direction === 'LONG' || coin.direction === 'SHORT') ? <>{` · ${Math.round(coin.score)}`}<i>/100</i></> : ''}</b></small>}
       </button></li>
