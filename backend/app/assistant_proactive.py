@@ -29,7 +29,7 @@ COPY = {
         "demo_unverified": "Demo hesap doğrulanamadı.",
     },
     "en": {
-        "positions": "{count} open positions. PnL: {pnl}.",
+        "positions": "Open positions: {count}. PnL: {pnl}.",
         "protected": "Protection verified.",
         "unverified": "Protection could not be verified. Check the Positions screen.",
         "missing": "A position has no verified stop. Protection coverage could not be verified; check the Positions screen.",
@@ -39,7 +39,7 @@ COPY = {
         "unknown": "could not be verified",
         "returning": "Welcome back. After an extended absence, you can check platform status on the relevant screens.",
         "live_header": "Live account:",
-        "demo_positions": "Demo account: {count} open positions. PnL: {pnl}.",
+        "demo_positions": "Demo account. Open positions: {count}. PnL: {pnl}.",
         "demo_unverified": "Demo account could not be verified.",
     },
 }

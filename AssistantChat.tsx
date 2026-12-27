@@ -132,6 +132,8 @@ function parseProactiveMessage(value: unknown): Message | null {
 type KaisTiming = {t0: number; requestMs?: number; server?: string | null; speechMs?: number}
 const timingOf = new WeakMap<object, KaisTiming>()  // cevap nesnesi → o isteğin ölçümü
 declare global { interface Window { __kaisTimings?: KaisTiming[]; __kaisLast?: KaisTiming } }
+const touchScreen = () => typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
+
 async function request(path: string, signal: AbortSignal, body?: object): Promise<Record<string, unknown>> {
   const timing: KaisTiming | null = path === 'chat' ? {t0: performance.now()} : null
   const response = await fetch(`${API_BASE}/assistant/${path}`, {
@@ -392,6 +394,8 @@ function AssistantSession({userId, pageContext, language, launcherTarget, onNavi
     const previousFocus = document.activeElement
     const element = dialog.current
     element.showModal()
+    // Dokunmatikte odak ilk düğmede (⋯) çerçeve çıkarmasın; pencerenin kendisinde dursun.
+    if (touchScreen()) element.focus({preventScroll: true})
     const updateViewport = () => {
       const next = {height: window.visualViewport?.height ?? window.innerHeight, top: window.visualViewport?.offsetTop ?? 0,
         width: window.visualViewport?.width ?? window.innerWidth, left: window.visualViewport?.offsetLeft ?? 0}
@@ -433,22 +437,23 @@ function AssistantSession({userId, pageContext, language, launcherTarget, onNavi
     }
   }, [open])
   const composerEnabled = Boolean(usage) && !expired
+  const fresh = messages.every(message => message.proactive)
   useEffect(() => {
-    if (open && composerEnabled) input.current?.focus({preventScroll: true})
+    if (open && composerEnabled && !touchScreen()) input.current?.focus({preventScroll: true})
   }, [open, composerEnabled])
   useEffect(() => {
     const lastMessage = messages.at(-1)?.id
     const appended = lastMessage !== undefined && lastMessage !== previousLastMessage.current
     previousLastMessage.current = lastMessage
     if (!open || !list.current) return
-    if (!messages.length) list.current.scrollTop = 0
+    if (fresh) list.current.scrollTop = 0
     else if (appended) list.current.scrollTop = list.current.scrollHeight
   }, [messages, open])
 
   // Sohbet açılınca en son mesajlar görünsün.
   useEffect(() => {
     if (!open) return
-    const frame = requestAnimationFrame(() => { if (list.current) list.current.scrollTop = list.current.scrollHeight })
+    const frame = requestAnimationFrame(() => { if (list.current) list.current.scrollTop = fresh ? 0 : list.current.scrollHeight })
     return () => cancelAnimationFrame(frame)
   }, [open])
 
@@ -934,7 +939,7 @@ function AssistantSession({userId, pageContext, language, launcherTarget, onNavi
     <KaisGreeting enabled={!expired && eyeState !== 'off' && eyeState !== 'error'}
       chatOpen={open} anchorRef={launcherRef} anchorHost={launcherTarget} motionPaused={motionPaused}
       openRequest={greetingOpenRequest} onVisibilityChange={setGreetingVisible} onOpen={openChat}/>
-    {open && createPortal(<dialog ref={dialog} className="assistantDialog" style={style} data-assistant-chat data-side={placement.above ? 'above' : 'below'} data-motion-paused={motionPaused} data-compact-viewport={viewport.height < 500 || undefined} role="dialog" aria-label={copy.title} aria-labelledby="assistant-title"
+    {open && createPortal(<dialog ref={dialog} className="assistantDialog" tabIndex={-1} style={style} data-assistant-chat data-side={placement.above ? 'above' : 'below'} data-motion-paused={motionPaused} data-compact-viewport={viewport.height < 500 || undefined} role="dialog" aria-label={copy.title} aria-labelledby="assistant-title"
       onCancel={event => {event.preventDefault(); if (settingsOpen) {setSettingsOpen(false); settingsButton.current?.focus()} else setOpen(false)}}
       onClick={event => {if (event.target === event.currentTarget) setOpen(false)}}>
       <div className="assistantLayout">
@@ -969,16 +974,7 @@ function AssistantSession({userId, pageContext, language, launcherTarget, onNavi
         </div>
         <p className="assistantSubtitle">{copy.subtitle}</p>
         <div className="assistantMessageList">
-          {!messages.length && <div className="assistantEmpty">
-            <div className="assistantHero"><KaisEye size={56} state="idle"/><h3>{copy.welcome}</h3>
-              {viewLabel(pageContext, language) && <span className="assistantContextChip">{language === 'en' ? 'You are on: ' : 'Şu an: '}{viewLabel(pageContext, language)}</span>}
-              <p>{copy.empty}</p></div>
-            <div className="assistantAsks" role="group" aria-label={language === 'tr' ? 'Hazır sorular' : 'Suggested questions'}>
-              {quickAsks(pageContext, language).map(ask => { const Icon = ASK_ICONS[ask.icon]
-                return <button key={ask.text} type="button" disabled={busy || !usage || expired} onClick={() => void sendMessage(ask.text)}><Icon aria-hidden="true"/><span>{ask.text}</span></button> })}
-            </div>
-            <small>{copy.eyePrivacy}</small></div>}
-          {messages.map(message => <article key={message.id} className={`assistantMessage ${message.role}`} lang={message.language}>
+          {messages.map(message => <article key={message.id} className={`assistantMessage ${message.role}${message.proactive ? ' proactive' : ''}`} lang={message.language}>
             {message.role === 'assistant' && <KaisEye size={24} state="idle"/>}
             <div className="assistantBubble">
             <small className={`assistantMessageRole${message.role === 'assistant' ? ' assistantSrOnly' : ''}`}>{message.role === 'assistant' ? copy.title : copy.you}</small>
@@ -994,6 +990,15 @@ function AssistantSession({userId, pageContext, language, launcherTarget, onNavi
             {message.role === 'assistant' && <ReplyCopy content={message.content} language={message.language}/>}
             </div>
           </article>)}
+          {fresh && <div className="assistantEmpty">
+            {!messages.length && <div className="assistantHero"><KaisEye size={56} state="idle"/><h3>{copy.welcome}</h3>
+              {viewLabel(pageContext, language) && <span className="assistantContextChip">{language === 'en' ? 'You are on: ' : 'Şu an: '}{viewLabel(pageContext, language)}</span>}
+              <p>{copy.empty}</p></div>}
+            <div className="assistantAsks" role="group" aria-label={language === 'tr' ? 'Hazır sorular' : 'Suggested questions'}>
+              {quickAsks(pageContext, language).map(ask => { const Icon = ASK_ICONS[ask.icon]
+                return <button key={ask.text} type="button" disabled={busy || !usage || expired} onClick={() => void sendMessage(ask.text)}><Icon aria-hidden="true"/><span>{ask.text}</span></button> })}
+            </div>
+            <small>{copy.eyePrivacy}</small></div>}
           {busy && <p className="assistantTyping" role="status"><span className="assistantTypingDots" aria-hidden="true"><i/><i/><i/></span>{copy.typing}</p>}
         </div>
         {storageProblem && <p className="assistantNotice" role="status">{copy.storage}</p>}
@@ -1011,7 +1016,7 @@ function AssistantSession({userId, pageContext, language, launcherTarget, onNavi
         </div>
         <form className="assistantComposer" onSubmit={submit}>
           <label className="assistantInputLabel" htmlFor="assistant-input">{copy.input}</label>
-          <div><textarea ref={input} id="assistant-input" autoFocus rows={1} value={draft} placeholder={copy.placeholder} disabled={!usage || expired}
+          <div><textarea ref={input} id="assistant-input" autoFocus={!touchScreen()} rows={1} value={draft} placeholder={copy.placeholder} disabled={!usage || expired}
             data-private={privateDraft ? 'true' : undefined}
             aria-describedby={`${privateDraft ? 'assistant-secret-warning' : 'assistant-secret'} assistant-length`} onChange={event => {setDraft(event.target.value); setLengthError(false)}}
             onKeyDown={event => {if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {event.preventDefault(); void sendMessage(draft)}}}/>
@@ -1023,7 +1028,7 @@ function AssistantSession({userId, pageContext, language, launcherTarget, onNavi
             </button>}
             <button type="submit" className="assistantPrimary" disabled={busy || !usage || expired || !draft.trim()} aria-label={copy.send}><Send aria-hidden="true"/></button></div>
           {(voice.active || voice.message) && <p className={voice.message && !voice.active ? 'assistantError' : 'assistantVoiceStatus'} role="status" aria-live="polite">{voice.active ? (voice.message || phaseLabel) : voice.message}</p>}
-          {!voice.active && !voice.message && voice.inputSupported && !messages.length && <p className="assistantVoiceHint">{voice.copy.hint}</p>}
+          {!voice.active && !voice.message && voice.inputSupported && fresh && <p className="assistantVoiceHint">{voice.copy.hint}</p>}
           <footer><small id="assistant-secret">{!privateDraft && <><LockKeyhole aria-hidden="true"/>{copy.secret}</>}</small><small id="assistant-length" hidden={!usage || Array.from(draft).length < Math.ceil(usage.limits.max_input_chars * .8)}>{usage && `${Array.from(draft).length}/${usage.limits.max_input_chars}`}</small></footer>
           {privateDraft && <p id="assistant-secret-warning" className="assistantError" role="status">{copy.secret}</p>}
           {lengthError && usage && <p className="assistantError" role="alert">{copy.tooLong(usage.limits.max_input_chars)}</p>}
