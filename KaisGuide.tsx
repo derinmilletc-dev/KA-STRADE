@@ -33,7 +33,7 @@ export default function KaisGuide({en, open}: {en: boolean; open: boolean}) {
       title: L('Cüzdanı bağla', 'Connect your wallet'),
       lines: phone
         ? [
-            L('“Cüzdan bağla”ya bas ve listeden cüzdanını seç, “Aç” de.', 'Tap “Connect wallet”, pick your wallet and tap “Open”.'),
+            L('“Phantom ile aç”a bas. Başka cüzdan kullanıyorsan “Başka cüzdan”dan seç.', 'Tap “Open in Phantom”. For a different wallet, pick it under “Another wallet”.'),
             L('Sayfa cüzdanın kendi tarayıcısında açılır. Alım için giriş gerekmez.', 'The page opens inside your wallet’s own browser. No sign-in is needed to buy.'),
             L('Tekrar “Cüzdan bağla” de, cüzdanın sorarsa onayla.', 'Tap “Connect wallet” again and approve if your wallet asks.'),
           ]

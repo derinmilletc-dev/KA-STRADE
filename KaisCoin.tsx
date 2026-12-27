@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
 import {Check, Copy} from 'lucide-react'
 import {currentLang} from './i18n'
-import {poolImpact, COINS, type Coin, DECIMALS, KAIS_MINT, poolInfo, type Pool, execute, fromUnits, mintsFor, order, toUnits, tokenInfo, balances, type Balances, type Order, type Side, type TokenInfo} from './kais-swap'
+import {poolImpact, COINS, type Coin, DECIMALS, KAIS_MINT, poolInfo, type Pool, execute, fromUnits, mintsFor, order, toUnits, tokenInfo, balances, solPrice, usdToAmount, FEE_SOL, type Balances, type Order, type Side, type TokenInfo} from './kais-swap'
 import {userSessionToken} from './api'
 import {watchWallets, signSwap, type Wallet} from './kais-wallet'
 import KaisChart from './KaisChart'
@@ -10,7 +10,8 @@ import KaisGuide from './KaisGuide'
 import KaisPerks from './KaisPerks'
 import './kais-coin.css'
 
-const QUICK: Record<Coin, string[]> = {SOL: ['0.01', '0.05', '0.1', '0.5'], USDC: ['1', '5', '10', '50'], USDT: ['1', '5', '10', '50']}
+const QUICK_SOL = ['0.01', '0.05', '0.1', '0.5']   // SOL fiyatı alınamazsa
+const USD_QUICK = [5, 10, 25, 50]
 const WARN_IMPACT = 5
 const MAX_IMPACT = 30
 
@@ -32,6 +33,7 @@ export default function KaisCoin() {
   const [pool, setPool] = useState<Pool | null>(null)
   const [wallets, setWallets] = useState<Wallet[]>([])
   const [wallet, setWallet] = useState<Wallet | null>(null)
+  const [sol, setSol] = useState<number | null>(null)   // SOL'ün dolar fiyatı; hazır tutarlar için
   const run = useRef(0)
   useEffect(() => watchWallets(setWallets), [])
 
@@ -52,6 +54,14 @@ export default function KaisCoin() {
   useEffect(() => { tokenInfo().then(setInfo).catch(() => undefined); poolInfo().then(setPool).catch(() => undefined) }, [])
   const refreshBalances = (key: string) => { balances(key).then(setHeld).catch(() => undefined) }
   useEffect(() => { if (address) refreshBalances(address) }, [address])
+  useEffect(() => { solPrice().then(setSol).catch(() => undefined) }, [])
+  // Cüzdan uygulamasında SOL alıp geri dönünce bakiye kendiliğinden yenilenir.
+  useEffect(() => {
+    if (!address) return
+    const back = () => { if (document.visibilityState === 'visible') refreshBalances(address) }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [address])
   // Yazmayı bitirince fiyat alınır.
   useEffect(() => {
     const id = ++run.current
@@ -130,9 +140,13 @@ export default function KaisCoin() {
   const receive = quote ? fromUnits(quote.outAmount, DECIMALS[outputMint]) : null
   const have = held ? held[inSymbol] : null
   // SOL'ün tamamı kullanılmaz; ağ ücreti için biraz bırakılır.
-  const max = have != null ? Math.max(0, have - (side === 'buy' && coin === 'SOL' ? 0.005 : 0)) : 0
+  const max = have != null ? Math.max(0, have - (side === 'buy' && coin === 'SOL' ? FEE_SOL : 0)) : 0
   const short = have != null && Number(amount.replace(',', '.')) > have
   const pick = (value: string) => { setAmount(value); setMessage(null) }
+  // Alımda eksik olan: ağ ücreti (ya da SOL ile ödemede tutarın kendisi) için SOL.
+  const needsSol = side === 'buy' && held != null && (held.SOL < FEE_SOL || (coin === 'SOL' && short))
+  const step = !address ? 0 : needsSol ? 1 : 2
+  const usdReady = coin !== 'SOL' || sol != null
   // Tek düğme sıradaki adımı söyler.
   const action = busy || (!units ? L('Tutar yaz', 'Enter an amount') : short ? L(`Yetersiz ${inSymbol}`, `Not enough ${inSymbol}`)
     : !quote ? L('Fiyat alınıyor…', 'Getting the price…') : known == null ? L('Havuz bilgisi alınamadı', 'Pool data unavailable') : impact > MAX_IMPACT ? L('Tutar çok büyük', 'Amount too large')
@@ -161,12 +175,16 @@ export default function KaisCoin() {
         {(Object.keys(COINS) as Coin[]).map(value => <button key={value} type="button" aria-pressed={coin === value} disabled={Boolean(busy)}
           onClick={() => { setCoin(value); setQuote(null); setAmount(''); setMessage(null) }}>{value}</button>)}
       </div>
+      {side === 'buy' && <ol className="kcSteps">{[L('Cüzdan', 'Wallet'), 'SOL', 'KAIS'].map((name, index) =>
+        <li key={name} aria-current={index === step ? 'step' : undefined} data-done={index < step && (index === 0 || held != null) || undefined}><i>{index + 1}</i>{name}</li>)}</ol>}
       <label className="kcField"><span>{L('Vereceğin', 'You pay')}{have != null && <em>{L('Bakiye', 'Balance')}: {fmt(have, side === 'sell' ? 0 : coin === 'SOL' ? 4 : 2)}</em>}</span>
         <input inputMode="decimal" placeholder="0" value={amount} disabled={Boolean(busy)} onChange={event => { setAmount(event.target.value); setMessage(null) }}/>
         <b>{inSymbol}</b>
       </label>
       <div className="kcQuick">{side === 'buy'
-        ? QUICK[coin].map(value => <button key={value} type="button" aria-pressed={amount === value} disabled={Boolean(busy)} onClick={() => pick(value)}>{value}</button>)
+        ? usdReady
+          ? USD_QUICK.map(usd => { const value = usdToAmount(usd, coin, sol)!; return <button key={usd} type="button" aria-pressed={amount === value} disabled={Boolean(busy)} onClick={() => pick(value)}>${usd}</button> })
+          : QUICK_SOL.map(value => <button key={value} type="button" aria-pressed={amount === value} disabled={Boolean(busy)} onClick={() => pick(value)}>{value}</button>)
         : [25, 50, 75, 100].map(part => <button key={part} type="button" disabled={Boolean(busy) || !max} onClick={() => pick(String(Math.floor(max * part) / 100))}>%{part}</button>)}</div>
       <div className="kcField kcOut"><span>{L('Alacağın', 'You get')}</span>
         <output>{receive != null ? fmt(receive, outDigits) : units ? '…' : '0'}</output>
@@ -180,6 +198,8 @@ export default function KaisCoin() {
       {impact > MAX_IMPACT ? <p className="kcNote bad">{L('Bu tutar küçük havuz için çok büyük. Daha küçük bir tutar gir.', 'This amount is too large for the small pool. Enter a smaller amount.')}</p>
         : impact > WARN_IMPACT && <p className="kcNote warn">{L('Bu işlem fiyatı belirgin şekilde oynatır; paranın bir kısmı bu farka gider.', 'This trade moves the price noticeably; part of your money is lost to that difference.')}</p>}
 
+      {needsSol && <p className="kcNote warn">{L('Cüzdanında yeterli SOL yok. Cüzdan uygulamanda “Al” (Buy) ile kartla SOL alıp bu sayfaya dönebilirsin; ülkene ve bankana göre değişir.', 'Not enough SOL in your wallet. You can buy SOL by card with “Buy” in your wallet app and come back here; availability depends on your country and bank.')} <button type="button" onClick={() => refreshBalances(address)}>{L('Bakiyeyi yenile', 'Refresh balance')}</button></p>}
+
       {address
         ? <button type="button" className="kcMain" data-side={side} disabled={Boolean(busy) || !quote || short || known == null || impact > MAX_IMPACT} onClick={() => void swap()}>{action}</button>
         : <KaisWallets en={en} wallets={wallets} onPick={item => void connect(item)}/>}
@@ -192,7 +212,7 @@ export default function KaisCoin() {
 
     <KaisPerks en={en} wallet={wallet} address={address}/>
 
-    <KaisGuide en={en} open={!address}/>
+    <KaisGuide en={en} open={false}/>
 
     <button type="button" className="kcCopy" onClick={copy}><span><small>{L('Coin adresi', 'Token address')}</small><b>{KAIS_MINT.slice(0, 10)}…{KAIS_MINT.slice(-10)}</b></span><em className={copied ? 'ok' : ''}>{copied ? <Check aria-hidden="true"/> : <Copy aria-hidden="true"/>}{copied ? L('Kopyalandı', 'Copied') : L('Kopyala', 'Copy')}</em></button>
     <p className="kcFoot">{L('Jupiter ile, kendi cüzdanından.', 'Via Jupiter, from your own wallet.')} <a href="/terms" target="_blank" rel="noopener noreferrer">{L('Riskler ve koşullar', 'Risks and terms')}</a></p>

@@ -47,6 +47,20 @@ export async function tokenInfo(): Promise<TokenInfo> {
   return {holders: num(token.holderCount)}
 }
 
+export async function solPrice(): Promise<number> {
+  const list = await call(`${API}/tokens/v2/search?query=${SOL_MINT}`) as Record<string, any>[]
+  const price = num(list.find(item => item.id === SOL_MINT)?.usdPrice)
+  if (!price || price <= 0) throw new Error('network')
+  return price
+}
+/** Dolar tutarını ödeme coininin miktarına çevirir. SOL fiyatı yoksa null. */
+export function usdToAmount(usd: number, coin: Coin, sol: number | null): string | null {
+  if (coin !== 'SOL') return String(usd)
+  return sol && sol > 0 ? String(Number((usd / sol).toFixed(4))) : null
+}
+/** Ağ ücreti için cüzdanda kalması gereken SOL. */
+export const FEE_SOL = 0.005
+
 export async function order(side: Side, amount: string, taker?: string, coin: Coin = 'SOL'): Promise<Order> {
   const {inputMint, outputMint} = mintsFor(side, coin)
   const query = new URLSearchParams({inputMint, outputMint, amount, ...(taker ? {taker} : {})})

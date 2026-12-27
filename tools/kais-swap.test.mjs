@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {poolImpact, fillDays, fromUnits, mintsFor, toUnits, KAIS_MINT, SOL_MINT} from '../kais-swap.ts'
+import {poolImpact, fillDays, fromUnits, mintsFor, toUnits, usdToAmount, KAIS_MINT, SOL_MINT} from '../kais-swap.ts'
 
 test('tutar en küçük birime hatasız çevrilir', () => {
   assert.equal(toUnits('0.01', 9), '10000000')
@@ -24,4 +24,11 @@ test('havuzdan fiyat etkisi', () => {
   assert.equal(Math.round(poolImpact(3, 108) * 10) / 10, 5.3)
   assert.equal(poolImpact(3, null), null)
   assert.equal(poolImpact(0, 108), null)
+})
+
+test('dolar tutarı ödeme coinine çevrilir', () => {
+  assert.equal(usdToAmount(10, 'USDC', null), '10')
+  assert.equal(usdToAmount(10, 'SOL', 200), '0.05')
+  assert.equal(toUnits(usdToAmount(5, 'SOL', 173.21), 9), '28900000')
+  assert.equal(usdToAmount(10, 'SOL', null), null)
 })
