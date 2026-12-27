@@ -2716,8 +2716,8 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
       await call(V25, '/ticket/close', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, ticket_id: ticketId, confirmation: confirmed ? 'CANLI POZİSYONU KAPAT' : ''})})
       requestPositionsRefresh(true); void refresh()
     }
-    const setTicketProtection = async (planId: string, ticketId: string, stop: number | null, target: number | null) => {
-      await call(V25, '/ticket/protection', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, ticket_id: ticketId, stop_loss: stop, take_profit: target})})
+    const setTicketProtection = async (planId: string, ticketId: string, stop: number | null, target: number | null, confirmed: boolean) => {
+      await call(V25, '/ticket/protection', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, ticket_id: ticketId, stop_loss: stop, take_profit: target, ...(demo ? {} : {confirmation: confirmed ? 'KORUMAYI GÜNCELLE' : ''})})})
       requestPositionsRefresh(true); void refresh()
     }
     const setManualHedge = async (enabled: boolean) => {
@@ -2770,7 +2770,7 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
       ready={manualOrderReady} blocker={blocker} autoRunning={runtime?.enabled === true || status?.live_auto_trade === true}
       oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition} onProtection={changeProtection} onCancelPending={cancelPendingOrder} onCloseTicket={closeManualTicket}
       dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} intro={status?.manual_intro ?? null} onIntroAck={ackManualIntro} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder} onPreview={previewManualOrder} demo={demo}
-      hedge={status?.manual_hedge ?? null} onHedge={setManualHedge} onTicketProtection={demo ? setTicketProtection : undefined}
+      hedge={status?.manual_hedge ?? null} onHedge={setManualHedge} onTicketProtection={setTicketProtection}
       onShowPositions={onShowPositions ?? (demo ? undefined : () => {
         const url = new URL(window.location.href); url.searchParams.set('tab', 'pozisyonlar')
         window.history.pushState(window.history.state, '', url); window.dispatchEvent(new PopStateEvent('popstate')); window.scrollTo({top: 0})

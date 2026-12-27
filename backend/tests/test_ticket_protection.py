@@ -93,6 +93,9 @@ def test_background_pass_keeps_main_stop_and_cleans_up(app, monkeypatch):
         await ticket_protection.set_ticket(api, plan, "t1", {"stop": Decimal("95"), "tp": Decimal("110")})
         await binance_demo._protect_demo_state(app, "u1", state)
         assert len(await algos(api)) == main + 2 and plan["position_status"] == "OPEN", state
+        await api.signed("DELETE", "/fapi/v1/algoOrder", {"symbol": "BTCUSDT", "algoId": plan["stop_algo_id"]})
+        await binance_demo._protect_demo_state(app, "u1", state)  # ana stop, işlem stopu varken de yeniden kurulur
+        assert len(await algos(api)) == main + 2, state
         PRICE["value"] = "94"
         await binance_demo._protect_demo_state(app, "u1", state)
         assert await held(api) == 2 and [t["id"] for t in manual_tickets.read_tickets(plan)] == ["t2"], state

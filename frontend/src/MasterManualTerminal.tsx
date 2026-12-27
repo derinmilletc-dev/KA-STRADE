@@ -47,7 +47,7 @@ type Props = {
   onCancelPending: (planId: string, confirmed: boolean) => Promise<void>
   // Aynı coindeki işlemlerden yalnız birini kapatır (sunucu: /ticket/close).
   onCloseTicket: (planId: string, ticketId: string, confirmed: boolean) => Promise<void>
-  onTicketProtection?: (planId: string, ticketId: string, stop: number | null, target: number | null) => Promise<void>
+  onTicketProtection?: (planId: string, ticketId: string, stop: number | null, target: number | null, confirmed: boolean) => Promise<void>
   // Bugünkü günlük zarar sınırı (sunucudan). null: bilgi yok, ekran sormaz.
   dailyLimit: DailyLimit | null
   onDailyLimit: (mode: 'fixed' | 'auto' | 'none', usdt: number | null) => Promise<void>
@@ -1213,7 +1213,7 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
           </div>}
           {onTicketProtection && planId && group.tickets.length > 1 && <TicketRows key={`${planId}:${item.side}`} tickets={group.tickets} orders={(record?.ticket_orders ?? {}) as TicketOrders} busy={busy} tx={tx} formatQty={formatQty} formatPx={formatPx}
             onClose={ticket => { setLineCard(null); pressTicket(group, ticket) }}
-            onSave={(ticketId, stop, target) => { setLineCard(null); act(tx(`${label} #${ticketId.slice(1)} işleminin Stop/Hedefi güncellenecek.`, `Stop/target of ${label} #${ticketId.slice(1)} will be updated.`), tx('Onayla', 'Confirm'), tx(`${label} #${ticketId.slice(1)} Stop/Hedef güncellendi.`, `${label} #${ticketId.slice(1)} stop/target updated.`), () => onTicketProtection(planId, ticketId, stop, target)) }}/>}
+            onSave={(ticketId, stop, target) => { setLineCard(null); act(tx(`${label} #${ticketId.slice(1)} işleminin Stop/Hedefi güncellenecek.`, `Stop/target of ${label} #${ticketId.slice(1)} will be updated.`), tx('Onayla', 'Confirm'), tx(`${label} #${ticketId.slice(1)} Stop/Hedef güncellendi.`, `${label} #${ticketId.slice(1)} stop/target updated.`), confirmed => onTicketProtection(planId, ticketId, stop, target, confirmed)) }}/>}
           </div>
           <button type="button" className="mmtLineCancel" onClick={() => setLineCard(null)}>{tx('Vazgeç', 'Cancel')}</button>
         </div>

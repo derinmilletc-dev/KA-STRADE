@@ -15,6 +15,7 @@ from copy import deepcopy
 from contextlib import nullcontext
 from .symbol_lock import SymbolAwareLock, entry_guard, position_guard
 from . import manual_tickets
+from . import ticket_protection
 from . import instruments
 import hashlib
 import hmac
@@ -193,6 +194,7 @@ PRIVATE_PATHS = {
     ("POST", "/fapi/v1/marginType"),
     ("POST", "/fapi/v1/order/test"),
     ("POST", "/fapi/v1/order"),
+    ("GET", "/fapi/v1/algoOrder"),
     ("POST", "/fapi/v1/algoOrder"),
     ("DELETE", "/fapi/v1/order"),
     ("DELETE", "/fapi/v1/algoOrder"),
@@ -6212,6 +6214,8 @@ def classify_plan_protection(
             exact.append(row)
         if str(row.get("client_algo_id") or "") in smart_guard_client_ids(plan):
             continue  # Akıllı Kâr Koruma geçici stopu orijinal Stop sayılmaz ve onu belirsizleştirmez
+        if ticket_protection.is_ticket_order(row):
+            continue  # işleme özel Stop da ana Stop değildir
         if row_symbol == symbol and row_side == expected_side and row_type == "STOP_MARKET" and row_status in active_statuses:
             same_shape.append(row)
     if len(exact) == 1:
@@ -8304,6 +8308,48 @@ PREFETCH_MAX_AGE_SECONDS = 1.0
 LOCK_HOLD_WARN_SECONDS = 0.5
 
 
+async def sync_ticket_orders(client: BinanceLiveClient, state: dict[str, Any], plan: dict[str, Any]) -> None:
+    """İşleme özel Stop/Hedefleri borsayla eşitler; hatası ana koruma akışını durdurmaz."""
+    if not plan.get("ticket_orders"):
+        return
+    try:
+        for message in await ticket_protection.run(plan_client(client, plan), plan, closed=not live_plan_is_active(plan)):
+            add_event(state, "MANUAL_TICKET_PROTECTION", message, symbol=plan.get("symbol"), plan_id=plan.get("id"))
+    except Exception as exc:  # noqa: BLE001 - sonraki turda yeniden denenir
+        logger.warning("TICKET_PROTECTION_DEFERRED symbol=%s error=%s", plan.get("symbol"), type(exc).__name__)
+
+
+async def sweep_ticket_orders(client: BinanceLiveClient, state: dict[str, Any], symbol: str) -> None:
+    """Kapatmadan hemen sonra: kalan işlem emirleri yeni girişi engellemesin, sonraki pozisyonu kapatmasın."""
+    for plan in list(state.get("plans", {}).values()):
+        if isinstance(plan, dict) and str(plan.get("symbol") or "").upper() == str(symbol or "").upper():
+            await sync_ticket_orders(client, state, plan)
+
+
+async def reconcile_ticket_orders(client: BinanceLiveClient, state: dict[str, Any], positions: dict[str, Any],
+                                  hedged: dict[tuple[str, str], Any], open_algos: list[dict[str, Any]]) -> None:
+    open_ids = {int(row.get("algo_id") or 0) for row in open_algos if isinstance(row, dict)}
+    recorded: set[int] = set()
+    for plan in list(state.get("plans", {}).values()):
+        if not isinstance(plan, dict) or not plan.get("ticket_orders"):
+            continue
+        side = hedge_side(plan)
+        position = hedged.get((plan.get("symbol"), side)) if side else positions.get(plan.get("symbol"))
+        quantity = None
+        if live_plan_is_active(plan) and position is not None and position.get("direction") == plan.get("direction"):
+            quantity = Decimal(str(position.get("quantity")))
+        if ticket_protection.needs_sync(plan, open_ids, quantity):
+            await sync_ticket_orders(client, state, plan)
+        recorded.update(int(order["algo_id"]) for entry in (plan.get("ticket_orders") or {}).values() for order in entry.values())
+    # Kaydı olmayan işlem emri (yeniden başlatma, yarım kalan istek): iptal edilir; ana Stop'a dokunulmaz.
+    for row in open_algos:
+        if isinstance(row, dict) and ticket_protection.is_ticket_order(row) and int(row.get("algo_id") or 0) not in recorded:
+            try:
+                await client.signed("DELETE", "/fapi/v1/algoOrder", {"symbol": row.get("symbol"), "algoId": row.get("algo_id")})
+            except LiveExchangeError:
+                pass  # zaten yok ya da sonraki turda yeniden denenir
+
+
 async def reconcile_with_prefetch(application: Any, credentials: tuple[str, str] | None = None) -> None:
     """Periyodik koruma uzlaştırması: yavaş Binance hesap sorgusu state kilidinin DIŞINDA yapılır.
 
@@ -8464,6 +8510,8 @@ async def reconcile(application: Any, credentials: tuple[str, str] | None = None
                 )
             state["reconciliation_required"] = True
     await cleanup_orphan_protection_orders(client, state, positions, open_algos)
+    if snapshot.get("open_algo_orders_available") is True:
+        await reconcile_ticket_orders(client, state, positions, hedged, open_algos)
     for plan in state.get("plans", {}).values():
         if plan.get("status") in {"KAPANDI", "İPTAL"}:
             continue
@@ -11254,6 +11302,7 @@ async def v25_close(request: Request, body: CloseRequest) -> dict[str, Any]:
             add_event(state, "LIVE_CLOSE", f"{symbol} doğrulanamayan plan pozisyonu kullanıcı isteğiyle reduce-only kapatıldı.", actor=user["id"], symbol=symbol,
                       fill_price=fill_price, total_ms=int((time.monotonic() - started) * 1000))
             persist_state(state)
+            await sweep_ticket_orders(client_for(request.app, request), state, symbol)
             await refresh_snapshot_after_close(request, state)
             return {"ok": True, "order_id": result.get("orderId"), "plan": plan, "fill_price": fill_price,
                     "lock_wait_ms": lock_wait_ms, "total_ms": int((time.monotonic() - started) * 1000), "close_mode": result.get("close_mode")}
@@ -11277,6 +11326,7 @@ async def v25_close(request: Request, body: CloseRequest) -> dict[str, Any]:
             add_event(state, "LIVE_CLOSE", f"{plan['symbol']} tracked pozisyon reduce-only kapatıldı.", actor=user["id"], symbol=plan["symbol"],
                       fill_price=fill_price, lock_wait_ms=lock_wait_ms, total_ms=total_ms)
             persist_state(state)
+            await sweep_ticket_orders(client_for(request.app, request), state, plan["symbol"])
             await refresh_snapshot_after_close(request, state)
             return {"ok": True, "order_id": result.get("orderId") if result else None, "plan": plan,
                     "fill_price": fill_price, "lock_wait_ms": lock_wait_ms, "total_ms": total_ms, "close_mode": (result or {}).get("close_mode")}
@@ -11318,6 +11368,7 @@ async def v25_close_external(request: Request, body: CloseExternalRequest) -> di
         add_event(state, "LIVE_CLOSE", f"{symbol} dış pozisyon kullanıcı isteğiyle reduce-only kapatıldı.", actor=user["id"], symbol=symbol,
                   fill_price=fill_price, total_ms=total_ms)
         persist_state(state)
+        await sweep_ticket_orders(client_for(request.app, request), state, symbol)
         await refresh_snapshot_after_close(request, state)
         return {"ok": True, "order_id": result.get("orderId"), "fill_price": fill_price, "total_ms": total_ms, "close_mode": result.get("close_mode")}
 
@@ -11877,8 +11928,62 @@ async def v25_ticket_close(request: Request, body: TicketCloseRequest) -> dict[s
             persist_state(state)
             raise safe_exchange_error(exc) from exc
         add_event(state, "MANUAL_TICKET_CLOSE", "Tek işlem kapatıldı.", actor=user["id"], plan_id=body.plan_id, ticket_id=body.ticket_id)
+        await sync_ticket_orders(client_for(request.app, request), state, plan)
         persist_state(state)
     return {"ok": True, **result, "plan": plan}
+
+
+class TicketProtectionRequest(BaseModel):
+    plan_id: str = Field(min_length=1, max_length=64)
+    ticket_id: str = Field(pattern=r"^t[0-9]{1,4}$")
+    stop_loss: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    take_profit: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    confirmation: str = Field(default="", max_length=64)
+
+
+async def manual_ticket_protection(client: BinanceLiveClient, state: dict[str, Any], plan: dict[str, Any] | None,
+                                   ticket_id: str, stop_loss: float | None, take_profit: float | None) -> None:
+    """Tek işleme kendi miktarı kadar Stop/Hedef koyar; pozisyonun ana Stop'u aynen kalır."""
+    _manual_plan_guard(state, plan)
+    assert plan is not None
+    symbol, direction = plan["symbol"], plan["direction"]
+    async with ticket_protection.lock_for(plan):
+        position = await live_plan_position(client, symbol)
+        if position is None or position["direction"] != direction:
+            raise ManualPlanActionError("Borsada bu plana ait açık pozisyon doğrulanamadı.", http_status=409)
+        rules = await live_symbol_rules(client, symbol, "MARKET")
+        manual_tickets.reconcile(plan, position["quantity"], position["entry_price"], now=now_iso(), step=rules["step"])
+        prices = {kind: None if value is None else round_tick(Decimal(str(value)), rules["tick"])
+                  for kind, value in (("stop", stop_loss), ("tp", take_profit))}
+        current = (plan.get("ticket_orders") or {}).get(ticket_id) or {}
+        changed = {kind: price for kind, price in prices.items()
+                   if price is not None and Decimal(str((current.get(kind) or {}).get("price") or 0)) != price}
+        try:
+            ticket_protection.check_prices(direction, Decimal(str(position["mark_price"])), changed.get("stop"), changed.get("tp"))
+            await ticket_protection.set_ticket(client, plan, ticket_id, prices)
+        except ticket_protection.TicketProtectionError as exc:
+            raise ManualPlanActionError(str(exc), http_status=409) from exc
+        finally:
+            persist_state(state)
+
+
+@router.post("/ticket/protection")
+async def v25_ticket_protection(request: Request, body: TicketProtectionRequest) -> dict[str, Any]:
+    user = execution_owner(request)
+    await require_confirmation_or_one_click(request, user, body.confirmation, "KORUMAYI GÜNCELLE", "Değiştirmek için KORUMAYI GÜNCELLE yazın.")
+    state = request.app.state.v25_execution
+    async with position_guard(state, _plan_symbol(state, body.plan_id)):
+        plan = state.get("plans", {}).get(body.plan_id)
+        try:
+            await manual_ticket_protection(plan_client(client_for(request.app, request), plan), state, plan,
+                                           body.ticket_id, body.stop_loss, body.take_profit)
+        except ManualPlanActionError as exc:
+            raise HTTPException(exc.http_status, str(exc)) from exc
+        except LiveExchangeError as exc:
+            raise safe_exchange_error(exc) from exc
+        add_event(state, "MANUAL_TICKET_PROTECTION_SET", "Tek işlemin Stop/Hedefi güncellendi.", actor=user["id"], plan_id=body.plan_id, ticket_id=body.ticket_id)
+        persist_state(state)
+    return {"ok": True, "plan": plan}
 
 
 class ManualHedgeRequest(BaseModel):

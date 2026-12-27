@@ -19,12 +19,31 @@ from . import manual_tickets
 
 KINDS = {"stop": "STOP_MARKET", "tp": "TAKE_PROFIT_MARKET"}
 FIRED = {"TRIGGERED", "FINISHED", "FILLED"}
-LIVE_STATES = {"NEW", "WORKING", "PENDING_NEW"}
+LIVE_STATES = {"NEW", "WORKING", "PENDING_NEW", "TRIGGERING"}
+PREFIX = "kt-tk-"  # motor bu emirleri pozisyonun ana stopu/hedefi saymaz
 _LOCKS: dict[str, asyncio.Lock] = {}
 
 
 class TicketProtectionError(Exception):
     pass
+
+
+def is_ticket_order(row: dict[str, Any]) -> bool:
+    return str(row.get("client_algo_id") or row.get("clientAlgoId") or "").startswith(PREFIX)
+
+
+def needs_sync(plan: dict[str, Any], open_ids: set[int], quantity: Decimal | None) -> bool:
+    """Elimizdeki hesap görüntüsüyle karar: her şey yerindeyse borsaya hiç istek atılmaz (hız sınırı)."""
+    orders = plan.get("ticket_orders")
+    if not orders:
+        return False
+    if quantity is None:
+        return True
+    sizes = {item["id"]: Decimal(item["quantity"]) for item in manual_tickets.read_tickets(plan)}
+    if sum(sizes.values(), Decimal(0)) > quantity:
+        return True
+    return any(ticket_id not in sizes or int(order["algo_id"]) not in open_ids or Decimal(order["quantity"]) != sizes[ticket_id]
+               for ticket_id, entry in orders.items() for order in entry.values())
 
 
 def lock_for(plan: dict[str, Any]) -> asyncio.Lock:
@@ -58,13 +77,24 @@ async def _cancel(client: Any, symbol: str, algo_id: int) -> bool:
 
 
 async def _place(client: Any, plan: dict[str, Any], kind: str, price: Decimal, quantity: Decimal) -> dict[str, Any]:
-    client_id = f"kt-tk-{uuid.uuid4().hex[:20]}"
-    result = await client.signed("POST", "/fapi/v1/algoOrder", {
+    client_id = f"{PREFIX}{uuid.uuid4().hex[:20]}"
+    params = {
         "algoType": "CONDITIONAL", "symbol": str(plan["symbol"]).upper(),
         "side": "SELL" if plan.get("direction") == "LONG" else "BUY", "type": KINDS[kind],
         "triggerPrice": format(price, "f"), "quantity": format(quantity, "f"), "reduceOnly": "true",
         "workingType": "MARK_PRICE", "priceProtect": "TRUE", "clientAlgoId": client_id,
-    })
+    }
+    try:
+        result = await client.signed("POST", "/fapi/v1/algoOrder", params)
+    except _errors() as exc:
+        if not getattr(exc, "unknown_execution", False):
+            raise
+        # Sonuç belirsiz: emir borsaya girdiyse onu sahiplen, yoksa hata ver.
+        rows = await client.signed("GET", "/fapi/v1/openAlgoOrders", {"symbol": params["symbol"]})
+        rows = rows if isinstance(rows, list) else (rows or {}).get("orders", [])
+        result = next((row for row in rows if row.get("clientAlgoId") == client_id), None)
+        if result is None:
+            raise
     algo_id = int((result or {}).get("algoId") or 0)
     if not algo_id:
         raise TicketProtectionError("Emrin borsaya konduğu doğrulanamadı.")
