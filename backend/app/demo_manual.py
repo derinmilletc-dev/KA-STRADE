@@ -250,6 +250,8 @@ async def _resize_targets(client: Any, state: dict[str, Any], plan: dict[str, An
     """TP1/TP2 miktarları yeni toplama göre yenilenir. Stop ve TP3 tam-kapatma emri olduğu için kendiliğinden kapsar."""
     from . import binance_demo as demo
 
+    if plan.get("no_targets"):
+        return  # sonradan konan tek hedef tam-kapatma emridir; miktarı kendiliğinden kapsar
     close_side = "SELL" if plan.get("direction") == "LONG" else "BUY"
     for index in (1, 2):
         old_id = demo._single_plan_algo_id(plan, f"tp{index}_algo_id")
@@ -266,6 +268,36 @@ async def _resize_targets(client: Any, state: dict[str, Any], plan: dict[str, An
         if not await demo._place_target(client, state, plan, index, price, f"TPA{index}", close_side):
             plan["monitoring_targets"] = sorted({*(plan.get("monitoring_targets") or []), f"TP{index}"})
             plan["protection_status"] = "STOP AKTİF · HEDEF İZLEME"
+
+
+async def _confirm_virtual_entry(client: Any, state: dict[str, Any], symbol: str) -> None:
+    """Sanal hesapta dolum anında bellidir: ilk işlem, arka plan turunu (~10 sn) beklemeden doğrulanır.
+
+    Kanıt kuralları gerçek demo ile aynıdır (dolum kaydı + ayrı pozisyon okuması); yalnız beklemesi yoktur."""
+    from . import binance_demo as demo
+    from . import demo_virtual
+    from .v21_demo import _next_provenance_reconciliation_cycle
+
+    if not demo_virtual.is_virtual(str(getattr(client, "api_key", "") or "")):
+        return
+    waiting = [plan for plan in state.get("plans", {}).values()
+               if isinstance(plan, dict) and str(plan.get("symbol") or "").upper() == symbol and plan.get("entry_order_id")
+               and plan.get("status") not in CLOSED and not demo.can_mutate_lifecycle(plan)]
+    if not waiting:
+        return
+    trades = demo.response_rows(await client.signed("GET", "/fapi/v1/userTrades", {"symbol": symbol}))
+    for plan in waiting:
+        fills = [row for row in trades if str(row.get("orderId")) == str(plan["entry_order_id"])]
+        cycle = _next_provenance_reconciliation_cycle(state)
+        total = Decimal(0)
+        for row in sorted(fills, key=lambda item: int(item["id"])):
+            total += Decimal(str(row["qty"]))
+            demo.record_entry_trade_observation(
+                state, symbol=symbol, position_side="BOTH", order_id=row["orderId"],
+                client_order_id=plan.get("entry_client_order_id"), trade_id=row["id"],
+                last_fill_quantity=row["qty"], cumulative_fill_quantity=total, observation_cycle=cycle)
+    await demo.confirm_provenance_from_snapshot(
+        state, await demo.account_snapshot(client), _next_provenance_reconciliation_cycle(state))
 
 
 async def _add_ticket(request: Request, client: Any, symbol: str, data: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]:
@@ -447,6 +479,10 @@ async def ticket_open(request: Request, body: OrderBody) -> dict[str, Any]:
         if worse > body.max_slippage_pct:
             raise HTTPException(409, f"Fiyat %{worse:.2f} aleyhine değişti; emir gönderilmedi.")
     if any(str(row.get("symbol")).upper() == symbol for row in snapshot.get("positions", [])):
+        try:
+            await _confirm_virtual_entry(client, state, symbol)
+        except demo.BinanceDemoError as exc:
+            raise demo.safe_exchange_error(exc) from exc
         return await _add_ticket(request, client, symbol, data, snapshot)
     fields = set(demo.DemoOrderRequest.model_fields)
     try:
@@ -463,6 +499,17 @@ async def ticket_open(request: Request, body: OrderBody) -> dict[str, Any]:
         if demo.entry_risk(spec) > limit + 1e-6:
             raise HTTPException(422, "Tahmini Stop kaybı işlem başına risk limitini aşıyor.")
     result = await demo.execute_demo_order(request.app, order, source="MANUAL", request=request)
+    try:
+        await _confirm_virtual_entry(client, state, symbol)
+    except (demo.BinanceDemoError, KeyError, TypeError, ValueError, ArithmeticError):
+        pass  # emir açıldı; doğrulamayı arka plan turu tamamlar
+    target = _num(data.get("single_target"))
+    if target and target > 0 and order.no_targets and order.order_type == "MARKET":
+        # Kullanıcı tek hedef yazdıysa yalnız o konur; 2. ve 3. hedef uydurulmaz. Konamazsa işlem açık kalır, sebebi söylenir.
+        try:
+            await demo.demo_move_targets(request, demo.MoveTargetsRequest(symbol=symbol, tp1=target, confirmation="DEMO HEDEF GÜNCELLE"))
+        except HTTPException as exc:
+            result = {**result, "target_problem": str(exc.detail)}
     return {**result, "added": False}
 
 

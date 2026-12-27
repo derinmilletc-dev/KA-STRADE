@@ -6,6 +6,8 @@ import {API_BASE} from './api'
 import {fetchWithTimeout} from '../../master-trade-request'
 import {useLiveCandles} from '../../useLiveCandles'
 import {useBookTicker} from '../../useBookTicker'
+import {closeEstimate} from './live-quote'
+import {useLiveQuotes} from './useLiveQuotes'
 import {currentLang} from '../../i18n'
 import {
   EXPIRY_CHOICES, SLIPPAGE_CHOICES, DEFAULT_SLIPPAGE, priceFreshness, seenPrice, fillNote, TARGET_CHOICES, TRAIL_CHOICES, breakevenReady, buildDraft, liquidationGap, movingAverage, repriceProblem, checkTicket, conflictNote, formatPx, chartPriceFormat, formatUsd, handleProblem, limitFromPct, limitProblem,
@@ -23,7 +25,7 @@ import './order-form.css'
 export type CoinRow = {symbol: string; display: string; price: number; change: number; volume: number}
 export type ManualOrder = {
   symbol: string; direction: Side; order_type: 'MARKET' | 'LIMIT'; margin_usdt: number; leverage: number; limit_price: number | null
-  stop_loss: number | null; no_stop?: true; no_targets?: true; tp1?: number; tp2?: number; tp3?: number; tp_split: '60-20-20'; limit_expiry_minutes: 60 | 240 | 1440 | null; intent_id: string
+  stop_loss: number | null; no_stop?: true; no_targets?: true; single_target?: number; tp1?: number; tp2?: number; tp3?: number; tp_split: '60-20-20'; limit_expiry_minutes: 60 | 240 | 1440 | null; intent_id: string
   // Piyasa emrinde: ekranda görülen alış/satış fiyatı ve izin verilen en kötü kayma (%). Sunucu gönderimden hemen önce doğrular.
   seen_price?: number; max_slippage_pct?: number
 }
@@ -36,7 +38,7 @@ type Props = {
   oneClick: boolean; onOneClick: (value: boolean) => Promise<void>
   // confirmed=true: kullanıcı az önce onay kutusunda onayladı. false: "tek tıkla" ayarına güvenilir (sunucu ayarı doğrular).
   // Sonuç: added=true ise aynı coine ayrı işlem eklendi; false ise yeni pozisyon açıldı.
-  onOrder: (order: ManualOrder, confirmed: boolean) => Promise<{added: boolean; fill?: unknown}>
+  onOrder: (order: ManualOrder, confirmed: boolean) => Promise<{added: boolean; fill?: unknown; targetProblem?: string}>
   onClose: (symbol: string, side: Side, confirmed: boolean) => Promise<void>
   onProtection: (planId: string, change: ProtectionChange, confirmed: boolean) => Promise<void>
   onCancelPending: (planId: string, confirmed: boolean) => Promise<void>
@@ -82,7 +84,7 @@ const parse = (rows: unknown): Candle[] => (Array.isArray(rows) ? rows : []).map
   return {time: Number(item.time), open: Number(item.open), high: Number(item.high), low: Number(item.low), close: Number(item.close), volume: Number(item.volume ?? 0)}
 }).filter(candle => [candle.time, candle.open, candle.high, candle.low, candle.close].every(Number.isFinite))
 const errorText = (error: unknown) => {
-  const raw = error instanceof Error ? error.message.trim() : ''
+  const raw = error instanceof Error ? error.message.trim().replace(/^LIVE HTTP \d+:\s*/, '') : ''
   if (!raw) return 'İşlem tamamlanamadı. Tekrar dene.'
   const text = raw.toLowerCase()
   if (/insufficient|yetersiz|not enough|-2019|-2018/.test(text) && /margin|marj|teminat|balance|bakiye/.test(text)) return `Yetersiz teminat: kullanılabilir bakiye bu işlem için yetmiyor. Marjini azalt ya da bakiye ekle. (${raw})`
@@ -108,31 +110,29 @@ const writeFlag = (name: string, value: boolean) => { try { window.localStorage.
 
 // Son seçimler (marjin, kaldıraç, stop, hedef) bu cihazda hatırlanır; bozuk/eski kayıt varsayılana düşer.
 const PREFS_KEY = 'mmt-order-prefs'
-type OrderPrefs = {margin: string; leverage: string; stopPct: number; targetSet: number; slippage: number}
+type OrderPrefs = {margin: string; leverage: string; stopPct: number; slippage: number}
 const readPrefs = (storageKey: string): OrderPrefs => {
-  const fallback: OrderPrefs = {margin: '25', leverage: '5', stopPct: 0, targetSet: 0, slippage: DEFAULT_SLIPPAGE}
+  const fallback: OrderPrefs = {margin: '25', leverage: '5', stopPct: 0, slippage: DEFAULT_SLIPPAGE}
   try {
     const raw = JSON.parse(window.localStorage.getItem(storageKey) || 'null') as Partial<OrderPrefs> | null
     if (!raw || typeof raw !== 'object') return fallback
     const margin = typeof raw.margin === 'string' && /^\d+(\.\d+)?$/.test(raw.margin) && Number(raw.margin) >= 5 && Number(raw.margin) <= 100000 ? raw.margin : fallback.margin
     const leverage = typeof raw.leverage === 'string' && /^\d+$/.test(raw.leverage) && Number(raw.leverage) >= 1 && Number(raw.leverage) <= 50 ? raw.leverage : fallback.leverage
     const stopPct = typeof raw.stopPct === 'number' && (raw.stopPct === 0 || (raw.stopPct >= 0.1 && raw.stopPct <= 50)) ? raw.stopPct : fallback.stopPct
-    const targetSet = Number.isInteger(raw.targetSet) && Number(raw.targetSet) >= 0 && Number(raw.targetSet) <= TARGET_CHOICES.length ? Number(raw.targetSet) : fallback.targetSet
     const slippage = (SLIPPAGE_CHOICES as readonly number[]).includes(Number(raw.slippage)) ? Number(raw.slippage) : fallback.slippage
-    return {margin, leverage, stopPct, targetSet, slippage}
+    return {margin, leverage, stopPct, slippage}
   } catch { return fallback }
 }
 
 type Handle = {key: string; kind: LevelKind; price: number; side: Side; planId: string; symbol: string; ghost: boolean}
 type Group = {position: OpenPosition; planId: string | null; tickets: Ticket[]}
-type AskWhy = 'nostop' | 'large'
+type AskWhy = 'large'
 type Ask = {kind: 'order'; order: ManualOrder; add: boolean; why?: AskWhy | null} | {kind: 'close'; position: OpenPosition} | {kind: 'ticket'; group: Group; ticket: Ticket} | {kind: 'closeAll'} | {kind: 'level'; handle: Handle; price: number} | {kind: 'cancel'; id: string; symbol: string}
   | {kind: 'action'; text: string; button: string; okText: string; run: (confirmed: boolean) => Promise<void>} | {kind: 'daily'}
 
 export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice, onPreview, intro, onIntroAck, demo}: Props) {
-  // Demo'da tutar/kaldıraç hatırlaması ve günlük sınır sorusu canlıdan ayrı tutulur: demo ayarı gerçek hesaba taşınmaz.
+  // Demo'da tutar/kaldıraç hatırlaması canlıdan ayrı tutulur: demo ayarı gerçek hesaba taşınmaz.
   const prefsKey = demo ? 'mmt-demo-order-prefs' : PREFS_KEY
-  const dailyAskedKey = demo ? 'mmt-demo-daily-asked' : 'mmt-daily-asked'
   const notReadyText = demo ? 'Demo işlem şu an hazır değil.' : 'Canlı işlem şu an hazır değil.'
   const [symbol, setSymbol] = useState(initialSymbol || 'BTCUSDT')
   const [interval, setIntervalValue] = useState<(typeof INTERVALS)[number]>('15m')
@@ -141,7 +141,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [leverage, setLeverage] = useState(prefs.leverage)
   const [stopPct, setStopPct] = useState<number>(prefs.stopPct)
   const [slippage, setSlippage] = useState<number>(prefs.slippage)   // piyasa emrinde izin verilen en kötü kayma, %
-  const [targetSet, setTargetSet] = useState(prefs.targetSet)   // TARGET_CHOICES sırası; TARGET_CHOICES.length = hedefsiz
+  const [targetSet, setTargetSet] = useState<number>(TARGET_CHOICES.length)   // TARGET_CHOICES sırası; .length = hedefsiz. Kullanıcı açmadıkça hedef konmaz, seçim de hatırlanmaz.
   const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT'>('MARKET')
   const [limitText, setLimitText] = useState('')
   const [expiry, setExpiry] = useState<Expiry>(null)
@@ -178,13 +178,14 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [targetTexts, setTargetTexts] = useState<[string, string, string]>(['', '', ''])
   const [editing, setEditing] = useState<'margin' | 'leverage' | null>(null)   // özel değer kutusu açık
   const [advOpen, setAdvOpen] = useState(() => readFlag('mmt-adv-open', false))
-  const skipAsk = useRef<{nostop: boolean; large: boolean}>({nostop: false, large: false})   // bu oturumda tekrar sorma
+  const skipAsk = useRef<{large: boolean}>({large: false})   // bu oturumda tekrar sorma
   const [busy, setBusy] = useState(false)
   const [sending, setSending] = useState(0)   // sıradaki emir sayısı (art arda basışlar)
   const queue = useRef<Array<{order: ManualOrder; confirmed: boolean}>>([])
   const chimeRef = useRef<() => void>(() => undefined)
   const draining = useRef(false)
   const [note, setNote] = useState<{tone: 'ok' | 'bad'; text: string} | null>(null)
+  useEffect(() => { if (note?.tone !== 'ok') return; const timer = window.setTimeout(() => setNote(null), 2000); return () => window.clearTimeout(timer) }, [note])   // başarı yazısı kendiliğinden kaybolur
   const [base, setBase] = useState<{key: string; candles: Candle[]; error: boolean} | null>(null)
   const [drag, setDrag] = useState<{key: string; price: number} | null>(null)
   const [layoutTick, setLayoutTick] = useState(0)
@@ -192,8 +193,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [showVol, setShowVol] = useState(() => readFlag('mmt-vol', true))
   const [sound, setSound] = useState(() => readFlag('mmt-sound', true))
   useEffect(() => {
-    try { window.localStorage.setItem(prefsKey, JSON.stringify({margin, leverage, stopPct, targetSet, slippage})) } catch { /* depolama kapalı */ }
-  }, [margin, leverage, stopPct, targetSet, slippage])
+    try { window.localStorage.setItem(prefsKey, JSON.stringify({margin, leverage, stopPct, slippage})) } catch { /* depolama kapalı */ }
+  }, [margin, leverage, stopPct, slippage])
   // Sabit Al/Sat çubuğu: yüzen Al/Sat paneli ekrandan çıkınca (aşağı kaydırınca) görünür; istenirse küçültülür.
   const rootRef = useRef<HTMLElement | null>(null)
   const tradeRef = useRef<HTMLDivElement | null>(null)
@@ -208,6 +209,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const hold = useRef<{timer: number; x: number; y: number} | null>(null)
   const [flash, setFlash] = useState(false)   // listeden seçilen pozisyonun seviyeleri kısa süre vurgulanır
   const [lineCard, setLineCard] = useState<{side: Side; y: number} | null>(null)   // giriş çizgisine dokununca açılan kart
+  const [placing, setPlacing] = useState<{planId: string; kind: 'stop' | 'tp1'} | null>(null)   // karttan "Stop/Hedef koy" denince çıkan taslak tutamaç
   const tap = useRef<{x: number; y: number; at: number} | null>(null)
   const [awayFromLatest, setAwayFromLatest] = useState(false)   // grafik son muma bakmıyorsa "güncele dön" çıkar
   const [hoverBar, setHoverBar] = useState<{open: number; high: number; low: number; close: number} | null>(null)
@@ -237,7 +239,13 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const levelRange = useRef<{min: number; max: number; far: number[]} | null>(null)   // stop/hedefler ölçeğe dahil: görünür aralığın dışında kalmasınlar
   const key = `${symbol}|${interval}`
 
-  const open = useMemo(() => readPositions(positions), [positions])
+  // Açık işlemlerin fiyatı ve kâr/zararı anlık yayından akar; yayın yoksa sunucunun son değeri kalır.
+  const served = useMemo(() => readPositions(positions), [positions])
+  const {quotes: liveQuotes, now: quoteNow} = useLiveQuotes(served.map(item => item.symbol), served.length > 0)
+  const open = useMemo(() => served.map(item => {
+    const now = closeEstimate({long: item.side === 'LONG', entry: item.entry, quantity: item.quantity, quote: liveQuotes[item.symbol], nowMs: quoteNow})
+    return now ? {...item, mark: now.exitPrice, pnl: now.pnl} : item
+  }), [served, liveQuotes, quoteNow])
   const pending = useMemo(() => readPending(plans), [plans])
   const mine = open.filter(item => item.symbol === symbol)
   const minePending = pending.filter(item => item.symbol === symbol)
@@ -294,6 +302,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     if (!draft) return null
     return {stop: typedStop ? (Number.isFinite(stopPrice) ? sig(stopPrice) : null) : draft.stop, targets: typedTargets ? typedPrices : draft.targets}
   }
+  // Demo piyasa emrinde yalnız 1. hedef yazıldıysa tek hedef gider; 2 ve 3 uydurulmaz.
+  const singleTarget = demo && orderType === 'MARKET' && typedTargets && Number.isFinite(tp1Price) && !targetTexts[1].trim() && !targetTexts[2].trim() ? sig(tp1Price) : null
   const draftLong = draftFor('LONG')
   const draftShort = draftFor('SHORT')
   const loss = lossAtStop(marginValue, leverageValue, effStopPct)
@@ -303,7 +313,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const previewRequest: PreviewRequest | null = Number.isFinite(entry) && entry > 0 && marginValue > 0 && Number.isFinite(effectiveLeverage) && effectiveLeverage >= 1 ? {
     symbol, order_type: adding ? 'MARKET' : orderType, margin_usdt: marginValue, leverage: effectiveLeverage, reference_price: entry,
     limit_price: !adding && orderType === 'LIMIT' ? entry : null, stop_pct: adding ? 0 : effStopPct,
-    tp_pcts: adding || effTargetPct === null ? [] : [...effTargetPct], tp_split: '60-20-20', max_slippage_pct: slippage,
+    tp_pcts: adding || effTargetPct === null || singleTarget !== null ? [] : [...effTargetPct], tp_split: '60-20-20', max_slippage_pct: slippage,
   } : null
   const previewKey = previewRequest ? JSON.stringify({...previewRequest, reference_price: 0, limit_price: previewRequest.limit_price,
     // Fiyatla girişte yüzde her tikte oynar; anahtar yazılan metne bağlanır, yoksa ön hesap sürekli yenilenir.
@@ -451,13 +461,17 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       if (!plan || !plan.manual) continue
       const add = (kind: HandleKind, value: number | null, ghost = false) => { if (value !== null) result.push({key: `${plan.id}:${kind}`, kind, price: value, side: plan.side, planId: plan.id, symbol: position.symbol, ghost}) }
       if (plan.stop !== null) add('stop', plan.stop)
-      else if (Number.isFinite(position.entry)) add('stop', sig(position.entry * (plan.side === 'LONG' ? 0.98 : 1.02)), true)
+      const draft = placing?.planId === plan.id ? placing.kind : null
+      const from = Number.isFinite(position.mark) && position.mark > 0 ? position.mark : position.entry
+      const near = (up: boolean) => sig(from * (up ? 1.01 : 0.99))
+      if (plan.stop === null && draft === 'stop' && from > 0) add('stop', near(plan.side === 'SHORT'), true)
+      if (plan.targets[0] === null && draft === 'tp1' && from > 0) add('tp1', near(plan.side === 'LONG'), true)
       add('tp1', plan.targets[0]); add('tp2', plan.targets[1]); add('tp3', plan.targets[2])
     }
     // Bekleyen limit emir: çizgisi sürüklenerek fiyatı değiştirilir.
     for (const item of minePending) result.push({key: `${item.id}:limit`, kind: 'limit', price: item.price, side: item.side, planId: item.id, symbol: item.symbol, ghost: false})
     return result
-  }, [mine.map(item => item.planKey).join(','), minePending.map(item => item.id + item.price).join(','), planRecordFor, symbol])  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mine.map(item => item.planKey).join(','), minePending.map(item => item.id + item.price).join(','), planRecordFor, symbol, placing])  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const good = (value: number) => Number.isFinite(value) && value > 0
     const core = [...mine.map(item => item.entry), ...minePending.map(item => item.price), ...handles.filter(item => item.kind === 'limit').map(item => item.price)].filter(good)
@@ -471,7 +485,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const shown = (handle: Handle) => drag && drag.key === handle.key ? drag.price : handle.price
 
   // Çizgiler: açık pozisyonun girişi, stop/hedefler (sürüklerken önizleme), bekleyen limit emirleri ve taslak limit fiyatı.
-  const lineSignature = [typedStop ? stopPriceText : '', typedTargets ? targetTexts[0] : '', mine.map(item => item.planKey + item.entry + item.liquidation).join(','), mineTickets.map(item => item.id + item.entry).join(','), handles.map(item => `${item.key}${shown(item)}`).join(','), minePending.map(item => item.id + item.price).join(','), orderType === 'LIMIT' ? entry : ''].join('|')
+  const lineSignature = [typedStop ? stopPriceText : '', typedTargets ? targetTexts[0] : '', mine.map(item => item.planKey + item.entry + item.liquidation + item.quantity).join(','), lineCard ? mineTickets.map(item => item.id + item.entry).join(',') : '', currentLang(), handles.map(item => `${item.key}${shown(item)}`).join(','), minePending.map(item => item.id + item.price).join(','), orderType === 'LIMIT' ? entry : ''].join('|')
   useEffect(() => {
     const target = series.current
     if (!target) return
@@ -481,9 +495,10 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       if (value === null || value === undefined || !Number.isFinite(value) || value <= 0) return
       lines.current.push(target.createPriceLine({price: value, color, lineWidth: 1, lineStyle: style, axisLabelVisible: label, title}))
     }
-    mineTickets.slice(0, 20).forEach(item => add(item.entry, 'rgba(139,151,167,.45)', '', LineStyle.Dotted, false))   // her işlemin girişi: sade, etiketsiz
-    mine.forEach(item => add(item.entry, '#cbd5e1', mineTickets.length > 1 ? (EN() ? 'Average' : 'Ortalama') : `${sideWord(item.side)} ${EN() ? 'entry' : 'giriş'}`, LineStyle.Solid))
-    mine.forEach(item => { if (item.liquidation > 0) add(item.liquidation, '#ff8a3d', EN() ? 'Liquidation' : 'Likidasyon', LineStyle.SparseDotted) })
+    // Çok işlem açıkken grafik karışmasın: tek ortalama çizgisi; işlemlerin girişleri yalnız çizgiye dokununca görünür.
+    if (lineCard) mineTickets.slice(0, 20).forEach(item => add(item.entry, 'rgba(139,151,167,.45)', '', LineStyle.Dotted, false))   // her işlemin girişi: sade, etiketsiz
+    mine.forEach(item => add(item.entry, item.side === 'LONG' ? '#2f8bff' : '#ff6b63', `${item.side === 'LONG' ? (EN() ? 'BUY' : 'AL') : (EN() ? 'SELL' : 'SAT')} ${formatQty(item.quantity)}`, LineStyle.Dashed))
+    mine.forEach(item => { if (item.liquidation > 0) add(item.liquidation, '#ff8a3d', EN() ? 'LIQ' : 'TASFİYE', LineStyle.SparseDotted) })
     handles.forEach(item => { if (!item.ghost || (drag && drag.key === item.key)) add(shown(item), item.kind === 'stop' ? '#ef5350' : item.kind === 'limit' ? '#f0b429' : '#4aa3ff', '') })   // adı tutamaçta yazıyor
     if (orderType === 'LIMIT' && Number.isFinite(entry)) add(entry, '#f0b429', EN() ? 'Limit (draft)' : 'Limit (taslak)')
     if (typedStop && Number.isFinite(stopPrice)) add(stopPrice, '#ef5350', EN() ? 'Stop (draft)' : 'Stop (taslak)')
@@ -498,7 +513,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     return {
       symbol, direction: side, order_type: orderType, margin_usdt: marginValue, leverage: leverageValue, limit_price: orderType === 'LIMIT' ? sig(entry) : null,
       stop_loss: draft.stop, ...(draft.stop === null ? {no_stop: true as const} : {}),
-      ...(draft.targets === null ? {no_targets: true as const} : {tp1: draft.targets[0], tp2: draft.targets[1], tp3: draft.targets[2]}), tp_split: '60-20-20',
+      ...(draft.targets === null ? {no_targets: true as const} : singleTarget !== null ? {no_targets: true as const, single_target: singleTarget} : {tp1: draft.targets[0], tp2: draft.targets[1], tp3: draft.targets[2]}), tp_split: '60-20-20',
       limit_expiry_minutes: orderType === 'LIMIT' ? expiry : null,
       intent_id: `ui-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
       ...(orderType === 'MARKET' ? {seen_price: sig(seenPrice(side, quote?.bid ?? null, quote?.ask ?? null, price)), max_slippage_pct: slippage} : {}),
@@ -516,7 +531,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
           const result = await onOrder(job.order, job.confirmed)
           if (job.order.order_type === 'MARKET') chimeRef.current()
           const filled = job.order.order_type === 'MARKET' ? fillNote(result.fill) : null
-          setNote({tone: 'ok', text: job.order.order_type === 'LIMIT' ? `${coin(job.order.symbol)} ${job.order.direction === 'LONG' ? (currentLang() === 'en' ? 'Buy' : 'Al') : (currentLang() === 'en' ? 'Sell' : 'Sat')} limit emri gönderildi. Fiyata gelince dolacak.`
+          if (result.targetProblem) setNote({tone: 'bad', text: `${label} işlemi açıldı ama hedef konamadı. ${result.targetProblem}`})
+          else setNote({tone: 'ok', text: job.order.order_type === 'LIMIT' ? `${coin(job.order.symbol)} ${job.order.direction === 'LONG' ? (currentLang() === 'en' ? 'Buy' : 'Al') : (currentLang() === 'en' ? 'Sell' : 'Sat')} limit emri gönderildi. Fiyata gelince dolacak.`
             : `${result.added ? `${label}: yeni işlem eklendi.` : `${label} işlemi açıldı.`}${filled ? ` ${filled}` : ''}`})
         } catch (failure) {
           const skipped = queue.current.length
@@ -537,7 +553,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const applyLevel = useCallback(async (handle: Handle, value: number, confirmed: boolean) => {
     const change: ProtectionChange = handle.kind === 'stop' ? {stop_loss: value} : {[handle.kind]: value}   // limit tutamacı buraya gelmez (act ile)
     setBusy(true); setNote(null)
-    try { await onProtection(handle.planId, change, confirmed); setNote({tone: 'ok', text: `${coin(handle.symbol)} ${KIND_NAME[handle.kind].toLowerCase()} ${formatPx(value)} olarak güncellendi.`}) }
+    try { await onProtection(handle.planId, change, confirmed); setNote({tone: 'ok', text: `${coin(handle.symbol)} ${KIND_NAME[handle.kind].toLowerCase()} ${formatPx(value)} olarak güncellendi.`}); setPlacing(null) }
     catch (failure) { setNote({tone: 'bad', text: errorText(failure)}) } finally { setBusy(false); setDrag(null) }
   }, [onProtection])
 
@@ -599,9 +615,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     if (oneClick) void runAction(run, false, okText); else { setRemember(false); setAsk({kind: 'action', text, button, okText, run}) }
   }
   const today = new Date().toISOString().slice(0, 10)   // sunucu da UTC gününü kullanır
-  // Ekrana her gün ilk girişte bir kez sorulur (Al/Sat'ı beklemez). "Şimdi değil" denirse o gün bu cihazda tekrar sorulmaz;
-  // seçim yapılmazsa genel risk limiti geçerli kalır. Seçim her zaman "Günlük zarar sınırı" satırından değiştirilebilir.
-  // Bilgilendirme kartı: sunucu "okunmadı" diyorsa ilk girişte açılır; günlük sınır sorusu karttan sonra gelir.
+  // Günlük zarar sınırı kendiliğinden sorulmaz; "Günlük zarar sınırı" satırından konur. Seçilmezse genel risk limiti geçerlidir.
+  // Bilgilendirme kartı: yalnız gerçek hesapta, sunucu "okunmadı" diyorsa bir kez açılır.
   const [introOpen, setIntroOpen] = useState(false)
   // Kart/onay penceresi açıkken uygulamanın alt menüsü gizlenir; pencerenin düğmelerinin üstüne binmesin.
   useEffect(() => {
@@ -611,7 +626,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [introBusy, setIntroBusy] = useState(false)
   const [introLocal, setIntroLocal] = useState(false)   // onay gönderildi, sunucu yenilenmeyi beklemeden kart kapansın
   const compact = Boolean(intro?.acknowledged || introLocal)
-  const introPending = Boolean(intro && !intro.acknowledged && !introLocal)
+  const introPending = Boolean(!demo && intro && !intro.acknowledged && !introLocal)
   useEffect(() => { if (introPending) setIntroOpen(true) }, [introPending])
   const ackIntro = async () => {
     if (!intro || !onIntroAck) { setIntroOpen(false); return }
@@ -620,13 +635,6 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     catch (failure) { setNote({tone: 'bad', text: errorText(failure)}) }
     finally { setIntroBusy(false) }
   }
-  const markDailyAsked = () => { try { window.localStorage.setItem(dailyAskedKey, today) } catch { /* depolama kapalı */ } }
-  const dailyAskedToday = () => { try { return window.localStorage.getItem(dailyAskedKey) === today } catch { return false } }
-  useEffect(() => {
-    if (!dailyLimit || dailyLimit.set_today || ask || introPending || introOpen || dailyAskedToday()) return
-    markDailyAsked()
-    openDaily()
-  }, [dailyLimit?.set_today, dailyLimit === null, introPending, introOpen])  // eslint-disable-line react-hooks/exhaustive-deps
   const openDaily = () => {
     setDailyMode(dailyLimit?.mode ?? 'fixed')
     setDailyText(dailyLimit?.mode === 'fixed' && dailyLimit.usdt ? String(dailyLimit.usdt) : '50')
@@ -638,7 +646,6 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     setAsk(null); setBusy(true)
     try {
       await onDailyLimit(dailyMode, dailyMode === 'fixed' ? amount : null)
-      markDailyAsked()
       setNote({tone: 'ok', text: dailyMode === 'none' ? 'Bugün için günlük zarar sınırı yok.' : dailyMode === 'auto' ? `Bugün günlük zarar sınırı otomatik (bakiyenin %${dailyLimit?.auto_pct ?? 5}'i).` : `Bugün günlük zarar sınırı ${amount} USDT.`})
     } catch (failure) { setNote({tone: 'bad', text: `Günlük sınır kaydedilemedi. ${errorText(failure)}`}); return } finally { setBusy(false) }
   }
@@ -664,12 +671,11 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     if (orderType === 'MARKET' && freshness === 'stale') { setNote({tone: 'bad', text: 'Fiyat yenileniyor, canlı fiyat gelince tekrar dene. Emir gönderilmedi.'}); return }
     const order = buildOrder(side)
     if (!order) { setNote({tone: 'bad', text: 'Fiyat henüz gelmedi. Birkaç saniye sonra tekrar dene.'}); return }
-    // Tek tıkla açıksa doğrudan sıraya girer; şu durumlarda yine sorar: çakışma, ters taraftaki limit, stopsuz emir,
-    // kullanılabilir bakiyenin dörtte birinden büyük marjin (bu ikisi "bu oturumda tekrar sorma" ile geçilebilir).
+    // Tek dokunuş açıksa sormadan gider. Demoda hiç istisna yok; gerçek hesapta yalnız üç durumda sorulur: otomatik işlemle çakışma,
+    // ters taraftaki limit ve kullanılabilir bakiyenin dörtte birinden büyük tutar (sonuncusu bu oturumda kapatılabilir).
     const large = available !== null && available > 0 && marginValue > available * 0.25
-    const why: AskWhy | null = outcome.kind !== 'add' && order.stop_loss === null && !skipAsk.current.nostop ? 'nostop'
-      : large && !skipAsk.current.large ? 'large' : null
-    if (oneClick && !conflict && !crossing && !why) enqueue(order, false)
+    const why: AskWhy | null = large && !skipAsk.current.large ? 'large' : null
+    if (oneClick && (demo || !conflict && !crossing && !why)) enqueue(order, false)
     else { setRemember(false); setAsk({kind: 'order', order, add: outcome.kind === 'add', why: oneClick ? why : null}) }
   }
   const pressTicket = (group: Group, ticket: Ticket) => { if (busy) return; if (oneClick) void closeTicketNow(group, ticket, false); else { setRemember(false); setAsk({kind: 'ticket', group, ticket}) } }
@@ -719,7 +725,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
 
   useEffect(() => { if (!full) { setSheet(null); setMenuPrice(null) } }, [full])
   useEffect(() => { setMenuPrice(null) }, [symbol])
-  useEffect(() => { setLineCard(null) }, [symbol, interval, full])
+  useEffect(() => { setLineCard(null); setPlacing(null) }, [symbol, interval, full])
 
   useEffect(() => {
     if (!full) return
@@ -780,7 +786,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     if (dragging.current !== handle.key) return
     dragging.current = null
     const value = drag && drag.key === handle.key ? drag.price : handle.price
-    if (cancelled || Math.abs(value - handle.price) / handle.price < 0.0002) { setDrag(null); return }   // dokunuş ya da çok küçük kayma: değişiklik yok
+    if (cancelled || !handle.ghost && Math.abs(value - handle.price) / handle.price < 0.0002) { setDrag(null); return }   // dokunuş ya da çok küçük kayma: değişiklik yok
     if (handle.kind === 'limit') {
       const record = plans.find(item => String(item.id ?? '') === handle.planId)
       const view = record ? readPlan(record) : null
@@ -820,6 +826,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
       if (gap <= 16 && (!best || gap < best.gap)) best = {side: item.side, y: Number(at), gap}
     }
     setLineCard(best ? {side: best.side, y: best.y} : null)
+    if (!best) setPlacing(null)
   }
   const holdStart = (event: ReactPointerEvent<HTMLDivElement>) => {
     holdEnd()
@@ -850,7 +857,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const active = drag?.key === handle.key
     // Sürüklenen tutamaç her zaman görünür kalır. Görünür alanın dışındaki (uzak) seviye grafiğin kenarında ok ile durur; üst üste binmez.
     if (active) positioned.push({handle, y: Math.min(Math.max(Number(y), 10), height - 10)})
-    else if (Number(y) < 8) { positioned.push({handle, y: 62 + edgeUp * 24, edge: 'up'}); edgeUp += 1 }
+    else if (Number(y) < 8) { positioned.push({handle, y: 70 + edgeUp * 24, edge: 'up'}); edgeUp += 1 }
     else if (Number(y) > height - 8) { positioned.push({handle, y: height - 14 - edgeDown * 24, edge: 'down'}); edgeDown += 1 }
     else positioned.push({handle, y: Number(y)})
   }
@@ -957,7 +964,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         // Yalnız bu fiyatta geçerli olan sunulur (Long için stop aşağıda, hedef yukarıda).
         const fits = (kind: 'stop' | 'tp1') => !handleProblem(kind, position.side, markFor({key: `${view.id}:${kind}`, kind, price: menuPrice, side: position.side, planId: view.id, symbol: position.symbol, ghost: false}), menuPrice)
         if (fits('stop')) menuActions.push({key: `s${view.id}`, tone: 'stop', label: who + tx('Stopu buraya koy', 'Set stop here'), run: () => placeLevel(position, view.id, 'stop', menuPrice)})
-        if (fits('tp1')) menuActions.push({key: `t${view.id}`, tone: 'target', label: who + tx('Hedefi buraya koy', 'Set target here'), run: () => placeLevel(position, view.id, 'tp1', menuPrice)})
+        if (fits('tp1') && (demo || record?.no_targets !== true)) menuActions.push({key: `t${view.id}`, tone: 'target', label: who + tx('Hedefi buraya koy', 'Set target here'), run: () => placeLevel(position, view.id, 'tp1', menuPrice)})
       }
     } else {
       const buy = menuPrice < price
@@ -1037,6 +1044,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
             <button type="button" className="go" disabled={busy} onClick={() => { setLineCard(null); pressClose(item) }}>{tx('Kapat', 'Close')}</button>
             {planId && <button type="button" disabled={busy} onClick={() => { setLineCard(null); act(tx(`${label} pozisyonunun yarısı kapatılacak.`, `Half of the ${label} position will be closed.`), tx('Onayla ve kapat', 'Confirm and close'), tx(`${label} pozisyonunun yarısı kapatıldı.`, `Half of the ${label} position was closed.`), confirmed => onReduce(planId, 50, confirmed)) }}>{tx('Yarısını kapat', 'Close half')}</button>}
             {planId && <button type="button" disabled={busy || !breakevenReady(item, view?.stop ?? null)} onClick={() => { setLineCard(null); act(tx(`${label} stopu giriş fiyatına (${formatPx(item.entry)}) taşınacak.`, `The ${label} stop will move to the entry price (${formatPx(item.entry)}).`), tx('Onayla ve taşı', 'Confirm and move'), tx(`${label} stopu girişe taşındı.`, `${label} stop moved to entry.`), confirmed => onProtection(planId, {stop_loss: sig(item.entry)}, confirmed)) }}>{tx('Stop = giriş', 'Stop to entry')}</button>}
+            {planId && view?.stop === null && <button type="button" disabled={busy} onClick={() => { setLineCard(null); setPlacing({planId, kind: 'stop'}) }}>{tx('Stop koy', 'Set stop')}</button>}
+            {planId && view?.targets.every(value => value === null) && (demo || record?.no_targets !== true) && <button type="button" disabled={busy} onClick={() => { setLineCard(null); setPlacing({planId, kind: 'tp1'}) }}>{tx('Hedef koy', 'Set target')}</button>}
           </div>
         </div>
       })()}
@@ -1057,7 +1066,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         style={{top: Math.max(0, y - 10)}} role="slider" tabIndex={0} aria-label={`${KIND_NAME[handle.kind]} seviyesi, sürükle`} aria-valuenow={shown(handle)}
         onPointerDown={event => startDrag(event, handle)} onPointerMove={event => moveDrag(event, handle)}
         onPointerUp={() => endDrag(handle, false)} onPointerCancel={() => endDrag(handle, true)}>
-        <GripHorizontal aria-hidden="true"/><span>{edge ? (edge === 'up' ? '▲ ' : '▼ ') : ''}{handle.ghost ? 'Stop ekle' : handle.kind === 'limit' ? (english ? `${handle.side === 'LONG' ? 'Buy' : 'Sell'} limit` : `Limit ${handle.side === 'LONG' ? 'Al' : 'Sat'}`) : KIND_NAME[handle.kind]}</span><b>{formatPx(shown(handle))}</b>
+        {handle.ghost && <GripHorizontal aria-hidden="true"/>}<span data-i18n-skip>{edge ? (edge === 'up' ? '▲ ' : '▼ ') : ''}{handle.ghost ? (handle.kind === 'stop' ? tx('Stop: sürükle', 'Stop: drag') : tx('Hedef: sürükle', 'Target: drag')) : handle.kind === 'limit' ? (handle.side === 'LONG' ? 'BUY LIMIT' : 'SELL LIMIT') : handle.kind === 'stop' ? 'SL' : handles.some(item => item.planId === handle.planId && (item.kind === 'tp2' || item.kind === 'tp3')) ? handle.kind.toUpperCase() : 'TP'}</span>{(edge || handle.ghost || drag?.key === handle.key) && <b>{formatPx(shown(handle))}</b>}
       </div>)}
       {full && <div className="fsDock">
         <PositionStrip items={mine.map(item => ({key: item.side, side: item.side, pnl: item.pnl}))} money={money} busy={busy} tx={tx} onOther={pickCoin}
@@ -1218,7 +1227,6 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
           </div></div>}
         </div>
       </details>}
-      {!adding && !typedTargets && !typedStop && noTargets && stopPct === 0 && !compact && <p className="mmtWarn" role="status">Stop da hedef de yok: pozisyon kendiliğinden kapanmaz, yalnız sen kapatırsın.</p>}
       {adding && <p className="mmtInfo" role="status">{`${coin(symbol)}: ${sideWord(mine[0].side)} işlemler açık. Her basış yeni işlem ekler (${margin} USDT, ${mine[0].leverage ?? '—'}x); stop ve hedef ortak, grafikte sürükle.`}</p>}
       {!adding && pendingOnCoin && <p className="mmtWarn" role="status">{coin(symbol)} için bekleyen limit emir var; dolmasını bekle ya da iptal et.</p>}
       {conflict && <p className="mmtWarn" role="status">{conflict}</p>}
@@ -1262,7 +1270,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
           <li><b>Stop piyasa emriyle kapanır.</b> Gösterilen kayıp komisyon ve kayma payı dahildir; çok hızlı bir harekette stop daha kötü fiyattan dolabilir.</li>
           <li><b>Miktar adım adım alınır.</b> Borsa her coini belli adımlarla satar (BTC 0,001). Seçtiğin teminat aşağı yuvarlanabilir; kalan bakiyende kalır.</li>
           <li><b>Günlük sınır her gece sıfırlanır.</b> Sıfırlanma 00:00 UTC'dedir. Kapanan işlemler komisyon ve fonlamayla, açık zarar da sınıra sayılır; sınır dolunca yeni işlem açılmaz.</li>
-          <li><b>Tek tık açıkken emir sorulmadan gider.</b> Stop'suz ya da bakiyenin dörtte birinden büyük emirlerde yine de sorulur.</li>
+          <li><b>Tek tık açıkken emir sorulmadan gider.</b> Bakiyenin dörtte birinden büyük emirlerde yine de sorulur.</li>
         </ol>
         <p className="mmtIntroFoot">Bu kartı özetin yanındaki <Info aria-hidden="true"/> düğmesinden tekrar açabilirsin.</p>
         <div className="mmtAskBtns">
@@ -1313,7 +1321,6 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
             : `${english ? 'worst case' : 'en kötü durum'} −${money(side.max_loss_usdt ?? NaN)} USDT`)
           return <p className="mmtAskSum" data-i18n-skip>{parts.join(' · ')}</p>
         })()}
-        {ask.kind === 'order' && ask.why === 'nostop' && <p className="mmtWarn">Stop yok: fiyat ters giderse teminatın tamamını kaybedebilirsin.</p>}
         {ask.kind === 'order' && ask.why === 'large' && <p className="mmtWarn" data-i18n-skip>{english
           ? `This order uses ${Math.round(ask.order.margin_usdt / Math.max(available ?? 1, 1e-9) * 100)}% of your available balance.`
           : `Bu emir kullanılabilir bakiyenin %${Math.round(ask.order.margin_usdt / Math.max(available ?? 1, 1e-9) * 100)}'ini kullanıyor.`}</p>}

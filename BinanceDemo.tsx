@@ -619,6 +619,8 @@ export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymb
     if (lastNotificationId.current === null) { lastNotificationId.current = newest.id;return }
     if (newest.id === lastNotificationId.current) return
     lastNotificationId.current = newest.id
+    // Kendi açıp kapattığın işlemin ara kayıtları bildirim değildir (dolum ve hata bildirimleri kalır).
+    if (newest.kind === 'POSITION_MISSING' || newest.kind === 'POSITION_OPEN') return
     if (v21?.settings.notifications && 'Notification' in window && Notification.permission === 'granted') {
       // Android Chrome'da `new Notification` hata fırlatır ve sayfayı çökertir; servis çalışanıyla göster, olmazsa sessiz geç.
       const options = {body:newest.message,tag:newest.id}
@@ -1185,7 +1187,7 @@ export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymb
         </section>
       </section>
     })()}
-    {masterTab === 'pozisyonlar' && !isolatedRisk && <DemoPositions account={account} configured={Boolean(status?.configured)} apiCall={apiCall} onRefresh={async () => { await refreshStatus(); await refreshAccount(true) }}/>}
+    {masterTab === 'pozisyonlar' && !isolatedRisk && <DemoPositions onNew={() => onMasterTab?.('canli')} account={account} configured={Boolean(status?.configured)} apiCall={apiCall} onRefresh={async () => { await refreshStatus(); await refreshAccount(true) }}/>}
     {masterTab === 'baglanti' && !isolatedRisk && <DemoConnection virtual={Boolean(status?.virtual)} onReload={async () => { await refreshStatus(); await refreshAccount(true); await refreshV21(true) }} onTab={onMasterTab} connected={Boolean(status?.connected)} configured={Boolean(status?.configured)} busy={busy || v21Busy} error={status?.last_error} lastChecked={status?.last_checked} events={status?.events || []}
       credentials={demoCredentials} onCredentials={setDemoCredentials} onTest={testDemoKeys} onSave={testDemoConnection} onDisconnect={disconnectDemo}
       positions={account?.positions || []} plans={account?.plans || []} wallet={account?.wallet_balance} available={account?.available_balance} dailyPnl={v21?.daily.realized_pnl}/>}

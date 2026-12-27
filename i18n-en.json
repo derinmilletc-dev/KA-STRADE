@@ -11860,7 +11860,13 @@
   "Günlük sınır her gece sıfırlanır.": "The daily limit resets every night.",
   "Sıfırlanma 00:00 UTC'dedir. Kapanan işlemler komisyon ve fonlamayla, açık zarar da sınıra sayılır; sınır dolunca yeni işlem açılmaz.": "It resets at 00:00 UTC. Closed trades count with fees and funding, open loss counts too; when the limit is reached no new trades open.",
   "Tek tık açıkken emir sorulmadan gider.": "With one-tap on, orders go without asking.",
-  "Stop'suz ya da bakiyenin dörtte birinden büyük emirlerde yine de sorulur.": "Orders without a stop or larger than a quarter of your balance are still confirmed.",
+  "Bakiyenin dörtte birinden büyük emirlerde yine de sorulur.": "Orders larger than a quarter of your balance are still confirmed.",
+  "Hedef, güncel fiyatın kâr tarafında olmalı (yoksa hemen tetiklenir).": "The target must be on the profit side of the current price (otherwise it triggers right away).",
+  "Bu işlemde tek hedef kullanılır; hedefi tek fiyat olarak gir.": "This trade uses a single target; enter one price.",
+  "Hedef zaten bu fiyatta.": "The target is already at this price.",
+  "Eski hedef borsadan kaldırılamadı; hiçbir şey değişmedi.": "The old target could not be removed; nothing changed.",
+  "Yeni hedef kurulamadı; eski hedef geri kuruldu.": "The new target could not be set; the old target was restored.",
+  "Yeni hedef kurulamadı; işlem şu an hedefsiz.": "The new target could not be set; the trade has no target now.",
   "Bu kartı özetin yanındaki": "You can reopen this card with the",
   "düğmesinden tekrar açabilirsin.": "button next to the summary.",
   "Okudum, anladım": "I've read and understood",
@@ -13213,6 +13219,14 @@
   [
    "{} {} · {} gerçekleşti · bölüm {} · toplam {} · pozisyon açık",
    "{} {} · {} filled · section {} · total {} · position open"
+  ],
+  [
+   "{} işlemi açıldı ama hedef konamadı. {}",
+   "{} opened, but the target could not be set. {}"
+  ],
+  [
+   "{} hedef {}.",
+   "{} target {}."
   ],
   [
    "{} Stop kurulamadı; Demo pozisyon güvenlik için kapatılıyor.",

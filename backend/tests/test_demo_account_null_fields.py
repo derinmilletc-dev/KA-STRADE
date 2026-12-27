@@ -83,3 +83,13 @@ def test_closing_right_after_a_limit_fill_does_not_lock_the_coin():
     state = {"plans": {"a": waiting(1), "b": waiting(2)}}
     asyncio.run(binance_demo._close_filled_waiting_plans(Client(), state, "BTCUSDT", "u1"))
     assert state["plans"]["a"]["status"] == "KAPANDI" and state["plans"]["b"]["status"] == "DOLUM BEKLİYOR"
+
+
+def test_waiting_limit_order_elsewhere_does_not_break_a_new_stop_or_target():
+    plan = {"id": "a", "symbol": "BTCUSDT", "status": "OPEN", "position_status": "OPEN", "protection_ids": []}
+    waiting = {"id": "b", "symbol": "SOLUSDT", "status": "DOLUM BEKLİYOR", "position_status": "PENDING"}
+    algo = {"algoId": 7, "symbol": "BTCUSDT", "type": "STOP_MARKET", "side": "BUY", "algoStatus": "NEW"}
+    assert binance_demo._validate_new_protection_identity(plan, algo, [plan, waiting], expected_type="STOP_MARKET", expected_side="BUY") == 7
+    plan.update(protection_ids=[7], stop_algo_id=7)
+    snapshot = {"open_algo_orders_available": True, "open_algo_orders": [{"algo_id": 7, "symbol": "BTCUSDT", "type": "STOP_MARKET", "side": "BUY", "status": "NEW"}]}
+    binance_demo._protection_classification(plan, snapshot, plans=[plan, waiting])  # eskiden TypeError

@@ -267,3 +267,28 @@ def test_virtual_orders_keep_working_while_binance_blocks_the_server(app):
             await algo(api, "STOP_MARKET", "90", closePosition="true")
             return await positions(api)
         assert run(flow())
+
+
+def test_target_added_later_closes_the_whole_position(app):
+    """Hedefsiz açılan işleme sonradan tek hedef konur ve taşınır; tam-kapatma emri olduğu için miktar taşımaz."""
+    from decimal import Decimal as D
+
+    api = client()
+    plan = {"id": "planid1", "symbol": "BTCUSDT", "source": "MANUAL", "status": "OPEN", "position_status": "OPEN", "no_targets": True,
+            "targets": [], "protection_ids": []}
+    state = {"plans": {"planid1": plan}, "events": []}
+
+    async def flow():
+        await open_account(app)
+        await order(api)
+        with patch.object(binance_demo, "persist_runtime"):
+            for price in (110, 120):
+                await binance_demo._set_single_target(api, state, plan, {1: price}, D("0.1"), D("100"), True, "SELL")
+        return (await account_algos(api))
+
+    async def account_algos(api):
+        return await api.signed("GET", "/fapi/v1/openAlgoOrders", {"symbol": "BTCUSDT"})
+
+    algos = run(flow())
+    assert [(a["triggerPrice"], a["closePosition"]) for a in algos] == [("120", True)]
+    assert plan["targets"] == ["120"] and plan["protection_ids"] == [plan["tp1_algo_id"]]

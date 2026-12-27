@@ -2704,7 +2704,7 @@ def _snapshot_has_target(snapshot: dict[str, Any], symbol: str, algo_id: int, si
 
 async def _place_target(
     client: BinanceDemoClient, state: dict[str, Any], plan: dict[str, Any], index: int,
-    price: Decimal, kind: str, close_side: str,
+    price: Decimal, kind: str, close_side: str, whole: bool = False,
 ) -> int | None:
     """Place one take-profit leg (TP1/TP2 partial reduce-only, TP3 closePosition) and confirm it on the exchange."""
     symbol = str(plan["symbol"]).upper()
@@ -2713,7 +2713,7 @@ async def _place_target(
         "priceProtect": "TRUE", "type": "TAKE_PROFIT_MARKET", "triggerPrice": decimal_text(price),
         "clientAlgoId": new_client_id(kind),
     }
-    if index == 3:
+    if index == 3 or whole:
         params["closePosition"] = "true"
     else:
         params["quantity"] = str(plan.get(f"tp{index}_quantity"))
@@ -2767,6 +2767,38 @@ async def move_demo_targets(
             STOP_MOVE_DONE_AT[key] = time.monotonic()
 
 
+async def _set_single_target(
+    client: BinanceDemoClient, state: dict[str, Any], plan: dict[str, Any], new_targets: dict[int, float],
+    tick: Decimal, mark: Decimal, long_side: bool, close_side: str,
+) -> dict[str, Any]:
+    """Hedefsiz açılan işleme sonradan konan tek hedef (MetaTrader'daki T/P): fiyata gelince pozisyonun tamamını kapatır."""
+    symbol = str(plan["symbol"]).upper()
+    if set(new_targets) != {1}:
+        raise BinanceDemoError("Bu işlemde tek hedef kullanılır; hedefi tek fiyat olarak gir.", http_status=422)
+    price = round_tick(Decimal(str(new_targets[1])), tick)
+    if (price <= mark) if long_side else (price >= mark):
+        raise BinanceDemoError("Hedef, güncel fiyatın kâr tarafında olmalı (yoksa hemen tetiklenir).", http_status=422)
+    previous = [Decimal(str(value)) for value in plan.get("targets") or []][:1]
+    if previous == [price]:
+        raise BinanceDemoError("Hedef zaten bu fiyatta.", http_status=422)
+    old_id = _single_plan_algo_id(plan, "tp1_algo_id")
+    if old_id is not None:
+        if not await _delete_algo_confirmed(client, symbol, old_id):
+            raise BinanceDemoError("Eski hedef borsadan kaldırılamadı; hiçbir şey değişmedi.", http_status=409)
+        plan["protection_ids"] = [x for x in (_plan_protection_ids(plan) or set()) if x != old_id]
+        plan["tp1_algo_id"] = None
+        plan["targets"] = []
+    if await _place_target(client, state, plan, 1, price, "TPS1", close_side, whole=True) is None:
+        restored = bool(previous) and await _place_target(client, state, plan, 1, previous[0], "TPR1", close_side, whole=True) is not None
+        plan["targets"] = [decimal_text(previous[0])] if restored else []
+        persist_runtime(state)
+        raise BinanceDemoError("Yeni hedef kurulamadı; " + ("eski hedef geri kuruldu." if restored else "işlem şu an hedefsiz."), http_status=409)
+    plan["targets"] = [decimal_text(price)]
+    add_event(state, "HEDEF GÜNCELLENDİ", f"{symbol} hedef {decimal_text(price)}.")
+    persist_runtime(state)
+    return {"ok": True, "symbol": symbol, "targets": list(plan["targets"]), "changed": [1]}
+
+
 async def _move_demo_targets_locked(
     client: BinanceDemoClient, state: dict[str, Any], plan: dict[str, Any], new_targets: dict[int, float],
 ) -> dict[str, Any]:
@@ -2790,7 +2822,7 @@ async def _move_demo_targets_locked(
     rules = await symbol_rules(client, symbol)
     old = [Decimal(str(value)) for value in plan.get("targets") or []]
     if plan.get("no_targets"):
-        raise BinanceDemoError("Bu işlem hedefsiz açıldı; taşınacak hedef yok.", http_status=409)
+        return await _set_single_target(client, state, plan, new_targets, rules["tick"], mark, long_side, close_side)
     if len(old) != 3:
         raise BinanceDemoError("Plan hedefleri okunamadı; değişiklik yapılmadı.", http_status=409)
     merged = list(old)
@@ -3177,8 +3209,8 @@ def _validate_new_protection_identity(
             continue
         if not _protection_ownership_metadata_valid(candidate):
             return None
-        candidate_ids = _plan_protection_ids(candidate)
-        if new_id in candidate_ids:
+        # Dolmamış limit emrin planında koruma kaydı henüz yoktur (None); başka coindeki stop/hedefi engellememeli.
+        if new_id in (_plan_protection_ids(candidate) or set()):
             return None
     if not _symbol_matches(algo.get("symbol"), str(plan.get("symbol") or "").upper()):
         return None
@@ -3226,8 +3258,7 @@ def _protection_classification(
                 continue
             if not _protection_ownership_metadata_valid(candidate):
                 return "UNKNOWN", [], []
-            candidate_ids = _plan_protection_ids(candidate)
-            if protection_ids.intersection(candidate_ids):
+            if protection_ids.intersection(_plan_protection_ids(candidate) or set()):  # dolmamış limit planında None
                 return "UNKNOWN", [], []
     seen_ids: set[int] = set()
     parsed_orders: list[tuple[int, dict[str, Any]]] = []
