@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react'
-import {Download, Share2} from 'lucide-react'
+import {ChevronDown, Download, Share2} from 'lucide-react'
 import {API_BASE, userSessionToken} from './api'
 import {signText, type Wallet} from './kais-wallet'
 import {cardBlob} from './kais-card'
@@ -75,8 +75,11 @@ export default function KaisPerks({en, wallet, address}: {en: boolean; wallet: W
   }
   const progress = Math.min(100, ((perks.balance ?? 0) / perks.min_kais) * 100)
 
-  return <div className="kcCard kcPerks">
-    <header><b>{L('KAIS üye avantajı', 'KAIS holder perk')}</b><em>{L(`%${perks.discount_pct} indirim`, `${perks.discount_pct}% off`)}</em></header>
+  // İndirim zaten açıksa kart kapalı gelir; yapılacak bir iş varsa açık durur.
+  const settled = Boolean(perks.wallet && perks.eligible && perks.ready)
+  return <details className="kcCard kcPerks" open={!settled}>
+    <summary><b>{L('KAIS üye avantajı', 'KAIS holder perk')}</b><em>{L(`%${perks.discount_pct} indirim`, `${perks.discount_pct}% off`)}{settled && ' ✓'}</em><ChevronDown aria-hidden="true"/></summary>
+    <div className="kcPerksBody">
     <p>{L(`${fmt(perks.min_kais)} KAIS tuttuğun sürece abonelik %${perks.discount_pct} indirimli. Bakiyene her ödemede bakılır.`,
       `Hold ${fmt(perks.min_kais)} KAIS and your subscription is ${perks.discount_pct}% off. Your balance is checked at each payment.`)}</p>
 
@@ -98,5 +101,6 @@ export default function KaisPerks({en, wallet, address}: {en: boolean; wallet: W
       ? <button type="button" className="kcMain" disabled={busy} onClick={() => void verify()}>{busy ? L('Cüzdanında onayla…', 'Approve in your wallet…') : L('Cüzdanımı doğrula', 'Verify my wallet')}</button>
       : <p className="kcHint">{L('Başlamak için yukarıdan cüzdanını bağla, sonra burada doğrula. İmza para göndermez.', 'Connect your wallet above, then verify it here. The signature moves no funds.')}</p>}
     {error && <p className="kcNote bad" role="alert">{error}</p>}
-  </div>
+    </div>
+  </details>
 }

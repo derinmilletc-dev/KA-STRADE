@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
 import {Check, Copy} from 'lucide-react'
 import {currentLang} from './i18n'
-import {poolImpact, COINS, type Coin, DECIMALS, KAIS_MINT, poolInfo, type Pool, execute, fromUnits, mintsFor, order, toUnits, tokenInfo, balances, solPrice, usdToAmount, FEE_SOL, type Balances, type Order, type Side, type TokenInfo} from './kais-swap'
+import {poolImpact, COINS, type Coin, DECIMALS, KAIS_MINT, poolInfo, type Pool, execute, fromUnits, mintsFor, order, toUnits, tokenInfo, balances, solPrice, usdToAmount, quickUsd, FEE_SOL, type Balances, type Order, type Side, type TokenInfo} from './kais-swap'
 import {userSessionToken} from './api'
 import {watchWallets, signSwap, type Wallet} from './kais-wallet'
 import KaisChart from './KaisChart'
@@ -11,7 +11,6 @@ import KaisPerks from './KaisPerks'
 import './kais-coin.css'
 
 const QUICK_SOL = ['0.01', '0.05', '0.1', '0.5']   // SOL fiyatı alınamazsa
-const USD_QUICK = [5, 10, 25, 50]
 const WARN_IMPACT = 5
 const MAX_IMPACT = 30
 
@@ -170,25 +169,26 @@ export default function KaisCoin() {
         {(['buy', 'sell'] as const).map(value => <button key={value} type="button" aria-pressed={side === value} disabled={Boolean(busy)}
           onClick={() => { setSide(value); setAmount(''); setMessage(null) }}>{value === 'buy' ? L('Al', 'Buy') : L('Sat', 'Sell')}</button>)}
       </div>
-      <div className="kcCoins" role="group" aria-label={side === 'buy' ? L('Ödeme coini', 'Pay with') : L('Alacağın coin', 'Receive in')}>
-        <span>{side === 'buy' ? L('Ödeme', 'Pay with') : L('Karşılığında', 'Receive')}</span>
-        {(Object.keys(COINS) as Coin[]).map(value => <button key={value} type="button" aria-pressed={coin === value} disabled={Boolean(busy)}
-          onClick={() => { setCoin(value); setQuote(null); setAmount(''); setMessage(null) }}>{value}</button>)}
-      </div>
       {side === 'buy' && <ol className="kcSteps">{[L('Cüzdan', 'Wallet'), 'SOL', 'KAIS'].map((name, index) =>
         <li key={name} aria-current={index === step ? 'step' : undefined} data-done={index < step && (index === 0 || held != null) || undefined}><i>{index + 1}</i>{name}</li>)}</ol>}
-      <label className="kcField"><span>{L('Vereceğin', 'You pay')}{have != null && <em>{L('Bakiye', 'Balance')}: {fmt(have, side === 'sell' ? 0 : coin === 'SOL' ? 4 : 2)}</em>}</span>
-        <input inputMode="decimal" placeholder="0" value={amount} disabled={Boolean(busy)} onChange={event => { setAmount(event.target.value); setMessage(null) }}/>
-        <b>{inSymbol}</b>
-      </label>
+      <div className="kcField"><span>{L('Vereceğin', 'You pay')}{have != null && <em>{L('Bakiye', 'Balance')}: {fmt(have, side === 'sell' ? 0 : coin === 'SOL' ? 4 : 2)}</em>}</span>
+        <input inputMode="decimal" placeholder="0" value={amount} disabled={Boolean(busy)} aria-label={L('Vereceğin', 'You pay')} onChange={event => { setAmount(event.target.value); setMessage(null) }}/>
+        {side === 'buy' ? <div className="kcCoins" role="group" aria-label={side === 'buy' ? L('Ödeme coini', 'Pay with') : L('Alacağın coin', 'Receive in')}>
+          {(Object.keys(COINS) as Coin[]).map(value => <button key={value} type="button" aria-pressed={coin === value} disabled={Boolean(busy)}
+            onClick={() => { setCoin(value); setQuote(null); setAmount(''); setMessage(null) }}>{value}</button>)}
+        </div> : <b>{inSymbol}</b>}
+      </div>
       <div className="kcQuick">{side === 'buy'
         ? usdReady
-          ? USD_QUICK.map(usd => { const value = usdToAmount(usd, coin, sol)!; return <button key={usd} type="button" aria-pressed={amount === value} disabled={Boolean(busy)} onClick={() => pick(value)}>${usd}</button> })
+          ? quickUsd(pool?.liquidity ?? null, MAX_IMPACT).map(usd => { const value = usdToAmount(usd, coin, sol)!; return <button key={usd} type="button" aria-pressed={amount === value} disabled={Boolean(busy)} onClick={() => pick(value)}>${usd}</button> })
           : QUICK_SOL.map(value => <button key={value} type="button" aria-pressed={amount === value} disabled={Boolean(busy)} onClick={() => pick(value)}>{value}</button>)
         : [25, 50, 75, 100].map(part => <button key={part} type="button" disabled={Boolean(busy) || !max} onClick={() => pick(String(Math.floor(max * part) / 100))}>%{part}</button>)}</div>
       <div className="kcField kcOut"><span>{L('Alacağın', 'You get')}</span>
         <output>{receive != null ? fmt(receive, outDigits) : units ? '…' : '0'}</output>
-        <b>{outSymbol}</b>
+        {side === 'sell' ? <div className="kcCoins" role="group" aria-label={side === 'buy' ? L('Ödeme coini', 'Pay with') : L('Alacağın coin', 'Receive in')}>
+          {(Object.keys(COINS) as Coin[]).map(value => <button key={value} type="button" aria-pressed={coin === value} disabled={Boolean(busy)}
+            onClick={() => { setCoin(value); setQuote(null); setAmount(''); setMessage(null) }}>{value}</button>)}
+        </div> : <b>{outSymbol}</b>}
       </div>
       {quote && <ul className="kcDetail">
         {quote.inUsdValue != null && <li><span>{L('Yaklaşık değeri', 'Approx. value')}</span><b>${fmt(quote.inUsdValue, 2)}</b></li>}
