@@ -187,7 +187,7 @@ export const FAQS: Faq[] = [
     "id": "m1",
     "category": "managed",
     "q": "Kais Yönetsin nedir?",
-    "a": "Kendi Binance Futures hesabını bağlarsın, şartlarını belirlersin ve sözleşmeyi onaylarsın. Kais ekibi senin hesabında işlem açıp kapatır. Para her zaman senin hesabında kalır."
+    "a": "Kendi Binance Futures hesabını bağlarsın, bütçeni seçersin ve sözleşmeyi onaylarsın. Kais ekibi senin hesabında işlem açıp kapatır. Para her zaman senin hesabında kalır."
   },
   {
     "id": "m2",
@@ -199,13 +199,13 @@ export const FAQS: Faq[] = [
     "id": "m3",
     "category": "managed",
     "q": "Zarar edersem ne olur?",
-    "a": "Zarar olabilir ve bunu garanti edemeyiz. Günlük ve aylık kayıp limitlerini sen belirlersin; limit dolunca ekip o gün veya ay yeni işlem açmaz. Limitten fazla kayıp için hiçbir söz verilmez."
+    "a": "Paranın tamamını kaybedebilirsin. Aylık kayıp sınırı yoktur. Günlük limit dolunca ekip o gün yeni işlem açmaz; bu, açık pozisyonlardaki zararı sınırlamaz."
   },
   {
     "id": "m4",
     "category": "managed",
     "q": "Günde ne kadar kazanç beklemeliyim?",
-    "a": "Kazanç sözü yoktur. Günlük hedef yalnızca bir üst sınırdır: 100 USDT için en çok 4 USDT, tutar büyüdükçe aynı oran. Çok yüksek hedefler sistem tarafından reddedilir."
+    "a": "Kazanç sözü yoktur. Ekranda gördüğün rakam bir hedeftir: ücretten sonra bütçenin %20'si. Bu çok yüksek bir hedeftir ve gerçekleşmeyebilir."
   },
   {
     "id": "m5",
@@ -229,7 +229,7 @@ export const FAQS: Faq[] = [
     "id": "m8",
     "category": "managed",
     "q": "Ücret nedir?",
-    "a": "Ücret, ekibe emanet ettiğin tutarın %12'si kadar sabit bir aylık tutardır (örnek: 100 USDT için 12 USDT). Kâr da zarar da olsa ödenir; kazancından pay alınmaz. Ödemeyi \"Hesabım\" sekmesinden kripto ile yaparsın. Her dönem 30 gündür ve kendiliğinden yenilenmez."
+    "a": "Ücret, bütçenin %12'si kadar sabit bir aylık tutardır (örnek: 150 USDT için 18 USDT). Kâr da zarar da olsa ödenir; kazancından pay alınmaz. Ödemeyi \"Hesabım\" sekmesinden kripto ile yaparsın. Her dönem 30 gündür ve kendiliğinden yenilenmez."
   },
   {
     "id": "m9",

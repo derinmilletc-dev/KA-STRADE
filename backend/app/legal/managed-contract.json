@@ -1,13 +1,14 @@
 {
-  "version": "2026-12-26.2",
-  "draft": false,
+  "version": "2026-12-27.1",
+  "draft": true,
   "title": "Kais Yönetsin Hizmet Sözleşmesi",
   "intro": "Bu sözleşme, KaisTrade Kullanıcı Sözleşmesi'ne ek olarak, Binance Futures hesabında işlem açma ve kapatma yetkisini KaisTrade ekibine vermek isteyen üye ile ekip arasındaki kuralları açıkça yazar. Kais Yönetsin hizmetine ilişkin konularda bu sözleşme, diğer konularda Kullanıcı Sözleşmesi geçerlidir. Onaylamadan önce tamamını oku.",
   "summary": [
     "Hesap ve para her zaman sende kalır; ekip para çekemez ve transfer edemez.",
-    "Günlük hedef, kayıp limitleri ve kaldıraç senin seçimindir; ekip bunları aşamaz.",
+    "Sen yalnız bütçeni seçersin; hedef, günlük kayıp limiti ve kaldıraç bütçene göre otomatik belirlenir.",
     "Ekibe emanet ettiğin tutarın en çok %20 fazlası hesabında bulunabilir.",
-    "Kazanç garantisi yoktur; zarar edebilirsin.",
+    "Kazanç garantisi yoktur ve aylık kayıp sınırı yoktur; paranın tamamını kaybedebilirsin.",
+    "Aylık ücret bütçenin %12'sidir ve zarar etsen de ödenir.",
     "İstediğin an onayı geri çekebilirsin."
   ],
   "clauses": [
@@ -38,18 +39,18 @@
     },
     {
       "title": "Emanet tutar ve hesap sınırı",
-      "text": "Ekibe emanet edeceğin tutarı sen belirlersin. Futures hesabındaki bakiye bu tutarın en çok %20 fazlası olabilir; örneğin 100 USDT emanet ediyorsan hesapta en çok 120 USDT bulunmalıdır. Bu sınır, kayıp anlarında emanet ettiğin tutarın dışındaki paranın da kullanılmasını önlemek içindir. Hesabında bu sınırdan fazla para varsa ve bunun sonucunda bir zarar doğarsa, bu zarardan Kais ekibi sorumlu değildir. Kural ihlal edilirse ekip yönetimi durdurma ve yeni işlem açmama hakkını saklı tutar."
+      "text": "Ekibe emanet edeceğin tutarı (bütçeni) sen belirlersin; en az 150 USDT olmalıdır. Futures hesabındaki bakiye bu tutarın en çok %20 fazlası olabilir; örneğin 150 USDT emanet ediyorsan hesapta en çok 180 USDT bulunmalıdır. Bu sınır, kayıp anlarında emanet ettiğin tutarın dışındaki paranın da kullanılmasını önlemek içindir. Hesabında bu sınırdan fazla para varsa ve bunun sonucunda bir zarar doğarsa, bu zarardan Kais ekibi sorumlu değildir. Kural ihlal edilirse ekip yönetimi durdurma ve yeni işlem açmama hakkını saklı tutar."
     },
     {
       "title": "Üyenin şartları",
-      "text": "Aşağıdaki sınırlar üyenin seçimidir ve ekip bunları aşamaz:",
+      "text": "Üye yalnız bütçesini seçer. Aşağıdaki şartlar bütçeden otomatik hesaplanır; üye kaydedip sözleşmeyi onaylayarak bunları kabul eder:",
       "items": [
-        "günlük kâr hedefi ve hedefe ulaşınca durma tercihi,",
-        "günlük kayıp limiti,",
-        "aylık kayıp limiti,",
-        "en yüksek kaldıraç."
+        "aylık kazanç hedefi: ücretten sonra üyeye kalacak tutar bütçenin %20'sidir; ücretle birlikte ekibin hedefi bütçenin %32'sidir,",
+        "günlük hedef: aylık ekip hedefinin otuzda biridir; ulaşılınca o gün yeni işlem açılmaz,",
+        "günlük kayıp limiti: bütçenin (bakiye daha azsa bakiyenin) %3,5'i,",
+        "en yüksek kaldıraç: 5x (500 USDT altındaki bütçede 3x)."
       ],
-      "after": "Sistem gerçekçi olmayan şartları kabul etmez; hedef ve limitler emanet tutara oranlanır. Şartlarını değiştirirsen onay geçersiz olur ve yeniden onaylaman gerekir."
+      "after": "Aylık kayıp sınırı yoktur. Günlük kayıp limiti yalnız yeni işlem açılmasını durdurur; açık pozisyonlardaki zararı sınırlamaz. Daha önce kaydedilmiş şartlar, üye değiştirene kadar geçerlidir. Şartlar değişirse onay geçersiz olur ve yeniden onaylaman gerekir."
     },
     {
       "title": "Ekibin yapamayacakları",
@@ -63,7 +64,7 @@
     },
     {
       "title": "Risk bildirimi",
-      "text": "Vadeli işlemlerde zarar olabilir ve bakiyenin tamamı kaybedilebilir. Kaldıraç kâr ve zararı büyütür. Günlük hedef bir söz değildir, yalnızca üyenin kendi tercihidir. Geçmiş sonuçlar gelecekteki sonucu garanti etmez. Kazanç garantisi verilmez."
+      "text": "Vadeli işlemlerde zarar olabilir ve hesaptaki paranın tamamı kaybedilebilir. Aylık kayıp sınırı yoktur. Kaldıraç kâr ve zararı büyütür. Hedefler ve ekranda gösterilen ay sonu hedef bakiye bir söz değildir; bu hedefler çok yüksektir ve gerçekleşmeyebilir. Geçmiş sonuçlar gelecekteki sonucu garanti etmez. Kazanç garantisi verilmez."
     },
     {
       "title": "Şeffaflık ve kayıt",
@@ -71,7 +72,7 @@
     },
     {
       "title": "Ücret",
-      "text": "Hizmet için, ekibe emanet edilen tutarın %12'si kadar sabit bir aylık ücret alınır (örnek: 100 USDT için 12 USDT, 1.000 USDT için 120 USDT). Ücret işlem sonucundan bağımsızdır: kâr da zarar da olsa ödenir ve kâr payı alınmaz. Ücretin tutarı ve dönemi satın alma ekranında açıkça gösterilir. Ödeme, Kullanıcı Sözleşmesi'nin 10. maddesindeki şartlarla tahsil edilir: kripto para ile NOWPayments üzerinden, 30 günlük dönemler için, otomatik yenileme olmadan. Kripto ödemeler geri alınamaz; iade yalnızca KaisTrade'in kendi kusurundan doğan bir ödeme veya üyelik hatasında ve zorunlu tüketici hakları saklı kalmak üzere değerlendirilir. Emanet tutarın değişirse ücret bir sonraki dönemde yeni tutara göre hesaplanır ve yeni onay istenir."
+      "text": "Hizmet için, ekibe emanet edilen tutarın %12'si kadar sabit bir aylık ücret alınır (örnek: 150 USDT için 18 USDT, 1.000 USDT için 120 USDT). Ücret işlem sonucundan bağımsızdır: kâr da zarar da olsa ödenir ve kâr payı alınmaz; ekranda \"Kais payı\" olarak gösterilen tutar bu sabit ücrettir. Ücretin tutarı ve dönemi satın alma ekranında açıkça gösterilir. Ödeme, Kullanıcı Sözleşmesi'nin 10. maddesindeki şartlarla tahsil edilir: kripto para ile NOWPayments üzerinden, 30 günlük dönemler için, otomatik yenileme olmadan. Kripto ödemeler geri alınamaz; iade yalnızca KaisTrade'in kendi kusurundan doğan bir ödeme veya üyelik hatasında ve zorunlu tüketici hakları saklı kalmak üzere değerlendirilir. Emanet tutarın değişirse ücret bir sonraki dönemde yeni tutara göre hesaplanır ve yeni onay istenir."
     },
     {
       "title": "Durdurma ve sona erme",
