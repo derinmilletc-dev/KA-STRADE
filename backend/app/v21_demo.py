@@ -2115,7 +2115,7 @@ async def reconciliation_loop(application: Any) -> None:
                     state["stream"]["last_sync"] = now_iso()
                     demo_state.update({"connected": True, "last_checked": now_iso(), "last_error": None})
                     changed = False
-                    if demo_virtual.is_virtual(client.api_key):
+                    if demo_virtual.is_virtual(str(getattr(client, "api_key", "") or "")):
                         for event in await demo_virtual.fill_events(client.api_key):
                             changed |= bool(process_stream_event(state, event, demo_state))
                     if has_demo_plans:

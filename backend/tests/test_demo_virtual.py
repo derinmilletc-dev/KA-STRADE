@@ -216,3 +216,19 @@ def test_status_says_whether_the_virtual_account_is_in_use():
                 patch.object(binance_demo, "state_for", return_value={}), \
                 patch.object(binance_demo, "public_status", return_value={}):
             assert run(binance_demo.demo_status(request))["virtual"] is expected
+
+
+def test_virtual_key_is_bound_only_on_demo_requests():
+    async def scenario(path):
+        from app import exchange_connections as vault
+
+        request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(db_pool=None)),
+                                  state=SimpleNamespace(member={"id": "u1"}), headers={"x-protrebot-session": "s"},
+                                  url=SimpleNamespace(path=path))
+        with patch.object(vault, "_read_session_cache", AsyncMock()), patch.object(vault, "session_id", return_value="s"), \
+                patch.object(virtual, "apply_session", AsyncMock()) as apply:
+            await vault._load_session_cache(request, include_live=False)
+        return apply.await_count
+
+    assert run(scenario("/api/binance-demo/account")) == 1
+    assert run(scenario("/api/v25/status")) == 0

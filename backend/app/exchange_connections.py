@@ -718,7 +718,9 @@ async def _load_session_cache(request: Request, *, include_live: bool = True) ->
         await _read_session_cache(request, include_live=include_live)
         member = getattr(request.state, "member", None)
         sid = session_id(request)
-        if member and sid:
+        # Yalnız demo isteklerinde: canlı ve diğer yollara ek sorgu ya da sanal anahtar karışmaz.
+        path = str(getattr(getattr(request, "url", None), "path", ""))
+        if member and sid and path.startswith(("/api/binance-demo", "/api/v21", "/api/v22/virtual")):
             from . import demo_virtual
 
             await demo_virtual.apply_session(request.app, sid, str(member["id"]), _SESSION_CACHE, _SESSION_META)
