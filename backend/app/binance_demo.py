@@ -926,6 +926,10 @@ class BinanceDemoClient:
 
     async def sync_clock(self, *, force: bool = False) -> None:
         global DEMO_CLOCK_OFFSET_MS, DEMO_CLOCK_SYNCED_AT
+        from . import demo_virtual
+
+        if demo_virtual.is_virtual(self.api_key):
+            return  # sanal hesap Binance saatine ihtiyaç duymaz; engel varken emir/stop düşmesin
         request_started = time.monotonic()
         if not force and request_started - DEMO_CLOCK_SYNCED_AT < 30:
             self.time_offset_ms = DEMO_CLOCK_OFFSET_MS
