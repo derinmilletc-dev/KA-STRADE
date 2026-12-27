@@ -14,6 +14,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
 
+import httpx
 from fastapi import APIRouter, HTTPException, Request
 
 from . import account_store as store
@@ -346,10 +347,33 @@ def settle(account: dict, candles: dict[str, list], prices: dict[str, Decimal], 
 async def market(application: Any, path: str, params: dict[str, Any]) -> Any:
     from .main import market_data_request
 
-    response = await market_data_request(application, path, params, source="virtual")
-    if response.status_code >= 400:
+    try:
+        response = await market_data_request(application, path, params, source="virtual")
+    except (httpx.HTTPError, RuntimeError):
+        response = None
+    if response is not None and response.status_code < 400:
+        return response.json()
+    # Tek coinin fiyatı REST'ten alınamazsa (Binance sınırı/kesintisi) canlı yayından verilir: emir boşuna düşmesin.
+    quote = streamed_quote(path, params)
+    if quote is None:
         raise Reject(-1001, "Piyasa verisi şu an alınamıyor.")
-    return response.json()
+    return quote
+
+
+def streamed_quote(path: str, params: dict[str, Any]) -> dict[str, str] | None:
+    """Canlı yayındaki son fiyat; yalnız tek coin fiyat istekleri için ve yayın tazeyse."""
+    symbol = str(params.get("symbol") or "")
+    if not symbol or path not in {"/fapi/v1/ticker/price", "/fapi/v1/ticker/bookTicker"}:
+        return None
+    TICKER_STREAM.ensure_started()
+    seen = TICKER_STREAM.last_message_at
+    if seen is None or time.monotonic() - seen >= 3:
+        return None
+    for row in TICKER_STREAM.snapshot() or []:
+        if row.get("symbol") == symbol and D(row.get("lastPrice") or 0) > 0:
+            price = str(row["lastPrice"])
+            return {"symbol": symbol, "price": price} if path.endswith("price") else {"symbol": symbol, "bidPrice": price, "askPrice": price}
+    return None
 
 
 async def all_prices(application: Any) -> dict[str, Decimal]:
