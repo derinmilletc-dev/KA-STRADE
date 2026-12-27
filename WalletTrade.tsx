@@ -3,6 +3,7 @@ import {CandlestickSeries, ColorType, createChart, LineStyle, type IChartApi, ty
 import {currentLang} from './i18n'
 import * as hl from './wallet-trade'
 import WalletPicker from './WalletPicker'
+import {endWalletConnect, onPhone, walletAppLink, walletConnectWallet} from './wallet-connect'
 import './wallet-trade.css'
 
 const FRAMES: [string, number][] = [['15m', 900], ['1h', 3600], ['4h', 14400], ['1d', 86400]]
@@ -41,8 +42,11 @@ export default function WalletTrade() {
   // Daha önce bağlanan cüzdan hatırlanır; işlem anahtarı kayıtlıysa yeniden onay istenmez.
   useEffect(() => { if (user) hl.authorized(user).then(setAllowed).catch(() => undefined) }, [user])
   useEffect(() => {
-    if (!user || wallet || !wallets) return
-    const name = hl.linkedWallet()?.name
+    if (!user || wallet) return
+    const saved = hl.linkedWallet()
+    if (saved?.wc !== undefined) { setWallet(walletConnectWallet(saved.wc, saved.name)); return }
+    if (!wallets) return
+    const name = saved?.name
     const match = wallets.find(item => item.name === name) ?? wallets[0]
     if (match) setWallet(match)
   }, [user, wallet, wallets])
@@ -96,8 +100,13 @@ export default function WalletTrade() {
     ]
   }, [account, name])
 
+  // Telefonda imza beklenirken cüzdan uygulaması kendiliğinden açılmazsa elle açılacak bağlantı.
+  const [appLink, setAppLink] = useState('')
+  useEffect(() => { if (wallet?.wc !== undefined && onPhone()) walletAppLink(wallet.wc).then(setAppLink).catch(() => undefined); else setAppLink('') }, [wallet])
+
   const errorText = (error: unknown) => {
-    const text = error instanceof Error ? error.message : String(error)
+    const text = error instanceof Error ? `${error.message} ${error.cause ?? ''}` : String((error as {message?: string})?.message ?? error)
+    if (/wc-session|session topic|no matching key/i.test(text)) return L('Cüzdan bağlantısı kapanmış. “Değiştir”e basıp yeniden bağla.', 'The wallet connection has closed. Tap “Change” and connect again.')
     if (/reject|denied|cancel/i.test(text)) return L('Cüzdanda onaylamadın.', 'You did not approve it in your wallet.')
     if (/does not exist|must deposit/i.test(text)) return L('Bu cüzdanın deneme hesabında para yok. Önce deneme parası al.', 'This wallet has no funds on the test exchange. Get test money first.')
     if (/insufficient margin/i.test(text)) return L('Bakiye yetmiyor. Tutarı ya da kaldıracı küçült.', 'Not enough balance. Lower the amount or leverage.')
@@ -115,9 +124,9 @@ export default function WalletTrade() {
     if (!wallet) { setPicking(true); throw new Error('wallet') }
     // Cüzdanda hesap değişmiş olabilir; imza o anki hesaptan istenir.
     const address = await hl.connect(wallet)
-    if (address !== user) { hl.linkWallet({address, name: wallet.name}); setUser(address) }
+    if (address !== user) { hl.linkWallet({address, name: wallet.name, wc: wallet.wc}); setUser(address) }
     await hl.authorize(wallet, address); setAllowed(true) }, L('İşlem yetkisi verildi.', 'Trading permission granted.'))
-  const leave = () => { hl.linkWallet(null); setWallet(null); setUser(''); setAccount(null); setAllowed(false); setMessage(null) }
+  const leave = () => { if (wallet?.wc !== undefined) endWalletConnect(); hl.linkWallet(null); setWallet(null); setUser(''); setAccount(null); setAllowed(false); setMessage(null) }
 
   const ticket = (side: 'buy' | 'sell') => ({isBuy: side === 'buy', margin: num(margin) ?? 0, leverage: lev, price, stop: num(stop), target: num(target)})
   const press = (side: 'buy' | 'sell') => {
@@ -167,6 +176,7 @@ export default function WalletTrade() {
           {!allowed ? <>
             <p>{L('Siteye yalnız emir açıp kapatma yetkisi ver. Bu yetkiyle paran çekilemez; 30 gün sonra biter. Cüzdanın bir imza ister.', 'Let the site open and close orders only. This permission cannot withdraw your money and expires in 30 days. Your wallet will ask for one signature.')}</p>
             <button type="button" className="wtPrimary" disabled={busy} onClick={() => void allow()}>{busy ? L('Cüzdanında onayla…', 'Approve in your wallet…') : L('İşlem yetkisi ver', 'Grant trading permission')}</button>
+            {busy && appLink && <p><a href={appLink}>{L('Cüzdan uygulamasını aç', 'Open your wallet app')}</a></p>}
           </> : <>
             <label><span>{L('Tutar (USDC)', 'Amount (USDC)')}</span><input inputMode="decimal" value={margin} placeholder="10" onChange={event => { setMargin(event.target.value); setAsk(null) }}/></label>
             <label><span>{L('Kaldıraç', 'Leverage')}: {lev}x {(num(margin) ?? 0) > 0 && <em>{L('Büyüklük', 'Size')}: {fmt((num(margin) ?? 0) * lev)} USDC</em>}</span><input type="range" min={1} max={cap} value={lev} onChange={event => { setLeverage(Number(event.target.value)); setAsk(null) }}/></label>

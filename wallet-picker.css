@@ -13,3 +13,14 @@ html body #root .wp.wp li em svg { width: 13px; height: 13px; }
 html body #root .wp.wp p { margin: 10px 2px 0; font-size: 12px; text-align: center; color: #748496 !important; }
 html body #root .wp.wp p.bad { color: #f6465d !important; }
 @media (min-width: 701px) { html body #root .wp.wp { align-items: center; } html body #root .wp.wp section { border-radius: 18px !important; } }
+html body #root .wp.wp header h2 { flex: 1; }
+html body #root .wp.wp li i { background: #1d252a; color: #9aa4ad; }
+html body #root .wp.wp li i svg { width: 17px; height: 17px; }
+html body #root .wp.wp .wpPair { display: grid; justify-items: center; gap: 12px; padding: 6px 0 2px; }
+html body #root .wp.wp .wpPair p { margin: 0; font-size: 13.5px; }
+html body #root .wp.wp .wpQr { line-height: 0; border-radius: 14px; overflow: hidden; background: #fff; max-width: 100%; }
+html body #root .wp.wp .wpQr svg { max-width: 100%; height: auto; }
+html body #root .wp.wp .wpOpen { box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; border-radius: 12px; background: #2ebd85; color: #04130d !important; font-size: 14.5px; font-weight: 700; text-decoration: none; }
+html body #root .wp.wp .wpOpen svg { width: 15px; height: 15px; }
+html body #root .wp.wp .wpMore { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; }
+html body #root .wp.wp .wpMore button, html body #root .wp.wp .wpMore a { margin: 0; padding: 6px 0 !important; min-height: 0 !important; height: auto !important; border: 0 !important; background: none !important; box-shadow: none !important; color: #9aa4ad !important; font-size: 12.5px; text-decoration: underline; }

@@ -32,7 +32,7 @@ export async function candles(coin: string, interval: string, seconds: number): 
 }
 
 export type Provider = {request: (args: {method: string; params?: unknown[]}) => Promise<any>}
-export type EvmWallet = {name: string; icon?: string; provider: Provider}
+export type EvmWallet = {name: string; icon?: string; provider: Provider; wc?: string}
 
 /** Tarayıcıdaki cüzdanlar (EIP-6963; eski yöntem de desteklenir). */
 export function watchEvmWallets(update: (wallets: EvmWallet[]) => void): () => void {
