@@ -2314,7 +2314,7 @@ async def build_order_spec(client: BinanceDemoClient, order: DemoOrderRequest) -
         "quantity_decimal": quantity,
         "current_price": float(current_price),
         "entry_price": decimal_text(limit_price),
-        "stop_loss": decimal_text(stop),
+        "stop_loss": None if stop is None else decimal_text(stop),
         "targets": [decimal_text(value) for value in targets],
         "step": rules["step"],
         "min_qty": rules["min_qty"],
