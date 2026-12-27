@@ -112,3 +112,12 @@ html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mm
 html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtTooling .mmtPills.mmtPills.mmtPills.mmtPills.mmtPills button:not(#a){width:28px!important;min-width:0!important}
 html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtLegend .mmtOhlc.mmtOhlc>span:last-child{display:none}
 }
+
+/* Tek "Araçlar" düğmesi ve açılan liste. */
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtTooling .mmtToolPop{max-height:min(56vh,440px);width:220px;overscroll-behavior:contain}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtTooling .mmtToolPop small{display:block;padding:8px 10px 2px;font-size:10px;font-weight:600;color:#6f7d8e;text-transform:uppercase;letter-spacing:.06em}
+/* Tam ekran üst satırı: kutusuz, sade. */
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtChartWrap[data-full] .mmtFullBar .fsCoinBtn.fsCoinBtn,html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtChartWrap[data-full] .mmtFullBar .mmtFullExit.mmtFullExit{background:transparent!important;border:0!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtChartWrap[data-full] .mmtFullBar .fsCoinBtn.fsCoinBtn{padding:0 4px;font-size:17px}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtChartWrap[data-full] .mmtFullBar .mmtFrames button{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#7d8794!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtChartWrap[data-full] .mmtFullBar .mmtFrames button[aria-pressed=true]{color:#fff!important;box-shadow:inset 0 -2px 0 #2ed3a0!important}

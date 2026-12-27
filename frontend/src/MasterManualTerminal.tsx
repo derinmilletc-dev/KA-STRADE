@@ -156,6 +156,8 @@ type Group = {position: OpenPosition; planId: string | null; tickets: Ticket[]}
 type Ask = {kind: 'order'; order: ManualOrder; add: boolean} | {kind: 'close'; position: OpenPosition} | {kind: 'ticket'; group: Group; ticket: Ticket} | {kind: 'closeAll'} | {kind: 'level'; handle: Handle; price: number} | {kind: 'cancel'; id: string; symbol: string}
   | {kind: 'action'; text: string; button: string; okText: string; run: (confirmed: boolean) => Promise<void>} | {kind: 'daily'}
 
+const MAX_AHEAD = 10
+
 export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice, onPreview, intro, onIntroAck, demo}: Props) {
   // Demo'da tutar/kaldıraç hatırlaması canlıdan ayrı tutulur: demo ayarı gerçek hesaba taşınmaz.
   const prefsKey = demo ? 'mmt-demo-order-prefs' : PREFS_KEY
@@ -421,8 +423,11 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const bump = () => {
       setLayoutTick(value => value + 1)
       try {
-        const offset = instance.timeScale().scrollPosition(), manual = !instance.priceScale('right').options().autoScale
-        setAwayFromLatest(offset < -1.5 || offset > 14 || manual)
+        let offset = instance.timeScale().scrollPosition()
+        // Sağda boşluğa sonsuz kaydırılmasın: son mumdan en fazla MAX_AHEAD mumluk yer bırakılır.
+        if (offset > MAX_AHEAD + 0.01) { offset = MAX_AHEAD; instance.timeScale().scrollToPosition(MAX_AHEAD, false) }
+        const manual = !instance.priceScale('right').options().autoScale
+        setAwayFromLatest(offset < -1.5 || manual)
         const pane = instance.panes()[0]?.getHeight() ?? container.clientHeight
         container.parentElement?.style.setProperty('--chart-top', `${container.offsetTop}px`)
         container.parentElement?.style.setProperty('--chart-end', `${container.offsetTop + pane}px`)

@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useRef, useState, type MutableRefObject, type ReactNode} from 'react'
 import {HistogramSeries, LineSeries, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi} from 'lightweight-charts'
-import {Activity, ChartCandlestick, ChartLine, Crosshair, PenLine, Volume2, VolumeX} from 'lucide-react'
+import {PenLine, SlidersHorizontal} from 'lucide-react'
 import {bollinger, ema, macd, rsi, type Series} from './chart-indicators'
 
 // MT5 benzeri grafik araçları: göstergeler, artı imleç, çizim ve grafik tipi. Yalnız görüntü; emirlere dokunmaz.
@@ -140,31 +140,41 @@ export function ChartToolbar({tools, ma, vol, sound, onMa, onVol, onSound, tx}: 
   tools: ReturnType<typeof useChartTools>; ma: boolean; vol: boolean; sound: boolean
   onMa: () => void; onVol: () => void; onSound: () => void; tx: (tr: string, en: string) => string
 }) {
-  const [open, setOpen] = useState<'ind' | 'draw' | null>(null)
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
   const {extra, toggle} = tools
   const items: Array<[string, boolean, () => void]> = [
     [tx('Hacim', 'Volume'), vol, onVol], ['MA 20 · 50', ma, onMa], ['EMA 9 · 21', extra.ema, () => toggle('ema')],
     ['Bollinger', extra.bb, () => toggle('bb')], ['RSI', extra.rsi, () => toggle('rsi')], ['MACD', extra.macd, () => toggle('macd')],
   ]
-  const button = (label: string, pressed: boolean, click: () => void, icon: ReactNode) =>
-    <button type="button" aria-label={label} title={label} aria-pressed={pressed} onClick={click}>{icon}</button>
-  const pick = (mode: DrawMode) => { tools.setDraw(mode); setOpen(null) }
-  return <div className="mmtTooling" data-i18n-skip>
+  const pick = (mode: DrawMode) => { tools.setDraw(mode); setOpen(false) }
+  // Menü dışına dokununca kapanır.
+  useEffect(() => {
+    if (!open) return
+    const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false) }
+    document.addEventListener('pointerdown', outside, true)
+    return () => document.removeEventListener('pointerdown', outside, true)
+  }, [open])
+  const check = (label: string, on: boolean, click: () => void) =>
+    <button type="button" key={label} role="switch" aria-checked={on} onClick={click}><span>{label}</span><i aria-hidden="true"/></button>
+  const label = tools.draw ? tx('Çizimi bitir', 'Stop drawing') : tx('Araçlar', 'Tools')
+  return <div className="mmtTooling" data-i18n-skip ref={root}>
     <div className="mmtPills" role="group" aria-label={tx('Grafik araçları', 'Chart tools')}>
-      {button(tx('Göstergeler', 'Indicators'), open === 'ind' || items.some(([, on], at) => on && at > 0), () => setOpen(open === 'ind' ? null : 'ind'), <Activity aria-hidden="true"/>)}
-      {button(tx('Artı imleç', 'Crosshair'), tools.cross, () => { setOpen(null); tools.setCross(!tools.cross) }, <Crosshair aria-hidden="true"/>)}
-      {button(tx('Çizim', 'Drawing'), open === 'draw' || tools.draw !== null, () => { if (tools.draw) pick(null); else setOpen(open === 'draw' ? null : 'draw') }, <PenLine aria-hidden="true"/>)}
-      {button(extra.line ? tx('Mum grafiğine geç', 'Switch to candles') : tx('Çizgi grafiğe geç', 'Switch to line'), false, () => { setOpen(null); toggle('line') }, extra.line ? <ChartCandlestick aria-hidden="true"/> : <ChartLine aria-hidden="true"/>)}
-      {button(tx('Dolunca ses ve titreşim', 'Sound and vibration on fill'), sound, onSound, sound ? <Volume2 aria-hidden="true"/> : <VolumeX aria-hidden="true"/>)}
+      <button type="button" aria-label={label} title={label} aria-expanded={open} aria-pressed={open || tools.cross || tools.draw !== null}
+        onClick={() => { if (tools.draw) pick(null); else setOpen(!open) }}>{tools.draw ? <PenLine aria-hidden="true"/> : <SlidersHorizontal aria-hidden="true"/>}</button>
     </div>
-    {open === 'ind' && <div className="mmtToolPop" role="group" aria-label={tx('Göstergeler', 'Indicators')}>
-      {items.map(([label, on, click]) => <button type="button" key={label} role="switch" aria-checked={on} onClick={click}><span>{label}</span><i aria-hidden="true"/></button>)}
-    </div>}
-    {open === 'draw' && <div className="mmtToolPop" role="group" aria-label={tx('Çizim', 'Drawing')}>
+    {open && <div className="mmtToolPop" role="group" aria-label={tx('Araçlar', 'Tools')}>
+      <small>{tx('Göstergeler', 'Indicators')}</small>
+      {items.map(([name, on, click]) => check(name, on, click))}
+      <small>{tx('Çizim', 'Drawing')}</small>
       <button type="button" onClick={() => pick('level')}><span>{tx('Yatay çizgi', 'Horizontal line')}</span></button>
       <button type="button" onClick={() => pick('trend')}><span>{tx('Trend çizgisi', 'Trend line')}</span></button>
-      <button type="button" disabled={!tools.drawings} onClick={() => { tools.removeLast(); setOpen(null) }}><span>{tx('Son çizimi sil', 'Delete last')}</span></button>
-      <button type="button" disabled={!tools.drawings} onClick={() => { tools.removeAll(); setOpen(null) }}><span>{tx('Tümünü sil', 'Delete all')}</span></button>
+      <button type="button" disabled={!tools.drawings} onClick={() => { tools.removeLast(); setOpen(false) }}><span>{tx('Son çizimi sil', 'Delete last')}</span></button>
+      <button type="button" disabled={!tools.drawings} onClick={() => { tools.removeAll(); setOpen(false) }}><span>{tx('Tümünü sil', 'Delete all')}</span></button>
+      <small>{tx('Grafik', 'Chart')}</small>
+      {check(tx('Artı imleç', 'Crosshair'), tools.cross, () => { tools.setCross(!tools.cross); setOpen(false) })}
+      {check(tx('Çizgi grafik', 'Line chart'), extra.line, () => toggle('line'))}
+      {check(tx('Dolunca ses ve titreşim', 'Sound and vibration on fill'), sound, onSound)}
     </div>}
     {tools.draw && <p className="mmtDrawPopHint" role="status">{tools.draw === 'level' ? tx('Çizgi için grafiğe dokun', 'Tap the chart to place the line') : tools.first ? tx('İkinci noktaya dokun', 'Tap the second point') : tx('İlk noktaya dokun', 'Tap the first point')}</p>}
   </div>
