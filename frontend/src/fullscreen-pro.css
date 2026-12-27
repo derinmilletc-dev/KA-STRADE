@@ -100,3 +100,15 @@ html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .m
 html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mmtChartWrap[data-full] .fsSheet{left:auto;right:0;top:44px;bottom:0;width:300px;max-height:none;margin:0;border-radius:14px 0 0 0}
 html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mmtChartWrap[data-full] .fsCoinSheet.mmtPicker{top:46px!important;bottom:8px;max-height:none!important}
 }
+
+/* Tam ekran: araçlar ve düğmeler her zaman grafiğin kendi üst kenarından başlar (üstteki satır ve SELL/BUY çubuğu ne kadar yer kaplarsa kaplasın). */
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtChartWrap[data-full][data-full] .mmtLegend.mmtLegend{top:calc(var(--chart-top,96px) + 6px)}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtChartWrap[data-full][data-full] .mmtChartBtns.mmtChartBtns{top:calc(var(--chart-top,96px) + 10px)}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtChartWrap[data-full] .mmtChart{touch-action:none;overscroll-behavior:contain}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtChartWrap[data-full][data-full] .mmtChartBtns.mmtChartBtns .mmtJump{top:calc(var(--chart-end,480px) - var(--chart-top,96px) - 56px);bottom:auto}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtChartWrap[data-full][data-full] .mmtLegend.mmtLegend{right:calc(var(--axis,72px) + 6px)}
+/* Dar telefon: araçlar tam ekran düğmesine değmez; kapanış değeri zaten eksende ve üstte yazdığı için kesik görünmek yerine gizlenir. */
+@media (max-width:360px){
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtTooling .mmtPills.mmtPills.mmtPills.mmtPills.mmtPills button:not(#a){width:28px!important;min-width:0!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtLegend .mmtOhlc.mmtOhlc>span:last-child{display:none}
+}
