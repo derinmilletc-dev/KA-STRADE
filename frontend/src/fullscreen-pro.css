@@ -121,3 +121,9 @@ html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mm
 html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtChartWrap[data-full] .mmtFullBar .fsCoinBtn.fsCoinBtn{padding:0 4px;font-size:17px}
 html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtChartWrap[data-full] .mmtFullBar .mmtFrames button{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#7d8794!important}
 html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtChartWrap[data-full] .mmtFullBar .mmtFrames button[aria-pressed=true]{color:#fff!important;box-shadow:inset 0 -2px 0 #2ed3a0!important}
+
+/* Araçlar düğmesi ile mum fiyatları aynı satırda. */
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtLegend.mmtLegend{display:flex;align-items:center;gap:6px}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtLegend .mmtTooling{flex:none}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtLegend .mmtOhlc.mmtOhlc{flex:1;min-width:0;margin:0}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt.mmt .mmtLegend .mmtDrawPopHint{position:absolute;top:36px;left:0;white-space:nowrap}
