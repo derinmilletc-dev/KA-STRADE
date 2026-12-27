@@ -629,6 +629,7 @@ PUBLIC_PATHS = {
     "/fapi/v1/exchangeInfo",
     "/fapi/v1/ticker/24hr",
     "/fapi/v1/ticker/price",
+    "/fapi/v1/ticker/bookTicker",
     "/fapi/v1/klines",
 }
 PRIVATE_PATHS = {

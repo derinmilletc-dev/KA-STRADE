@@ -232,3 +232,24 @@ def test_virtual_key_is_bound_only_on_demo_requests():
 
     assert run(scenario("/api/binance-demo/account")) == 1
     assert run(scenario("/api/v25/status")) == 0
+
+
+def test_reset_keeps_order_numbers_so_old_plans_never_collide():
+    old = {**virtual.fresh(), "next_id": 42, "positions": {"BTCUSDT": {}}}
+    account = virtual.emptied(old)
+    assert account["next_id"] == 42 and account["delivered"] == 42 and account["positions"] == {}
+
+
+def test_reset_cancels_only_the_virtual_sessions_plans():
+    for key, expected in ((f"{virtual.TOKEN}:u1", "İPTAL"), ("real-demo-key-123", "DOLUM BEKLİYOR")):
+        state = {"lock": asyncio.Lock(), "plans": {"a": {"status": "DOLUM BEKLİYOR", "position_status": "PENDING"}}}
+        with patch("app.exchange_connections.ensure_session_cache", AsyncMock()), \
+                patch("app.exchange_connections.session_credentials_for_request", return_value=(key, "secret-123456")), \
+                patch.object(binance_demo, "state_for", return_value=state), \
+                patch.object(binance_demo, "persist_runtime"):
+            run(virtual._drop_plans(SimpleNamespace()))
+        assert state["plans"]["a"]["status"] == expected
+
+
+def test_demo_order_preflight_can_read_the_spread():
+    assert "/fapi/v1/ticker/bookTicker" in binance_demo.PUBLIC_PATHS

@@ -2792,7 +2792,7 @@ export default function LiveTradingPanel({practice = false, exchangeSlot = null,
     const gateTr = (value: string) => value === 'READY' || value === 'CLEAR' ? 'Tamam' : value === 'UNKNOWN' ? 'Bilinmiyor' : 'Engelli'
     const marketsText = configuredSymbols.length ? configuredSymbols.map(item => item.replace('USDT', '')).join(', ') : 'Varsayılan liste'
     const stepsMeta = [
-      {key: 'baglanti', title: '1 · Bağlantı', sub: step1Done ? 'Binance hesabın bağlı' : 'API anahtarını bağla'},
+      {key: 'baglanti', title: '1 · Bağlantı', sub: step1Done ? (practice ? 'Sanal hesabın bağlı' : 'Binance hesabın bağlı') : 'API anahtarını bağla'},
       {key: 'izinler', title: '2 · İzinler', sub: consentDone ? (readinessReady ? 'İzinler tamam' : 'Güvenlik kontrolü bekleniyor') : 'Sırayla iki onay gerekiyor'},
       {key: 'auto', title: '3 · Otomatik işlem', sub: running ? 'Çalışıyor' : 'Strateji ve başlatma'},
       {key: 'manuel', title: '4 · Manuel emir', sub: manualOrderReady ? 'Hazır' : 'Önce 1-2. adımlar ve ARM'},

@@ -618,16 +618,49 @@ async def enable(request: Request):
     return await _switch(request, user["id"], lambda old: {**old, "on": True} if old else fresh())
 
 
+async def _drop_plans(request_: Request) -> None:
+    """Sanal hesapta silinen emir/pozisyonların demo motorundaki planları da kapanır; yoksa coin kilitli kalır."""
+    from .binance_demo import persist_runtime, state_for, utc_now
+    from .exchange_connections import ensure_session_cache, session_credentials_for_request
+
+    await ensure_session_cache(request_, include_live=False)
+    try:
+        api_key = session_credentials_for_request(request_, "TESTNET")[0]
+    except (RuntimeError, ValueError):
+        return
+    if not is_virtual(api_key):
+        return  # gerçek demo anahtarının planlarına dokunulmaz
+    state = state_for(request_)
+    async with state["lock"]:
+        for plan in state.get("plans", {}).values():
+            if isinstance(plan, dict) and plan.get("position_status") != "CLOSED":
+                plan.update(status="İPTAL", position_status="CLOSED", remaining_quantity="0", closed_at=utc_now())
+        persist_runtime(state)
+
+
+def emptied(old: dict | None) -> dict:
+    """Sıfır hesap; emir numaraları kaldığı yerden sürer (eski planların numaralarıyla çakışmasın)."""
+    account = fresh()
+    if old:
+        account.update(next_id=old["next_id"], delivered=old["next_id"])
+    return account
+
+
 @router.post("/disable")
 async def disable(request: Request):
     user = await authenticated_user_async(request)
+    account, _ = await refresh(request.app, user["id"], force=True)
+    if watched(account):
+        raise HTTPException(409, "Önce açık işlem ve emirleri kapat.")
+    await _drop_plans(request)
     return await _switch(request, user["id"], lambda old: {**(old or fresh()), "on": False})
 
 
 @router.post("/reset")
 async def reset(request: Request):
     user = await authenticated_user_async(request)
-    return await _switch(request, user["id"], lambda old: fresh())
+    await _drop_plans(request)
+    return await _switch(request, user["id"], emptied)
 
 
 # --- Arka plan ---------------------------------------------------------------------------------------------------------

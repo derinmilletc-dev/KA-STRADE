@@ -48,11 +48,13 @@ export default function DemoConnection({virtual, onReload, connected, configured
   const [confirm, setConfirm] = useState(false)
   const [confirmText, setConfirmText] = useState('')
   const [working, setWorking] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState('')
   const [sure, setSure] = useState(false)
   const run = async (action: () => Promise<unknown>) => {
-    setWorking(true); setFailed(false); setSure(false)
-    try { await action(); await onReload?.() } catch { setFailed(true) } finally { setWorking(false) }
+    setWorking(true); setFailed(''); setSure(false)
+    try { await action(); await onReload?.() } catch (failure) {
+      setFailed(failure instanceof Error && failure.message === '409' ? 'Önce açık işlem ve emirleri kapat.' : 'İşlem yapılamadı, tekrar dene.')
+    } finally { setWorking(false) }
   }
   const filled = Boolean(credentials.apiKey.trim() && credentials.secretKey.trim())
 
@@ -97,7 +99,7 @@ export default function DemoConnection({virtual, onReload, connected, configured
             <button type="button" className="liveWsGhost" disabled={working || busy} onClick={() => { if (sure) void run(resetVirtual); else setSure(true) }}><RefreshCw aria-hidden="true"/> {sure ? 'Emin misin? Sıfırla' : 'Bakiyeyi sıfırla'}</button>
             <button type="button" className="liveWsGhost" disabled={working || busy} onClick={() => void run(stopVirtual)}><LockKeyhole aria-hidden="true"/> Binance anahtarı bağla</button>
           </div>
-          {failed && <p className="liveWsWarn">İşlem yapılamadı, tekrar dene.</p>}
+          {failed && <p className="liveWsWarn">{failed}</p>}
         </div>
       </section>}
       {!virtual && !configured && <section className="liveWsCard open">
