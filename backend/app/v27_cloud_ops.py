@@ -199,7 +199,7 @@ def operations_payload(application: Any) -> dict[str, Any]:
         "testnet": {
             "configured": credentials_configured(),
             "connected": bool(demo.get("connected")),
-            "armed": float(demo.get("armed_until", 0)) > time.time(),
+            "armed": float(demo.get("armed_until") or 0) > time.time(),
             "stream": json_safe(v21.get("stream", {})),
             "auto": json_safe(auto),
             "account": json_safe({

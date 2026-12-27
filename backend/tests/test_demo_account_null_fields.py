@@ -24,3 +24,11 @@ def test_snapshot_survives_null_number_fields():
     assert snapshot["available_balance"] == 20 and snapshot["wallet_balance"] == 0
     assert snapshot["positions"][0]["entry_price"] == 0
     assert snapshot["open_orders"][0]["price"] == 0 and snapshot["open_algo_orders"][0]["trigger_price"] == 0
+
+
+def test_status_survives_an_empty_arm_expiry():
+    """Kayıttan geri yüklenen durumda armed_until boş (None) olabilir: durum ekranı 500 vermez."""
+    state = {"armed_until": None, "connected": True}
+    assert binance_demo.armed(state) is False
+    result = binance_demo.public_status(state)
+    assert result["armed"] is False and result["armed_until"] is None and state["armed_until"] == 0

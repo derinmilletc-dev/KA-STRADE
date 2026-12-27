@@ -1632,7 +1632,7 @@ def _has_user_plan_access(state: dict[str, Any], *, symbol: str | None = None, o
 
 
 def armed(state: dict[str, Any]) -> bool:
-    return float(state.get("armed_until", 0)) > time.time()
+    return float(state.get("armed_until") or 0) > time.time()
 
 
 def add_event(state: dict[str, Any], kind: str, message: str) -> None:
