@@ -68,3 +68,14 @@ export function pickAlternative(result: Alternatives | undefined): string {
 export function fixVoiceText(value: string): string {
   return VOCABULARY.reduce((text, [pattern, replacement]) => text.replace(pattern, replacement), normalizeKaisName(value))
 }
+
+// Kelime kökü (ilk 4 harf): ses tanıma ekleri farklı yazsa da eşleşsin.
+export const normalWords = (value: string) => value.toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(word => word.length > 1).map(word => word.slice(0, 4))
+
+/** Kais sustuktan SONRA açılan dinlemede yankı yalnız cevabın son sözleri olabilir: en az üç kelime, aynı sırayla, cevabın sonunda.
+ *  Kısa cevaplar ve Kais'in kelimelerini kullanan yeni sorular yankı sayılmaz (yoksa soru sessizce kaybolur). */
+export function isTailEcho(heard: string, spoken: string): boolean {
+  const words = normalWords(heard)
+  if (words.length < 3) return false
+  return ` ${normalWords(spoken).slice(-Math.max(12, words.length)).join(' ')} `.includes(` ${words.join(' ')} `)
+}
