@@ -28,7 +28,8 @@ export async function account(user: string): Promise<Account> {
   }
 }
 
-export type Linked = {address: `0x${string}`; name: string}
+// wc: WalletConnect ile bağlandıysa hangi uygulama olduğu
+export type Linked = {address: `0x${string}`; name: string; wc?: string}
 const KEY = 'kt_hl_wallet'
 export const WALLET_EVENT = 'kt-wallet'
 export function linkedWallet(): Linked | null {
