@@ -2300,7 +2300,7 @@ async def build_order_spec(client: BinanceDemoClient, order: DemoOrderRequest) -
         manual_extra["no_targets"] = True
     if order.tp_split:
         first, second = MANUAL_TP_SPLITS[order.tp_split]
-        manual_extra = {"tp1_fraction": decimal_text(first), "tp2_fraction": decimal_text(second)}
+        manual_extra.update(tp1_fraction=decimal_text(first), tp2_fraction=decimal_text(second))  # no_stop/no_targets silinmesin
     if order.order_type == "LIMIT" and order.limit_expiry_minutes:
         manual_extra["limit_expiry_minutes"] = int(order.limit_expiry_minutes)
         manual_extra["good_till_ms"] = int(time.time() * 1000) + int(order.limit_expiry_minutes) * 60_000
