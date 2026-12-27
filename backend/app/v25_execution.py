@@ -1973,6 +1973,10 @@ SIDE_FILTERED_PATHS = {"/fapi/v3/positionRisk", "/fapi/v1/openOrders", "/fapi/v1
 SIDE_ORDER_PATHS = {"/fapi/v1/order", "/fapi/v1/order/test", "/fapi/v1/algoOrder"}
 
 
+ACCOUNT_SETTING_PATHS = {"/fapi/v1/positionSide/dual", "/fapi/v1/multiAssetsMargin"}
+ACCOUNT_SETTING_TTL_SECONDS = 60.0
+
+
 class BinanceLiveClient:
     def __init__(self, http: httpx.AsyncClient, api_key: str, secret_key: str, *, require_credentials: bool = True, diagnostic_state: dict[str, Any] | None = None, application: Any | None = None, background_session: bool = False) -> None:
         if require_credentials and (len(api_key) < 10 or len(secret_key) < 10):
@@ -2113,6 +2117,14 @@ class BinanceLiveClient:
                                                             trial_entry=not self.background_session, count=path == "/fapi/v1/order")
             except HTTPException as exc:
                 raise LiveExchangeError(str(exc.detail), http_status=exc.status_code) from exc
+        settings_cache = self._settings_cache(path)
+        if settings_cache is not None:
+            if method == "GET":
+                cached = settings_cache.get((self.api_key, path))
+                if cached is not None and cached[0] > time.monotonic():
+                    return dict(cached[1])
+            else:
+                settings_cache.pop((self.api_key, path), None)
         self._require_global_ban_clear(method, path)
         await self.sync_clock()
         # Saat eşitleme sırasında Binance engeli başlamış olabilir: engel bitene kadar (dakikalarca) sessizce beklemek yerine
@@ -2123,11 +2135,22 @@ class BinanceLiveClient:
             result = await self._request(method, path, payload, signed=True)
             if self.position_side and method == "GET" and path in SIDE_FILTERED_PATHS and isinstance(result, list):
                 result = [row for row in result if str(row.get("positionSide") or "BOTH").upper() == self.position_side]
+            if settings_cache is not None and method == "GET" and isinstance(result, dict):
+                settings_cache[(self.api_key, path)] = (time.monotonic() + ACCOUNT_SETTING_TTL_SECONDS, dict(result))
             return result
         except LiveExchangeError as exc:
             if trial_slot and not exc.unknown_execution and not exc.timed_out:
                 await self._refund_trial_slot(trial_user)  # borsa emri açıkça reddetti: deneme hakkı yenmez
             raise
+
+    def _settings_cache(self, path: str) -> dict | None:
+        """Hedge / multi-assets modu nadiren değişir ama her okuması 30 ağırlık: kısa süre saklanır."""
+        state = getattr(self.application, "state", None)
+        if state is None or path not in ACCOUNT_SETTING_PATHS:
+            return None
+        if not isinstance(getattr(state, "live_setting_cache", None), dict):
+            state.live_setting_cache = {}
+        return state.live_setting_cache
 
     async def _refund_trial_slot(self, user_id: str) -> None:
         pool = getattr(getattr(self.application, "state", None), "db_pool", None)
@@ -9112,8 +9135,8 @@ async def _v25_status_inner(request: Request, fresh: bool, timing: dict[str, flo
     schedule_ledger_warmup(request.app, (api_key, secret_key))
     if fresh and state.get("connected") and usable_live_credentials((api_key, secret_key)):
         # Yeni açılan işlem ekranda geç görünmesin: ekran "taze oku" isterse saklı hesap görüntüsü Binance'ten yenilenir.
-        # En fazla 1,5 sn'de bir; hata olursa sessizce eski görüntüyle devam edilir (durum ucu asla bozulmaz).
-        if time.monotonic() - float(state.get("_fresh_snapshot_at") or 0.0) > 1.5 and not state["lock"].locked():
+        # En fazla 3 sn'de bir (her okuma ~90 ağırlık; Binance dakikalık sınırı 2400); hata olursa sessizce eski görüntüyle devam edilir (durum ucu asla bozulmaz).
+        if time.monotonic() - float(state.get("_fresh_snapshot_at") or 0.0) > 3.0 and not state["lock"].locked():
             state["_fresh_snapshot_at"] = time.monotonic()
             mark = time.monotonic()
             try:

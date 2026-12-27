@@ -28,3 +28,11 @@ export async function beforeClose(symbol: string, side: string, limitMs = 20000)
   await Promise.race([Promise.all(waiting), new Promise(resolve => { timer = setTimeout(resolve, limitMs) })])
   clearTimeout(timer)
 }
+
+/** "Tümünü kapat": henüz pozisyonu görünmeyen coinlerdeki yoldaki emirler de beklenir. Bir şey beklendiyse true. */
+export async function settleAllOrders(limitMs = 20000): Promise<boolean> {
+  const lanes = [...flying.entries()].filter(([, set]) => set.size)
+  if (!lanes.length) return false
+  await Promise.all(lanes.map(([lane]) => { const [symbol, side] = lane.split('/'); return beforeClose(symbol, side, limitMs) }))
+  return true
+}
