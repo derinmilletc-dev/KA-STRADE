@@ -1746,13 +1746,18 @@ def _sync_v21_automation_trade(state: dict[str, Any], plan: dict[str, Any]) -> N
             trade["closed_at"] = plan["closed_at"]
 
 
+def _position_slot(item: dict[str, Any]) -> tuple[str, str]:
+    """Coin + pozisyon tarafı. Tek yön modunda taraf hep BOTH; Hedge modunda LONG ve SHORT ayrı pozisyondur."""
+    return str(item.get("symbol") or "").upper(), str(item.get("position_side") or "BOTH").upper()
+
+
 def reconcile_demo_plans(state: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]:
     """Make durable plans follow the exchange position snapshot, never vice versa."""
     actual_positions = [
         position for position in snapshot.get("positions", [])
         if str(position.get("symbol") or "") and float(position.get("quantity") or 0) > 0
     ]
-    actual_by_symbol = {str(position["symbol"]): position for position in actual_positions}
+    actual_by_slot = {_position_slot(position): position for position in actual_positions}
     active_statuses = {"OPEN", "KORUMA ONARILDI", "KORUMA AKTİF", "STOP AKTİF · HEDEF İZLEME"}
     internal_active = 0
     stale_removed = 0
@@ -1763,7 +1768,7 @@ def reconcile_demo_plans(state: dict[str, Any], snapshot: dict[str, Any]) -> dic
         internal_active += 1
         if not can_mutate_lifecycle(plan):
             continue
-        actual = actual_by_symbol.get(str(plan.get("symbol") or ""))
+        actual = actual_by_slot.get(_position_slot(plan))
         if actual is None:
             if _within_plan_reconciliation_grace(plan):
                 continue
@@ -1797,8 +1802,8 @@ async def _cleanup_reconciled_closed_plans(
     *,
     reconciliation_changed: bool = False,
 ) -> bool:
-    actual_symbols = {
-        str(position.get("symbol") or "").upper()
+    actual_slots = {
+        _position_slot(position)
         for position in snapshot.get("positions", [])
         if isinstance(position, dict) and float(position.get("quantity") or 0) > 0
     }
@@ -1806,7 +1811,7 @@ async def _cleanup_reconciled_closed_plans(
     changed = False
     for plan in plans:
         symbol = str(plan.get("symbol") or "").upper()
-        if not symbol or symbol in actual_symbols or not _has_protection_identity(plan):
+        if not symbol or _position_slot(plan) in actual_slots or not _has_protection_identity(plan):
             continue
         if plan.get("status") in {"İPTAL", "GÜVENLİK İÇİN KAPATILDI"}:
             continue
