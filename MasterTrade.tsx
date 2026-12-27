@@ -424,6 +424,9 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
           connectionVerified = true
           setLiveConnections(connections)
         }, forceLiveSnapshot)
+        // Tek seferlik sunucu/bağlantı aksaması hata göstermesin: aşağıdaki 45 sn kuralına düşer, sonraki okuma düzeltir.
+        const transient = (response: Response) => response.status === 429 || response.status >= 500
+        if ((transient(accountResponse) || transient(connectionResponse)) && Date.now() - liveStatusOkAt.current < 45000) throw new Error('Canlı durum kısa süre alınamadı.')
         const nextConnections = connectionResponse.ok ? await connectionResponse.json() as SharedConnectionStatus : null
         setLiveConnections(nextConnections)
         connectionVerified = connectionResponse.ok

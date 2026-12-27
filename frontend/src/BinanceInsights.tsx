@@ -26,7 +26,7 @@ export default function BinanceInsights() {
     void fetchMyInsights().then(result => { if (alive) setData(result) }).catch(() => { if (alive) setData(null) })
     return () => { alive = false }
   }, [])
-  if (!data || !data.insights.length) return null
+  if (!data?.insights?.length) return null
 
   const now = new Date()
   const weakNow = weakHourNote(data, now)
