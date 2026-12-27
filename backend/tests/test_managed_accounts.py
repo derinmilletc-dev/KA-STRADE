@@ -160,7 +160,7 @@ def test_withdraw_returns_to_draft(client, open_contract):
 def test_contract_file_is_complete_and_published():
     raw = managed.CONTRACT_PATH.read_text(encoding="utf-8")
     data = _json.loads(raw)
-    assert data["draft"] is False and "taslak" not in data["version"]          # yayında; onay yine KAISTRADE_MANAGED_CONTRACT_ENABLED bayrağına bağlı
+    assert data["draft"] is True and "taslak" not in data["version"]           # 2026-12-27.1 metni avukat incelemesi bekliyor: onay kapalı
     assert "AVUKAT" not in raw and "TBD" not in raw and not [c for c in data["clauses"] if "[" in c["text"] or any("[" in i for i in c.get("items", []))]          # boş yer / yer tutucu kalmadı
     assert "privacykais@gmail.com" in raw and "Cape Town" in raw and "NOWPayments" in raw
 
@@ -206,31 +206,31 @@ def test_unknown_balance_still_saves_but_accept_needs_balance(client, open_contr
 
 def test_balance_over_20_percent_of_managed_amount_is_refused(client, open_contract, monkeypatch):
     monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=1000.0))
-    over = put(client, {"managed_amount": 100, "daily_loss_limit": 4})                          # kayıt da reddedilir
-    assert over.status_code == 422 and "en çok 120" in over.json()["detail"]
-    monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=100.0))
-    assert put(client, {"managed_amount": 100, "daily_loss_limit": 4}).status_code == 200
+    over = put(client, {"managed_amount": 150, "daily_loss_limit": 4})                          # kayıt da reddedilir
+    assert over.status_code == 422 and "en çok 180" in over.json()["detail"]
+    monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=150.0))
+    assert put(client, {"managed_amount": 150, "daily_loss_limit": 4}).status_code == 200
     monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=1000.0))
     body = {"version": managed.load_contract()["version"], "understands_loss": True, "confirm": True}
     refused = client.post("/api/v22/managed/contract/accept", json=body, headers=head())
-    assert refused.status_code == 422 and "en çok 120" in refused.json()["detail"]
-    for ok_balance in (100.0, 110.0, 120.0):
+    assert refused.status_code == 422 and "en çok 180" in refused.json()["detail"]
+    for ok_balance in (150.0, 165.0, 180.0):
         monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=ok_balance))
         assert client.post("/api/v22/managed/contract/accept", json=body, headers=head()).status_code == 200
         client.delete("/api/v22/managed/contract/accept", headers=head())
-    monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=120.5))
+    monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=180.5))
     assert client.post("/api/v22/managed/contract/accept", json=body, headers=head()).status_code == 422
 
 
 def test_limits_follow_managed_amount_not_whole_balance(client, monkeypatch):
-    monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=110.0))
-    assert put(client, {"managed_amount": 100, "daily_profit_target": 4, "acknowledge_high_target": True}).status_code == 200
-    assert put(client, {"daily_profit_target": 4.5}).status_code == 422                          # 100 üzerinden %4
+    monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=165.0))
+    assert put(client, {"managed_amount": 150, "daily_profit_target": 6, "acknowledge_high_target": True}).status_code == 200
+    assert put(client, {"daily_profit_target": 6.5}).status_code == 422                          # 150 üzerinden %4
 
 
 def test_accept_blocks_absurd_saved_terms_and_small_balance(client, open_contract, monkeypatch):
     monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=None))
-    put(client, {"managed_amount": 100, "daily_profit_target": 100, "daily_loss_limit": 50})            # bakiye yokken kaydedilmiş saçma şart
+    put(client, {"managed_amount": 150, "daily_profit_target": 100, "daily_loss_limit": 50})            # bakiye yokken kaydedilmiş saçma şart
     body = {"version": managed.load_contract()["version"], "understands_loss": True, "confirm": True}
     monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=100.0))
     refused = client.post("/api/v22/managed/contract/accept", json=body, headers=head())
@@ -238,6 +238,13 @@ def test_accept_blocks_absurd_saved_terms_and_small_balance(client, open_contrac
     monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=50.0))
     small = client.post("/api/v22/managed/contract/accept", json=body, headers=head())
     assert small.status_code == 409 and "en az 100" in small.json()["detail"]
+
+
+def test_managed_amount_minimum_is_150(client, monkeypatch):
+    monkeypatch.setattr(managed, "live_balance", AsyncMock(return_value=180.0))
+    low = put(client, {"managed_amount": 149, "daily_loss_limit": 4})
+    assert low.status_code == 422 and "en az 150" in low.json()["detail"]
+    assert put(client, {"managed_amount": 150, "daily_loss_limit": 4}).status_code == 200
 
 
 def test_monthly_fee_is_twelve_percent_of_entrusted_amount():

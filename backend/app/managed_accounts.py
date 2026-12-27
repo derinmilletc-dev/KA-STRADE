@@ -27,6 +27,7 @@ CONTRACT_PATH = Path(__file__).with_name("legal") / "managed-contract.json"
 TERM_FIELDS = ("managed_amount", "daily_profit_target", "stop_at_target", "daily_loss_limit", "monthly_loss_limit", "max_leverage")
 # Gerçekçi olmayan beklentiyi sistem yakalar: sınırlar bağlı Binance Futures bakiyesine göre hesaplanır.
 MIN_BALANCE = 100.0            # bunun altında ekip yönetimi başlamaz
+MIN_AMOUNT = 150.0             # üyenin ekibe vereceği en düşük tutar (şart kaydederken)
 BALANCE_OVER_PCT = 20.0
 FEE_PCT = 12.0   # aylık sabit ücret: emanet tutarın yüzdesi (kâr payı değil)        # Futures bakiyesi, üyenin ekibe emanet ettiği tutarın en çok %20 fazlası olabilir (100 → en çok 120)
 TARGET_OK_PCT = 2.0            # günlük hedef bakiyenin en çok %2'si: makul
@@ -235,6 +236,9 @@ async def save_terms(payload: Terms, request: Request):
     user = await auth.authenticated_user_async(request)
     fields = payload.model_dump(exclude_unset=True)
     acknowledge = bool(fields.pop("acknowledge_high_target", False))
+    chosen = fields.get("managed_amount")
+    if chosen is not None and chosen < MIN_AMOUNT:
+        raise HTTPException(422, f"Ekibe vereceğin tutar en az {money_text(MIN_AMOUNT)} USDT olmalı.")
     balance = await live_balance(request, user["id"])
     async with store.edit(request, user["id"]) as doc:
         merged = {**view(doc), **fields}
