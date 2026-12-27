@@ -1,158 +1,172 @@
-import {useRef, useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
+import {MoreHorizontal, Plus} from 'lucide-react'
 import {currentLang} from './i18n'
-import {pickPositions, totalPnl, type BulkKind} from './positions-bulk'
+import type {BulkKind} from './positions-bulk'
+import {closeSteps, liveRow, tradeRows, withNow, type LiveTicket, type OrderLine, type TradeRow} from './positions-live'
+import {useLiveQuotes} from './frontend/src/useLiveQuotes'
 import './open-positions.css'
 
-export type OpenRow = {symbol: string; direction?: string; quantity?: number; unrealized_pnl?: number; leverage?: number; entry: string; mark: string; stop: string; target: string; margin: string; pnl: string; marginValue?: number
+export type OpenRow = {symbol: string; direction?: string; quantity?: number; unrealized_pnl?: number; leverage?: number; stop: string; target: string; marginValue?: number; liquidation?: number
+  /** Canlı hesap için sayılar; aynı coindeki her işlem ayrı satır olur. */
+  entryValue?: number; markValue?: number; tickets?: LiveTicket[]
   /** Yalnız elle açılan planlarda dolu; boşsa yarım kapatma ve stop araçları gösterilmez. */
   manage?: {planId: string; entry: number; hasStop: boolean; canBreakeven: boolean; trailPct: number | null} | null}
-export type ManageAction = {kind: 'half'} | {kind: 'breakeven'; price: number} | {kind: 'trail'; pct: number | null}
-export type BulkOutcome = {closed: string[]; failed: Array<{symbol: string; reason: string}>; skipped: string[]}
+export type ManageAction = {kind: 'half'} | {kind: 'breakeven'; price: number} | {kind: 'trail'; pct: number | null} | {kind: 'ticket'; ticketId: string}
 
 type Props = {
   rows: OpenRow[]
+  /** Bekleyen emirler (pozisyonların stop/hedefi hariç). */
+  orders?: OrderLine[]
+  formatPrice: (value: number) => string
   /** Liste güncel değilse (bağlantı yok / veri eski) kapatma düğmeleri kilitlenir. */
   unavailable: string | null
-  busy: boolean
-  formatPnl: (value: number) => string
+  busy?: boolean
   status: string
   /** Hesap satırları (MetaTrader gibi); bilinmiyorsa "—". */
   account?: {balance?: number; available?: number}
-  onDetails: (symbol: string) => void
-  onClose: (symbol: string) => void
-  onBulkClose: (symbols: string[]) => Promise<BulkOutcome>
+  /** Tek dokunuş açık: hiçbir işlem sorulmaz. Kapalıysa (yalnız gerçek hesap) bir kez sorulur. */
+  instant: boolean
+  onNew?: () => void
   /** Sorun yoksa null, varsa sunucunun sebebini döndürür. */
+  onClose: (symbol: string) => Promise<string | null>
+  /** Tek dokunuş kapalıyken pozisyonun tamamı için ekranın kendi onay penceresi. */
+  onAskClose?: (symbol: string) => void
   onManage: (planId: string, action: ManageAction) => Promise<string | null>
 }
+type Job = {keys: string[]; closes?: boolean; run: () => Promise<string | null>; name: string}
 
-export default function OpenPositionsPanel({rows, unavailable, busy, formatPnl, status, account, onDetails, onClose, onBulkClose, onManage}: Props) {
+export default function OpenPositionsPanel({rows: serverRows, orders = [], formatPrice, unavailable, busy = false, status, account, instant, onNew, onClose, onAskClose, onManage}: Props) {
   const tx = (tr: string, en: string) => currentLang() === 'tr' ? tr : en
-  const [ask, setAsk] = useState<{kind: BulkKind; symbols: string[]} | null>(null)
-  const [running, setRunning] = useState(false)
-  const sending = useRef(false) // çift dokunuş ikinci kez göndermesin, pencereyi de erken kapatmasın
-  const [result, setResult] = useState<BulkOutcome | null>(null)
-  const [step, setStep] = useState<{symbol: string; planId: string; action: ManageAction; text: string} | null>(null)
-  const [done, setDone] = useState<{bad: boolean; text: string} | null>(null)
-  const coin = (symbol: string) => symbol.replace(/USDT$/, '')
-  const [expanded, setExpanded] = useState<string | null>(null)
-  const [bulkMenu, setBulkMenu] = useState(false)
-  const trailText = (pct: number) => tx(`%${String(pct).replace('.', ',')}`, `${pct}%`)
-  const prepare = (row: OpenRow, action: ManageAction) => {
-    if (!row.manage) return
-    const name = coin(row.symbol)
-    const text = action.kind === 'half' ? tx(`${name} pozisyonunun yarısı piyasa fiyatından kapatılacak.`, `Half of the ${name} position will be closed at market price.`)
-      : action.kind === 'breakeven' ? tx(`${name} stopu giriş fiyatına (${row.entry}) taşınacak.`, `The ${name} stop will move to the entry price (${row.entry}).`)
-      : action.pct === null ? tx(`${name} iz süren stop kapatılacak.`, `Trailing stop for ${name} will be turned off.`)
-      : tx(`${name} stopu fiyatı ${trailText(action.pct)} geriden takip edecek (yalnız kâr yönünde).`, `The ${name} stop will follow the price ${trailText(action.pct)} behind (only in your favour).`)
-    setDone(null); setStep({symbol: row.symbol, planId: row.manage.planId, action, text})
-  }
-  const apply = async () => {
-    if (!step || locked || sending.current) return
-    sending.current = true; setRunning(true)
-    try {
-      const problem = await onManage(step.planId, step.action)
-      setDone(problem ? {bad: true, text: `${coin(step.symbol)}: ${problem}`} : {bad: false, text: tx(`${coin(step.symbol)}: işlem tamam.`, `${coin(step.symbol)}: done.`)})
-    } finally { sending.current = false; setRunning(false); setStep(null) }
-  }
-  const title: Record<BulkKind, string> = {all: tx('Hepsini kapat', 'Close all'), profit: tx('Kârdakileri kapat', 'Close winners'), loss: tx('Zarardakileri kapat', 'Close losers')}
-  const groups: Record<BulkKind, OpenRow[]> = {all: pickPositions(rows, 'all'), profit: pickPositions(rows, 'profit'), loss: pickPositions(rows, 'loss')}
-  const total = totalPnl(rows)
-  const tone = (value: number | undefined) => value === undefined || value === 0 ? undefined : value > 0 ? 'up' : 'down'
-  const locked = Boolean(unavailable) || busy || running
+  // Fiyat ve kâr/zarar Binance'in anlık yayınından akar; yayın yoksa sunucunun son değeri görünür.
+  const {quotes, now} = useLiveQuotes([...serverRows, ...orders].map(item => item.symbol), !unavailable)
+  const rows = serverRows.map(source => liveRow(source, quotes, now))
+  // Kapatma kabul edilen satır, liste yenilenmeyi beklemeden kaybolur; sunucu hâlâ açık derse en geç 8 sn sonra geri gelir.
+  const [gone, setGone] = useState<Readonly<Record<string, number>>>({})
+  const every = tradeRows(rows)
+  const everyKeys = every.map(row => row.key).join(',')
+  useEffect(() => {
+    const clean = () => setGone(current => { const listed = new Set(everyKeys.split(',')); const kept = Object.entries(current).filter(([key, at]) => listed.has(key) && Date.now() - at < 8000); return kept.length === Object.keys(current).length ? current : Object.fromEntries(kept) })
+    clean()
+    const timer = window.setInterval(clean, 1000)
+    return () => window.clearInterval(timer)
+  }, [everyKeys])
+  const trades = every.filter(row => !(row.key in gone))
+  const [opened, setOpened] = useState<string | null>(null)
+  const [menu, setMenu] = useState(false)
+  const [closing, setClosing] = useState<ReadonlySet<string>>(new Set())
+  const [problem, setProblem] = useState('')
+  const [ask, setAsk] = useState<{text: string; jobs: Job[]} | null>(null)
+  const chain = useRef<Promise<void>>(Promise.resolve())   // art arda dokunuşlar sıraya girer; hiçbiri kaybolmaz, iki kez gitmez
+  const pending = useRef(new Set<string>())
+
   const money = (value: number | undefined) => value === undefined || !Number.isFinite(value) ? '—'
     : value.toLocaleString(currentLang() === 'en' ? 'en-US' : 'tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2})
-  const marginOf = (row: OpenRow) => row.marginValue ?? Number.NaN
-  const margins = rows.map(marginOf)
-  const usedMargin = !unavailable && margins.every(Number.isFinite) ? margins.reduce((sum, value) => sum + value, 0) : undefined
-  const balance = unavailable ? undefined : account?.balance
-  const summary: Array<[string, number | undefined]> = [
-    [tx('Bakiye', 'Balance'), balance],
-    [tx('Varlık', 'Equity'), balance === undefined ? undefined : balance + total],
-    [tx('Teminat', 'Margin'), usedMargin],
-    [tx('Serbest teminat', 'Free margin'), unavailable ? undefined : account?.available],
-  ]
-  // Onay penceresindeki liste, düğmeye basıldığı andaki seçimdir; fiyat oynasa da listeye yeni pozisyon eklenmez.
-  const chosen = ask ? rows.filter(row => ask.symbols.includes(row.symbol)) : []
+  const size = (value: number | undefined) => value === undefined ? '' : Number(value).toLocaleString(currentLang() === 'en' ? 'en-US' : 'tr-TR', {maximumFractionDigits: 8})
+  const priceText = (value: number | undefined) => value === undefined || !Number.isFinite(value) ? '—' : formatPrice(value)
+  const tone = (value: number | undefined) => value === undefined || Math.abs(value) < 0.005 ? undefined : value > 0 ? 'up' : 'down'
+  const coin = (symbol: string) => symbol.replace(/USDT$/, '')
+  const side = (row: OpenRow) => row.direction === 'LONG' ? tx('al', 'buy') : row.direction === 'SHORT' ? tx('sat', 'sell') : '—'
 
-  const confirm = async () => {
-    if (!ask || locked || sending.current) return
-    sending.current = true
-    const symbols = chosen.map(row => row.symbol)
-    setRunning(true); setResult(null)
-    try { setResult(await onBulkClose(symbols)) } finally { sending.current = false; setRunning(false); setAsk(null) }
+  const start = (jobs: Job[]) => {
+    setMenu(false); setAsk(null); setProblem('')
+    for (const job of jobs) {
+      const keys = job.keys.filter(key => !pending.current.has(key))
+      if (!keys.length) continue
+      keys.forEach(key => pending.current.add(key)); setClosing(new Set(pending.current))
+      chain.current = chain.current.then(async () => {
+        try {
+          const reason = await job.run()
+          if (reason) setProblem(`${job.name}: ${reason}`)
+          else if (job.closes) setGone(current => ({...current, ...Object.fromEntries(keys.map(key => [key, Date.now()]))}))
+        } catch { setProblem(`${job.name}: ${tx('Cevap alınamadı; listeyi kontrol et.', 'No answer; check the list.')}`) }
+        finally { keys.forEach(key => pending.current.delete(key)); setClosing(new Set(pending.current)) }
+      })
+    }
   }
+  const send = (text: string, jobs: Job[]) => { if (unavailable || !jobs.length) return; if (instant) start(jobs); else { setMenu(false); setAsk({text, jobs}) } }
+  const closeJobs = (chosen: readonly TradeRow<OpenRow>[]): Job[] => closeSteps(trades, chosen).map(step => {
+    const planId = rows.find(row => row.symbol === step.symbol)?.manage?.planId
+    return {keys: step.keys, closes: true, name: coin(step.symbol), run: () => step.ticketId && planId ? onManage(planId, {kind: 'ticket', ticketId: step.ticketId}) : onClose(step.symbol)}
+  })
+  const closeOne = (trade: TradeRow<OpenRow>) => {
+    if (!instant && !trade.ticketId && onAskClose) { onAskClose(trade.source.symbol); return }
+    send(`${trade.source.symbol} ${side(trade.source)} ${size(trade.quantity)}`, closeJobs([trade]))
+  }
+  const manage = (row: OpenRow, action: ManageAction, text: string) => { if (row.manage) { const planId = row.manage.planId; send(`${coin(row.symbol)}: ${text}`, [{keys: [`${row.symbol}/${action.kind}`], name: coin(row.symbol), run: () => onManage(planId, action)}]) } }
 
-  return <div className="opx">
-    <div className="opxSummary" data-i18n-skip>
-      <strong data-tone={tone(total)}>{unavailable || !rows.length ? '0,00 USDT'.replace(',', currentLang() === 'en' ? '.' : ',') : formatPnl(total)}</strong>
-      <dl>{summary.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{money(value)}</dd></div>)}</dl>
-    </div>
+  const pick = (kind: BulkKind) => trades.filter(row => kind === 'all' || row.pnl !== undefined && (kind === 'profit' ? row.pnl > 0 : row.pnl < 0))
+  const bulk: Array<[BulkKind, string]> = [['all', tx('Tüm pozisyonları kapat', 'Close all positions')], ['profit', tx('Kârdaki pozisyonları kapat', 'Close profitable positions')], ['loss', tx('Zarardaki pozisyonları kapat', 'Close losing positions')]]
+  const total = trades.reduce((sum, row) => sum + (row.pnl ?? 0), 0)
+  const margins = rows.map(row => row.marginValue ?? Number.NaN)
+  const margin = !unavailable && margins.every(Number.isFinite) ? margins.reduce((sum, value) => sum + value, 0) : undefined
+  const balance = unavailable ? undefined : account?.balance
+  const equity = balance === undefined ? undefined : balance + total
+  const summary: Array<[string, number | undefined]> = [[tx('Bakiye', 'Balance'), balance], [tx('Varlık', 'Equity'), equity],
+    ...(trades.length ? [[tx('Teminat', 'Margin'), margin]] as Array<[string, number | undefined]> : []),
+    [tx('Serbest teminat', 'Free margin'), unavailable ? undefined : account?.available],
+    ...(trades.length ? [[tx('Teminat seviyesi (%)', 'Margin level (%)'), equity !== undefined && margin ? equity / margin * 100 : undefined]] as Array<[string, number | undefined]> : [])]
 
-    <div className="opxTitle" data-i18n-skip>
-      <h3>{tx('Pozisyonlar', 'Positions')}{!unavailable && rows.length > 0 && <small>{rows.length}</small>}</h3>
-      {!unavailable && rows.length > 0 && <button type="button" aria-expanded={bulkMenu} disabled={locked} onClick={() => setBulkMenu(value => !value)}>{tx('Toplu kapat', 'Bulk close')}</button>}
-    </div>
-    {bulkMenu && !unavailable && rows.length > 0 && <div className="opxBulk" data-i18n-skip>
-      {(['profit', 'loss', 'all'] as const).map(kind => <button type="button" key={kind} data-kind={kind} disabled={locked || !groups[kind].length}
-        onClick={() => { setResult(null); setBulkMenu(false); setAsk({kind, symbols: groups[kind].map(row => row.symbol)}) }}>
-        <span>{title[kind]}</span><small>{groups[kind].length ? `${groups[kind].length} · ${formatPnl(totalPnl(groups[kind]))}` : tx('yok', 'none')}</small>
-      </button>)}
-    </div>}
-
+  return <div className="opx" data-i18n-skip>
+    <header className="opxHead">
+      <strong data-tone={tone(total)}>{trades.length && !unavailable ? `${money(total)} USDT` : 'USDT'}</strong>
+      {onNew && <button type="button" onClick={onNew} aria-label={tx('Yeni işlem', 'New order')}><Plus aria-hidden="true"/></button>}
+    </header>
+    <dl className="opxAccount">{summary.map(([label, value]) => <div key={label}><dt>{label}:</dt><dd>{money(value)}</dd></div>)}</dl>
     {status && <p className="opxNote" role="status">{status}</p>}
-    {done && <p className="opxNote" role="status" data-tone={done.bad ? 'bad' : 'ok'}>{done.text}</p>}
-    {result && <div className="opxNote" role="status" data-tone={result.failed.length || result.skipped.length ? 'bad' : 'ok'}>
-      <b>{tx(`${result.closed.length} pozisyon kapatma emri gönderildi.`, `Close order sent for ${result.closed.length} position(s).`)}</b>
-      {result.failed.map(item => <span key={item.symbol}>{item.symbol}: {item.reason}</span>)}
-      {result.skipped.length > 0 && <span>{tx('Denenmedi', 'Not attempted')}: {result.skipped.join(', ')}</span>}
-    </div>}
+    {problem && <p className="opxNote" role="alert" data-tone="bad">{problem}</p>}
 
-    {unavailable ? <p className="opxEmpty">{unavailable}</p> : !rows.length ? <p className="opxEmpty">{tx('Açık pozisyon yok.', 'No open positions.')}</p>
-      : <ul className="opxList" data-i18n-skip>{rows.map(row => <li key={row.symbol} data-open={expanded === row.symbol || undefined}>
-        <button type="button" className="opxRow" aria-expanded={expanded === row.symbol} onClick={() => setExpanded(current => current === row.symbol ? null : row.symbol)}>
-          <span className="opxName"><b>{coin(row.symbol)}<small>USDT</small></b><i data-side={row.direction}>{row.direction === 'LONG' ? tx('al', 'buy') : row.direction === 'SHORT' ? tx('sat', 'sell') : '—'}{row.leverage ? ` ${row.leverage}x` : ''}</i></span>
-          <span className="opxPrices">{row.entry} → {row.mark}</span>
-          <strong data-tone={tone(row.unrealized_pnl)}>{row.pnl}</strong>
-          {row.unrealized_pnl !== undefined && marginOf(row) > 0 && <em data-tone={tone(row.unrealized_pnl)}>{row.unrealized_pnl > 0 ? '+' : ''}{money(row.unrealized_pnl / marginOf(row) * 100)}%</em>}
-        </button>
-        {expanded === row.symbol && <div className="opxBody">
-          <dl>
-            <div><dt>Stop</dt><dd data-missing={row.stop === '—' || undefined}>{row.stop === '—' ? tx('Yok', 'None') : row.stop}</dd></div>
-            <div><dt>{tx('Hedef', 'Target')}</dt><dd>{row.target}</dd></div>
-            <div><dt>{tx('Teminat', 'Margin')}</dt><dd>{row.margin.replace(' USDT', '')}</dd></div>
-            <div><dt>{tx('Miktar', 'Size')}</dt><dd>{row.quantity === undefined ? '—' : Number(row.quantity).toLocaleString(currentLang() === 'en' ? 'en-US' : 'tr-TR', {maximumFractionDigits: 8})}</dd></div>
-          </dl>
-          <div className="opxActions">
-            <button type="button" className="close" disabled={locked} aria-label={`Close ${row.symbol} position`} onClick={() => onClose(row.symbol)}>{tx('Kapat', 'Close')}</button>
-            {row.manage && <button type="button" disabled={locked} onClick={() => prepare(row, {kind: 'half'})}>{tx('Yarısını kapat', 'Close half')}</button>}
-            {row.manage && <button type="button" disabled={locked || !row.manage.canBreakeven} onClick={() => prepare(row, {kind: 'breakeven', price: row.manage!.entry})}>{tx('Stopu girişe çek', 'Stop to entry')}</button>}
-            <button type="button" onClick={() => onDetails(row.symbol)}>{tx('Detay', 'Details')}</button>
-          </div>
-          {row.manage && <div className="opxTrail" role="group" aria-label={tx('İz süren stop', 'Trailing stop')}>
-            <span>{tx('İz süren stop', 'Trailing stop')}</span>
-            {([null, 0.5, 1, 2] as const).map(pct => <button type="button" key={String(pct)} aria-pressed={row.manage!.trailPct === pct}
-              disabled={locked || (pct !== null && !row.manage!.hasStop)} onClick={() => { if (row.manage!.trailPct !== pct) prepare(row, {kind: 'trail', pct}) }}>{pct === null ? tx('Kapalı', 'Off') : trailText(pct)}</button>)}
+    {unavailable ? <p className="opxEmpty">{unavailable}</p> : <>
+      {trades.length > 0 && <div className="opxBand">
+        <h3>{tx('Pozisyonlar', 'Positions')}</h3>
+        <button type="button" aria-label={tx('Toplu işlemler', 'Bulk operations')} aria-expanded={menu} onClick={() => setMenu(value => !value)}><MoreHorizontal aria-hidden="true"/></button>
+        {menu && <><div className="opxShade" role="presentation" onClick={() => setMenu(false)}/><div className="opxMenu" role="menu">
+          <b>{tx('Toplu işlemler', 'Bulk operations')}</b>
+          {bulk.map(([kind, label]) => { const chosen = pick(kind); return (kind === 'all' || chosen.length > 0) && <button type="button" role="menuitem" key={kind} disabled={busy} onClick={() => send(`${label} (${chosen.length})`, closeJobs(chosen))}>{label}</button> })}
+        </div></>}
+      </div>}
+      {trades.length > 0 ? <ul className="opxList">{trades.map(trade => {
+        const row = trade.source, open = opened === trade.key
+        return <li key={trade.key} data-open={open || undefined} data-closing={closing.has(trade.key) || undefined}>
+          <button type="button" className="opxRow" aria-expanded={open} onClick={() => setOpened(open ? null : trade.key)}>
+            <span className="opxName"><b>{row.symbol}</b> <i data-side={row.direction}>{side(row)} {size(trade.quantity)}</i></span>
+            <span className="opxPrices">{priceText(trade.entry)} → {priceText(row.markValue)}</span>
+            <strong data-tone={tone(trade.pnl)}>{money(trade.pnl)}</strong>
+          </button>
+          {open && <div className="opxBody">
+            <dl>
+              <div><dt>S/L:</dt><dd>{row.stop}</dd></div><div><dt>T/P:</dt><dd>{row.target}</dd></div>
+              <div><dt>{tx('Kaldıraç', 'Leverage')}:</dt><dd>{row.leverage ? `${row.leverage}x` : '—'}</dd></div>
+              <div><dt>{tx('Tasfiye', 'Liquidation')}:</dt><dd>{row.liquidation ? priceText(row.liquidation) : '—'}</dd></div>
+            </dl>
+            <div className="opxActions">
+              <button type="button" className="close" disabled={busy || closing.has(trade.key)} aria-label={`Close ${row.symbol} position`} onClick={() => closeOne(trade)}>{tx('Kapat', 'Close')}</button>
+              {row.manage && !trade.ticketId && <button type="button" disabled={busy} onClick={() => manage(row, {kind: 'half'}, tx('yarısını kapat', 'close half'))}>{tx('Yarısını kapat', 'Close half')}</button>}
+              {row.manage && <button type="button" disabled={busy || !row.manage.canBreakeven} onClick={() => manage(row, {kind: 'breakeven', price: row.manage!.entry}, tx('stopu girişe çek', 'stop to entry'))}>{tx('Stopu girişe çek', 'Stop to entry')}</button>}
+            </div>
+            {row.manage?.hasStop && <div className="opxTrail" role="group" aria-label={tx('İz süren stop', 'Trailing stop')}>
+              <span>{tx('İz süren stop', 'Trailing stop')}</span>
+              {([null, 0.5, 1, 2] as const).map(pct => { const label = pct === null ? tx('Kapalı', 'Off') : tx(`%${String(pct).replace('.', ',')}`, `${pct}%`)
+                return <button type="button" key={String(pct)} aria-pressed={row.manage!.trailPct === pct} disabled={busy} onClick={() => { if (row.manage!.trailPct !== pct) manage(row, {kind: 'trail', pct}, `${tx('iz süren stop', 'trailing stop')} ${label}`) }}>{label}</button> })}
+            </div>}
           </div>}
-        </div>}
-      </li>)}</ul>}
+        </li>
+      })}</ul> : !orders.length && <p className="opxEmpty">{tx('Açık pozisyon yok.', 'No open positions.')}</p>}
 
-    {step && <div className="opxAsk" data-i18n-skip role="presentation" onClick={() => { if (!running) setStep(null) }}>
+      {orders.length > 0 && <>
+        <div className="opxBand"><h3>{tx('Emirler', 'Orders')}</h3></div>
+        <ul className="opxList">{orders.map(source => withNow(source, quotes, now)).map(line => <li key={line.key}><div className="opxRow">
+          <span className="opxName"><b>{line.symbol}</b> <i data-side={line.buy ? 'LONG' : 'SHORT'}>{line.buy ? tx('al', 'buy') : tx('sat', 'sell')} {line.kind === 'other' ? '' : line.kind === 'target' ? tx('kâr al', 'take profit') : line.kind} {size(line.quantity ?? undefined)}</i></span>
+          <span className="opxPrices">{formatPrice(line.price)}{line.now === null ? '' : ` → ${formatPrice(line.now)}`}</span>
+          <strong className="opxWait">{tx('bekliyor', 'placed')}</strong>
+        </div></li>)}</ul>
+      </>}
+    </>}
+
+    {ask && <div className="opxAsk" role="presentation" onClick={() => setAsk(null)}>
       <section role="dialog" aria-modal="true" aria-label={tx('Onay', 'Confirm')} onClick={event => event.stopPropagation()}>
         <h3>{tx('Emin misin?', 'Are you sure?')}</h3>
-        <p>{step.text} {tx('Gerçek para.', 'Real money.')}</p>
-        <div><button type="button" onClick={() => setStep(null)} disabled={running}>{tx('Vazgeç', 'Cancel')}</button>
-          <button type="button" className="go" onClick={() => void apply()} disabled={locked}>{running ? tx('Gönderiliyor…', 'Sending…') : tx('Onayla', 'Confirm')}</button></div>
-      </section>
-    </div>}
-
-    {ask && <div className="opxAsk" data-i18n-skip role="presentation" onClick={() => { if (!running) setAsk(null) }}>
-      <section role="dialog" aria-modal="true" aria-label={title[ask.kind]} onClick={event => event.stopPropagation()}>
-        <h3>{title[ask.kind]}</h3>
-        <p>{tx('Aşağıdakiler piyasa fiyatından kapatılacak. Gerçek para; geri alınamaz.', 'These will be closed at market price. Real money; this cannot be undone.')}</p>
-        <ul>{chosen.map(row => <li key={row.symbol}><span>{row.symbol} · {row.direction}</span><b data-tone={tone(row.unrealized_pnl)}>{row.pnl}</b></li>)}</ul>
-        <p className="opxSum"><span>{tx('Şu anki toplam', 'Current total')}</span><b data-tone={tone(totalPnl(chosen))}>{formatPnl(totalPnl(chosen))}</b></p>
-        <div><button type="button" onClick={() => setAsk(null)} disabled={running}>{tx('Vazgeç', 'Cancel')}</button>
-          <button type="button" className="go" onClick={() => void confirm()} disabled={locked || !chosen.length}>{running ? tx('Kapatılıyor…', 'Closing…') : tx(`Onayla (${chosen.length})`, `Confirm (${chosen.length})`)}</button></div>
+        <p>{ask.text}. {tx('Piyasa fiyatından, gerçek para.', 'At market price, real money.')}</p>
+        <div><button type="button" onClick={() => setAsk(null)}>{tx('Vazgeç', 'Cancel')}</button><button type="button" className="go" onClick={() => start(ask.jobs)}>{tx('Onayla', 'Confirm')}</button></div>
       </section>
     </div>}
   </div>

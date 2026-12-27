@@ -1118,3 +1118,8 @@ html body #root .mmt.mmt.mmt .mmtSet.mmtSet.mmtSet .mmtSetTop:has(.mmtStepperSm)
 /* Hazır seçenekler: ekranda hep tam 5 kutu; yarım kutu kalmaz, kaydırınca devamı gelir. */
 html body #root .mmt.mmt .mmtSet.mmtSet .mmtCardChips.mmtScrollChips{display:flex!important;gap:6px!important;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 html body #root .mmt.mmt .mmtSet.mmtSet .mmtCardChips.mmtScrollChips>button{flex:0 0 calc((100% - 24px)/5)!important;min-width:0!important;scroll-snap-align:start}
+
+/* Grafik etiketleri MT5 gibi kısa: fiyat sağ eksende yazıyor, burada tekrar edilmez. Dokunma alanı görünenden büyüktür. */
+#root .masterTradePage .mmt .mmtHandle{right:calc(var(--axis,64px) + 4px);height:18px;padding:0 6px;font-size:10.5px;font-weight:600}
+#root .masterTradePage .mmt .mmtHandle::before{content:"";position:absolute;inset:-12px -6px -12px -28px}
+#root .masterTradePage .mmt .mmtHandle[data-ghost]{height:24px;opacity:1}

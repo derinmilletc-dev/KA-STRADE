@@ -763,6 +763,8 @@ async def _read_session_cache(request: Request, *, include_live: bool = True) ->
         mode = normalize_mode(str(row["mode"]))
         if mode == "LIVE":
             continue
+        if not row["active"] and _SESSION_META.get((sid, mode), {}).get("virtual"):
+            continue  # sanal hesap açıkken pasif eski anahtar araya yazılmasın; eşzamanlı istek "bağlantı aktif değil" görürdü
         try:
             _SESSION_CACHE[(sid, mode)] = decrypt_credentials(bytes(row["encrypted_payload"]), mode=mode)
             _SESSION_META[(sid, mode)] = _row_meta(row)

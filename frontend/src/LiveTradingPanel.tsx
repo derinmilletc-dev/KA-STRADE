@@ -2668,7 +2668,7 @@ export default function LiveTradingPanel({practice = false, exchangeSlot = null,
       </>}
     />
     // Demo'nun "tek tıkla" seçimi yalnız bu tarayıcıda tutulur: demo'da açmak gerçek hesapta onay kutusunu kapatmamalı.
-    const demoOneClick = () => { try { return window.localStorage.getItem('kt-demo-one-click') === '1' } catch { return false } }
+    const demoOneClick = () => { try { return window.localStorage.getItem('kt-demo-one-click') !== '0' } catch { return true } }
     const oneClick = oneClickLocal ?? (demo ? demoOneClick() : tradingDefaults.preferences?.one_click === true)
     const setOneClick = async (value: boolean) => {
       if (demo) { try { window.localStorage.setItem('kt-demo-one-click', value ? '1' : '0') } catch { /* depolama kapalı */ } setOneClickLocal(value); return }
@@ -2678,8 +2678,8 @@ export default function LiveTradingPanel({practice = false, exchangeSlot = null,
     }
     // Emir ve kapatma: kullanıcı onay kutusunda onayladıysa yazı gönderilir; "tek tıkla" açıksa yazı boş gider ve sunucu hesap ayarını doğrular.
     // MetaTrader tarzı: /ticket/open coinde işlem yoksa yeni pozisyon açar, aynı yönde işlem varsa ayrı işlem olarak ekler.
-    const placeManualOrder = async (order: ManualOrder, confirmed: boolean): Promise<{added: boolean; fill?: unknown}> => {
-      let response: {added?: boolean; fill?: unknown} | null = null
+    const placeManualOrder = async (order: ManualOrder, confirmed: boolean): Promise<{added: boolean; fill?: unknown; targetProblem?: string}> => {
+      let response: {added?: boolean; fill?: unknown; target_problem?: string} | null = null
       try {
         response = await call(V25, '/ticket/open', {method: 'POST', timeoutMs: 90000, body: JSON.stringify({...order, confirmation: confirmed ? 'CANLI EMİR GÖNDER' : ''})})
       } catch (error) {
@@ -2694,7 +2694,7 @@ export default function LiveTradingPanel({practice = false, exchangeSlot = null,
       const added = response?.added === true
       if (!added && order.stop_loss !== null && order.tp1 !== undefined) { try { window.dispatchEvent(new CustomEvent(LIVE_ORDER_SENT_EVENT, {detail: {symbol: order.symbol, direction: order.direction, stop_loss: order.stop_loss, tp1: order.tp1}})) } catch { /* olay kapalı olsa da emir sonucu etkilenmez */ } }
       void refresh()
-      return {added, fill: response?.fill}
+      return {added, fill: response?.fill, targetProblem: response?.target_problem}
     }
     const closeManualPosition = async (closeSymbol: string, side: 'LONG' | 'SHORT', confirmed: boolean) => {
       const position = (status?.account?.positions ?? []).find(item => String(item.symbol || '').toUpperCase() === closeSymbol && String(item.direction || '').toUpperCase() === side)
