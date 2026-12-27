@@ -157,6 +157,9 @@ def find_conflicting_confirmed_plan(
     for plan in (plans or {}).values():
         if plan is candidate or not isinstance(plan, dict) or not can_mutate_lifecycle(plan):
             continue
+        # Kapanmış işlem yeri tutmaz; yoksa aynı coinde ikinci kez işlem açılamaz.
+        if plan.get("position_status") == "CLOSED" and plan.get("status") in {"KAPANDI", "İPTAL", "GÜVENLİK İÇİN KAPATILDI", "ACİL DURDURULDU"}:
+            continue
         if confirmed_slot_key(plan) == candidate_key:
             return plan
     return None
@@ -626,9 +629,11 @@ PUBLIC_PATHS = {
     "/fapi/v1/exchangeInfo",
     "/fapi/v1/ticker/24hr",
     "/fapi/v1/ticker/price",
+    "/fapi/v1/ticker/bookTicker",
     "/fapi/v1/klines",
 }
 PRIVATE_PATHS = {
+    ("GET", "/fapi/v1/leverageBracket"),  # salt okunur: stoplu manuel emirde tasfiye güvenliği bunu ister
     ("GET", "/fapi/v3/account"),
     ("GET", "/fapi/v3/positionRisk"),
     ("GET", "/fapi/v1/symbolConfig"),
@@ -1010,6 +1015,11 @@ class BinanceDemoClient:
         signature: str = "",
         api_key_header: bool = False,
     ) -> Any:
+        from . import demo_virtual
+
+        # Sanal hesap: istek Binance'e çıkmaz (saat eşitleme hariç), süreç içinde yanıtlanır.
+        if demo_virtual.is_virtual(self.api_key) and path != "/fapi/v1/time":
+            return await demo_virtual.request(self.api_key, method, path, params, signed=signed or api_key_header)
         ban_status = BINANCE_GLOBAL_BAN.public_status(account_egress_route())  # Demo istekleri hesap çıkış yolundan gider
         if ban_status["active"]:
             raise BinanceDemoError(
@@ -4375,6 +4385,13 @@ async def _protect_demo_state(application: Any, user_id: str, state: dict[str, A
             if active_position is not None:
                 if str(plan.get("id") or "") in STOP_MOVE_ACTIVE:
                     continue
+                if plan.get("status") == "DOLUM BEKLİYOR" and not _plan_protection_ids(plan):
+                    # Sonradan dolan LIMIT emrin stop ve hedefleri dolum görülünce kurulur.
+                    # Kurulum doğrulama okurken kilidi bırakıp geri alır; bu yüzden kilit burada tutuluyor olmalı.
+                    async with state["lock"]:
+                        await install_protection(client, state, plan, state_lock=state["lock"])
+                    changed = True
+                    continue
                 snapshot_at = time.monotonic()
                 protection_snapshot = await _fresh_protection_snapshot(client, plan["symbol"])
                 protection_state, _matched_ids, _missing_ids = _protection_classification(
@@ -4458,6 +4475,13 @@ async def demo_status(request: Request) -> dict[str, Any]:
         pass
     result = public_status(state_for(request))
     result["configured"] = credentials_configured(request)
+    try:
+        from . import demo_virtual
+        from .exchange_connections import session_credentials_for_request
+
+        result["virtual"] = demo_virtual.is_virtual(session_credentials_for_request(request, "TESTNET")[0])
+    except (ImportError, RuntimeError, ValueError):
+        result["virtual"] = False
     return result
 
 

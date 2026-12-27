@@ -15,7 +15,6 @@
     "@fontsource/manrope": "^5.2.0",
     "@fontsource/sora": "^5.2.0",
     "@google-cloud/local-auth": "^3.0.1",
-    "@nktkas/hyperliquid": "0.33.3",
     "@solana/web3.js": "^1.99.0",
     "@vitejs/plugin-react": "6.0.3",
     "@walletconnect/universal-provider": "2.26.2",

@@ -661,7 +661,7 @@ def _session_connection(mode: str, key: tuple[str, str]) -> dict[str, Any]:
         "configured": bool(meta.get("configured")),
         "active": bool(meta.get("active")),
         "fingerprint": meta.get("fingerprint"),
-        "api_key_masked": None if mode == "LIVE" else masked_api_key(api_key),
+        "api_key_masked": None if mode == "LIVE" else "SANAL" if meta.get("virtual") else masked_api_key(api_key),
         "last_test_ok": bool(meta.get("last_test_ok")),
         "last_test_at": meta.get("last_test_at"),
         "last_error": meta.get("last_error"),
@@ -716,6 +716,14 @@ async def ensure_session_cache(request: Request, *, include_live: bool = True) -
 async def _load_session_cache(request: Request, *, include_live: bool = True) -> None:
     try:
         await _read_session_cache(request, include_live=include_live)
+        member = getattr(request.state, "member", None)
+        sid = session_id(request)
+        # Yalnız demo isteklerinde: canlı ve diğer yollara ek sorgu ya da sanal anahtar karışmaz.
+        path = str(getattr(getattr(request, "url", None), "path", ""))
+        if member and sid and path.startswith(("/api/binance-demo", "/api/v21", "/api/v22/virtual")):
+            from . import demo_virtual
+
+            await demo_virtual.apply_session(request.app, sid, str(member["id"]), _SESSION_CACHE, _SESSION_META)
     except HTTPException:
         raise
     except Exception as exc:

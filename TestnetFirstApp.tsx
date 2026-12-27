@@ -12,7 +12,7 @@ import BackButton from './BackButton'
 import {spotStream, type StreamStatus} from './market-stream'
 import CoinAnalysisCenter from './CoinAnalysisCenter'
 import MobileHome from './MobileHome'
-import {linkedWallet} from './wallet-account'
+import {linkedWallet, startVirtual} from './wallet-account'
 const WalletPicker = lazy(() => import('./WalletPicker'))
 import AssistantChat from './AssistantChat'
 import AppReadyPrompt from './AppReadyPrompt'
@@ -58,16 +58,15 @@ const BinanceDemo = preloadable(() => loadWorkspaceWithDeadline(() => retryImpor
 const CommercialHub = preloadable(() => loadWorkspaceWithDeadline(() => import('./CommercialHub')))
 const ManagedAccount = preloadable(() => loadWorkspaceWithDeadline(() => import('./ManagedAccount')))
 const KaisCoin = preloadable(() => loadWorkspaceWithDeadline(() => import('./KaisCoin')))
-const WalletTrade = preloadable(() => loadWorkspaceWithDeadline(() => import('./WalletTrade')))
 const SubscriptionCenter = preloadable(() => loadWorkspaceWithDeadline(() => import('./SubscriptionCenter')))
 const MasterTrade = preloadable(() => loadWorkspaceWithDeadline(() => import('./MasterTrade')))
 // Uygulama açıldıktan kısa süre sonra sık kullanılan ekranların kodu arka planda indirilir.
 const preloadScreens = () => [MasterTrade, BinanceDemo, SubscriptionCenter].forEach(screen => screen.preload())
 const BUILD_COMMIT = import.meta.env.VITE_BUILD_COMMIT
-type View = 'dashboard'|'trading'|'risk'|'analyst'|'scanner'|'performance'|'testnet'|'ops'|'support'|'setup'|'pricing'|'billing'|'master-trade'|'managed'|'kais'|'wallet'
+type View = 'dashboard'|'trading'|'risk'|'analyst'|'scanner'|'performance'|'testnet'|'ops'|'support'|'setup'|'pricing'|'billing'|'master-trade'|'managed'|'kais'
 // Her ekranın kendi adresi var: geri tuşu, yenileme ve paylaşılan bağlantı doğru ekranı açar.
 // /risk yasal sayfa olduğu için Risk Kasası /risk-kasasi adresini kullanır.
-const VIEW_PATHS: Partial<Record<View,string>> = {trading:'/demo',analyst:'/analist',scanner:'/tarama',performance:'/performans',ops:'/operasyon',support:'/support',setup:'/ayarlar',risk:'/risk-kasasi',pricing:'/pricing',billing:'/billing','master-trade':'/master-trade',managed:'/kais-yonetsin',kais:'/kais',wallet:'/cuzdan'}
+const VIEW_PATHS: Partial<Record<View,string>> = {trading:'/demo',analyst:'/analist',scanner:'/tarama',performance:'/performans',ops:'/operasyon',support:'/support',setup:'/ayarlar',risk:'/risk-kasasi',pricing:'/pricing',billing:'/billing','master-trade':'/master-trade',managed:'/kais-yonetsin',kais:'/kais'}
 function viewForPath(pathname:string):View {
   const clean = pathname.replace(/\/+$/,'') || '/'
   const hit = (Object.entries(VIEW_PATHS) as [View,string][]).find(([,path]) => path === clean)
@@ -680,6 +679,8 @@ export default function TestnetFirstApp() {
     if (window.location.pathname !== nextPath) window.history.pushState({},'', nextPath)
   },[])
 
+  // Cüzdan / cüzdansız: sanal bakiyeyle mevcut Demo ekranı açılır.
+  const openVirtual = () => { void startVirtual().catch(() => undefined).then(() => { setDemoTab('canli'); navigate('trading') }) }
   const memberAccess = useMemberAccess()
   // Kaldırılan ya da taşınan sayfaların eski adresleri: Tarama → Analist, Risk → Demo İşlem, Operasyon → ana sayfa.
   useEffect(() => {
@@ -1090,7 +1091,7 @@ export default function TestnetFirstApp() {
     {view !== 'billing' && <FoundingResume onBilling={() => navigate('billing')}/>}
     {view !== 'dashboard' && <BackButton onClick={() => navigate('dashboard')}/>}
 
-    {view !== 'dashboard' && view !== 'trading' && view !== 'analyst' && view !== 'performance' && view !== 'managed' && view !== 'kais' && view !== 'wallet' && <section className="v26ModeBar">
+    {view !== 'dashboard' && view !== 'trading' && view !== 'analyst' && view !== 'performance' && view !== 'managed' && view !== 'kais' && <section className="v26ModeBar">
       <div>{view !== 'support' && <small>WORKSPACE</small>}<h1>{view === 'risk' ? 'Risk Kasası' : view === 'scanner' ? 'Scanner' : view === 'performance' ? 'Performance' : view === 'ops' ? 'Bulut Operasyon ve Kanıt Merkezi' : view === 'support' ? 'Destek' : view === 'pricing' ? 'Plans & Pricing' : view === 'billing' ? 'Billing & Subscription' : view === 'master-trade' ? 'Master Trade' : 'Ayarlar'}</h1><p>{view === 'risk' ? 'Risk limiti, pozisyon boyutu ve koruma ayarları.' : view === 'scanner' ? 'Piyasadaki uygun adayları ve sinyalleri tara.' : view === 'performance' ? 'İşlem sonuçlarını, PnL ve risk ölçümlerini incele.' : view === 'ops' ? 'Otonom taramanın son kararı, pozisyonlar ve yeniden başlatmaya dayanıklı PostgreSQL kanıt defteri.' : view === 'support' ? '' : view === 'pricing' || view === 'billing' ? 'Planını seç, ödemeni yap, erişimini takip et.' : ''}</p></div>
     </section>}
 
@@ -1143,7 +1144,6 @@ export default function TestnetFirstApp() {
     </>}
 
     {view === 'kais' && <Suspense fallback={<PageLoader/>}><KaisCoin/></Suspense>}
-    {view === 'wallet' && <Suspense fallback={<PageLoader/>}><WalletTrade/></Suspense>}
     {view === 'managed' && <Suspense fallback={<PageLoader/>}><ManagedAccount active/></Suspense>}
 
     {view === 'analyst' && <CoinAnalysisCenter interval={interval} onIntervalChange={setInterval} onOpenTrade={selectPulseSymbol} chart={(selectedSymbol,selectedInterval,showLevels,showEma) => <TestnetMarketChart symbol={selectedSymbol} interval={selectedInterval} showLevels={showLevels} showEma={showEma} onAnalysis={() => undefined}/>}/>}
@@ -1189,11 +1189,11 @@ export default function TestnetFirstApp() {
             <button type="button" aria-label={item?.active ? `${title} bağlantısını aç` : label} onClick={open}>{item?.active ? 'Yönet' : 'Bağla'}<ChevronRight/></button>
           </div>)}
         <div className="cwsConnRow" data-state={linkedWallet() ? 'ok' : 'off'}>
-          <span><b>Cüzdan</b><small>Deneme modu</small><em>{linkedWallet() ? 'Bağlı' : 'Bağlı değil'}</em></span>
-          <button type="button" aria-label={linkedWallet() ? 'Cüzdanı aç' : 'Cüzdan bağla'} onClick={() => { if (linkedWallet()) navigate('wallet'); else setWalletPicking(true) }}>{linkedWallet() ? 'Yönet' : 'Bağla'}<ChevronRight/></button>
+          <span><b>Cüzdan</b><small>Demo ekranında sanal bakiye</small><em>{linkedWallet() ? 'Bağlı' : 'Bağlı değil'}</em></span>
+          <button type="button" aria-label={linkedWallet() ? 'Demo ekranını aç' : 'Cüzdan bağla'} onClick={() => { if (linkedWallet()) openVirtual(); else setWalletPicking(true) }}>{linkedWallet() ? 'Aç' : 'Bağla'}<ChevronRight/></button>
         </div>
       </article>
-      {walletPicking && <Suspense fallback={null}><WalletPicker onClose={() => setWalletPicking(false)} onLinked={() => navigate('wallet')}/></Suspense>}
+      {walletPicking && <Suspense fallback={null}><WalletPicker onClose={() => setWalletPicking(false)} onLinked={openVirtual} onTry={openVirtual}/></Suspense>}
       <SettingsFold enabled={phoneLayout} icon={<Bell/>} title="Bildirimler"><div className="cwsEmbed"><NotificationSettings/></div></SettingsFold>
       <SettingsFold enabled={phoneLayout} icon={<LockKeyhole/>} title="Açık oturumlar"><div className="cwsEmbed"><ActiveSessionsCard/></div></SettingsFold>
     </section>}

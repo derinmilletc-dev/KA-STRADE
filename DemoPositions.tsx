@@ -11,6 +11,8 @@ type Props = {account: Account | null; configured: boolean; apiCall: (path: stri
 
 const numberLocale = (fallback: string) => { const lang = (globalThis as {ktLang?: string}).ktLang; return lang === 'en' ? 'en-US' : lang === 'tr' ? 'tr-TR' : fallback }
 const fmtNum = (value: number | null | undefined, decimals = 2) => value === undefined || value === null || !Number.isFinite(value) ? '—' : value.toLocaleString(numberLocale('tr-TR'), {maximumFractionDigits: decimals, minimumFractionDigits: decimals})
+// Coin miktarı küçük olabilir (0,002 BTC): iki basamağa yuvarlanırsa "0,00" görünür.
+const fmtQty = (value: number | null | undefined) => value === undefined || value === null || !Number.isFinite(value) ? '—' : value.toLocaleString(numberLocale('tr-TR'), {maximumFractionDigits: 8})
 const usdtText = (value: number | null | undefined) => value === undefined || value === null || !Number.isFinite(value) ? '—' : `${fmtNum(value)} USDT`
 const signedUsdt = (value: number | null | undefined) => value === undefined || value === null || !Number.isFinite(value) ? '—' : `${value > 0 ? '+' : ''}${fmtNum(value)} USDT`
 const fmtPrice = (value: number | null | undefined) => {
@@ -116,7 +118,7 @@ export default function DemoPositions({account, configured, apiCall, onRefresh}:
             <td data-cell="side" className={order.side === 'BUY' || order.side === 'LONG' ? 'positive' : 'negative'}><span className="friendlyText">{sideLabel(order.side)}</span><span className="rawText">{order.side || '--'}</span></td>
             <td data-cell="type"><span className="friendlyText">{typeLabel(order.type)}</span><span className="rawText">{order.type || '--'}</span></td>
             <td data-cell="price" data-label="Tetikleme fiyatı">{fmtPrice(order.price || order.trigger_price)}</td>
-            <td data-cell="qty" data-label="Miktar">{fmtNum(order.quantity)}</td>
+            <td data-cell="qty" data-label="Miktar">{fmtQty(order.quantity)}</td>
             <td data-cell="status"><span className="statusBadge open">{order.status || '--'}</span></td>
             <td data-cell="reduce" data-label="Sadece azaltma">{order.reduce_only === undefined ? '--' : order.reduce_only ? 'REDUCE ONLY' : 'NO'}</td>
           </tr>)}</tbody>

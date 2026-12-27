@@ -1349,6 +1349,8 @@ async def lifespan(app: FastAPI):
     if retention_enabled():
         app.state.runtime_tasks.append(asyncio.create_task(closed_account_retention_loop(app)))
     app.state.runtime_tasks.append(asyncio.create_task(analysis_universe_warm_loop(app)))
+    from .demo_virtual import settle_loop as virtual_settle_loop  # sanal hesap stop/hedef denetimi (~20 sn, açık işlem yoksa boşta)
+    app.state.runtime_tasks.append(asyncio.create_task(virtual_settle_loop(app)))
     from .coinbase.price_alerts import alert_loop as price_alert_loop  # Coinbase + Binance fiyat alarmı: ayrı, hafif ~10 sn döngü
     app.state.runtime_tasks.append(asyncio.create_task(price_alert_loop(app)))
     from .indicator_alerts import alert_loop as indicator_alert_loop  # RSI / hacim alarmı: ayrı ~60 sn döngü
@@ -1779,6 +1781,8 @@ from .account_settings import router as account_settings_router
 app.include_router(account_settings_router)
 from .managed_accounts import router as managed_accounts_router
 app.include_router(managed_accounts_router)
+from .demo_virtual import router as demo_virtual_router
+app.include_router(demo_virtual_router)
 from .managed_team import router as managed_team_router
 app.include_router(managed_team_router)
 from .managed_orders import router as managed_orders_router

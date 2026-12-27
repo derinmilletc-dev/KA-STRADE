@@ -4,6 +4,7 @@ import {CheckCircle2, Eye, EyeOff, Gauge, LockKeyhole, PlayCircle, RefreshCw, Sh
 import SafetySummary, {type SafetyItem} from './frontend/src/SafetySummary'
 import {FIX_BY_CHECK} from './fix-target'
 import {currentLang} from './i18n'
+import {resetVirtual, startVirtual, stopVirtual} from './wallet-account'
 import './live-ws.css'
 import './connection-modern.css'
 
@@ -11,6 +12,9 @@ import './connection-modern.css'
 type Event = {kind: string; message: string; created_at: string}
 type Props = {
   connected: boolean
+  /** Sanal bakiye kullanılıyor (Binance anahtarı yok). */
+  virtual?: boolean
+  onReload?: () => Promise<unknown>
   configured: boolean
   busy: boolean
   error?: string | null
@@ -35,7 +39,7 @@ const numberLocale = () => (globalThis as {ktLang?: string}).ktLang === 'en' ? '
 const usdt = (value: number) => `${value.toLocaleString(numberLocale(), {maximumFractionDigits: 2, minimumFractionDigits: 2})} USDT`
 const date = (value?: string | null) => value ? new Date(value).toLocaleString('tr-TR') : '—'
 
-export default function DemoConnection({connected, configured, busy, error, lastChecked, events, credentials, onCredentials, onTest, onSave, onDisconnect, positions, plans, wallet, available, dailyPnl, onTab}: Props) {
+export default function DemoConnection({virtual, onReload, connected, configured, busy, error, lastChecked, events, credentials, onCredentials, onTest, onSave, onDisconnect, positions, plans, wallet, available, dailyPnl, onTab}: Props) {
   const tx = (tr: string, en: string) => currentLang() === 'tr' ? tr : en
   const [editKey, setEditKey] = useState(false)
   const [showSecret, setShowSecret] = useState(false)
@@ -43,6 +47,15 @@ export default function DemoConnection({connected, configured, busy, error, last
   const [guide, setGuide] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [confirmText, setConfirmText] = useState('')
+  const [working, setWorking] = useState(false)
+  const [failed, setFailed] = useState('')
+  const [sure, setSure] = useState(false)
+  const run = async (action: () => Promise<unknown>) => {
+    setWorking(true); setFailed(''); setSure(false)
+    try { await action(); await onReload?.() } catch (failure) {
+      setFailed(failure instanceof Error && failure.message === '409' ? 'Önce açık işlem ve emirleri kapat.' : 'İşlem yapılamadı, tekrar dene.')
+    } finally { setWorking(false) }
+  }
   const filled = Boolean(credentials.apiKey.trim() && credentials.secretKey.trim())
 
   const open = positions.filter(position => Math.abs(position.quantity) > 0)
@@ -79,7 +92,23 @@ export default function DemoConnection({connected, configured, busy, error, last
 
   return <section className="masterTradePage masterTrade masterLayoutV2 demoMasterConnection" data-layout-tab="baglanti" aria-label="Demo bağlantı">
     <section id="master-trade-live-terminal" className="liveWs">
-      <section className="liveWsCard open">
+      {virtual && <section className="liveWsCard open">
+        <div className="liveWsCardHead static"><span className="liveWsBadge done"><CheckCircle2/></span><span><b>Sanal hesap</b><small>10.000 USDT sanal bakiyeyle işlem</small></span></div>
+        <div className="liveWsBody"><p className="liveWsHint">Gerçek para kullanılmaz; fiyatlar canlı piyasadan gelir. İşlem, Pozisyonlar ve geçmiş bu bakiyeyle çalışır.</p>
+          <div className="liveWsRow">
+            <button type="button" className="liveWsGhost" disabled={working || busy} onClick={() => { if (sure) void run(resetVirtual); else setSure(true) }}><RefreshCw aria-hidden="true"/> {sure ? 'Emin misin? Sıfırla' : 'Bakiyeyi sıfırla'}</button>
+            <button type="button" className="liveWsGhost" disabled={working || busy} onClick={() => void run(stopVirtual)}><LockKeyhole aria-hidden="true"/> Binance anahtarı bağla</button>
+          </div>
+          {failed && <p className="liveWsWarn">{failed}</p>}
+        </div>
+      </section>}
+      {!virtual && !configured && <section className="liveWsCard open">
+        <div className="liveWsCardHead static"><span className="liveWsBadge current"><PlayCircle/></span><span><b>Anahtarsız dene</b><small>10.000 USDT sanal bakiyeyle hemen başla</small></span></div>
+        <div className="liveWsBody"><div className="liveWsRow"><button type="button" className="liveWsPrimary" disabled={working || busy} onClick={() => void run(startVirtual)}>Sanal bakiyeyle başla</button></div>
+          {failed && <p className="liveWsWarn">Açılamadı, tekrar dene.</p>}
+        </div>
+      </section>}
+      {!virtual && <section className="liveWsCard open">
         <div className="liveWsCardHead static"><span className={`liveWsBadge ${connected ? 'done' : 'current'}`}>{connected ? <CheckCircle2/> : '1'}</span><span><b>Binance bağlantısı</b><small>{connected ? 'Binance hesabın bağlı' : 'API anahtarını bağla'}</small></span></div>
         <div className="liveWsBody"><div className="liveWsConnect"><div className="liveWsConnectMain">
           <div className="liveWsConnectHead"><span className={`liveWsDot ${connected ? 'on' : ''}`}/><div><b>{connected ? 'Hesap bağlı' : 'Hesap bağlı değil'}</b><small>Binance · USDT-M Futures Demo · Son kontrol: {date(lastChecked)}</small></div>
@@ -100,7 +129,7 @@ export default function DemoConnection({connected, configured, busy, error, last
             <p className="liveWsHint">Binance Futures Demo anahtarı kullan. Bu adım emir açmaz.</p>
           </>}
         </div></div></div>
-      </section>
+      </section>}
       <section className="liveWsSection liveWsActivity">
         <h3>Son olaylar</h3>
         {events.length ? <ol>{events.slice(0, 8).map((event, index) => <li key={`${event.created_at}-${event.kind}-${index}`} className={/FAIL|BLOCK|LOCK|STALE|RATE|ERROR|UNKNOWN|EMERGENCY/i.test(String(event.kind)) ? 'warn' : ''}><time>{date(event.created_at)}</time><span>{String(event.message || event.kind).replaceAll('_', ' ')}</span></li>)}</ol> : <p className="liveWsHint">Henüz demo olayı yok.</p>}
