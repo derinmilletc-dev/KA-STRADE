@@ -58,6 +58,11 @@ export function usdToAmount(usd: number, coin: Coin, sol: number | null): string
   if (coin !== 'SOL') return String(usd)
   return sol && sol > 0 ? String(Number((usd / sol).toFixed(4))) : null
 }
+/** Hazır dolar tutarları havuza göre seçilir: fiyat etkisi sınırı aşacak tutar hiç gösterilmez. */
+export function quickUsd(liquidity: number | null, maxImpact: number): number[] {
+  const fits = [1, 2, 5, 10, 25, 50, 100].filter(usd => { const impact = poolImpact(usd, liquidity); return impact != null && impact <= maxImpact })
+  return liquidity == null ? [1, 2, 5, 10] : fits.slice(-4)
+}
 /** Ağ ücreti için cüzdanda kalması gereken SOL. */
 export const FEE_SOL = 0.005
 
