@@ -3277,6 +3277,8 @@ def _protection_classification(
     for order in orders:
         if not isinstance(order, dict):
             return "UNKNOWN", [], []
+        if str(order.get("client_algo_id") or order.get("clientAlgoId") or "").startswith("kt-tk-"):
+            continue  # işleme özel Stop/Hedef (ticket_protection) pozisyonun ana korumasını belirsizleştirmez
         algo_id = _algo_id(order)
         if algo_id is None or algo_id in seen_ids:
             return "UNKNOWN", [], []
