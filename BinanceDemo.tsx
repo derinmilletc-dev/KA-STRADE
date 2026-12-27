@@ -10,6 +10,7 @@ import './demo-recovery.css'
 import './demo-clean.css'
 import DemoInfoCards from './DemoInfoCards'
 import DemoCockpit from './DemoCockpit'
+import {recallDemo, rememberDemo} from './demo-memory'
 import LcMoreSheet from './frontend/src/LcMoreSheet'
 import {MANUAL_INTENT_EVENT, POSITIONS_REFRESH_EVENT, takeIntentForOpen, takeIntentForOrder} from './trade-intent'
 import { useMemberAccess } from './premium-access'
@@ -328,8 +329,11 @@ function PositionMap({position,plan}:{position:DemoPosition;plan?:DemoPlan}) {
 }
 
 export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymbolChange,workspace='trade',initialTab,onOpenMaster,onOpenDemo,masterTab,onConnectedChange,onMasterTab,onPositionsChange}:{active:boolean;onPositionsChange?:(positions:readonly unknown[])=>void;masterTab?:'analiz'|'canli'|'pozisyonlar'|'baglanti';onConnectedChange?:(connected:boolean|null)=>void;onMasterTab?:(tab:'analiz'|'canli'|'pozisyonlar'|'baglanti')=>void;onOpenMaster?:()=>void;onOpenDemo?:()=>void;symbol:string;analysis:AnalysisPlan|null;chart?:ReactNode;markets:MarketOption[];onSymbolChange:(symbol:string)=>void;workspace?:'trade'|'risk';initialTab?:V21Tab}) {
-  const [status,setStatus] = useState<DemoStatus|null>(null)
-  const [account,setAccount] = useState<DemoAccount|null>(null)
+  const {owner: systemViewer, userId: memberId} = useMemberAccess()
+  const [status,setStatus] = useState<DemoStatus|null>(() => recallDemo<DemoStatus>('status', memberId))
+  const [account,setAccount] = useState<DemoAccount|null>(() => recallDemo<DemoAccount>('account', memberId))
+  useEffect(() => { rememberDemo('status', memberId, status) }, [status, memberId])
+  useEffect(() => { rememberDemo('account', memberId, account) }, [account, memberId])
   const [form,setForm] = useState<FormState>(initialForm)
   const [demoCredentials,setDemoCredentials] = useState(loadDemoCredentials)
   const [editingCredentials,setEditingCredentials] = useState(() => !loadDemoCredentials().apiKey)
@@ -366,7 +370,6 @@ export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymb
   const [advancedAnalyticsOpen,setAdvancedAnalyticsOpen] = useState(false)
   const [secondaryAnalyticsOpen,setSecondaryAnalyticsOpen] = useState(false)
   // Sistem izleme panelleri (bot sağlığı, karar geçmişi, güvenlik olayları) yalnız yöneticiye görünür.
-  const {owner: systemViewer} = useMemberAccess()
   const [bottomTab,setBottomTab] = useState<'positions'|'orders'|'connection'|'bot'|'analytics'>('positions')
   // Master görünümündeki sekmeler yalnız hangi demo bölümünün görüneceğini seçer; demo akışı aynıdır.
   useEffect(() => {
@@ -1187,7 +1190,7 @@ export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymb
         </section>
       </section>
     })()}
-    {masterTab === 'pozisyonlar' && !isolatedRisk && <DemoPositions onNew={() => onMasterTab?.('canli')} account={account} configured={Boolean(status?.configured)} apiCall={apiCall} onRefresh={async () => { await refreshStatus(); await refreshAccount(true) }}/>}
+    {masterTab === 'pozisyonlar' && !isolatedRisk && <DemoPositions onNew={() => onMasterTab?.('canli')} account={account} configured={Boolean(status?.configured)} loading={!status || Boolean(status.configured && !account && !readError)} apiCall={apiCall} onRefresh={async () => { await refreshStatus(); await refreshAccount(true) }}/>}
     {masterTab === 'baglanti' && !isolatedRisk && <DemoConnection virtual={Boolean(status?.virtual)} onReload={async () => { await refreshStatus(); await refreshAccount(true); await refreshV21(true) }} onTab={onMasterTab} connected={Boolean(status?.connected)} configured={Boolean(status?.configured)} busy={busy || v21Busy} error={status?.last_error} lastChecked={status?.last_checked} events={status?.events || []}
       credentials={demoCredentials} onCredentials={setDemoCredentials} onTest={testDemoKeys} onSave={testDemoConnection} onDisconnect={disconnectDemo}
       positions={account?.positions || []} plans={account?.plans || []} wallet={account?.wallet_balance} available={account?.available_balance} dailyPnl={v21?.daily.realized_pnl}/>}
@@ -1351,10 +1354,9 @@ export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymb
       </div>
     </section>}
 
-    {!isolatedRisk && <section className={`demoOrdersGrid ${tab !== 'trade' || bottomTab !== 'orders' ? 'demoTabHidden' : ''}`}>
+    {!isolatedRisk && !masterTab && <section className={`demoOrdersGrid ${tab !== 'trade' || bottomTab !== 'orders' ? 'demoTabHidden' : ''}`}>
       <div className="demoOrderPanel"><header><div><span>BEKLEYEN GİRİŞLER</span><h3>Normal Demo Emirleri</h3></div><b>{account?.open_orders.length ?? 0}</b></header><div>{account?.open_orders.length ? account.open_orders.map(order => <article key={order.order_id}><span><b>{order.symbol} · {order.side}</b><small>{order.type} · {order.status}</small></span><em>{fmt(order.price || undefined)} · {fmt(order.quantity)}</em><button disabled={busy} onClick={() => cancelOrder(order)}>İPTAL</button></article>) : <div className="demoPanelEmpty"><span className="empty-state-icon"><ClipboardList/></span><b>Henüz normal Demo emri yok</b><small>Limit girişleri oluşturulduğunda bu panelde görünecek.</small></div>}</div></div>
       <div className="demoOrderPanel"><header><div><span>STOP / TAKE PROFIT</span><h3>Koşullu Koruma Emirleri</h3></div><b>{account?.open_algo_orders.length ?? 0}</b></header><div>{account?.open_algo_orders.length ? account.open_algo_orders.map(order => <article key={order.algo_id}><span><b>{order.symbol} · {order.type}</b><small>{order.status} · {order.close_position ? 'Pozisyonu kapatır' : 'Kısmi azaltır'}</small></span><em>Tetik {fmt(order.trigger_price)}</em><button disabled={busy} onClick={() => cancelAlgo(order)}>İPTAL</button></article>) : <div className="demoPanelEmpty"><span className="empty-state-icon"><ShieldCheck/></span><b>Koruma emri bekleniyor</b><small>Stop Loss ve TP emirleri gönderildiğinde burada izlenecek.</small></div>}</div></div>
-      {systemViewer && <div className="demoEventPanel"><header><div><span>DENETİM AKIŞI</span><h3>Son Güvenlik Olayları</h3></div><b>{status?.events.length ?? 0}</b></header><div>{status?.events.length ? status.events.slice(0,6).map((event,index) => <article key={`${event.created_at}-${index}`}><i/><span><b>{event.kind}</b><small>{event.message}</small></span><time>{stamp(event.created_at)}</time></article>) : <div className="demoPanelEmpty"><span className="empty-state-icon"><History/></span><b>Henüz güvenlik olayı yok</b><small>Bağlantı ve emir doğrulama kayıtları burada tutulacak.</small></div>}</div></div>}
     </section>}
 
     {tab === 'trade' && !isolatedRisk && <section className="v21TradeActivityPanel" aria-label="Demo İşlem Aktivitesi">

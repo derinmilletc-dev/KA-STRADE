@@ -643,7 +643,6 @@ NOTIFICATION_PRESENTATION = {
     "KILL_SWITCH": ("critical", "Acil durdurma koruması etkin", "risk-management"),
     "CONSECUTIVE_LOSSES": ("critical", "Ardışık zarar sınırına ulaşıldı", "risk-management"),
     "ROTATION": ("success", "Pozisyon rotasyonla kapatıldı", "trade-history"),
-    "SCAN_STARTED": ("info", "Piyasa taraması başladı", "execution-status"),
     "AUTO_STARTED": ("success", "Demo otomasyonu başlatıldı", "execution-status"),
     "AUTO_STOPPED": ("info", "Demo otomasyonu durduruldu", "execution-status"),
 }
@@ -697,6 +696,8 @@ def notification_payload(state: dict[str, Any], limit: int = 100) -> list[dict[s
         if event.get("kind") != "NOTIFICATION":
             continue
         notification_type = str(event.get("reason") or "INFO").split(":", 1)[0]
+        if notification_type == "SCAN_STARTED":
+            continue  # eski kayıtlar da gösterilmez
         severity, title, target = NOTIFICATION_PRESENTATION.get(notification_type.upper(), DEFAULT_NOTIFICATION_PRESENTATION)
         items.append({
             "id": str(event.get("id")), "type": notification_type, "severity": severity,
@@ -2435,16 +2436,7 @@ async def run_scanner_cycle(
     await scan_lock.acquire()
     start = time.perf_counter()
     scanner.update({"running": True, "active": True, "scan_status": "TARAMA", "last_error": None})
-    event_id = f"{today()}-scan-{int(time.time() // SCAN_INTERVAL_SECONDS)}"
-    if notification_state is None:
-        emit_notification(state, "SCAN_STARTED", "Demo Auto Trade market taraması başladı.", event_id=event_id)
-    elif notification_state.get("_user_id"):
-        _emit_notification_safely(
-            notification_state, "SCAN_STARTED", "Demo Auto Trade market taraması başladı.",
-            event_id=event_id, label="Scanner Demo",
-        )
-    else:
-        logger.warning("Scanner notification recipient has no user context; user notification omitted")
+    # Taramanın başlaması bildirim değildir: her turda gelip zili dolduruyordu.
     try:
         settings = state["settings"]
         client = market_client_for(application)

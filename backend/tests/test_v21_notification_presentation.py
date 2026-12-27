@@ -19,7 +19,6 @@ from app import v21_demo
     ("KILL_SWITCH", "critical", "Acil durdurma koruması etkin", "risk-management"),
     ("CONSECUTIVE_LOSSES", "critical", "Ardışık zarar sınırına ulaşıldı", "risk-management"),
     ("ROTATION", "success", "Pozisyon rotasyonla kapatıldı", "trade-history"),
-    ("SCAN_STARTED", "info", "Piyasa taraması başladı", "execution-status"),
     ("AUTO_STARTED", "success", "Demo otomasyonu başlatıldı", "execution-status"),
     ("AUTO_STOPPED", "info", "Demo otomasyonu durduruldu", "execution-status"),
 ])

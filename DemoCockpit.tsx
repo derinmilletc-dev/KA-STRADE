@@ -3,6 +3,7 @@ import LiveTradingPanel, {type SharedLiveStatus, type SharedConnectionStatus} fr
 import {API_BASE} from './api'
 import {visibleInterval, clearVisibleInterval} from './visible-interval'
 import {useMemberAccess} from './premium-access'
+import {recallDemo, rememberDemo} from './demo-memory'
 
 // Master "Canlı İşlem" kokpitinin demo karşılığı: aynı Rehber / Kais Koç ekranı, ama Binance Futures Demo motoruna bağlı.
 // Konuştuğu adresler /binance-demo/cockpit/*; canlı (/v25) adreslere hiç istek atmaz.
@@ -17,26 +18,41 @@ const detailText = (payload: unknown, fallback: string) => {
 
 export default function DemoCockpit({practice = false, onOpenManual, symbol = 'BTCUSDT', analysis = null}: {practice?: boolean; onNavigate?: (tab: string) => void; onOpenManual?: () => void; symbol?: string; analysis?: React.ComponentProps<typeof LiveTradingPanel>['analysis']}) {
   const {userId} = useMemberAccess()
-  const [status, setStatus] = useState<SharedLiveStatus | null>(null)
+  const [status, setStatus] = useState<SharedLiveStatus | null>(() => recallDemo<SharedLiveStatus>('cockpit', userId))
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const failures = useRef(0)
+  const running = useRef<Promise<void> | null>(null)
+  const again = useRef(false)
   const alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
 
-  const load = useCallback(async () => {
+  const read = useCallback(async () => {
     try {
       const response = await fetch(`${TWIN}/status`, {headers: {Accept: 'application/json'}})
       const payload: unknown = await response.json().catch(() => null)
       if (!response.ok || !payload || typeof payload !== 'object') throw new Error(detailText(payload, 'Demo durumu okunamadı.'))
       if (!alive.current) return
+      failures.current = 0
+      rememberDemo('cockpit', userId, payload)
       setStatus(payload as SharedLiveStatus)
       setError('')
     } catch (failure) {
-      if (alive.current) setError(failure instanceof Error ? failure.message : 'Demo durumu okunamadı.')
+      // Mobil ağda tek bir kaçan istek ekranı kilitlemesin: üst üste üçüncüde hata gösterilir (emri zaten sunucu denetler).
+      failures.current += 1
+      if (alive.current && failures.current >= 3) setError(failure instanceof Error ? failure.message : 'Demo durumu okunamadı.')
     } finally {
       if (alive.current) setLoading(false)
     }
-  }, [])
+  }, [userId])
+  // Aynı anda tek okuma: art arda emirlerde istekler birikmez, sonuncudan sonra bir kez daha okunur.
+  const load = useCallback((): Promise<void> => {
+    if (running.current) { again.current = true; return running.current }
+    running.current = (async () => {
+      try { do { again.current = false; await read() } while (again.current && alive.current) } finally { running.current = null }
+    })()
+    return running.current
+  }, [read])
 
   useEffect(() => {
     void load()

@@ -1123,3 +1123,34 @@ html body #root .mmt.mmt .mmtSet.mmtSet .mmtCardChips.mmtScrollChips>button{flex
 #root .masterTradePage .mmt .mmtHandle{right:calc(var(--axis,64px) + 4px);height:18px;padding:0 6px;font-size:10.5px;font-weight:600}
 #root .masterTradePage .mmt .mmtHandle::before{content:"";position:absolute;inset:-12px -6px -12px -28px}
 #root .masterTradePage .mmt .mmtHandle[data-ghost]{height:24px;opacity:1}
+
+/* Al/Sat çubuğu: MetaTrader 5 düzeni. Düz, bitişik, ince; fiyatın son iki hanesi büyük, renk fiyatın yönü. */
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Bar.mt5Bar.mt5Bar.mt5Bar.mt5Bar.mt5Bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(96px,.95fr) minmax(0,1fr);align-items:stretch;gap:0;margin:0;padding:0;height:50px;background:#000!important;border:0!important;border-block:1px solid #2a2e35!important;font-variant-numeric:tabular-nums}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Bar.mt5Bar.mt5Bar.mt5Bar.mt5Bar.mt5Bar[data-fresh=stale] .mt5Key,html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Bar.mt5Bar.mt5Bar.mt5Bar.mt5Bar.mt5Bar[data-blocked] .mt5Key{opacity:.5}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Key.mt5Key.mt5Key.mt5Key.mt5Key.mt5Key{position:relative;display:grid;place-content:end center;min-width:0;min-height:0;height:100%;margin:0;padding:0 6px 5px;border:0!important;border-radius:0!important;box-shadow:none!important;background:#0a84ff!important;color:#fff!important;font:inherit;cursor:pointer;touch-action:manipulation}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Key.mt5Key.mt5Key.mt5Key.mt5Key.mt5Key[data-tick=down]{background:#f5453a!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Key.mt5Key.mt5Key.mt5Key.mt5Key.mt5Key:active:not(:disabled){filter:brightness(.8);transform:none}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Key.mt5Key.mt5Key.mt5Key.mt5Key.mt5Key:disabled{opacity:.45;cursor:not-allowed}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Key.mt5Key.mt5Key>small{position:absolute;left:7px;top:4px;font-size:11px;font-weight:500;line-height:1;color:#fff!important;letter-spacing:0}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Key.mt5Key.mt5Key>b{display:block;font-size:15px;font-weight:600;line-height:1;color:#fff!important;white-space:nowrap}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Key.mt5Key.mt5Key>b>em{font-style:normal;font-size:24px;font-weight:700;color:#fff!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Size.mt5Size.mt5Size{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:stretch;background:#000!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Size.mt5Size.mt5Size[data-single]{grid-template-columns:minmax(0,1fr)}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Size.mt5Size.mt5Size button{display:grid;place-content:center;justify-items:center;min-width:0;min-height:0;width:100%;height:100%;margin:0;padding:0;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#fff!important;font:inherit;cursor:pointer}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Size.mt5Size.mt5Size button:disabled{opacity:.3}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Size.mt5Size.mt5Size svg{width:18px;height:18px;stroke-width:3}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Size.mt5Size.mt5Size>span{display:grid;place-content:center;justify-items:center;min-width:0}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Size.mt5Size.mt5Size b{font-size:17px;font-weight:600;line-height:1.1;color:#fff!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Size.mt5Size.mt5Size small{font-size:10.5px;line-height:1.1;color:#8b95a3!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mmtChartWrap[data-full] .mt5Bar.mt5Bar.mt5Bar.mt5Bar.mt5Bar.mt5Bar[data-in-full]{flex:none;position:relative;z-index:6}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mmtDock.mmtDock .mt5Key.mt5Key.mt5Key.mt5Key.mt5Key.mt5Key{height:46px}
+@media (max-width:360px){
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Bar.mt5Bar.mt5Bar.mt5Bar.mt5Bar.mt5Bar{grid-template-columns:minmax(0,1fr) 88px minmax(0,1fr)}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Size.mt5Size.mt5Size{grid-template-columns:28px minmax(0,1fr) 28px}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Key.mt5Key.mt5Key>b{font-size:13px}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mt5Key.mt5Key.mt5Key>b>em{font-size:20px}
+}
+@media (orientation:landscape) and (max-width:999px){
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mmtChartWrap[data-full] .mt5Bar.mt5Bar.mt5Bar.mt5Bar.mt5Bar.mt5Bar[data-in-full]{grid-template-columns:minmax(0,1fr);height:auto;gap:4px;border:0!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .mmt.mmt.mmt .mmtChartWrap[data-full] .mt5Bar.mt5Bar.mt5Bar.mt5Bar.mt5Bar.mt5Bar[data-in-full] :is(.mt5Key,.mt5Size){height:44px}
+}

@@ -52,7 +52,13 @@ export default function OpenPositionsPanel({rows: serverRows, orders = [], forma
   }, [everyKeys])
   const trades = every.filter(row => !(row.key in gone))
   const [opened, setOpened] = useState<string | null>(null)
-  const [menu, setMenu] = useState(false)
+  const [menu, setMenu] = useState<{top: number; right: number} | null>(null)   // ekrana göre konum: hiçbir kutu menüyü kesemez
+  useEffect(() => {
+    if (!menu) return
+    const close = () => setMenu(null)
+    window.addEventListener('scroll', close, true); window.addEventListener('resize', close)
+    return () => { window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close) }
+  }, [menu])
   const [closing, setClosing] = useState<ReadonlySet<string>>(new Set())
   const [problem, setProblem] = useState('')
   const [ask, setAsk] = useState<{text: string; jobs: Job[]} | null>(null)
@@ -68,7 +74,7 @@ export default function OpenPositionsPanel({rows: serverRows, orders = [], forma
   const side = (row: OpenRow) => row.direction === 'LONG' ? tx('al', 'buy') : row.direction === 'SHORT' ? tx('sat', 'sell') : '—'
 
   const start = (jobs: Job[]) => {
-    setMenu(false); setAsk(null); setProblem('')
+    setMenu(null); setAsk(null); setProblem('')
     for (const job of jobs) {
       const keys = job.keys.filter(key => !pending.current.has(key))
       if (!keys.length) continue
@@ -83,7 +89,7 @@ export default function OpenPositionsPanel({rows: serverRows, orders = [], forma
       })
     }
   }
-  const send = (text: string, jobs: Job[]) => { if (unavailable || !jobs.length) return; if (instant) start(jobs); else { setMenu(false); setAsk({text, jobs}) } }
+  const send = (text: string, jobs: Job[]) => { if (unavailable || !jobs.length) return; if (instant) start(jobs); else { setMenu(null); setAsk({text, jobs}) } }
   const closeJobs = (chosen: readonly TradeRow<OpenRow>[]): Job[] => closeSteps(trades, chosen).map(step => {
     const planId = rows.find(row => row.symbol === step.symbol)?.manage?.planId
     return {keys: step.keys, closes: true, name: coin(step.symbol), run: () => step.ticketId && planId ? onManage(planId, {kind: 'ticket', ticketId: step.ticketId}) : onClose(step.symbol)}
@@ -118,8 +124,8 @@ export default function OpenPositionsPanel({rows: serverRows, orders = [], forma
     {unavailable ? <p className="opxEmpty">{unavailable}</p> : <>
       {trades.length > 0 && <div className="opxBand">
         <h3>{tx('Pozisyonlar', 'Positions')}</h3>
-        <button type="button" aria-label={tx('Toplu işlemler', 'Bulk operations')} aria-expanded={menu} onClick={() => setMenu(value => !value)}><MoreHorizontal aria-hidden="true"/></button>
-        {menu && <><div className="opxShade" role="presentation" onClick={() => setMenu(false)}/><div className="opxMenu" role="menu">
+        <button type="button" aria-label={tx('Toplu işlemler', 'Bulk operations')} aria-expanded={menu !== null} onClick={event => { const at = event.currentTarget.getBoundingClientRect(); setMenu(menu ? null : {top: Math.max(8, Math.min(at.bottom + 4, window.innerHeight - 230)), right: Math.max(8, document.documentElement.clientWidth - at.right)}) }}><MoreHorizontal aria-hidden="true"/></button>
+        {menu && <><div className="opxShade" role="presentation" onClick={() => setMenu(null)}/><div className="opxMenu" role="menu" style={menu}>
           <b>{tx('Toplu işlemler', 'Bulk operations')}</b>
           {bulk.map(([kind, label]) => { const chosen = pick(kind); return (kind === 'all' || chosen.length > 0) && <button type="button" role="menuitem" key={kind} disabled={busy} onClick={() => send(`${label} (${chosen.length})`, closeJobs(chosen))}>{label}</button> })}
         </div></>}

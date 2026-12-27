@@ -1,3 +1,4 @@
+import {useEffect} from 'react'
 import OpenPositionsPanel, {type ManageAction, type OpenRow} from './OpenPositionsPanel'
 import {orderLines} from './positions-live'
 import {breakevenReady, readPlan, readPositions, readTickets} from './frontend/src/master-manual-math'
@@ -6,7 +7,7 @@ import {breakevenReady, readPlan, readPositions, readTickets} from './frontend/s
 type Position = {symbol: string; direction?: string; quantity: number; entry_price?: number; mark_price?: number; unrealized_pnl?: number; leverage?: number | null; liquidation_price?: number; position_side?: string}
 type Order = {symbol?: string; side?: string; type?: string; status?: string; price?: number; trigger_price?: number; quantity?: number; reduce_only?: boolean}
 type Account = {wallet_balance?: number; available_balance?: number; positions?: readonly Position[]; open_orders?: readonly Order[]; open_algo_orders?: readonly Order[]; plans?: readonly object[]}
-type Props = {account: Account | null; configured: boolean; apiCall: (path: string, init?: RequestInit) => Promise<unknown>; onRefresh: () => Promise<unknown>; onNew?: () => void}
+type Props = {account: Account | null; configured: boolean; loading?: boolean; apiCall: (path: string, init?: RequestInit) => Promise<unknown>; onRefresh: () => Promise<unknown>; onNew?: () => void}
 
 const fmtPrice = (value: number) => {
   const decimals = Math.abs(value) >= 100 ? 2 : Math.abs(value) >= 1 ? 4 : 6
@@ -16,11 +17,12 @@ const fmtPrice = (value: number) => {
 const INACTIVE = ['CLOSED', 'CANCELLED', 'KAPANDI', 'İPTAL', 'DOLUM BEKLİYOR']
 const problemText = (error: unknown) => error instanceof Error && error.message ? error.message : 'Cevap alınamadı; işlem borsaya gitmiş olabilir. Tekrar denemeden önce listeyi kontrol et.'
 
-export default function DemoPositions({account, configured, apiCall, onRefresh, onNew}: Props) {
+export default function DemoPositions({account, configured, loading = false, apiCall, onRefresh, onNew}: Props) {
+  useEffect(() => { void onRefresh().catch(() => undefined) }, [])   // sekme açılınca liste hemen tazelenir
   const post = (path: string, body: object) => apiCall(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
   const open = (account?.positions || []).filter(position => Math.abs(position.quantity) > 0)
   const algo = account?.open_algo_orders || []
-  const unavailable = !configured ? 'ACCOUNT DISCONNECTED' : !account ? 'POSITIONS UNAVAILABLE' : null
+  const unavailable = loading ? 'Yükleniyor…' : !configured ? 'ACCOUNT DISCONNECTED' : !account ? 'POSITIONS UNAVAILABLE' : null
   const records = (account?.plans || []) as unknown as Array<Record<string, unknown>>
   const rows: OpenRow[] = open.map(position => {
     const record = records.find(item => String(item.symbol ?? '').toUpperCase() === position.symbol.toUpperCase()

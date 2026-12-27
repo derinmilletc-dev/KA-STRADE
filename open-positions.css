@@ -14,12 +14,12 @@ html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxAc
 html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxAccount>div{display:flex;justify-content:space-between;gap:12px;padding:2px 0;font-size:14.5px;line-height:1.35}
 html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxAccount dt{color:#fff;font-weight:400}
 html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxAccount dd{margin:0;color:#fff;font-weight:400}
-html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx .opxBand{position:relative;display:flex;align-items:center;justify-content:space-between;height:32px;margin-inline:-6px;padding-inline:6px;background:#101318!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx .opxBand{position:relative;display:flex;align-items:center;justify-content:space-between;height:32px;padding-inline:8px;background:#101318!important}
 html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxBand h3{font-size:13.5px;font-weight:700;color:#fff}
 html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx .opxBand>button{display:grid;place-items:center;width:48px;height:32px;min-height:32px;padding:0!important;border:0!important;background:transparent!important;color:var(--mute)!important;position:relative}
 html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxBand>button::before{content:"";position:absolute;inset:-8px 0}
-html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx .opxShade{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35)!important}
-html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx .opxMenu{position:absolute;right:6px;top:34px;z-index:21;display:grid;gap:8px;width:min(270px,86vw);padding:14px;border-radius:20px!important;clip-path:inset(0 round 20px);background:#22262d!important;border:0!important;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx .opxShade{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.35)!important}
+html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx .opxMenu{position:fixed;z-index:121;display:grid;gap:8px;width:min(270px,86vw);padding:14px;border-radius:20px!important;clip-path:inset(0 round 20px);background:#22262d!important;border:0!important;box-shadow:0 14px 40px rgba(0,0,0,.6)}
 html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxMenu b{text-align:center;font-size:14px;font-weight:500;color:#fff}
 html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx.opx .opxMenu button{min-height:44px;padding:4px 10px!important;border:0!important;border-radius:22px!important;clip-path:inset(0 round 22px);background:#343a43!important;color:#ff6961!important;font-size:14.5px;font-weight:500}
 html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxList>li[data-closing]{opacity:.35;pointer-events:none}
@@ -60,3 +60,5 @@ html body #root .masterTradePage.masterTradePage.masterTradePage .positionsPanel
 @media (max-width:359px){
 html body #root .masterTradePage.masterTradePage.masterTradePage .opx.opx .opxBody dl{grid-template-columns:minmax(0,1fr)}
 }
+/* Panel içeriği kesmez, içinde kaydırma çubuğu açmaz: menü satır sayısından bağımsız tam görünür. */
+html body #root > main:is(.masterTradeRoute,.demoMasterRoute).v26App .masterTradePage.masterTradePage.masterTradePage :is(.masterTradeDataGrid,.positionsPanel.positionsPanel,.positionsPanel.positionsPanel > .opx.opx){overflow:visible!important;max-height:none!important;height:auto!important;max-width:100%}

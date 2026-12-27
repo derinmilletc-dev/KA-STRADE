@@ -183,7 +183,7 @@ class AutoTradeBotTests(unittest.TestCase):
 
     def test_notifications_read_all_marks_current_items_read(self):
         state = v21_demo.initial_state()
-        v21_demo.emit_notification(state, "SCAN_STARTED", "Tarama başladı.", event_id="notification-one")
+        v21_demo.emit_notification(state, "KILL_SWITCH", "Koruma etkin.", event_id="notification-one")
         v21_demo.emit_notification(state, "ROTATION", "Güvenli rotasyon uygulandı.", event_id="notification-two")
 
         with patch.object(v21_demo, "state_for", return_value=state), patch.object(v21_demo, "persist_state"):
