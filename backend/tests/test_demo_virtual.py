@@ -319,3 +319,58 @@ def test_orders_tapped_at_the_same_moment_are_queued_not_rejected():
             return await asyncio.gather(*(demo_manual.ticket_open(None, n) for n in range(5)))
 
     assert run(flow()) == [0, 1, 2, 3, 4] and max(seen) == 1
+
+
+# --- Hedge modu: aynı coinde long ve short yan yana ------------------------------------------------------------------
+
+def hedge_account() -> dict:
+    account = virtual.fresh()
+    virtual.change({virtual.KEY: account}, "POST", "/fapi/v1/positionSide/dual", {"dualSidePosition": "true"}, None, {})
+    return account
+
+
+def hedge_order(account, side, position_side, qty="1", price="100"):
+    prices = {"BTCUSDT": Decimal(price)}
+    return virtual.place_order(account, {"symbol": "BTCUSDT", "side": side, "positionSide": position_side, "quantity": qty},
+                               Decimal(price), prices)
+
+
+def test_hedge_keeps_long_and_short_side_by_side():
+    account = hedge_account()
+    hedge_order(account, "BUY", "LONG")
+    hedge_order(account, "SELL", "SHORT", price="110")
+    rows = virtual.position_rows(account, {"BTCUSDT": Decimal("110")}, "BTCUSDT")
+    assert {(r["positionSide"], r["positionAmt"], r["entryPrice"]) for r in rows} == {("LONG", "1", "100"), ("SHORT", "-1", "110")}
+
+
+def test_hedge_closing_one_side_leaves_the_other_and_its_stop():
+    account = hedge_account()
+    hedge_order(account, "BUY", "LONG")
+    hedge_order(account, "SELL", "SHORT")
+    for side, position_side, trigger in (("SELL", "LONG", "90"), ("BUY", "SHORT", "120")):
+        virtual.place_algo(account, {"symbol": "BTCUSDT", "side": side, "positionSide": position_side, "type": "STOP_MARKET",
+                                     "triggerPrice": trigger, "closePosition": "true"}, Decimal("100"))
+    virtual.step(account, "BTCUSDT", Decimal("89"), Decimal("100"), virtual.now_ms() + 1, virtual.now_ms() + 2)
+    assert list(account["positions"]) == ["BTCUSDT|SHORT"]
+    assert [a["positionSide"] for a in account["algos"] if a["algoStatus"] == "NEW"] == ["SHORT"]
+
+
+def test_hedge_closing_order_never_opens_the_opposite_side():
+    account = hedge_account()
+    hedge_order(account, "BUY", "LONG")
+    hedge_order(account, "SELL", "LONG", qty="5")
+    assert account["positions"] == {}
+    with pytest.raises(virtual.Reject):
+        hedge_order(account, "SELL", "LONG")
+
+
+def test_position_mode_rules():
+    account = virtual.fresh()
+    with pytest.raises(virtual.Reject):
+        hedge_order(account, "BUY", "LONG")  # tek yön modunda taraf gönderilemez
+    account = hedge_account()
+    with pytest.raises(virtual.Reject):
+        hedge_order(account, "BUY", "BOTH")
+    hedge_order(account, "BUY", "LONG")
+    with pytest.raises(virtual.Reject):
+        virtual.change({virtual.KEY: account}, "POST", "/fapi/v1/positionSide/dual", {"dualSidePosition": "false"}, None, {})
