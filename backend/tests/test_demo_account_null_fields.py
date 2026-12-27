@@ -1,5 +1,6 @@
 """Borsa bir sayı alanını boş (null) döndürürse demo hesap ekranı 500 vermez."""
 import asyncio
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from app import binance_demo
@@ -32,3 +33,14 @@ def test_status_survives_an_empty_arm_expiry():
     assert binance_demo.armed(state) is False
     result = binance_demo.public_status(state)
     assert result["armed"] is False and result["armed_until"] is None and state["armed_until"] == 0
+
+
+def test_plans_come_back_after_a_restart_when_the_database_returns_text():
+    """Canlı veritabanı jsonb'yi metin döndürür: sunucu yeniden başlayınca demo planları geri gelmeli."""
+    class Pool:
+        async def fetchrow(self, query, key):
+            return {"payload": '{"plans": {"p1": {"status": "OPEN", "symbol": "BTCUSDT"}}, "connected": true}'}
+
+    application = SimpleNamespace(state=SimpleNamespace(db_pool=Pool()))
+    state = asyncio.run(binance_demo.restore_demo_state_for_user(application, "u1"))
+    assert state["_restore_status"] == "restored" and "p1" in state["plans"] and state["_persistence_blocked"] is False
