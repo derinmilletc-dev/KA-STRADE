@@ -209,14 +209,16 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
   // Seçili borsa: kayıtlı tercih; tercih yoksa Binance bağlı değil ama Coinbase bağlıysa Coinbase.
   const exchange: Exchange = !coinbaseVisible || COINBASE_FROZEN ? 'binance' : exchangePick ?? (!liveReady && coinbaseReady ? 'coinbase' : 'binance')
   const onCoinbase = exchange === 'coinbase'
-  const pickExchange = (next: Exchange) => { if (next === 'coinbase' && COINBASE_FROZEN) { notifyCoinbaseSoon(); return } writeExchange(next); setExchangePick(next); setWalletPick(false) }
-  const onWallet = Boolean(linked) && (walletPick ?? (!liveReady && !coinbaseReady))
-  const liveShownReady = onWallet ? Boolean(purse) : onCoinbase ? coinbaseReady : liveReady
-  const active = tab ?? (liveShownReady || !demoReady ? 'live' : 'demo')
-  const shown = active === 'live' ? (onWallet ? purse : onCoinbase ? coinbase : live?.account) : demo
-  const shownReady = active === 'live' ? liveShownReady : demoReady
-  const other = active === 'live' ? demo : (onWallet ? purse : onCoinbase ? coinbase : live?.account)
-  const otherReady = active === 'live' ? demoReady : liveShownReady
+  const pickExchange = (next: Exchange) => { if (next === 'coinbase' && COINBASE_FROZEN) { notifyCoinbaseSoon(); return } writeExchange(next); setExchangePick(next) }
+  // Sanal hesap yalnız Demo sekmesindedir; Canlı sekmesi yalnız gerçek borsa hesaplarını gösterir.
+  const onWallet = linked && (walletPick ?? !demoReady)
+  const liveShownReady = onCoinbase ? coinbaseReady : liveReady
+  const demoShownReady = onWallet ? Boolean(purse) : demoReady
+  const active = tab ?? (liveShownReady || !(demoReady || linked) ? 'live' : 'demo')
+  const shown = active === 'live' ? (onCoinbase ? coinbase : live?.account) : onWallet ? purse : demo
+  const shownReady = active === 'live' ? liveShownReady : demoShownReady
+  const other = active === 'live' ? (onWallet ? purse : demo) : (onCoinbase ? coinbase : live?.account)
+  const otherReady = active === 'live' ? demoShownReady : liveShownReady
 
   const plan = (() => {
     const status = subscription?.status
@@ -237,7 +239,7 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
   const openCount = Array.isArray(account?.positions) ? account.positions.length : 0
   const next = (homeCache.calendar as {kind: keyof typeof EVENT_NAMES; minutes: number}[] | undefined)?.find(item => item.minutes > 0)
   const lang = currentLang() === 'en' ? 'en' : 'tr'
-  const walletShown = onWallet && active === 'live'
+  const walletShown = onWallet && active === 'demo'
   const tips = walletShown ? [t.walletTip] : account && finite(account.wallet_balance) ? homeTips(lang, {
     positions: (account.positions ?? []) as Record<string, unknown>[],
     orders: Array.isArray(account.open_algo_orders) ? [...(Array.isArray(account.open_orders) ? account.open_orders : []), ...account.open_algo_orders] as Record<string, unknown>[] : null,
@@ -250,13 +252,13 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
   const idle = openCount === 0 && shownReady && (shown?.wallet_balance ?? 1) <= 0
 
   // Coinbase için kapanan işlem kaydı burada yok: çizgi gösterilmez.
-  const trend = active === 'demo' ? profitTrend(demoClosed) : onCoinbase || onWallet ? null : profitTrend(live?.journal)
+  const trend = active === 'demo' ? (onWallet ? null : profitTrend(demoClosed)) : onCoinbase ? null : profitTrend(live?.journal)
 
   const platforms = (target: 'live' | 'demo') => <div className="khPlatforms">
     <b>{t.platforms}</b>
     <button type="button" onClick={() => onNavigate(target === 'demo' ? 'demo-connect' : 'setup')}><span>Binance</span><em><ChevronRight aria-hidden="true"/></em></button>
     {target === 'live' && <button type="button" onClick={() => setSoon(true)}><span>Coinbase</span><em aria-live="polite">{soon ? t.soon : <ChevronRight aria-hidden="true"/>}</em></button>}
-    {target === 'live' && <button type="button" onClick={() => { if (linked) { setWalletPick(true); setTab('live'); onNavigate('wallet') } else setPicking(true) }}><span>{t.wallet}</span><em>{t.walletNote}<ChevronRight aria-hidden="true"/></em></button>}
+    {<button type="button" onClick={() => { if (linked) { setWalletPick(true); setTab('demo'); onNavigate('wallet') } else setPicking(true) }}><span>{t.wallet}</span><em>{t.walletNote}<ChevronRight aria-hidden="true"/></em></button>}
   </div>
 
   return <section ref={page} className="mobileHome" aria-label={t.home} data-i18n-skip="">
@@ -278,14 +280,14 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
             <button type="button" role="tab" aria-selected={active === 'live'} onClick={() => setTab('live')}>{t.live}</button>
             <button type="button" role="tab" aria-selected={active === 'demo'} onClick={() => setTab('demo')}>{t.demo}</button>
           </div>
-          {active === 'live' && onCoinbase && !onWallet && <span className="khMuted">Coinbase</span>}
+          {active === 'live' && onCoinbase && <span className="khMuted">Coinbase</span>}
           {walletShown && <button type="button" className="khLink" onClick={() => onNavigate('wallet')}>{t.wallet} · {t.walletNote}</button>}
         </div>
-        {linked && (liveReady || coinbaseReady) && active === 'live' && <div className="khSeg" role="tablist" aria-label={t.exchange}>
-          <button type="button" role="tab" aria-selected={!onWallet} onClick={() => setWalletPick(false)}>{onCoinbase ? 'Coinbase' : 'Binance'}</button>
+        {linked && demoReady && active === 'demo' && <div className="khSeg" role="tablist" aria-label={t.exchange}>
+          <button type="button" role="tab" aria-selected={!onWallet} onClick={() => setWalletPick(false)}>Binance</button>
           <button type="button" role="tab" aria-selected={onWallet} onClick={() => setWalletPick(true)}>{t.wallet}</button>
         </div>}
-        {coinbaseVisible && !COINBASE_FROZEN && active === 'live' && !onWallet && <div className="khSeg" role="tablist" aria-label={t.exchange}>
+        {coinbaseVisible && !COINBASE_FROZEN && active === 'live' && <div className="khSeg" role="tablist" aria-label={t.exchange}>
           <button type="button" role="tab" aria-selected={!onCoinbase} onClick={() => pickExchange('binance')}>Binance</button>
           <button type="button" role="tab" aria-selected={onCoinbase} onClick={() => pickExchange('coinbase')}>Coinbase</button>
         </div>}
@@ -307,14 +309,14 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
           </div>}
           {active === 'live' && onCoinbase && (shown as Account).today && !hidden ? <p className="khMuted">{(shown as Account).today}</p> : null}
           {active === 'live' && (shown.wallet_balance as number) <= 0 && onCoinbase && <p className="khMuted khEmpty">{t.emptyCoinbase}</p>}
-          {active === 'live' && !onCoinbase && !onWallet && (shown.wallet_balance as number) <= 0 && <a className="khFund" href="https://www.binance.com" target="_blank" rel="noopener noreferrer">{t.fund}</a>}
+          {active === 'live' && !onCoinbase && (shown.wallet_balance as number) <= 0 && <a className="khFund" href="https://www.binance.com" target="_blank" rel="noopener noreferrer">{t.fund}</a>}
         </> : walletShown ? <p className="khMuted">…</p> : platforms(active)}
       </>}
     </div>}
 
     {settled && <nav className="khActions" aria-label={t.home}>
-      <button type="button" data-main="" onClick={() => onNavigate(onWallet ? 'wallet' : 'master-trade')}>{t.goLive}</button>
-      <button type="button" onClick={() => onNavigate('trading')}>{t.goDemo}</button>
+      <button type="button" data-main="" onClick={() => onNavigate('master-trade')}>{t.goLive}</button>
+      <button type="button" onClick={() => onNavigate(onWallet ? 'wallet' : 'trading')}>{t.goDemo}</button>
     </nav>}
 
     {settled && tips.length > 0 && <p className="khTip"><b>{t.tip}</b><span key={tipIndex % tips.length}>{tips[tipIndex % tips.length]}</span></p>}
@@ -322,7 +324,7 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
     {settled && openCount > 0 && <ul className="khOpen" aria-label={t.openLabel}>
       {(shown?.positions as Record<string, unknown>[]).slice(0, 3).map((row, index) => {
         const value = positionNetPnl(row) ?? Number(row.unrealized_pnl)
-        return <li key={index}><button type="button" onClick={() => onNavigate(active === 'demo' ? 'trading' : onWallet ? 'wallet' : 'master-trade')}>
+        return <li key={index}><button type="button" onClick={() => onNavigate(active === 'live' ? 'master-trade' : onWallet ? 'wallet' : 'trading')}>
           <b>{String(row.symbol ?? row.product_id ?? '')}</b><small>{String(row.side ?? '')}</small>
           <em className={hidden || !Number.isFinite(value) ? '' : value > 0 ? 'up' : value < 0 ? 'down' : ''}>{hidden ? '••••' : Number.isFinite(value) ? signed(value) : '—'}</em>
         </button></li>
@@ -332,6 +334,6 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
     {settled && <HomeCoins onOpen={onCoin} onAll={() => onCoin()}/>}
 
     {settled && <HomeCalendar onUpgrade={() => onNavigate('billing')}/>}
-    {picking && <Suspense fallback={null}><WalletPicker onClose={() => setPicking(false)} onLinked={() => { setWalletPick(true); setTab('live') }} onTry={() => { startPractice(); onNavigate('wallet') }}/></Suspense>}
+    {picking && <Suspense fallback={null}><WalletPicker onClose={() => setPicking(false)} onLinked={() => { setWalletPick(true); setTab('demo') }} onTry={() => { startPractice(); setWalletPick(true); setTab('demo'); onNavigate('wallet') }}/></Suspense>}
   </section>
 }
