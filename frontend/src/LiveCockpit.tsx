@@ -2,6 +2,7 @@ import {useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, t
 import './copy-phrase.css'
 import {Bell, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Coins, FileCheck, Layers, MessageCircle, Power, RefreshCw, ShieldCheck, SlidersHorizontal, TrendingUp, TriangleAlert, Wallet, X, Zap} from 'lucide-react'
 import type {SharedLiveStatus} from './LiveTradingPanel'
+import {beforeClose} from '../../order-flight'
 import {
   GUIDE_STEPS, RISK_PRESETS, dailySummary, duration, liveGuide, matchPreset, retryDelay, riskSummary,
   smartAlerts, whyNoTrade, rejectionBreakdown, statusHelp, nextScan, reconnectingGuide, capacityPreview, marginModePreview, marginSimulation, openMarginTotal, clampCustomPercent, CUSTOM_MARGIN_MIN_PERCENT, type GuideInput, type GuideNotice,
@@ -655,6 +656,7 @@ export default function LiveCockpit(props: Props) {
       // Sunucu doğrudan piyasa fiyatından kapatır (bekleme yok); görünen fiyat yalnız kayıt için gönderilir.
       const seen = closeLive?.exitPrice
       const limitPrice = typeof seen === 'number' && Number.isFinite(seen) && seen > 0 ? {limit_price: seen} : {}
+      await beforeClose(target.symbol, target.direction)   // yoldaki emir kapatmadan sonra düşüp yeni işlem açmasın
       const result = await (target.planId.length >= 6
         ? request('/position/close', {plan_id: target.planId, confirmation: CLOSE_POSITION_PHRASE, ...limitPrice})
         : request('/position/close-external', {symbol: target.symbol.toUpperCase(), confirmation: CLOSE_POSITION_PHRASE, ...limitPrice,

@@ -10,6 +10,7 @@ import {closeEstimate} from './live-quote'
 import {useLiveQuotes} from './useLiveQuotes'
 import {currentLang} from '../../i18n'
 import {CloseQueue} from '../../close-queue'
+import {droppedByClose, orderStamp} from '../../order-flight'
 import {
   EXPIRY_CHOICES, SLIPPAGE_CHOICES, DEFAULT_SLIPPAGE, priceFreshness, seenPrice, fillNote, TARGET_CHOICES, TRAIL_CHOICES, breakevenReady, buildDraft, liquidationGap, movingAverage, repriceProblem, checkTicket, conflictNote, formatPx, chartPriceFormat, formatUsd, handleProblem, limitFromPct, limitProblem,
   lossAtStop, parsePrice, fillTargets, levelProblem, pressOutcome, readPending, readPlan, readPositions, readTickets, localPreview, DEFAULT_FEE_RATE, stepMargin, MARGIN_MIN, type Preview, type PreviewRequest, type PreviewBlocker, type Expiry, type Ticket, type HandleKind, type OpenPosition, type PlanView, type Side,
@@ -211,7 +212,10 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [advOpen, setAdvOpen] = useState(() => readFlag('mmt-adv-open', false))
   const [busy, setBusy] = useState(false)
   const [sending, setSending] = useState(0)   // sıradaki emir sayısı (art arda basışlar)
-  const queue = useRef<Array<{order: ManualOrder; confirmed: boolean}>>([])
+  const queue = useRef<Array<{order: ManualOrder; confirmed: boolean; stamp: number; ghost: number}>>([])
+  // Basar basmaz grafikte görünen geçici çizgi; gerçek pozisyon gelince ya da emir reddedilince kalkar.
+  const [ghosts, setGhosts] = useState<Array<{id: number; symbol: string; side: Side; price: number}>>([])
+  const dropGhost = (id: number) => setGhosts(current => current.filter(item => item.id !== id))
   const chimeRef = useRef<() => void>(() => undefined)
   const draining = useRef(false)
   const [note, setNote] = useState<{tone: 'ok' | 'bad'; text: string} | null>(null)
@@ -560,7 +564,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const shown = (handle: Handle) => drag && drag.key === handle.key ? drag.price : handle.price
 
   // Çizgiler: açık pozisyonun girişi, stop/hedefler (sürüklerken önizleme), bekleyen limit emirleri ve taslak limit fiyatı.
-  const lineSignature = [typedStop ? stopPriceText : '', typedTargets ? targetTexts[0] : '', mine.map(item => item.planKey + item.entry + item.liquidation + item.quantity).join(','), lineCard ? mineTickets.map(item => item.id + item.entry).join(',') : '', currentLang(), handles.map(item => `${item.key}${shown(item)}`).join(','), minePending.map(item => item.id + item.price).join(','), orderType === 'LIMIT' ? entry : ''].join('|')
+  const lineSignature = [typedStop ? stopPriceText : '', typedTargets ? targetTexts[0] : '', mine.map(item => item.planKey + item.entry + item.liquidation + item.quantity).join(','), lineCard ? mineTickets.map(item => item.id + item.entry).join(',') : '', currentLang(), ghosts.map(item => item.id).join(','), symbol, handles.map(item => `${item.key}${shown(item)}`).join(','), minePending.map(item => item.id + item.price).join(','), orderType === 'LIMIT' ? entry : ''].join('|')
   useEffect(() => {
     const target = series.current
     if (!target) return
@@ -573,6 +577,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     // Çok işlem açıkken grafik karışmasın: tek ortalama çizgisi; işlemlerin girişleri yalnız çizgiye dokununca görünür.
     if (lineCard) mineTickets.slice(0, 20).forEach(item => add(item.entry, 'rgba(139,151,167,.45)', '', LineStyle.Dotted, false))   // her işlemin girişi: sade, etiketsiz
     mine.forEach(item => add(item.entry, item.side === 'LONG' ? '#2f8bff' : '#ff6b63', `${item.side === 'LONG' ? (EN() ? 'BUY' : 'AL') : (EN() ? 'SELL' : 'SAT')} ${formatQty(item.quantity)}`, LineStyle.Dashed))
+    ghosts.filter(item => item.symbol === symbol).slice(-5).forEach(item => add(item.price, item.side === 'LONG' ? '#2f8bff' : '#ff6b63', `${item.side === 'LONG' ? (EN() ? 'BUY' : 'AL') : (EN() ? 'SELL' : 'SAT')} …`, LineStyle.Dotted))
     mine.forEach(item => { if (item.liquidation > 0) add(item.liquidation, '#ff8a3d', EN() ? 'LIQ' : 'TASFİYE', LineStyle.SparseDotted) })
     handles.forEach(item => { if (!item.ghost || (drag && drag.key === item.key)) add(shown(item), item.kind === 'stop' ? '#ef5350' : item.kind === 'limit' ? '#f0b429' : '#4aa3ff', '') })   // adı tutamaçta yazıyor
     if (orderType === 'LIMIT' && Number.isFinite(entry)) add(entry, '#f0b429', EN() ? 'Limit (draft)' : 'Limit (taslak)')
@@ -600,24 +605,28 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     try {
       while (queue.current.length) {
         setSending(queue.current.length)
-        const job = queue.current.shift() as {order: ManualOrder; confirmed: boolean}
+        const job = queue.current.shift() as {order: ManualOrder; confirmed: boolean; stamp: number; ghost: number}
+        if (droppedByClose(job.order.symbol, job.order.direction, job.stamp)) { dropGhost(job.ghost); continue }
         const label = `${coin(job.order.symbol)} ${sideWord(job.order.direction)}`
         try {
           const result = await onOrder(job.order, job.confirmed)
+          window.setTimeout(() => dropGhost(job.ghost), 4000)
           if (job.order.order_type === 'MARKET') chimeRef.current()
           // İlk işlem açıldı: aynı coinde aynı yöndeki sıradakiler artık ek işlemdir, birbirini beklemeden gider.
           if (job.order.order_type === 'MARKET') {
             const joins = (next: {order: ManualOrder}) => next.order.order_type === 'MARKET' && next.order.symbol === job.order.symbol && next.order.direction === job.order.direction
             const rest = queue.current.filter(joins)
             queue.current = queue.current.filter(next => !joins(next))
-            rest.forEach(next => void fire(next.order, next.confirmed))
+            rest.forEach(next => { if (droppedByClose(next.order.symbol, next.order.direction, next.stamp)) dropGhost(next.ghost); else void fire(next.order, next.confirmed, next.ghost) })
           }
           const filled = job.order.order_type === 'MARKET' ? fillNote(result.fill) : null
           if (result.targetProblem) setNote({tone: 'bad', text: `${label} işlemi açıldı ama hedef konamadı. ${result.targetProblem}`})
           else setNote({tone: 'ok', text: job.order.order_type === 'LIMIT' ? `${coin(job.order.symbol)} ${job.order.direction === 'LONG' ? (currentLang() === 'en' ? 'Buy' : 'Al') : (currentLang() === 'en' ? 'Sell' : 'Sat')} limit emri gönderildi. Fiyata gelince dolacak.`
             : `${result.added ? `${label}: yeni işlem eklendi.` : `${label} işlemi açıldı.`}${filled ? ` ${filled}` : ''}`})
         } catch (failure) {
+          dropGhost(job.ghost)
           const skipped = queue.current.length
+          queue.current.forEach(next => dropGhost(next.ghost))
           queue.current = []   // bir emir reddedildiyse sıradakiler gönderilmez (çoğu aynı sebeple reddedilirdi)
           setNote({tone: 'bad', text: `${label}: ${errorText(failure)}${skipped ? ` Sıradaki ${skipped} emir gönderilmedi.` : ''}`})
         }
@@ -627,20 +636,24 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   // Emirler beklemeden, aynı anda yola çıkar; sırayı ve çakışmayı sunucu düzenler (coin başına kilit).
   // Gerçek hesapta yalnız coindeki İLK emir tek başına gider: pozisyon oluşmadan gelen ikinci emri borsa akışı reddeder.
   const flying = useRef(0)
-  const fire = async (order: ManualOrder, confirmed: boolean) => {
+  const fire = async (order: ManualOrder, confirmed: boolean, ghost: number) => {
     const label = `${coin(order.symbol)} ${sideWord(order.direction)}`
     flying.current += 1
     try {
       const result = await onOrder(order, confirmed)
+      window.setTimeout(() => dropGhost(ghost), 4000)
       if (order.order_type === 'MARKET') chimeRef.current()
       if (result.targetProblem) setNote({tone: 'bad', text: `${label} işlemi açıldı ama hedef konamadı. ${result.targetProblem}`})
-    } catch (failure) { setNote({tone: 'bad', text: `${label}: ${errorText(failure)}`}) }
+    } catch (failure) { dropGhost(ghost); setNote({tone: 'bad', text: `${label}: ${errorText(failure)}`}) }
     finally { flying.current -= 1 }
   }
   const enqueue = (order: ManualOrder, confirmed: boolean) => {
     const joins = order.order_type === 'MARKET' && !draining.current && mine.some(item => item.symbol === order.symbol && item.side === order.direction)
-    if (demo || joins) { if (flying.current < 10) void fire(order, confirmed); return }
-    queue.current.push({order, confirmed}); setSending(queue.current.length + (draining.current ? 1 : 0)); void drain() }
+    if ((demo || joins) && flying.current >= 10) return
+    const ghost = orderStamp()
+    if (order.order_type === 'MARKET' && Number.isFinite(price) && (price as number) > 0) setGhosts(current => [...current, {id: ghost, symbol: order.symbol, side: order.direction as Side, price: price as number}])
+    if (demo || joins) { void fire(order, confirmed, ghost); return }
+    queue.current.push({order, confirmed, stamp: orderStamp(), ghost}); setSending(queue.current.length + (draining.current ? 1 : 0)); void drain() }
 
   // Seri kapatma: aynı coindeki kapatmalar kendi sırasına girer, farklı coinler birbirini beklemez; hiçbir dokunuş kaybolmaz, aynısı iki kez gitmez.
   const closers = useRef(new CloseQueue())

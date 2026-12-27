@@ -45,6 +45,7 @@ import {openPositionsRiskToStop} from './gridPortfolio'
 import {MasterOnlyGate, PremiumWorkspace, TrialLiveGate, useMemberAccess} from '../../premium-access'
 import OriginalV2LiveCard, {type OriginalV2EntryCheck, type OriginalV2LiveStatus, type OriginalPersistenceDiagnostics} from './OriginalV2LiveCard'
 import LiveCockpit from './LiveCockpit'
+import {beforeClose, trackOrder} from '../../order-flight'
 import {accountNetPnl, positionNetPnl} from '../../net-pnl'
 import {LIVE_ORDER_SENT_EVENT, MANUAL_CLOSED_EVENT, MANUAL_INTENT_EVENT, MANUAL_MODE_EVENT, MANUAL_OPENED_EVENT, followSymbol, goPositions, markOrderPending, openLiveSheet, requestPositionsRefresh, takeIntentForOrder} from '../../trade-intent'
 import {checkProtection} from './order-protection'
@@ -2682,7 +2683,7 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
     const placeManualOrder = async (order: ManualOrder, confirmed: boolean): Promise<{added: boolean; fill?: unknown; targetProblem?: string}> => {
       let response: {added?: boolean; fill?: unknown; target_problem?: string} | null = null
       try {
-        response = await call(V25, '/ticket/open', {method: 'POST', timeoutMs: 90000, body: JSON.stringify({...order, confirmation: confirmed ? 'CANLI EMİR GÖNDER' : ''})})
+        response = await trackOrder(order.symbol, order.direction, call(V25, '/ticket/open', {method: 'POST', timeoutMs: 90000, body: JSON.stringify({...order, confirmation: confirmed ? 'CANLI EMİR GÖNDER' : ''})}))
       } catch (error) {
         const text = error instanceof Error ? `${error.name} ${error.message}` : String(error)
         if (/abort|timeout|zaman aşımı|failed to fetch|load failed|network/i.test(text)) {
@@ -2698,6 +2699,7 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
       return {added, fill: response?.fill, targetProblem: response?.target_problem}
     }
     const closeManualPosition = async (closeSymbol: string, side: 'LONG' | 'SHORT', confirmed: boolean) => {
+      await beforeClose(closeSymbol, side)
       const position = (status?.account?.positions ?? []).find(item => String(item.symbol || '').toUpperCase() === closeSymbol && String(item.direction || '').toUpperCase() === side)
       const planId = String((position ? findActivePlanForPosition(position)?.id : '') ?? '')
       const confirmation = confirmed ? 'CANLI POZİSYONU KAPAT' : ''
