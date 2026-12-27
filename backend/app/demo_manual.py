@@ -58,6 +58,13 @@ class TrailBody(PlanBody):
     pct: float | None = Field(default=None, gt=0, le=100)
 
 
+class TicketProtectionBody(BaseModel):
+    plan_id: str = Field(min_length=1, max_length=64)
+    ticket_id: str = Field(pattern=r"^t[0-9]{1,4}$")
+    stop_loss: float | None = Field(default=None, gt=0)
+    take_profit: float | None = Field(default=None, gt=0)
+
+
 class TicketCloseBody(PlanBody):
     ticket_id: str = Field(pattern=r"^t[0-9]{1,4}$")
 
@@ -429,6 +436,40 @@ async def ticket_close(request: Request, body: TicketCloseBody) -> dict[str, Any
             demo.add_event(state, "İŞLEM KAPATILDI", f"{symbol} Demo'da tek işlem kapatıldı.")
             demo.persist_runtime(state)
     return {"ok": True, "closed_ticket": ticket, "plan": plan}
+
+
+@router.post("/ticket/protection")
+async def ticket_protection_set(request: Request, body: TicketProtectionBody) -> dict[str, Any]:
+    """Tek işleme kendi miktarı kadar Stop/Hedef koyar; pozisyonun ana stopu aynen kalır."""
+    from . import binance_demo as demo
+    from . import manual_tickets, ticket_protection
+
+    state = demo.state_for(request)
+    symbol = str(_plan(request, body.plan_id).get("symbol") or "").upper()
+    async with demo.position_guard(state, symbol):
+        plan = _open_manual_plan(request, symbol, plan_side(_plan(request, body.plan_id)))
+        async with ticket_protection.lock_for(plan):
+            try:
+                client = client_for_plan(demo.client_for(request), plan)
+                rules = await demo.symbol_rules(client, symbol)
+                row = await _position(client, symbol, plan["direction"])
+                manual_tickets.reconcile(plan, abs(demo.position_amount(row.get("positionAmt"))), row.get("entryPrice"),
+                                         now=demo.utc_now(), step=rules["step"])
+                prices = {kind: None if value is None else demo.round_tick(Decimal(str(value)), rules["tick"])
+                          for kind, value in (("stop", body.stop_loss), ("tp", body.take_profit))}
+                current = (plan.get("ticket_orders") or {}).get(body.ticket_id) or {}
+                # Yalnız değişen fiyat güncel fiyata göre denetlenir; duran emir yeniden sorgulanmaz.
+                changed = {kind: price for kind, price in prices.items()
+                           if price is not None and Decimal(str((current.get(kind) or {}).get("price") or 0)) != price}
+                ticket_protection.check_prices(plan["direction"], Decimal(str(row.get("markPrice"))), changed.get("stop"), changed.get("tp"))
+                await ticket_protection.set_ticket(client, plan, body.ticket_id, prices)
+            except ticket_protection.TicketProtectionError as exc:
+                raise HTTPException(409, str(exc)) from exc
+            except demo.BinanceDemoError as exc:
+                raise demo.safe_exchange_error(exc) from exc
+            finally:
+                demo.persist_runtime(state)
+    return {"ok": True, "plan": plan}
 
 
 @router.post("/position/reduce")

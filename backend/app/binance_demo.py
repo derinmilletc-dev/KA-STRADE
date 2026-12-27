@@ -641,6 +641,7 @@ PRIVATE_PATHS = {
     ("GET", "/fapi/v1/openOrders"),
     ("GET", "/fapi/v1/order"),
     ("GET", "/fapi/v1/openAlgoOrders"),
+    ("GET", "/fapi/v1/algoOrder"),
     ("GET", "/fapi/v1/allOrders"),
     ("GET", "/fapi/v1/allAlgoOrders"),
     ("GET", "/fapi/v1/userTrades"),
@@ -4394,6 +4395,21 @@ async def _abort_protection_installation(
     raise BinanceDemoError(close_message, http_status=409)
 
 
+async def _sync_ticket_orders(account_client: BinanceDemoClient, state: dict[str, Any], plan: dict[str, Any]) -> bool:
+    """İşleme özel Stop/Hedef emirleri; hatası ana stop turunu durdurmaz."""
+    from . import ticket_protection
+
+    closed = plan.get("position_status") == "CLOSED" or plan.get("status") in {"KAPANDI", "İPTAL", "GÜVENLİK İÇİN KAPATILDI", "ACİL DURDURULDU"}
+    before = json.dumps([plan.get("ticket_orders"), plan.get("tickets")], sort_keys=True, default=str)
+    try:
+        async with position_guard(state, str(plan.get("symbol") or "").upper()):  # tek işlem kapatma/ek alımla çakışmasın
+            for message in await ticket_protection.run(client_for_plan(account_client, plan), plan, closed=closed):
+                add_event(state, "İŞLEM KORUMASI", message)
+    except (BinanceDemoError, ticket_protection.TicketProtectionError) as exc:
+        state["last_error"] = str(exc)[:240]
+    return before != json.dumps([plan.get("ticket_orders"), plan.get("tickets")], sort_keys=True, default=str)
+
+
 async def _protect_demo_state(application: Any, user_id: str, state: dict[str, Any]) -> None:
     if not state.get("plans"):
         return
@@ -4406,6 +4422,8 @@ async def _protect_demo_state(application: Any, user_id: str, state: dict[str, A
         plans = [candidate for candidate in state["plans"].values() if isinstance(candidate, dict)]
         account_client = client
         for plan in plans:
+            if plan.get("ticket_orders"):
+                changed = await _sync_ticket_orders(account_client, state, plan) or changed
             if plan.get("status") in {"KAPANDI", "İPTAL", "GÜVENLİK İÇİN KAPATILDI"}:
                 continue
             client = client_for_plan(account_client, plan)  # Hedge planı yalnız kendi tarafını görür
