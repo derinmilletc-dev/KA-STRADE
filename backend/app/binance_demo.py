@@ -1279,6 +1279,16 @@ def _current_user_id(request: Request | None = None, state: dict[str, Any] | Non
     return str((user or {}).get("id") or "").strip()
 
 
+def _decode_demo_payload(payload: Any) -> Any:
+    """asyncpg jsonb sütununu metin olarak döndürür; çözülmezse kayıt "bozuk" sayılıp planlar kaybolur."""
+    if isinstance(payload, str):
+        try:
+            return json.loads(payload)
+        except json.JSONDecodeError:
+            return None
+    return payload
+
+
 def _is_valid_demo_payload(payload: Any) -> bool:
     return isinstance(payload, dict) and isinstance(payload.get("plans"), dict)
 
@@ -1304,7 +1314,7 @@ async def restore_demo_state_for_user(application: Any, user_id: str) -> dict[st
         return _store_restored_demo_state(application, user_id, {}, "unknown", "restore_failed", "persistence_suppressed")
     if row is None:
         return _store_restored_demo_state(application, user_id, {}, "postgres", "no_snapshot", "initialized_empty")
-    payload = row["payload"]
+    payload = _decode_demo_payload(row["payload"])
     if not _is_valid_demo_payload(payload):
         return _store_restored_demo_state(application, user_id, {}, "postgres", "restore_failed", "persistence_suppressed")
     return _store_restored_demo_state(application, user_id, payload, "postgres", "restored", "available")
@@ -1530,7 +1540,7 @@ def load_runtime(user_id: str | None = None, *, application: Any | None = None) 
                     return _state_from_demo_payload(file_state, user_id, application, "file_fallback", "restored", "available", normalize_plans=False)
                 return _state_from_demo_payload({}, user_id, application, "unknown", "restore_failed", "persistence_suppressed", normalize_plans=False)
             if row is not None:
-                payload = row["payload"] if isinstance(row, dict) else row
+                payload = _decode_demo_payload(row["payload"] if isinstance(row, dict) else row)
                 if _is_valid_demo_payload(payload):
                     return _state_from_demo_payload(payload, user_id, application, "postgres", "restored", "available", normalize_plans=False)
                 return _state_from_demo_payload({}, user_id, application, "postgres", "restore_failed", "persistence_suppressed", normalize_plans=False)
@@ -1632,7 +1642,7 @@ def _has_user_plan_access(state: dict[str, Any], *, symbol: str | None = None, o
 
 
 def armed(state: dict[str, Any]) -> bool:
-    return float(state.get("armed_until", 0)) > time.time()
+    return float(state.get("armed_until") or 0) > time.time()
 
 
 def add_event(state: dict[str, Any], kind: str, message: str) -> None:
