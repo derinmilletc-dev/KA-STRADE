@@ -11192,8 +11192,9 @@ async def v25_order(request: Request, body: ManualLiveOrderRequest) -> dict[str,
     return await execute_live_order(request.app, LiveOrderRequest(**payload), source="MANUAL", request=request)
 
 
-@router.post("/auto/start", dependencies=[Depends(_release_hedge_first)])
+@router.post("/auto/start")
 async def v25_auto_start(request: Request, body: AutoStartConfirmation) -> dict[str, Any]:
+    await release_manual_hedge(request)
     return await _start_live_auto_session(request, body)
 
 
