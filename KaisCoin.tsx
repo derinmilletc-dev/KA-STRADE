@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
 import {Check, Copy} from 'lucide-react'
 import {currentLang} from './i18n'
-import {poolImpact, COINS, type Coin, DECIMALS, KAIS_MINT, poolInfo, type Pool, execute, fromUnits, mintsFor, order, toUnits, tokenInfo, balances, solPrice, usdToAmount, quickUsd, phantomSwapLink, FEE_SOL, type Balances, type Order, type Side, type TokenInfo} from './kais-swap'
+import {poolImpact, type Coin, DECIMALS, KAIS_MINT, poolInfo, type Pool, execute, fromUnits, mintsFor, order, toUnits, tokenInfo, balances, solPrice, usdToAmount, quickUsd, phantomSwapLink, FEE_SOL, type Balances, type Order, type Side, type TokenInfo} from './kais-swap'
 import {userSessionToken} from './api'
 import {watchWallets, signSwap, type Wallet} from './kais-wallet'
 import KaisChart from './KaisChart'
@@ -20,7 +20,7 @@ export default function KaisCoin() {
   const fmt = (n: number, digits = 2) => n.toLocaleString(en ? 'en-US' : 'tr-TR', {maximumFractionDigits: digits})
   const [info, setInfo] = useState<TokenInfo | null>(null)
   const [side, setSide] = useState<Side>('buy')
-  const [coin, setCoin] = useState<Coin>('SOL')     // alırken ödenen, satarken alınan coin
+  const coin: Coin = 'SOL'     // alım satım yalnız SOL ile
   const guest = !userSessionToken()
   const [amount, setAmount] = useState('')
   const [quote, setQuote] = useState<Order | null>(null)
@@ -183,10 +183,7 @@ export default function KaisCoin() {
       </div> : <>
       <div className="kcField"><span>{L('Vereceğin', 'You pay')}{have != null && <em>{L('Bakiye', 'Balance')}: {fmt(have, side === 'sell' ? 0 : coin === 'SOL' ? 4 : 2)}</em>}</span>
         <input inputMode="decimal" placeholder="0" value={amount} disabled={Boolean(busy)} aria-label={L('Vereceğin', 'You pay')} onChange={event => { setAmount(event.target.value); setMessage(null) }}/>
-        {side === 'buy' ? <div className="kcCoins" role="group" aria-label={L('Coin', 'Coin')}>
-          {(Object.keys(COINS) as Coin[]).map(value => <button key={value} type="button" aria-pressed={coin === value} disabled={Boolean(busy)}
-            onClick={() => { setCoin(value); setQuote(null); setAmount(''); setMessage(null) }}>{value}</button>)}
-        </div> : <b>{inSymbol}</b>}
+        <b>{inSymbol}</b>
       </div>
       <div className="kcQuick">{side === 'buy'
         ? usdReady
@@ -195,10 +192,7 @@ export default function KaisCoin() {
         : [25, 50, 75, 100].map(part => <button key={part} type="button" disabled={Boolean(busy) || !max} onClick={() => pick(String(Math.floor(max * part) / 100))}>%{part}</button>)}</div>
       <div className="kcField kcOut"><span>{L('Alacağın', 'You get')}</span>
         <output>{receive != null ? fmt(receive, outDigits) : units ? '…' : '0'}</output>
-        {side === 'sell' ? <div className="kcCoins" role="group" aria-label={L('Coin', 'Coin')}>
-          {(Object.keys(COINS) as Coin[]).map(value => <button key={value} type="button" aria-pressed={coin === value} disabled={Boolean(busy)}
-            onClick={() => { setCoin(value); setQuote(null); setAmount(''); setMessage(null) }}>{value}</button>)}
-        </div> : <b>{outSymbol}</b>}
+        <b>{outSymbol}</b>
       </div>
       {quote && <ul className="kcDetail">
         {quote.inUsdValue != null && <li><span>{L('Yaklaşık değeri', 'Approx. value')}</span><b>${fmt(quote.inUsdValue, 2)}</b></li>}
