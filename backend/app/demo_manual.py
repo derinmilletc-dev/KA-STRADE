@@ -516,6 +516,7 @@ async def position_reduce(request: Request, body: ReduceBody) -> dict[str, Any]:
 async def ticket_open(request: Request, body: OrderBody) -> dict[str, Any]:
     """Art arda basışlar aynı anda gelir: üyenin emirleri burada sıraya girer, ikincisi ilkinin açtığı pozisyona eklenir."""
     import asyncio
+    import time
 
     from . import binance_demo as demo
 
@@ -523,8 +524,13 @@ async def ticket_open(request: Request, body: OrderBody) -> dict[str, Any]:
         lock = demo.state_for(request).setdefault("_ticket_lock", asyncio.Lock())
     except demo.BinanceDemoError as exc:
         raise demo.safe_exchange_error(exc) from exc
+    started = time.monotonic()
     async with lock:
-        return await _open_ticket(request, body)
+        result = await _open_ticket(request, body)
+    # Ekran "bastığımdan beri"yi ölçer; bu da bunun sunucuda (sıra + borsa) geçen kısmı.
+    if isinstance(result, dict):
+        result = {**result, "server_ms": int((time.monotonic() - started) * 1000)}
+    return result
 
 
 async def _open_ticket(request: Request, body: OrderBody) -> dict[str, Any]:
