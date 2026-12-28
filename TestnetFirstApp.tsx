@@ -23,6 +23,7 @@ import {fetchPublicMarketData, fetchWithTimeout} from './master-trade-request'
 import {marketDataResponseError} from './master-trade-data-error'
 import {parseRequiredMarketQuotes} from './master-market-data'
 import {useMemberAccess} from './premium-access'
+import MobileMenu from './MobileMenu'
 import './cws.css'
 import './setup-conn.css'
 import './cws-mobile-minimal.css'
@@ -558,7 +559,6 @@ function usePhoneLayout() {
 
 const INSTAGRAM_URL = 'https://www.instagram.com/kaistrade_/'
 // Instagram kamera simgesi (lucide 1.x marka simgelerini içermez); yalnız resmi hesaba bağlantıda kullanılır.
-const InstagramGlyph = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"/></svg>
 
 export default function TestnetFirstApp() {
   const phoneLayout = usePhoneLayout()
@@ -1210,21 +1210,7 @@ export default function TestnetFirstApp() {
       <button className={mobileMenuOpen ? 'active' : ''} type="button" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(open => !open)}><Menu/><span>Menü</span></button>
     </nav>
     {mobileMenuOpen && <div className="v26MobileMenuBackdrop" role="presentation" onClick={event => {if (event.target === event.currentTarget) setMobileMenuOpen(false)}}>
-      <section className="v26MobileMenuSheet" role="dialog" aria-modal="true" aria-label="Çalışma alanları">
-        <header><div><h2>Çalışma alanları</h2><p className="v26MobileMenuSub">Platformun tüm araçlarına hızlı erişim</p></div><button type="button" aria-label="Menüyü kapat" onClick={() => setMobileMenuOpen(false)}><X/></button></header>
-        <a className="v26MobileMenuInsta" href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="KAISTRADE Instagram hesabını aç: @kaistrade_" onClick={() => setMobileMenuOpen(false)}>
-          <span className="v26MobileMenuInstaIcon" aria-hidden="true"><InstagramGlyph/></span>
-          <span className="v26MobileMenuInstaText">{currentLang() === 'en' ? <b data-i18n-skip>Explore the <em>KAISTRADE</em> world.</b> : <b>KAISTRADE <em>dünyasını</em> keşfet.</b>}</span>
-          <span className="v26MobileMenuInstaGo" aria-hidden="true"><ChevronRight/></span>
-        </a>
-        <div className="v26MobileMenuChoices">
-          {!phoneLayout && <button type="button" onClick={() => navigate('performance')}><BarChart3/><span><b>Performans</b><small>Kâr ve kazanma oranı</small></span></button>}
-          <button type="button" onClick={() => navigate('managed')}><UsersRound/><span><b>Kais Yönetsin</b><small>Hesabını ekibe emanet et</small></span></button>
-          <button type="button" onClick={() => navigate('kais')}><Coins/><span><b>KAIS Coin</b><small>Cüzdanınla al ve sat</small></span></button>
-          <button type="button" onClick={() => navigate('support')}><SupportIcon/><span><b>Destek</b><small>Sorular ve mesaj</small></span></button>
-          <button type="button" onClick={() => navigate('billing')}><Sparkles/><span><b>Abonelik</b><small>Plan ve faturalama</small></span></button>
-        </div>
-      </section>
+      <MobileMenu instagramUrl={INSTAGRAM_URL} showPerformance={!phoneLayout} onNavigate={navigate} onClose={() => setMobileMenuOpen(false)}/>
     </div>}
     {view === 'setup' && <footer className="cwsFoot">
       <span>Önce demo, sonra gerçek para. Tüm güvenlik kapıları geçilmeden canlı emir açılmaz.</span>
