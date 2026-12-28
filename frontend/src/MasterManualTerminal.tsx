@@ -11,6 +11,7 @@ import {useLiveQuotes} from './useLiveQuotes'
 import {currentLang} from '../../i18n'
 import TicketRows, {type TicketOrders} from './TicketRows'
 import {CloseQueue} from '../../close-queue'
+import {activePlan} from '../../positions-live'
 import {droppedByClose, orderStamp, settleAllOrders} from '../../order-flight'
 import {
   EXPIRY_CHOICES, SLIPPAGE_CHOICES, DEFAULT_SLIPPAGE, priceFreshness, seenPrice, fillNote, TARGET_CHOICES, TRAIL_CHOICES, breakevenReady, buildDraft, liquidationGap, movingAverage, repriceProblem, checkTicket, conflictNote, formatPx, chartPriceFormat, formatUsd, handleProblem, limitFromPct, limitProblem,
@@ -520,12 +521,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   useEffect(() => { if (base && base.key === key && base.candles.length && firstFit.current !== key) { firstFit.current = key; resetView(false) } }, [base, key])
 
   // Sürüklenebilir seviyeler: yalnız bu coindeki MANUEL planların stop ve hedefleri. Stopsuz pozisyonda soluk "Stop ekle" tutamacı.
-  const planRecordFor = useCallback((position: OpenPosition): Record<string, unknown> | null => plans.find(item => {
-    const view = readPlan(item)
-    const status = String(item.status ?? '').toUpperCase()
-    return view !== null && String(item.symbol ?? '').toUpperCase() === position.symbol && view.side === position.side
-      && !TERMINAL_PLAN.includes(status) && status !== 'DOLUM BEKLİYOR'
-  }) ?? null, [plans])
+  const planRecordFor = useCallback((position: OpenPosition): Record<string, unknown> | null =>
+    activePlan(plans.filter(item => readPlan(item) !== null), position.symbol, position.side), [plans])
   const groups = useMemo<Group[]>(() => open.map(position => {
     const record = planRecordFor(position)
     const view = record ? readPlan(record) : null

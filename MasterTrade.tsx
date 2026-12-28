@@ -1,5 +1,5 @@
 import {currentLang} from './i18n'
-import {orderLines} from './positions-live'
+import {activePlan, orderLines} from './positions-live'
 import OpenPositionsPanel, {type ManageAction, type OpenRow} from './OpenPositionsPanel'
 import {breakevenReady, readPlan, readPositions, readTickets} from './frontend/src/master-manual-math'
 import {closeRequest} from './positions-bulk'
@@ -811,7 +811,7 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
     return { stopLoss: protectionLevel(stopOrder || {}), targets: targetOrders.map(item => item.level) }
   }
   const positionWithProtection = (position: AccountPosition): AccountPosition => {
-    const plan = account?.plans?.find(item => item.symbol === position.symbol)
+    const plan = activePlan(account?.plans ?? [], position.symbol, position.direction)
     const liveLevels = liveProtectionLevels(position)
     return {
       ...position,
@@ -837,8 +837,7 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
     const plan = account?.plans?.find(item => item.symbol === position.symbol)
     const levels = positionWithProtection(position)
     // Araçlar yalnız coinin ve yönün etkin, elle açılmış planında (sunucu da yalnız bunlara izin verir).
-    const record = ((account?.plans ?? []) as unknown as Array<Record<string, unknown>>).find(item => String(item.symbol ?? '').toUpperCase() === position.symbol.toUpperCase()
-      && String(item.direction ?? '').toUpperCase() === String(position.direction ?? '').toUpperCase() && !['CLOSED', 'CANCELLED', 'KAPANDI', 'İPTAL', 'DOLUM BEKLİYOR'].includes(String(item.status ?? '').toUpperCase()))
+    const record = activePlan((account?.plans ?? []) as unknown as Array<Record<string, unknown>>, position.symbol, position.direction)
     const view = record ? readPlan(record) : null
     const live = readPositions([position as unknown as Record<string, unknown>])[0]
     const manage = view?.manual && live && live.entry > 0 ? {planId: view.id, entry: Number(live.entry.toPrecision(7)), hasStop: view.stop !== null, canBreakeven: breakevenReady(live, view.stop), trailPct: view.trailPct} : null
