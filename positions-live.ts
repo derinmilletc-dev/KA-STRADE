@@ -59,3 +59,17 @@ export function closeSteps<T extends LiveInput>(all: readonly TradeRow<T>[], cho
   }
   return steps
 }
+
+// Sunucunun "bitti" saydığı durumlar (demo_manual.CLOSED) ve henüz dolmamış emir: bunlardan işlem satırı okunmaz.
+const DEAD_PLAN = ['CLOSED', 'CANCELLED', 'KAPANDI', 'İPTAL', 'GÜVENLİK İÇİN KAPATILDI', 'ACİL DURDURULDU', 'DOLUM BEKLİYOR']
+
+/** Açık pozisyonun kendi planı: aynı coin ve yönde eski, ölü kayıtlar kalmış olabilir; açık olan önceliklidir. */
+export function activePlan<T extends object>(plans: readonly T[], symbol: string, direction: string | undefined): T | null {
+  const text = (value: unknown) => String(value ?? '').toUpperCase()
+  const matches = plans.filter(item => {
+    const plan = item as Record<string, unknown>
+    return text(plan.symbol) === text(symbol) && text(plan.direction) === text(direction)
+      && !DEAD_PLAN.includes(text(plan.status)) && text(plan.position_status) !== 'CLOSED'
+  })
+  return matches.find(item => text((item as Record<string, unknown>).position_status) === 'OPEN') ?? matches[0] ?? null
+}

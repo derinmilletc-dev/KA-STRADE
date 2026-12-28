@@ -1,6 +1,6 @@
 import {useEffect} from 'react'
 import OpenPositionsPanel, {type ManageAction, type OpenRow} from './OpenPositionsPanel'
-import {orderLines} from './positions-live'
+import {activePlan, orderLines} from './positions-live'
 import {breakevenReady, readPlan, readPositions, readTickets} from './frontend/src/master-manual-math'
 
 // Demo hesabın Pozisyonlar sekmesi: canlıdaki (MasterTrade) ekranın aynısı; emirler yalnız Demo adreslerine gider, hiçbir şey sorulmaz.
@@ -14,7 +14,6 @@ const fmtPrice = (value: number) => {
   const lang = (globalThis as {ktLang?: string}).ktLang
   return value.toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US', {maximumFractionDigits: decimals, minimumFractionDigits: decimals})
 }
-const INACTIVE = ['CLOSED', 'CANCELLED', 'KAPANDI', 'İPTAL', 'DOLUM BEKLİYOR']
 const problemText = (error: unknown) => error instanceof Error && error.message ? error.message : 'Cevap alınamadı; işlem borsaya gitmiş olabilir. Tekrar denemeden önce listeyi kontrol et.'
 
 export default function DemoPositions({account, configured, loading = false, apiCall, onRefresh, onNew}: Props) {
@@ -25,8 +24,7 @@ export default function DemoPositions({account, configured, loading = false, api
   const unavailable = loading ? 'Yükleniyor…' : !configured ? 'ACCOUNT DISCONNECTED' : !account ? 'POSITIONS UNAVAILABLE' : null
   const records = (account?.plans || []) as unknown as Array<Record<string, unknown>>
   const rows: OpenRow[] = open.map(position => {
-    const record = records.find(item => String(item.symbol ?? '').toUpperCase() === position.symbol.toUpperCase()
-      && String(item.direction ?? '').toUpperCase() === String(position.direction ?? '').toUpperCase() && !INACTIVE.includes(String(item.status ?? '').toUpperCase())) ?? null
+    const record = activePlan(records, position.symbol, position.direction)
     const view = record ? readPlan(record) : null
     const live = readPositions([position as unknown as Record<string, unknown>])[0]
     const exit = position.direction === 'LONG' ? 'SELL' : 'BUY'
