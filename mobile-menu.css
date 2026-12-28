@@ -1,0 +1,19 @@
+/* Alt menü: plan kartı ve tek sıra çizgi ikon. */
+html body .v26MobileMenuBackdrop .kmSheet { width: 100%; box-sizing: border-box; padding: 8px 20px 22px; background: #070b10; border: 1px solid #151c25; border-bottom: 0; border-radius: 22px 22px 0 0; box-shadow: 0 -18px 50px rgba(0, 0, 0, .45); }
+.kmSheet > header { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; margin-bottom: 8px; }
+.kmSheet > header i { grid-column: 2; justify-self: center; width: 34px; height: 4px; border-radius: 2px; background: #222b36; }
+html body .kmSheet button { margin: 0; min-width: 0; font-family: inherit; box-shadow: none; background-image: none !important; cursor: pointer; }
+html body .kmSheet .kmClose { grid-column: 3; display: grid; place-items: center; width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #69737f; }
+.kmClose svg { width: 18px; height: 18px; }
+html body .kmSheet .kmPlan { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 16px 18px; border: 1px solid #232d38; border-radius: 16px; background: #0c121a; text-align: left; }
+.kmPlan span { display: grid; gap: 3px; min-width: 0; }
+.kmPlan small { color: #69737f; font-size: 12px; font-weight: 400; }
+.kmPlan b { color: #f2f4f6; font-size: 19px; font-weight: 500; letter-spacing: -.01em; }
+.kmPlan em { display: flex; flex: none; align-items: center; gap: 6px; color: #3fcf8e; font-size: 13px; font-style: normal; }
+.kmPlan em svg { width: 15px; height: 15px; }
+.kmDock { display: flex; padding: 24px 0 4px; }
+html body .kmSheet .kmDock > :is(button, a) { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px; width: auto; min-width: 0; padding: 4px 0; border: 0; border-radius: 12px; background: transparent; color: #c9d0d8; font-size: 12px !important; font-weight: 400 !important; line-height: 1.2; text-align: center; text-decoration: none; }
+.kmDock svg { width: 26px; height: 26px; color: #e9edf1; stroke-width: 1.6; }
+.kmDock img { display: block; width: 28px; height: 28px; margin: -1px 0; border-radius: 50%; box-shadow: 0 0 0 1px #2a3542; }
+html body .kmSheet .kmDock > :is(button, a):active { background: #0c121a; }
+.kmSheet :is(button, a):focus-visible { outline: 2px solid #3fcf8e; outline-offset: 2px; }
