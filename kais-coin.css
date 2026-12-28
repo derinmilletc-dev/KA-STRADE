@@ -199,3 +199,10 @@ html body #root main.v26App .kc .kcBox p.kcHint { color: #6f6d68; font-size: 11p
 html body #root main.v26App .kc .kcHow li { gap: 14px; padding-top: 16px; }
 html body #root main.v26App .kc .kcCard { box-shadow: none !important; outline: 0 !important; }
 html body #root main.v26App .kc .kcCard::before, html body #root main.v26App .kc .kcCard::after { content: none !important; }
+/* Tema (.v26App.workspaceRoute) köşe yarıçaplarını !important ile eziyor. */
+html body #root main.v26App .kc .kcCard { border-radius: 0 !important; }
+html body #root main.v26App .kc .kcAlt :is(a, button) { border-radius: 14px !important; }
+html body #root main.v26App .kc .kcRanges button { border-radius: 99px !important; }
+html body #root main.v26App .kc .kcSides button { border-radius: 10px !important; }
+/* Tema kuralı (#root .v26App.workspaceRoute :is([class*="Card"]…)) daha güçlü olduğu için sınıflar yinelenir. */
+html body #root main.v26App .kc .kcCard:not(#_):not(#__) { border-radius: 0 !important; box-shadow: none !important; }

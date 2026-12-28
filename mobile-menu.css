@@ -18,8 +18,10 @@ html body .kmSheet .kmDock > :is(button, a) { display: flex; flex: 1 1 0; flex-d
 html body .kmSheet .kmDock > :is(button, a):active { background: #0c121a; }
 .kmSheet :is(button, a):focus-visible { outline: 2px solid #3fcf8e; outline-offset: 2px; }
 
-/* Çerçevesiz menü: genel tema kuralları kenarlık eklediği için !important gerekir. */
-html body .kmSheet :is(.kmClose, .kmPlan, .kmDock > button, .kmDock > a) { border: 0 !important; box-shadow: none !important; background-color: transparent !important; }
-html body .kmSheet .kmPlan { padding: 8px 4px 20px; border-radius: 0; }
-html body .kmSheet .kmDock img { box-shadow: none; }
-html body .kmSheet > header { border: 0 !important; background: transparent !important; box-shadow: none !important; min-height: 0 !important; padding: 0 !important; }
+/* Çerçevesiz menü. Ana sayfa dışında tema her button'a !important kenarlık ekliyor
+   (.v26App.workspaceRoute button); onu yenmek için #root gerekir. */
+html body #root .kmSheet :is(.kmClose, .kmPlan, .kmDock > button, .kmDock > a),
+html body #root .kmSheet :is(.kmClose, .kmPlan, .kmDock > button, .kmDock > a):hover { border: 0 !important; box-shadow: none !important; background: transparent !important; }
+html body #root .kmSheet .kmPlan { padding: 8px 4px 20px; border-radius: 0; }
+html body #root .kmSheet .kmDock img { box-shadow: none; }
+html body #root .kmSheet > header { border: 0 !important; background: transparent !important; box-shadow: none !important; min-height: 0 !important; padding: 0 !important; }
