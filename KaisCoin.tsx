@@ -146,7 +146,6 @@ export default function KaisCoin() {
   const pick = (value: string) => { setAmount(value); setMessage(null) }
   // Alımda eksik olan: ağ ücreti (ya da SOL ile ödemede tutarın kendisi) için SOL.
   const needsSol = side === 'buy' && held != null && (held.SOL < FEE_SOL || (coin === 'SOL' && short))
-  const step = !address ? 0 : needsSol ? 1 : 2
   const usdReady = coin !== 'SOL' || sol != null
   // Tek düğme sıradaki adımı söyler.
   const action = busy || (!units ? L('Tutar yaz', 'Enter an amount') : short ? L(`Yetersiz ${inSymbol}`, `Not enough ${inSymbol}`)
@@ -170,25 +169,21 @@ export default function KaisCoin() {
 
     <div className="kcRight">
     <div className="kcCard kcBox">
-      <div className="kcSides" role="group" aria-label={L('İşlem yönü', 'Direction')}>
+      {!direct && <div className="kcSides" role="group" aria-label={L('İşlem yönü', 'Direction')}>
         {(['buy', 'sell'] as const).map(value => <button key={value} type="button" aria-pressed={side === value} disabled={Boolean(busy)}
           onClick={() => { setSide(value); setAmount(''); setMessage(null) }}>{value === 'buy' ? L('Al', 'Buy') : L('Sat', 'Sell')}</button>)}
-      </div>
+      </div>}
       {direct ? <div className="kcDirect">
-        <div className="kcCoins" role="group" aria-label={side === 'buy' ? L('Ödeme coini', 'Pay with') : L('Alacağın coin', 'Receive in')}>
-          <span>{side === 'buy' ? L('Ödeme', 'Pay with') : L('Karşılığında', 'Receive')}</span>
-          {(Object.keys(COINS) as Coin[]).map(value => <button key={value} type="button" aria-pressed={coin === value} onClick={() => { setCoin(value); setQuote(null); setAmount('') }}>{value}</button>)}
+        <a className="kcMain" href={phantomSwapLink('buy', 'SOL')} target="_blank" rel="noopener noreferrer">{L('Phantom’da KAIS al', 'Buy KAIS in Phantom')}</a>
+        <div className="kcAlt">
+          <a href={phantomSwapLink('sell', 'SOL')} target="_blank" rel="noopener noreferrer">{L('KAIS sat', 'Sell KAIS')}</a>
+          <button type="button" onClick={() => setMore(true)}>{L('Tutarı burada seç', 'Set amount here')}</button>
         </div>
-        <a className="kcMain" data-side={side} href={phantomSwapLink(side, coin)} target="_blank" rel="noopener noreferrer">{side === 'buy' ? L('Phantom’da KAIS al', 'Buy KAIS in Phantom') : L('Phantom’da KAIS sat', 'Sell KAIS in Phantom')}</a>
-        <p>{L('Phantom açılır, KAIS seçili gelir. Tutarı yaz ve onayla.', 'Phantom opens with KAIS selected. Enter the amount and confirm.')}</p>
-        <p>{L('Havuz çok küçük: küçük tutarla dene ve onaylamadan önce fiyat etkisine bak.', 'The pool is very small: start small and check the price impact before confirming.')}</p>
-        <button type="button" className="kcLink" onClick={() => setMore(true)}>{L('Başka cüzdan ya da tutarı burada seç', 'Another wallet, or set the amount here')}</button>
+        <p>{L('Havuz çok küçük, küçük tutarla başla.', 'The pool is very small, start small.')}</p>
       </div> : <>
-      {side === 'buy' && <ol className="kcSteps">{[L('Cüzdan', 'Wallet'), 'SOL', 'KAIS'].map((name, index) =>
-        <li key={name} aria-current={index === step ? 'step' : undefined} data-done={index < step && (index === 0 || held != null) || undefined}><i>{index + 1}</i>{name}</li>)}</ol>}
       <div className="kcField"><span>{L('Vereceğin', 'You pay')}{have != null && <em>{L('Bakiye', 'Balance')}: {fmt(have, side === 'sell' ? 0 : coin === 'SOL' ? 4 : 2)}</em>}</span>
         <input inputMode="decimal" placeholder="0" value={amount} disabled={Boolean(busy)} aria-label={L('Vereceğin', 'You pay')} onChange={event => { setAmount(event.target.value); setMessage(null) }}/>
-        {side === 'buy' ? <div className="kcCoins" role="group" aria-label={side === 'buy' ? L('Ödeme coini', 'Pay with') : L('Alacağın coin', 'Receive in')}>
+        {side === 'buy' ? <div className="kcCoins" role="group" aria-label={L('Coin', 'Coin')}>
           {(Object.keys(COINS) as Coin[]).map(value => <button key={value} type="button" aria-pressed={coin === value} disabled={Boolean(busy)}
             onClick={() => { setCoin(value); setQuote(null); setAmount(''); setMessage(null) }}>{value}</button>)}
         </div> : <b>{inSymbol}</b>}
@@ -200,7 +195,7 @@ export default function KaisCoin() {
         : [25, 50, 75, 100].map(part => <button key={part} type="button" disabled={Boolean(busy) || !max} onClick={() => pick(String(Math.floor(max * part) / 100))}>%{part}</button>)}</div>
       <div className="kcField kcOut"><span>{L('Alacağın', 'You get')}</span>
         <output>{receive != null ? fmt(receive, outDigits) : units ? '…' : '0'}</output>
-        {side === 'sell' ? <div className="kcCoins" role="group" aria-label={side === 'buy' ? L('Ödeme coini', 'Pay with') : L('Alacağın coin', 'Receive in')}>
+        {side === 'sell' ? <div className="kcCoins" role="group" aria-label={L('Coin', 'Coin')}>
           {(Object.keys(COINS) as Coin[]).map(value => <button key={value} type="button" aria-pressed={coin === value} disabled={Boolean(busy)}
             onClick={() => { setCoin(value); setQuote(null); setAmount(''); setMessage(null) }}>{value}</button>)}
         </div> : <b>{outSymbol}</b>}
@@ -227,12 +222,12 @@ export default function KaisCoin() {
       {message && <p className={`kcNote ${message.tone === 'ok' ? 'ok' : message.tone === 'bad' ? 'bad' : 'warn'}`} role="status">{message.text}{message.link && <> <a href={message.link} target="_blank" rel="noopener noreferrer">{L('İşlemi gör', 'View transaction')}</a></>}</p>}
     </div>
 
+    <KaisGuide en={en} direct={direct}/>
+
     <KaisPerks en={en} wallet={wallet} address={address}/>
 
-    <KaisGuide en={en} open={false}/>
-
     <button type="button" className="kcCopy" onClick={copy}><span><small>{L('Coin adresi', 'Token address')}</small><b>{KAIS_MINT.slice(0, 10)}…{KAIS_MINT.slice(-10)}</b></span><em className={copied ? 'ok' : ''}>{copied ? <Check aria-hidden="true"/> : <Copy aria-hidden="true"/>}{copied ? L('Kopyalandı', 'Copied') : L('Kopyala', 'Copy')}</em></button>
-    <p className="kcFoot">{L('Jupiter ile, kendi cüzdanından.', 'Via Jupiter, from your own wallet.')} <a href="/terms" target="_blank" rel="noopener noreferrer">{L('Riskler ve koşullar', 'Risks and terms')}</a></p>
+    {!guest && <p className="kcFoot">{L('Jupiter ile, kendi cüzdanından.', 'Via Jupiter, from your own wallet.')} <a href="/terms" target="_blank" rel="noopener noreferrer">{L('Riskler ve koşullar', 'Risks and terms')}</a></p>}
     </div>
   </section>
 }

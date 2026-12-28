@@ -82,29 +82,6 @@ html body #root main.v26App .kc .kcFoot a { color: #aab6c4 !important; text-deco
 
 
 /* Nasıl alınır? */
-html body #root main.v26App .kc .kcGuide { padding: 0 !important; overflow: hidden; }
-html body #root main.v26App .kcGuide > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 10px 14px; list-style: none; cursor: pointer; }
-html body #root main.v26App .kcGuide > summary::-webkit-details-marker { display: none; }
-html body #root main.v26App .kcGuide > summary span { display: grid; gap: 2px; min-width: 0; }
-html body #root main.v26App .kcGuide > summary b { font-size: 14px; font-weight: 600; color: #e8edf3; }
-html body #root main.v26App .kcGuide > summary small { font-size: 12px; color: #748496; }
-html body #root main.v26App .kcGuide > summary svg { flex: none; width: 18px; height: 18px; color: #748496; transition: transform .15s; }
-html body #root main.v26App .kcGuide[open] > summary svg { transform: rotate(180deg); }
-html body #root main.v26App .kcGuide > ol { counter-reset: kgs; display: grid; gap: 0; margin: 0; padding: 0 14px; list-style: none; border-top: 1px solid rgba(255,255,255,.06); }
-html body #root main.v26App .kcGuide > ol > li { counter-increment: kgs; position: relative; display: grid; gap: 6px; padding: 14px 0 14px 34px; border-bottom: 1px solid rgba(255,255,255,.06); }
-html body #root main.v26App .kcGuide > ol > li:last-child { border-bottom: 0; }
-html body #root main.v26App .kcGuide > ol > li::before { content: counter(kgs); position: absolute; left: 0; top: 13px; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 1px solid #2a3340; border-radius: 50%; color: #9aa8b6; font-size: 11.5px; font-weight: 600; }
-html body #root main.v26App .kcGuide > ol > li > b { font-size: 13.5px; font-weight: 600; color: #e8edf3; }
-html body #root main.v26App .kcGuide > ol > li > ul { display: grid; gap: 7px; }
-html body #root main.v26App .kcGuide > ol > li > ul > li { position: relative; padding-left: 12px; font-size: 12.5px; line-height: 1.5; color: #9aa8b6; }
-html body #root main.v26App .kcGuide > ol > li > ul > li::before { content: ""; position: absolute; left: 0; top: .6em; width: 4px; height: 4px; border-radius: 50%; background: #4a5666; }
-html body #root main.v26App .kcGuide h4 { margin: 0; padding: 12px 14px 6px; border-top: 1px solid rgba(255,255,255,.06); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #748496; }
-html body #root main.v26App .kcGuide dl { display: grid; gap: 0; margin: 0; padding: 0 14px 6px; }
-html body #root main.v26App .kcGuide dl > div { display: grid; gap: 2px; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.05); }
-html body #root main.v26App .kcGuide dl > div:first-child { border-top: 0; }
-html body #root main.v26App .kcGuide dt { font-size: 12.5px; font-weight: 600; color: #cdd5de; }
-html body #root main.v26App .kcGuide dd { margin: 0; font-size: 12.5px; line-height: 1.5; color: #9aa8b6; }
-html body #root main.v26App .kcGuide > p { margin: 0; padding: 10px 14px 14px; font-size: 11.5px; line-height: 1.5; color: #748496; }
 
 html body #root main.v26App .kc .kcCopy { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 62px; padding: 10px 12px 10px 14px !important; border: 1px solid rgba(255,255,255,.12) !important; border-radius: 16px; background: #0f1319 !important; color: #e8edf3 !important; text-align: left; cursor: pointer; }
 html body #root main.v26App .kcCopy span { display: grid; gap: 3px; min-width: 0; }
@@ -129,11 +106,6 @@ html body #root main.v26App .kc .kcBar { height: 6px; border-radius: 6px; backgr
 html body #root main.v26App .kc .kcBar i { display: block; height: 100%; background: #2ebd85; }
 html body #root main.v26App .kc .kcPerks .kcHave { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 html body #root main.v26App .kc .kcPerks .kcHave b { color: #e8edf3; }
-html body #root main.v26App .kc .kcName { width: 100%; height: 40px; margin: 0; padding: 0 12px !important; border-radius: 10px !important; border: 1px solid rgba(255,255,255,.1) !important; background: transparent !important; color: #e8edf3 !important; font-size: 16px; outline: 0; box-shadow: none !important; }
-html body #root main.v26App .kc .kcShare { display: flex; align-items: stretch; gap: 8px; }
-html body #root main.v26App .kc .kcShare .kcMain { flex: 1; min-width: 0; margin: 0; }
-html body #root main.v26App .kc .kcShare .kcIcon { flex: none; width: 46px; min-width: 0; padding: 0 !important; margin: 0; box-shadow: none !important; display: grid; place-items: center; border-radius: 10px !important; border: 1px solid rgba(255,255,255,.12) !important; background: transparent !important; color: #e8edf3 !important; }
-html body #root main.v26App .kc .kcPreview { display: block; width: 100%; height: auto; border-radius: 10px; -webkit-touch-callout: default; user-select: auto; -webkit-user-select: auto; }
 html body #root main.v26App .kc .kcPerks svg { width: 17px; height: 17px; }
 html body #root main.v26App .kc .kcPerks button.kcLink { justify-self: start; min-height: 0; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: #8b98a8 !important; font-size: 12px; text-decoration: underline; }
 
@@ -141,12 +113,6 @@ html body #root main.v26App .kc .kcPerks button.kcLink { justify-self: start; mi
 @media (max-width: 899px) {
   html body #root main.v26App .kc > .kcLeft { order: 2; }
 }
-html body #root main.v26App .kc ol.kcSteps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
-html body #root main.v26App .kc .kcSteps li { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 0 6px; border-bottom: 2px solid rgba(255,255,255,.08); color: #748496; font-size: 12px; font-weight: 600; }
-html body #root main.v26App .kc .kcSteps i { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,.08); font-size: 10px; font-style: normal; }
-html body #root main.v26App .kc .kcSteps li[data-done] { border-color: #2ebd85; color: #aab6c4; }
-html body #root main.v26App .kc .kcSteps li[data-done] i { background: #2ebd85; color: #07130d; }
-html body #root main.v26App .kc .kcSteps li[aria-current="step"] { border-color: #e8edf3; color: #fff; }
 html body #root main.v26App .kc .kcNote button { min-height: 0; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: inherit !important; font-size: 12.5px; font-weight: 700; text-decoration: underline; }
 html body #root main.v26App .kc .kcWallets a.kcMain { text-decoration: none; color: #04170f !important; }
 html body #root main.v26App .kc .kcWallets a.kcMain img { width: 22px; height: 22px; border-radius: 6px; }
@@ -162,7 +128,6 @@ html body #root main.v26App .kc .kcWallets button.kcOther svg { width: 15px; hei
 html body #root main.v26App .kc .kcField .kcCoins { display: flex; gap: 2px; padding: 2px; border-radius: 10px; background: rgba(255,255,255,.05); }
 html body #root main.v26App .kc .kcField .kcCoins button { min-width: 0; min-height: 30px; padding: 0 9px !important; border: 0 !important; border-radius: 8px; color: #8b98a8 !important; font-size: 12px; }
 html body #root main.v26App .kc .kcField .kcCoins button[aria-pressed="true"] { background: rgba(255,255,255,.12) !important; color: #fff !important; }
-html body #root main.v26App .kc .kcSteps i { display: none; }
 html body #root main.v26App .kc button.kcCopy.kcCopy { border-radius: 16px !important; }
 html body #root main.v26App .kc details.kcPerks > summary { display: flex; align-items: center; gap: 8px; min-height: 24px; list-style: none; cursor: pointer; }
 html body #root main.v26App .kc details.kcPerks > summary::-webkit-details-marker { display: none; }
@@ -171,7 +136,6 @@ html body #root main.v26App .kc details.kcPerks > summary em { color: #2ebd85; f
 html body #root main.v26App .kc details.kcPerks > summary svg { color: #748496; transition: transform .15s; }
 html body #root main.v26App .kc details.kcPerks[open] > summary svg { transform: rotate(180deg); }
 html body #root main.v26App .kc .kcPerksBody { display: grid; gap: 10px; min-width: 0; padding-top: 10px; }
-html body #root main.v26App .kc .kcPerksBody > .kcName { box-sizing: border-box; }
 
 /* Telefonda tek dokunuş */
 html body #root main.v26App .kc .kcDirect { display: grid; gap: 10px; }
@@ -179,3 +143,64 @@ html body #root main.v26App .kc .kcDirect a.kcMain { min-height: 54px; font-size
 html body #root main.v26App .kc .kcDirect a.kcMain[data-side="sell"] { background: #f6465d !important; color: #fff !important; }
 html body #root main.v26App .kc .kcDirect p { color: #8b98a8; font-size: 12.5px; line-height: 1.5; text-align: center; }
 html body #root main.v26App .kc .kcDirect button.kcLink { min-height: 36px; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: #8b98a8 !important; font-size: 12.5px; font-weight: 600; text-decoration: underline; }
+html body #root main.v26App .kc .kcHow { display: grid; gap: 4px; padding: 16px !important; }
+html body #root main.v26App .kc .kcHow h2 { margin: 0; font-size: 14px; font-weight: 600; color: #e8edf3; }
+html body #root main.v26App .kc .kcHow ol { display: grid; margin: 0; padding: 0; list-style: none; }
+html body #root main.v26App .kc .kcHow li { display: flex; gap: 12px; padding: 12px 0 0; }
+html body #root main.v26App .kc .kcHow li i { flex: none; width: 14px; font-style: normal; font-size: 13px; font-weight: 600; color: #2ebd85; }
+html body #root main.v26App .kc .kcHow li b { font-size: 13.5px; font-weight: 600; color: #e8edf3; }
+html body #root main.v26App .kc .kcHow li p { margin: 3px 0 0; font-size: 12.5px; line-height: 1.55; color: #8b98a8; }
+@media (max-width: 899px) {
+  html body #root main.v26App .kc > .kcRight > .kcHow { order: 1; }
+}
+
+/* Premium görünüm: kart yok, ince çizgiler, tek vurgu rengi (fildişi). Yeşil/kırmızı yalnız fiyat değişiminde. */
+html body #root main.v26App .kc .kcCard { background: transparent !important; border: 0 !important; border-radius: 0; }
+html body #root main.v26App .kc .kcChart { padding: 8px 0 0 !important; }
+html body #root main.v26App .kc .kcPrice { padding: 0 2px 6px; }
+html body #root main.v26App .kc .kcPrice h1 { font-size: 11px; font-weight: 600; letter-spacing: .14em; color: #8d8a82; }
+html body #root main.v26App .kc .kcPrice h1 span { display: none; }
+html body #root main.v26App .kc .kcPrice > b { font-size: 34px; font-weight: 500; letter-spacing: -.02em; color: #f4f2ec; }
+html body #root main.v26App .kc .kcCanvas, html body #root main.v26App .kc .kcChartEmpty { height: 140px; }
+html body #root main.v26App .kc .kcRanges { justify-content: flex-start; padding: 4px 0 10px; }
+html body #root main.v26App .kc .kcRanges button { min-width: 44px; }
+html body #root main.v26App .kc .kcStats { border-bottom: 1px solid rgba(255,255,255,.07) !important; }
+html body #root main.v26App .kc .kcStats div { padding: 12px 2px; }
+html body #root main.v26App .kc .kcBox { padding: 6px 0 0 !important; gap: 12px; }
+html body #root main.v26App .kc .kcSides { gap: 4px; padding: 4px; border: 0 !important; border-radius: 14px; background: rgba(255,255,255,.04) !important; }
+html body #root main.v26App .kc .kcSides button { min-height: 38px; border-radius: 10px !important; border: 0 !important; }
+html body #root main.v26App .kc .kcSides button[aria-pressed="true"] { background: rgba(255,255,255,.09) !important; color: #f4f2ec !important; }
+html body #root main.v26App .kc .kcDirect { gap: 8px; }
+html body #root main.v26App .kc button.kcMain.kcMain:not(:disabled), html body #root main.v26App .kc a.kcMain.kcMain { background: #f1eee6 !important; color: #0b0d10 !important; border-radius: 14px; font-weight: 600; }
+html body #root main.v26App .kc .kcDirect button.kcLink { text-decoration: none; }
+html body #root main.v26App .kc .kcHow { padding: 18px 0 0 !important; border-top: 1px solid rgba(255,255,255,.07) !important; }
+html body #root main.v26App .kc .kcHow h2 { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #8d8a82; }
+html body #root main.v26App .kc .kcHow li i { color: #8d8a82; font-weight: 500; }
+html body #root main.v26App .kc .kcHow li b { font-weight: 500; }
+html body #root main.v26App .kc .kcPerks { padding: 16px 0 !important; border-top: 1px solid rgba(255,255,255,.07) !important; }
+html body #root main.v26App .kc .kcPerks summary em { color: #d8d2c4 !important; }
+html body #root main.v26App .kc .kcBar i { background: #d8d2c4; }
+html body #root main.v26App .kc button.kcCopy.kcCopy { min-height: 58px; padding: 10px 0 !important; border: 0 !important; border-top: 1px solid rgba(255,255,255,.07) !important; border-bottom: 1px solid rgba(255,255,255,.07) !important; border-radius: 0 !important; background: transparent !important; }
+html body #root main.v26App .kc button.kcCopy.kcCopy em, html body #root main.v26App .kc button.kcCopy.kcCopy em.ok { border: 0 !important; padding: 0; background: transparent !important; color: #d8d2c4 !important; }
+html body #root main.v26App .kc button.kcCopy.kcCopy em.ok svg { color: #d8d2c4 !important; }
+@media (max-width: 899px) {
+  html body #root main.v26App .kc > .kcLeft { order: 1; }
+  html body #root main.v26App .kc > .kcRight > .kcBox { order: 2; }
+  html body #root main.v26App .kc > .kcRight > :is(.kcHow, .kcPerks, .kcCopy, .kcFoot) { order: 3; }
+}
+
+/* Ortalanmış fiyat, eksensiz grafik, sakin boşluklar. */
+html body #root main.v26App .kc .kcPrice { padding: 4px 0 0; text-align: center; }
+html body #root main.v26App .kc .kcPrice > b { font-size: 40px; font-weight: 400; }
+html body #root main.v26App .kc .kcPrice p { justify-content: center; }
+html body #root main.v26App .kc .kcCanvas, html body #root main.v26App .kc .kcChartEmpty { height: 120px; }
+html body #root main.v26App .kc .kcRanges { justify-content: center; padding: 8px 0 4px; }
+html body #root main.v26App .kc .kcRanges button { min-height: 28px; min-width: 40px; border-radius: 99px; }
+html body #root main.v26App .kc .kcStats { border: 0 !important; }
+html body #root main.v26App .kc .kcStats div { padding: 8px 0; text-align: center; }
+html body #root main.v26App .kc .kcStats dd { font-weight: 500; }
+html body #root main.v26App .kc .kcAlt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+html body #root main.v26App .kc .kcAlt :is(a, button) { display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 8px !important; border: 1px solid rgba(255,255,255,.12) !important; border-radius: 14px; background: transparent !important; box-shadow: none !important; color: #d8d2c4 !important; font-size: 13.5px; font-weight: 500; text-decoration: none; }
+html body #root main.v26App .kc .kcDirect p { font-size: 11.5px; color: #6f6d68; }
+html body #root main.v26App .kc .kcBox p.kcHint { color: #6f6d68; font-size: 11px; }
+html body #root main.v26App .kc .kcHow li { gap: 14px; padding-top: 16px; }

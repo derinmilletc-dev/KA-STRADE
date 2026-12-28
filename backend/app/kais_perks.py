@@ -123,9 +123,11 @@ async def status_view(request: Request, user: dict, wallet: str | None) -> dict:
     ready = await storage_ready(request)
     if eligible and ready:
         await kais_mail.send_certificate(request, user, wallet, balance, DISCOUNT_PCT)
+    sent = bool((await store.read(request, user["id"]) or {}).get("kais_certificate_sent"))
     return {
         "min_kais": int(MIN_KAIS), "discount_pct": DISCOUNT_PCT, "wallet": wallet,
         "balance": None if balance is None else float(balance), "eligible": eligible, "ready": ready,
+        "certificate_sent": sent,
         "plans": {code: str(discounted(amount) if eligible and ready else amount)
                   for code, amount in payments.PLAN_AMOUNTS.items()},
     }

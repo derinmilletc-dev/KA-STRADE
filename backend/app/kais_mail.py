@@ -52,6 +52,10 @@ async def send_certificate(request, user: dict, wallet: str, balance: Decimal, d
             await asyncio.to_thread(mail.send_email_message, to_email=email, subject=subject, text=text, html=html,
                                     idempotency_key=user["id"], idempotency_prefix="kais-certificate-",
                                     inline_png=(CID, png))
+            # Ödül kaydı: kime, ne zaman, hangi cüzdan ve indirimle gönderildi.
+            async with store.edit(request, user["id"]) as doc:
+                doc["kais_reward"] = {"sent_at": now.isoformat(), "email": email, "wallet": wallet,
+                                      "balance": str(balance), "discount_pct": discount}
         except Exception:
             async with store.edit(request, user["id"]) as doc:
                 doc.pop("kais_certificate_sent", None)     # gitmediyse sonraki girişte yeniden denenir
