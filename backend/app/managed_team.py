@@ -1,4 +1,4 @@
-"""Kais Yönetsin: yalnız OWNER'ın göreceği ekip paneli (1. aşama: HAZIR üyeleri listele ve hesabını SALT OKUNUR göster).
+"""Manage Me: yalnız OWNER'ın göreceği ekip paneli (1. aşama: HAZIR üyeleri listele ve hesabını SALT OKUNUR göster).
 
 Bu modül emir AÇMAZ. Üyenin Binance anahtarını yalnız okuma için kullanır, her erişimde para çekme iznini yeniden doğrular
 ve her erişimi üyenin kendi kaydına yazar. Tüm uç noktalar KAISTRADE_MANAGED_TEAM_ENABLED bayrağı kapalıyken 403 döner.
@@ -19,7 +19,7 @@ from . import managed_accounts as managed
 from . import v22_commercial as auth
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/api/v22/managed/admin", tags=["Kais Yönetsin ekip"])
+router = APIRouter(prefix="/api/v22/managed/admin", tags=["Manage Me ekip"])
 LOG_LIMIT = 200
 NO_PATTERN = re.compile(r"^KT-[0-9A-F]{8}$")
 

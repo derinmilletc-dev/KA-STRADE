@@ -28,7 +28,7 @@ export const FAQ_CATEGORIES: {id: 'all' | FaqCategory; label: string}[] = [
   },
   {
     "id": "managed",
-    "label": "Kais Yönetsin"
+    "label": "Manage Me"
   }
 ]
 
@@ -186,7 +186,7 @@ export const FAQS: Faq[] = [
   {
     "id": "m1",
     "category": "managed",
-    "q": "Kais Yönetsin nedir?",
+    "q": "Manage Me nedir?",
     "a": "Kendi Binance Futures hesabını bağlarsın, bütçeni seçersin ve sözleşmeyi onaylarsın. Kais ekibi senin hesabında işlem açıp kapatır. Para her zaman senin hesabında kalır."
   },
   {

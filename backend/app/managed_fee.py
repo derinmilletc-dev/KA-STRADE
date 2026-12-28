@@ -1,4 +1,4 @@
-"""Kais Yönetsin aylık hizmet ücreti: NOWPayments (kripto) faturası, imzalı bildirimle ödeme onayı, 30 günlük dönem.
+"""Manage Me aylık hizmet ücreti: NOWPayments (kripto) faturası, imzalı bildirimle ödeme onayı, 30 günlük dönem.
 
 Ücret emanet tutarın %12'sidir (managed_accounts.monthly_fee) ve SUNUCUDA hesaplanır; istemciden tutar alınmaz.
 Üyelik tablolarına dokunmaz: kayıtlar üyenin kendi hesap belgesinde (managed_fee) tutulur. Para yalnız İMZALI ve tutarı
@@ -22,7 +22,7 @@ from . import nowpayments_payments as nowpay
 from . import v22_commercial as auth
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/api/v22/managed/fee", tags=["Kais Yönetsin ücret"])
+router = APIRouter(prefix="/api/v22/managed/fee", tags=["Manage Me ücret"])
 PERIOD_SECONDS = 30 * 86400
 INVOICE_REUSE_SECONDS = 24 * 3600
 OPEN = {"created", "waiting", "confirming", "confirmed", "sending"}
@@ -57,7 +57,7 @@ def status_view(doc: dict, terms: dict, now: float | None = None) -> dict:
 
 
 async def request_invoice(order_id: str, amount: Decimal) -> tuple[str, str]:
-    body = {"price_amount": float(amount), "price_currency": "usd", "order_id": order_id, "order_description": "KaisTrade Kais Yönetsin - 30 gün",
+    body = {"price_amount": float(amount), "price_currency": "usd", "order_id": order_id, "order_description": "KaisTrade Manage Me - 30 gün",
             "ipn_callback_url": nowpay.ipn_url(), "success_url": nowpay.site_url() + "/", "cancel_url": nowpay.site_url() + "/"}
     try:
         async with httpx.AsyncClient(timeout=15) as client:
@@ -150,11 +150,11 @@ async def process_ipn(request: Request, data: dict[str, Any]) -> str:
         from .managed_member import notify_owners
         who = f"{managed.member_no(str(owner['id']))} ({str(owner.get('display_name') or '')[:40]})"
         if result == "granted":
-            await notify_owners(request, "Kais Yönetsin ücreti ödendi", f"{who} aylık hizmet ücretini ödedi; 30 günlük dönem başladı.")
+            await notify_owners(request, "Manage Me ücreti ödendi", f"{who} aylık hizmet ücretini ödedi; 30 günlük dönem başladı.")
         else:
-            await notify_owners(request, "Kais Yönetsin ödemesi uyuşmuyor", f"{who} için gelen ödeme tutarı beklenenle uyuşmadı; dönem verilmedi. Ödeme kaydını NOWPayments panelinden kontrol et.")
+            await notify_owners(request, "Manage Me ödemesi uyuşmuyor", f"{who} için gelen ödeme tutarı beklenenle uyuşmadı; dönem verilmedi. Ödeme kaydını NOWPayments panelinden kontrol et.")
     if result == "granted":
         from .managed_member import notify_member
-        await notify_member(request, str(owner["id"]), "Kais Yönetsin ücretin alındı", "Aylık hizmet ücretin alındı. Teşekkürler; bir sonraki dönem için süre bitmeden yeniden ödeyebilirsin.")
+        await notify_member(request, str(owner["id"]), "Manage Me ücretin alındı", "Aylık hizmet ücretin alındı. Teşekkürler; bir sonraki dönem için süre bitmeden yeniden ödeyebilirsin.")
     logger.info("MANAGED_FEE ipn result=%s status=%s", result, str(data.get("payment_status"))[:20])
     return result

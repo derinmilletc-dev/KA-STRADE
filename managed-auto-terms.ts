@@ -1,4 +1,4 @@
-// Kais Yönetsin sade kurulum: üye yalnız tutarı ve aylık hedefi yazar; günlük kayıp limiti ve kaldıraç buradan dolar.
+// Manage Me sade kurulum: üye yalnız tutarı ve aylık hedefi yazar; günlük kayıp limiti ve kaldıraç buradan dolar.
 // Hepsi sunucu tavanlarının altındadır (günlük %5).
 export const MIN_AMOUNT = 150
 export const AMOUNT_PICKS = [150, 250, 500, 750, 1000, 1250, 1500, 1750, 2000]

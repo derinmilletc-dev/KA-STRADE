@@ -1,4 +1,4 @@
-"""Kais Yönetsin ekip paneli: yalnız OWNER, bayrak kapalıyken kapalı, yalnız sözleşme onaylı üyeler, salt okunur, erişim kaydı."""
+"""Manage Me ekip paneli: yalnız OWNER, bayrak kapalıyken kapalı, yalnız sözleşme onaylı üyeler, salt okunur, erişim kaydı."""
 from __future__ import annotations
 
 import asyncio
@@ -483,7 +483,7 @@ def test_owner_is_emailed_on_accept_pay_withdraw_and_sees_fee_history(client, mo
     monkeypatch.setattr(fee_api, "request_invoice", fake_invoice)
     make_ready(client, monkeypatch, "m1")
     owner_mails = [row for row in sent if row[0] == "o@example.test"]
-    assert len(owner_mails) == 1 and owner_mails[0][1] == "Yeni Kais Yönetsin sözleşmesi" and managed.member_no("m1") in owner_mails[0][2]
+    assert len(owner_mails) == 1 and owner_mails[0][1] == "Yeni Manage Me sözleşmesi" and managed.member_no("m1") in owner_mails[0][2]
     assert not [row for row in sent if row[0] == "m2@example.test"]                              # başka üyeye gitmez
     client.post("/api/v22/managed/fee/invoice", headers=M1())
     from app import account_store as store_mod
@@ -495,13 +495,13 @@ def test_owner_is_emailed_on_accept_pay_withdraw_and_sees_fee_history(client, mo
         return client.post("/api/v22/payments/nowpayments/ipn", content=raw, headers={"x-nowpayments-sig": sig, "content-type": "application/json"}).json()
     base = {"order_id": oid, "price_currency": "usd", "payment_status": "finished", "actually_paid": 120, "pay_amount": 120}
     assert post({**base, "price_amount": 10})["result"] == "mismatch"
-    assert any(row[0] == "o@example.test" and row[1] == "Kais Yönetsin ödemesi uyuşmuyor" for row in sent)
+    assert any(row[0] == "o@example.test" and row[1] == "Manage Me ödemesi uyuşmuyor" for row in sent)
     assert post({**base, "price_amount": 120})["result"] == "granted"
-    assert any(row[0] == "o@example.test" and row[1] == "Kais Yönetsin ücreti ödendi" for row in sent)
+    assert any(row[0] == "o@example.test" and row[1] == "Manage Me ücreti ödendi" for row in sent)
     assert post({**base, "price_amount": 120})["result"] == "duplicate"
     before = len(sent)
     assert client.delete("/api/v22/managed/contract/accept", headers=M1()).status_code == 200
-    assert any(row[0] == "o@example.test" and row[1] == "Kais Yönetsin onayı geri çekildi" for row in sent[before:])
+    assert any(row[0] == "o@example.test" and row[1] == "Manage Me onayı geri çekildi" for row in sent[before:])
     again = len(sent)
     client.delete("/api/v22/managed/contract/accept", headers=M1())                              # ikinci çekme yeni e-posta üretmez
     assert len(sent) == again

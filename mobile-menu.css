@@ -17,3 +17,9 @@ html body .kmSheet .kmDock > :is(button, a) { display: flex; flex: 1 1 0; flex-d
 .kmDock img { display: block; width: 28px; height: 28px; margin: -1px 0; border-radius: 50%; box-shadow: 0 0 0 1px #2a3542; }
 html body .kmSheet .kmDock > :is(button, a):active { background: #0c121a; }
 .kmSheet :is(button, a):focus-visible { outline: 2px solid #3fcf8e; outline-offset: 2px; }
+
+/* Çerçevesiz menü: genel tema kuralları kenarlık eklediği için !important gerekir. */
+html body .kmSheet :is(.kmClose, .kmPlan, .kmDock > button, .kmDock > a) { border: 0 !important; box-shadow: none !important; background-color: transparent !important; }
+html body .kmSheet .kmPlan { padding: 8px 4px 20px; border-radius: 0; }
+html body .kmSheet .kmDock img { box-shadow: none; }
+html body .kmSheet > header { border: 0 !important; background: transparent !important; box-shadow: none !important; min-height: 0 !important; padding: 0 !important; }

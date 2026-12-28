@@ -40,7 +40,7 @@ function LiveTradingErrorsPanel() {
   </SectionCard>
 }
 import { useEffect, useRef, useState } from 'react'
-import { Activity, AlertTriangle, Briefcase, ArrowUpRight, CalendarClock, CheckCircle2, ChevronRight, CreditCard, Crown, Database, ExternalLink, Gauge, Globe, Inbox, LayoutDashboard, LogOut, Menu, RefreshCw, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, UserPlus, UserRound, Users, X } from 'lucide-react'
+import { Activity, AlertTriangle, ChartPie, ArrowUpRight, CalendarClock, CheckCircle2, ChevronRight, CreditCard, Crown, Database, ExternalLink, Gauge, Globe, Inbox, LayoutDashboard, LogOut, Menu, RefreshCw, Search, ShieldAlert, ShieldCheck, SlidersHorizontal, UserPlus, UserRound, Users, X } from 'lucide-react'
 import { API_BASE, userSessionToken } from './api'
 import { CUSTOMER_ORIGIN } from './account-surface'
 import './admin.css'
@@ -93,13 +93,13 @@ const healthServiceForName = (name:string) => { const value = name.toLowerCase()
 /** Menü grupları: en sık kullanılan iş üstte. */
 const NAV_GROUPS:[string,NavItem[]][] = [
   ['Genel',[['overview','Özet',LayoutDashboard]]],
-  ['Üyelik',[['founding','Founding 30',Crown],['users','Kullanıcılar',Users],['managed','Kais Yönetsin',Briefcase],['subscriptions','Abonelikler',SlidersHorizontal],['binance-payments','Ödemeler',CreditCard],['approvals','Onaylar',Inbox]]],
+  ['Üyelik',[['founding','Founding 30',Crown],['users','Kullanıcılar',Users],['managed','Manage Me',ChartPie],['subscriptions','Abonelikler',SlidersHorizontal],['binance-payments','Ödemeler',CreditCard],['approvals','Onaylar',Inbox]]],
   ['Operasyon',[['system','Sistem durumu',Database],['incidents','Olaylar',AlertTriangle],['activity','Aktivite',Activity],['security','Güvenlik',ShieldCheck]]],
   ['Araçlar',[['trading','Risk kontrolü',Gauge],['moderator','Moderatör Paneli',Users]]],
 ]
 const SECTION_META:Record<Section,[string,string]> = {
   overview:['Özet','Bugün ilgilenmen gerekenler ve sistemin genel durumu.'],
-  managed:['Kais Yönetsin','Sözleşmesi onaylı üyelerin hesapları, sınırları ve ekip erişim kaydı. Salt okunur.'],
+  managed:['Manage Me','Sözleşmesi onaylı üyelerin hesapları, sınırları ve ekip erişim kaydı. Salt okunur.'],
   founding:['Founding 30','Başvurular, davetler ve kurucu üye koltukları.'],
   users:['Kullanıcılar','Hesaplar, üyelik ve güvenlik durumu.'],
   subscriptions:['Abonelikler','Kim hangi planda; başlangıç ve bitiş tarihleri.'],
