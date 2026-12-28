@@ -67,7 +67,7 @@ export const FAQS: Faq[] = [
     "id": "f6",
     "category": "billing",
     "q": "Aboneliğimi nasıl iptal ederim?",
-    "a": "İptal etmen gereken bir şey yok: ödemeler kripto ile yapılır ve otomatik yenileme yoktur. Süre bitince üyeliğin kendiliğinden kapanır; devam etmek istersen yeniden ödeme yaparsın. Yapılan ödemelerin iadesi yapılmaz."
+    "a": "İptal etmen gereken bir şey yok: ödemeler kripto ile yapılır ve otomatik yenileme yoktur. Süre bitince üyeliğin kendiliğinden kapanır; devam etmek istersen yeniden ödeme yaparsın. İade yalnız bizden kaynaklanan sorunlarda yapılır, isteğe bağlı iade yoktur; durumu müşteri temsilcisi inceleyip belirler ve işlemi başlatır. Bunun için “Destek ekibine yaz” bölümünden bize ulaş."
   },
   {
     "id": "f8",

@@ -126,7 +126,7 @@ def plans(assistant: AssistantConfig | None = None, credits: CreditConfig | None
             "needed": False,
             "note": "Otomatik yenileme olmadığı için iptal gerekmez; süre bitince plan kendiliğinden kapanır ve ücret alınmaz",
         },
-        "refund_and_problems": "İade, yanlış tutar, reddedilen veya uzun süre bekleyen ödeme için Destek bölümünden talep oluşturulur",
+        "refund_and_problems": "İade yalnız bizden kaynaklanan sorunlarda yapılır, isteğe bağlı iade yoktur; müşteri temsilcisi durumu inceleyip belirler ve işlemi başlatır. İade, yanlış tutar, reddedilen veya uzun süre bekleyen ödeme için Destek bölümünden talep oluşturulur",
         "free_member": {
             "chart_ai_total": chart_ai_store.FREE_LIFETIME_LIMIT,
             "ai_analyst_per_window": max(1, (credits or CreditConfig()).total // (credits or CreditConfig()).cost),
