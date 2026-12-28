@@ -388,6 +388,7 @@ export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymb
   const demoDeckRef = useRef<HTMLElement>(null)
   const workspaceRef = useRef<HTMLElement>(null)
   const accountRefreshId = useRef(0)
+  const accountAppliedId = useRef(0)   // ekrana yazılan en yeni cevap
   const quickDemoInFlight = useRef(false)
   const initialScanRequested = useRef(false)
   const initialScanInFlight = useRef(false)
@@ -429,7 +430,7 @@ export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymb
       const payload = await apiCall<DemoStatus>('/status',{signal})
       if (signal?.aborted) return null
       setStatus(payload)
-      if (!payload.configured) setAccount(null)
+      if (!payload.configured) { accountAppliedId.current = ++accountRefreshId.current; setAccount(null) }
       return payload
     } catch (error) {
       if (signal?.aborted) return null
@@ -506,7 +507,9 @@ export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymb
     const requestId = ++accountRefreshId.current
     try {
       const payload = await apiCall<DemoAccount>('/account',{signal})
-      if (requestId !== accountRefreshId.current || signal?.aborted) return null
+      // Arkadan yeni istek çıktı diye gelen cevap atılmaz: art arda yenilemede liste hiç güncellenmiyordu. Yalnız eskisi yenisinin üstüne yazmaz.
+      if (requestId < accountAppliedId.current || signal?.aborted) return null
+      accountAppliedId.current = requestId
       setAccount(payload)
       setStatus(current => current ? {...current,...payload,limits:current.limits} : current)
       return payload

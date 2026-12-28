@@ -585,7 +585,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     // Çok işlem açıkken grafik karışmasın: tek ortalama çizgisi; işlemlerin girişleri yalnız çizgiye dokununca görünür.
     if (lineCard) mineTickets.slice(0, 20).forEach(item => add(item.entry, 'rgba(139,151,167,.45)', '', LineStyle.Dotted, false))   // her işlemin girişi: sade, etiketsiz
     mine.forEach(item => add(item.entry, item.side === 'LONG' ? '#2f8bff' : '#ff6b63', `${item.side === 'LONG' ? (EN() ? 'BUY' : 'AL') : (EN() ? 'SELL' : 'SAT')} ${formatQty(item.quantity)}`, LineStyle.Dashed))
-    ghosts.filter(item => item.symbol === symbol).slice(-5).forEach(item => add(item.price, item.side === 'LONG' ? '#2f8bff' : '#ff6b63', `${item.side === 'LONG' ? (EN() ? 'BUY' : 'AL') : (EN() ? 'SELL' : 'SAT')} …`, LineStyle.Dotted))
+    // Yoldaki emirler yön başına tek soluk çizgi: art arda basışta üst üste binen "AL …" etiketleri grafiği bulanık gösteriyordu.
+    ;(['LONG', 'SHORT'] as const).forEach(side => add(ghosts.filter(item => item.symbol === symbol && item.side === side).at(-1)?.price, side === 'LONG' ? '#2f8bff' : '#ff6b63', '', LineStyle.Dotted, false))
     ticketLines.slice(0, 20).forEach(item => add(item.price, item.color, item.title, LineStyle.Dotted))
     mine.forEach(item => { if (item.liquidation > 0) add(item.liquidation, '#ff8a3d', EN() ? 'LIQ' : 'TASFİYE', LineStyle.SparseDotted) })
     handles.forEach(item => { if (!item.ghost || (drag && drag.key === item.key)) add(shown(item), item.kind === 'stop' ? '#ef5350' : item.kind === 'limit' ? '#f0b429' : '#4aa3ff', '') })   // adı tutamaçta yazıyor

@@ -67,6 +67,8 @@ export default function OpenPositionsPanel({rows: serverRows, orders = [], forma
   const closed = useRef(new Set<string>())   // plan kimliğiyle: aynı coinde sonradan açılan yeni işlemle karışmaz
   const tradesNow = useRef<readonly TradeRow<OpenRow>[]>([])
   tradesNow.current = trades
+  const rowsNow = useRef<readonly OpenRow[]>([])
+  rowsNow.current = rows
   const pending = useRef(new Set<string>())
 
   const money = (value: number | undefined) => value === undefined || !Number.isFinite(value) ? '—'
@@ -97,7 +99,9 @@ export default function OpenPositionsPanel({rows: serverRows, orders = [], forma
   const closeJobs = (chosen: readonly TradeRow<OpenRow>[]): Job[] => closeSteps(trades, chosen).map(step => {
     const planId = rows.find(row => row.symbol === step.symbol)?.manage?.planId
     // Sıra gelene kadar aynı coindeki diğerleri kapandıysa kalan tek işlem "tamamını kapat" ile kapanır.
-    const others = () => tradesNow.current.some(row => row.source.symbol === step.symbol && !step.keys.includes(row.key) && !closed.current.has(`${planId}/${row.key}`))
+    // Liste arada tek satıra inmiş olabilir (satır anahtarı değişir); bu yüzden satıra değil işlem kimliğine bakılır.
+    const others = () => (rowsNow.current.find(row => row.symbol === step.symbol)?.tickets ?? [])
+      .some(item => item.id !== step.ticketId && !closed.current.has(`${planId}/${step.symbol}:${item.id}`))
     // Geride dokunulmamış başka işlem kalıyorsa beklemeden gider; sonuncusu öncekileri bekler.
     const alongside = () => Boolean(step.ticketId && planId) && tradesNow.current.some(row => row.source.symbol === step.symbol && !pending.current.has(row.key) && !closed.current.has(`${planId}/${row.key}`))
     return {keys: step.keys, closes: true, planId, alongside, name: coin(step.symbol), run: () => step.ticketId && planId && others() ? onManage(planId, {kind: 'ticket', ticketId: step.ticketId}) : onClose(step.symbol)}

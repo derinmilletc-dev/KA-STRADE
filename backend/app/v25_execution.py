@@ -5931,6 +5931,12 @@ def live_plan_is_active(plan: dict[str, Any]) -> bool:
     return str(plan.get("status") or "").upper() not in {"KAPANDI", "İPTAL", "CLOSED", "CANCELLED"}
 
 
+def visible_live_plans(state: dict[str, Any], limit: int = 50) -> list[dict[str, Any]]:
+    """Ekrana giden planlar: en yeni kayıtlar ve daha eski olsa da pozisyonu açık olanlar."""
+    plans = list(state.get("plans", {}).values())
+    return plans[:limit] + [plan for plan in plans[limit:] if plan.get("position_status") == "OPEN" and live_plan_is_active(plan)]
+
+
 def live_plan_can_mutate(plan: dict[str, Any]) -> bool:
     if plan.get("mutation_policy") == "READ_ONLY_EXTERNAL":
         return False
@@ -6973,7 +6979,7 @@ def public_status(application: Any, request: Request | None = None) -> dict[str,
         "daily_performance": performance_payload({"journal": journal}, "daily", demo_only=False),
         "plans": [
             {**plan, "exchange_protection": exchange_protection_view(plan, snapshot) if account_snapshot_ready else {"stop": False, "tp1": False, "tp3": False}}
-            for plan in list(state.get("plans", {}).values())[:50]
+            for plan in visible_live_plans(state)
         ],
         "events": state.get("events", [])[:80],
         "manual_daily_limit": manual_daily_limit_view(state),
