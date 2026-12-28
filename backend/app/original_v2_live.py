@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from . import original_v2_demo_execution as original
@@ -1751,7 +1751,12 @@ async def persistence_diagnostics(request: Request, response: Response = None) -
     return result
 
 
-@router.post("/start")
+async def _release_hedge_first(request: Request) -> None:
+    from .v25_execution import release_manual_hedge
+    await release_manual_hedge(request)
+
+
+@router.post("/start", dependencies=[Depends(_release_hedge_first)])
 async def start(request: Request, body: Start) -> dict[str, Any]:
     from . import v25_execution as live
     user = live_access.require_live_member(request)

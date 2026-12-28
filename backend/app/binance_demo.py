@@ -33,7 +33,7 @@ from . import instruments
 from .web_security import env_flag
 
 import httpx
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field, model_validator
 
 from .local_storage import DATA_DIR, migrate_legacy_files
@@ -4653,7 +4653,12 @@ async def demo_ownership_diagnostic(request: Request) -> dict[str, Any]:
     return result
 
 
-@router.post("/arm")
+async def _release_hedge_first(request: Request) -> None:
+    from .demo_manual import release_hedge
+    await release_hedge(request)
+
+
+@router.post("/arm", dependencies=[Depends(_release_hedge_first)])
 async def demo_arm(request: Request, body: ArmRequest) -> dict[str, Any]:
     state = state_for(request)
     if body.confirmation.strip().upper() != "DEMO":
@@ -5406,7 +5411,7 @@ async def demo_grid_filters(request: Request, symbol: str) -> dict[str, Any]:
     return {"ok": True, "created_order": False, "source": "demo_exchangeInfo", "price": float((ticker or {}).get("price") or 0), **rules}
 
 
-@router.post("/grid/start")
+@router.post("/grid/start", dependencies=[Depends(_release_hedge_first)])
 async def demo_grid_start(request: Request, body: DemoGridStartRequest) -> dict[str, Any]:
     """Demo grid: canlıyla aynı hesap ve kurallar (risk, ücret, en düşük emir, likidasyon). Demo'da ARM gerekmez."""
     from . import grid_live
@@ -5611,7 +5616,7 @@ async def demo_dca_status(request: Request, history: int = Query(default=6, ge=1
             "smart_entry_enabled": dca_live.smart_entry_enabled(), "trailing_enabled": dca_live.trailing_enabled()}
 
 
-@router.post("/dca/start")
+@router.post("/dca/start", dependencies=[Depends(_release_hedge_first)])
 async def demo_dca_start(request: Request, body: DemoDcaStartRequest) -> dict[str, Any]:
     """Demo DCA: canlıyla aynı plan ve risk kuralları, gerçek para yok. Demo'da ARM gerekmez."""
     from . import dca_live

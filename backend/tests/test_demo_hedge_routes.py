@@ -116,8 +116,21 @@ def test_long_and_short_open_add_close_separately(env):
     asyncio.run(scenario())
 
 
-def test_one_way_account_still_rejects_the_opposite_side(env):
+def test_first_order_on_an_empty_account_turns_hedge_on_by_itself(env):
     async def scenario():
+        await open_account(env.app)
+        await manual.ticket_open(env.request, order("LONG", 90, (110, 120, 130)))
+        await manual.ticket_open(env.request, order("SHORT", 115, (80, 70, 60)))
+        assert await rows(env) == {"LONG": Decimal("1"), "SHORT": Decimal("-1")}
+    asyncio.run(scenario())
+
+
+def test_one_way_account_still_rejects_the_opposite_side(env, monkeypatch):
+    async def keep_mode(*_args):   # mod değiştirilemeyen hesap (ör. açık iş varken) tek yön kurallarında kalır
+        return None
+
+    async def scenario():
+        monkeypatch.setattr(manual, "_auto_hedge", keep_mode)
         await open_account(env.app)
         await manual.ticket_open(env.request, order("LONG", 90, (110, 120, 130)))
         with pytest.raises(HTTPException) as caught:

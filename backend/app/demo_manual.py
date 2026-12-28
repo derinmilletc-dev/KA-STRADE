@@ -535,6 +535,7 @@ async def _open_ticket(request: Request, body: OrderBody) -> dict[str, Any]:
     try:
         client = demo.client_for(request)
         symbol = demo.normalize_symbol(body.symbol)
+        await _auto_hedge(request, True)   # hedge ayarı yok: hesap boşken ilk manuel emirde kendiliğinden açılır
         snapshot = await demo.account_snapshot(client)
     except demo.BinanceDemoError as exc:
         raise demo.safe_exchange_error(exc) from exc
@@ -676,11 +677,66 @@ async def manual_daily_limit(request: Request, body: DailyLimitBody) -> dict[str
     return {"ok": True}
 
 
+def _farmer_running(application: Any, *names: str) -> bool:
+    """KAIS FARMER o an işlem beklerken borsada emri olmayabilir; çalışıyorsa hesap modu değiştirilmez."""
+    for name in names:
+        runner = getattr(application.state, name, None)
+        if runner is not None and name.endswith("registry"):
+            runner = runner.current()
+        orchestrator = getattr(runner, "orchestrator", None)
+        if orchestrator is not None and (str(getattr(orchestrator, "base", "OFF")).upper().rsplit(".", 1)[-1] != "OFF"
+                                         or getattr(orchestrator, "engines", None)):
+            return True
+    return False
+
+
+async def _switch_hedge(request: Request, client: Any, state: dict[str, Any], enabled: bool) -> None:
+    from . import binance_demo as demo
+    from . import v21_demo
+
+    if any(isinstance(plan, dict) and plan.get("status") not in CLOSED for plan in state.get("plans", {}).values()):
+        raise HTTPException(409, "Açık ya da bekleyen işlem varken mod değiştirilemez; kapattıysan birkaç saniye bekle.")
+    if enabled and (v21_demo.state_for(request).get("auto") or {}).get("enabled"):
+        raise HTTPException(409, "Otomatik işlem açıkken Hedge açılamaz; önce otomatiği kapat.")
+    if enabled and (any(demo.demo_grid_busy(request.app, state, symbol)
+                        for symbol in (v21_demo.state_for(request).get("settings") or {}).get("allowed_symbols") or [])
+                    or _farmer_running(request.app, "demo_farmer_runner", "demo_farmer_registry")):
+        raise HTTPException(409, "Çalışan Demo botu varken Hedge açılamaz.")
+    await client.signed("POST", "/fapi/v1/positionSide/dual", {"dualSidePosition": "true" if enabled else "false"})
+    demo.add_event(state, "HEDGE MODU", f"Demo Hedge modu {'açıldı' if enabled else 'kapatıldı'}.")
+
+
+async def _auto_hedge(request: Request, enabled: bool) -> None:
+    """Hedge'i kendiliğinden açar/kapatır (yalnız sanal Demo). Koşullar uygun değilse mod olduğu gibi kalır."""
+    from . import binance_demo as demo
+
+    try:
+        client = demo.client_for(request)
+        if not demo._virtual_hedge(client):
+            return
+        current = await client.signed("GET", "/fapi/v1/positionSide/dual")
+        if bool(current.get("dualSidePosition")) != enabled:
+            await _switch_hedge(request, client, demo.state_for(request), enabled)
+    except (HTTPException, demo.BinanceDemoError):
+        return
+
+
+async def release_hedge(request: Request) -> None:
+    """Bot ve otomatik işlem tek yön ister: başlatılırken hesap boşsa moda kendiliğinden dönülür."""
+    from . import binance_demo as demo
+
+    try:
+        lock = demo.state_for(request).setdefault("_ticket_lock", asyncio.Lock())
+    except (HTTPException, demo.BinanceDemoError):
+        return
+    async with lock:
+        await _auto_hedge(request, False)
+
+
 @router.post("/manual/hedge")
 async def manual_hedge(request: Request, body: HedgeBody) -> dict[str, Any]:
     """Hedge anahtarı (yalnız sanal Demo): aynı coinde long ve short ayrı tutulur. Açık iş varken değiştirilemez."""
     from . import binance_demo as demo
-    from . import v21_demo
 
     try:
         client = demo.client_for(request)
@@ -688,15 +744,7 @@ async def manual_hedge(request: Request, body: HedgeBody) -> dict[str, Any]:
             raise HTTPException(409, "Hedge modu şimdilik yalnız sanal Demo hesabında.")
         state = demo.state_for(request)
         async with state.setdefault("_ticket_lock", asyncio.Lock()):
-            if any(isinstance(plan, dict) and plan.get("status") not in CLOSED for plan in state.get("plans", {}).values()):
-                raise HTTPException(409, "Açık ya da bekleyen işlem varken mod değiştirilemez; kapattıysan birkaç saniye bekle.")
-            if body.enabled and (v21_demo.state_for(request).get("auto") or {}).get("enabled"):
-                raise HTTPException(409, "Otomatik işlem açıkken Hedge açılamaz; önce otomatiği kapat.")
-            if body.enabled and any(demo.demo_grid_busy(request.app, state, symbol)
-                                    for symbol in (v21_demo.state_for(request).get("settings") or {}).get("allowed_symbols") or []):
-                raise HTTPException(409, "Çalışan Demo grid varken Hedge açılamaz.")
-            await client.signed("POST", "/fapi/v1/positionSide/dual", {"dualSidePosition": "true" if body.enabled else "false"})
-            demo.add_event(state, "HEDGE MODU", f"Demo Hedge modu {'açıldı' if body.enabled else 'kapatıldı'}.")
+            await _switch_hedge(request, client, state, body.enabled)
     except demo.BinanceDemoError as exc:
         raise demo.safe_exchange_error(exc) from exc
     return {"ok": True, "enabled": body.enabled}

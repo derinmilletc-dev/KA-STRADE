@@ -11,7 +11,7 @@ import time
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
 
 router = APIRouter(prefix="/api/binance-demo/cockpit", tags=["Demo Cockpit Twin"])
@@ -255,7 +255,12 @@ router.add_api_route("/recovery/check", _ack("recovery"), methods=["POST"])
 router.add_api_route("/emergency/clear", _ack("emergency_clear"), methods=["POST"])
 
 
-@router.post("/arm")
+async def _release_hedge_first(request: Request) -> None:
+    from .demo_manual import release_hedge
+    await release_hedge(request)
+
+
+@router.post("/arm", dependencies=[Depends(_release_hedge_first)])
 async def arm(request: Request, body: Loose | None = None) -> dict[str, Any]:
     from . import binance_demo as demo
 
@@ -304,7 +309,7 @@ async def risk_settings(request: Request, body: Loose) -> dict[str, Any]:
     return await build_status(request)
 
 
-@router.post("/original-v2/start")
+@router.post("/original-v2/start", dependencies=[Depends(_release_hedge_first)])
 async def start(request: Request, body: Loose) -> dict[str, Any]:
     from . import binance_demo as demo
     from . import v21_demo

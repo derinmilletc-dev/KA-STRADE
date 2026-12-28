@@ -14,7 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from . import binance_demo as demo
 from . import farmer_view
@@ -369,7 +369,12 @@ async def farmer_settings(request: Request, body: dict[str, Any]) -> dict[str, A
     return {"ok": True, "preview": farmer_view.preview(settings)}
 
 
-@router.post("/start")
+async def _release_hedge_first(request: Request) -> None:
+    from .demo_manual import release_hedge
+    await release_hedge(request)
+
+
+@router.post("/start", dependencies=[Depends(_release_hedge_first)])
 async def farmer_start(request: Request) -> dict[str, Any]:
     from . import binance_demo
     runtime = _runtime(request)
