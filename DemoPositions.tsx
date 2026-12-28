@@ -1,4 +1,5 @@
-import {useEffect} from 'react'
+import {useEffect, useSyncExternalStore} from 'react'
+import {applyOpened, clearOpened, openedNow, subscribeOpened} from './order-overlay'
 import OpenPositionsPanel, {type ManageAction, type OpenRow} from './OpenPositionsPanel'
 import {activePlan, orderLines} from './positions-live'
 import {breakevenReady, readPlan, readPositions, readTickets} from './frontend/src/master-manual-math'
@@ -19,10 +20,12 @@ const problemText = (error: unknown) => error instanceof Error && error.message 
 export default function DemoPositions({account, configured, loading = false, apiCall, onRefresh, onNew}: Props) {
   useEffect(() => { void onRefresh().catch(() => undefined) }, [])   // sekme açılınca liste hemen tazelenir
   const post = (path: string, body: object) => apiCall(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
-  const open = (account?.positions || []).filter(position => Math.abs(position.quantity) > 0)
+  // İşlem ekranında az önce açılan, liste yenilenmeden burada da görünür.
+  const shown = applyOpened(account?.positions || [], account?.plans || [], useSyncExternalStore(subscribeOpened, openedNow), Date.now())
+  const open = shown.positions.filter(position => Math.abs(position.quantity) > 0)
   const algo = account?.open_algo_orders || []
   const unavailable = loading ? 'Yükleniyor…' : !configured ? 'ACCOUNT DISCONNECTED' : !account ? 'POSITIONS UNAVAILABLE' : null
-  const records = (account?.plans || []) as unknown as Array<Record<string, unknown>>
+  const records = shown.plans as unknown as Array<Record<string, unknown>>
   const rows: OpenRow[] = open.map(position => {
     const record = activePlan(records, position.symbol, position.direction)
     const view = record ? readPlan(record) : null
@@ -41,9 +44,10 @@ export default function DemoPositions({account, configured, loading = false, api
   const attempt = async (work: () => Promise<unknown>): Promise<string | null> => {
     try { await work(); return null } catch (problem) { return problemText(problem) } finally { void onRefresh().catch(() => undefined) }
   }
-  const close = (symbol: string, direction?: string) => attempt(() => post('/position/close', {symbol, position_side: open.find(item => item.symbol === symbol && item.direction === direction)?.position_side || 'BOTH', confirmation: 'DEMO KAPAT'}))
+  const close = (symbol: string, direction?: string) => (clearOpened(), attempt(() => post('/position/close', {symbol, position_side: open.find(item => item.symbol === symbol && item.direction === direction)?.position_side || 'BOTH', confirmation: 'DEMO KAPAT'})))
   const manage = (planId: string, action: ManageAction) => {
     const symbol = rows.find(row => row.manage?.planId === planId)?.symbol
+    clearOpened()
     return attempt(() => action.kind === 'half' ? post('/cockpit/position/reduce', {plan_id: planId, percent: 50})
       : action.kind === 'ticket' ? post('/cockpit/ticket/close', {plan_id: planId, ticket_id: action.ticketId})
       : action.kind === 'breakeven' ? post('/position/protection', {symbol, stop_loss: action.price, confirmation: 'DEMO STOP GÜNCELLE'})
