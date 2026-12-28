@@ -48,8 +48,8 @@ export const FAQS: Faq[] = [
   {
     "id": "f3",
     "category": "account",
-    "q": "İki adımlı doğrulamayı nasıl açarım?",
-    "a": "Ayarlar sayfasındaki güvenlik bölümünden iki adımlı doğrulamayı açabilirsin. Kurulum sırasında verilen yedek kodları güvenli bir yere kaydet. Telefonunu kaybedersen hesabına bu kodlarla girebilirsin."
+    "q": "İki adımlı doğrulama nasıl kurulur?",
+    "a": "İki adımlı doğrulama her hesapta zorunludur: kurulum ekranı ilk girişte kendiliğinden açılır. Kurulumda verilen yedek kodları güvenli bir yere kaydet; telefonunu kaybedersen hesabına bu kodlarla girebilirsin. Yedek kodların da yoksa destek ekibine yaz."
   },
   {
     "id": "f4",
@@ -61,25 +61,25 @@ export const FAQS: Faq[] = [
     "id": "f5",
     "category": "billing",
     "q": "Ücretsiz deneme nasıl çalışır?",
-    "a": "Yeni üyeler ödeme bilgisi vermeden 7 gün dener. Analiz, grafikler ve demo işlem açıktır; elle canlı işlemde günde en fazla 5 yeni pozisyon açabilirsin. Canlı otomatik işlem ve Kais sohbeti denemede yoktur. Süre bitince ücret alınmaz."
+    "a": "Yeni üyeler ödeme bilgisi vermeden 7 gün dener. Analiz, grafikler, demo işlem (demo Auto Trade dahil) ve Kais AI (günlük sınırlı) açıktır; elle canlı işlemde günde en fazla 5 yeni pozisyon açabilirsin. Canlı stratejiler ve canlı Auto Trade denemede yoktur. Süre bitince ücret alınmaz."
   },
   {
     "id": "f6",
     "category": "billing",
     "q": "Aboneliğimi nasıl iptal ederim?",
-    "a": "Ödemeler kripto ile yapıldığı için otomatik ödeme veya bir sonraki ay kendiliğinden para çekme yoktur; iptal etmen gereken bir şey de yok. Üyeliğin bittiğinde devam etmek istersen yeniden ödeme yaparak üyeliğini uzatırsın, istemezsen hiçbir şey yapmana gerek kalmaz ve üyeliğin süre sonunda kendiliğinden biter. Yapılan ödemelerin iadesi yapılmaz."
+    "a": "İptal etmen gereken bir şey yok: ödemeler kripto ile yapılır ve otomatik yenileme yoktur. Süre bitince üyeliğin kendiliğinden kapanır; devam etmek istersen yeniden ödeme yaparsın. Yapılan ödemelerin iadesi yapılmaz."
   },
   {
     "id": "f8",
     "category": "billing",
     "q": "Ödemem başarısız oldu, ne yapmalıyım?",
-    "a": "Destek sayfasındaki “Destek ekibine yaz” bölümünden bize ulaş. Ödeme bilgini ve yaşadığın sorunu yazman yeterli, ekibimiz en kısa sürede dönüş yapar."
+    "a": "Ödeme sayfası kapandıysa Abonelik ekranında yeniden “Kripto ile öde”ye bas. Ödeme yaptığın halde üyelik açılmadıysa aynı ekranda “Durumu yenile”ye bas. Yine açılmadıysa, eksik tutar veya yanlış ağa gönderdiysen “Destek ekibine yaz” bölümünden bize ulaş."
   },
   {
     "id": "f21",
     "category": "billing",
     "q": "Smart Trade ile Master Trade farkı nedir?",
-    "a": "SMART TRADE (30 gün, 39,90 USDT): işlemi kendin açarsın; analiz, Grid ve stop/hedef araçları dahildir. MASTER TRADE (30 gün, 119,90 USDT): bunlara ek olarak Kais otomatik stratejileri, Auto Trade ve yapay zekâ özellikleri açılır."
+    "a": "SMART TRADE (30 gün, 39,90 USDT): canlıda işlemi kendin açarsın; analiz, Grid, stop/hedef araçları ve Kais AI dahildir, KAIS stratejileri yalnız Demo hesapta çalışır. MASTER TRADE (30 gün, 119,90 USDT): bunlara ek olarak canlı hesapta KAIS stratejileri ve canlı Auto Trade açılır."
   },
   {
     "id": "f22",
@@ -97,7 +97,7 @@ export const FAQS: Faq[] = [
     "id": "f10",
     "category": "binance",
     "q": "Anahtarlarım güvende mi?",
-    "a": "API anahtarların sunucuda şifreli olarak saklanır ve ekranda tekrar gösterilmez. Gizli anahtarını hiç kimseyle paylaşma. Destek ekibi senden asla şifre veya gizli anahtar istemez."
+    "a": "API anahtarların sunucuda şifreli olarak saklanır ve ekranda tekrar gösterilmez. Binance’te para çekme iznini kapalı tut ve gizli anahtarını hiç kimseyle paylaşma."
   },
   {
     "id": "f11",
@@ -115,7 +115,7 @@ export const FAQS: Faq[] = [
     "id": "f26",
     "category": "binance",
     "q": "Hangi borsaları bağlayabilirim?",
-    "a": "Şu an Binance Futures destekleniyor. Coinbase çok yakında eklenecek."
+    "a": "Gerçek işlem için şu an Binance Futures destekleniyor; Coinbase çok yakında eklenecek. Cüzdan bağlamak yalnız sanal bakiyeli hesabı açar, cüzdanındaki parayla işlem yapılmaz."
   },
   {
     "id": "f13",
@@ -204,14 +204,14 @@ export const FAQS: Faq[] = [
   {
     "id": "m4",
     "category": "managed",
-    "q": "Günde ne kadar kazanç beklemeliyim?",
-    "a": "Kazanç sözü yoktur. Ekranda gördüğün rakam bir hedeftir: ücretten sonra bütçenin %20'si. Bu çok yüksek bir hedeftir ve gerçekleşmeyebilir."
+    "q": "Ne kadar kazanç beklemeliyim?",
+    "a": "Kazanç sözü yoktur. Ekrandaki “Ay sonu hedef bakiye” bir hedeftir: ücretten sonra bütçenin aylık %20'si. Bu çok yüksek bir hedeftir ve gerçekleşmeyebilir."
   },
   {
     "id": "m5",
     "category": "managed",
     "q": "Hesabımda neden emanet tutarımdan fazla para olmamalı?",
-    "a": "Kayıp anında hesabına fazladan para girmesin diye. Hesabın emanet tutarının en çok %20 fazlasında olmalı. Fazlası varsa ekip yeni işlem açmaz; fazlasını çekebilirsin."
+    "a": "Olası bir kayıpta emanet ettiğinden fazla paran riske girmesin diye. Hesap bakiyen emanet tutarını en çok %20 aşabilir. Aşarsa ekip yeni işlem açmaz; fazlasını çekebilirsin."
   },
   {
     "id": "m6",
@@ -242,12 +242,6 @@ export const FAQS: Faq[] = [
     "category": "managed",
     "q": "Şartlarımı değiştirirsem ne olur?",
     "a": "Şartlar değişirse sözleşmeyi yeniden onaylaman gerekir. Onay verene kadar ekip yeni işlem açmaz."
-  },
-  {
-    "id": "m11",
-    "category": "managed",
-    "q": "Binance anahtarı nasıl açılır?",
-    "a": "Binance'te Hesap > API Yönetimi bölümünden yeni anahtar oluştur, yalnızca Futures iznini aç ve para çekme iznini kapalı bırak. Sonra anahtarı Master Trade > Bağlantı bölümüne gir. Para çekme izni açıksa sistem anahtarı kabul etmez."
   },
   {
     "id": "m12",
