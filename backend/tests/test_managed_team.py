@@ -139,7 +139,7 @@ def test_detail_is_read_only_logged_and_verifies_withdrawal(client, monkeypatch)
     assert body["balance"] == 1000.0 and body["orders_enabled"] is False and [p["symbol"] for p in body["positions"]] == ["BTCUSDT"]
     assert body["positions"][0]["side"] == "LONG" and body["positions"][0]["leverage"] == 10 and body["positions"][0]["notional"] == 890.0
     texts = " | ".join(alert["text"] for alert in body["alerts"])
-    assert "sınırını (5x) aşıyor" in texts and "günlük kayıp limitinin %90" in texts          # kaldıraç ve kayıp limiti uyarıları
+    assert "sınırını (5x) aşıyor" in texts and "günlük kayıp limiti" not in texts             # günlük limit yok, yalnız kaldıraç uyarısı
     assert body["contract"]["balance_at_accept"] == 1000.0
     assert body["fee"]["history"] == []                                       # ödeme yoksa geçmiş boş
     assert body["rules"]["target_max"] == 40.0                                # 1000 USDT için %4
@@ -353,7 +353,7 @@ def test_live_status_uses_members_own_key_and_limits(client, monkeypatch):
     monkeypatch.setattr(member_api, "member_session", AsyncMock(return_value=("k" * 20, "s" * 20, 0, info)))
     member_api._LIVE_CACHE.clear()
     body = client.get("/api/v22/managed/live", headers=M1()).json()
-    assert body["today_net"] == -7.2 and body["positions"][0]["symbol"] == "BTCUSDT" and body["limits"]["loss_ratio"] == round(7.2 / 20, 4)
+    assert body["today_net"] == -7.2 and body["positions"][0]["symbol"] == "BTCUSDT" and body["limits"]["loss_ratio"] is None and body["limits"]["daily_loss_limit"] is None
 
 
 def test_accepted_contract_is_archived_for_admin_and_survives_withdrawal(client, monkeypatch):

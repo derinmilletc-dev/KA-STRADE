@@ -95,7 +95,7 @@ export default function AdminManaged() {
   }, [members])
   const totals = useMemo(() => {
     const list = members ?? []
-    return {count: list.length, amount: list.reduce((sum, item) => sum + (item.managed_amount ?? 0), 0), target: list.reduce((sum, item) => sum + (item.daily_profit_target ?? 0), 0), loss: list.reduce((sum, item) => sum + (item.daily_loss_limit ?? 0), 0)}
+    return {count: list.length, amount: list.reduce((sum, item) => sum + (item.managed_amount ?? 0), 0), target: list.reduce((sum, item) => sum + (item.daily_profit_target ?? 0), 0)}
   }, [members])
   const copy = async (text: string) => { try { await navigator.clipboard.writeText(text); setCopied(true); window.setTimeout(() => setCopied(false), 1500) } catch { /* pano kapalı */ } }
   const ticketBody = () => ({symbol: ticket.symbol.trim().toUpperCase(), side: ticket.side, margin_usdt: Number(ticket.margin.replace(',', '.')), leverage: ticket.leverage})
@@ -137,7 +137,6 @@ export default function AdminManaged() {
       <div><dt>Hazır üye</dt><dd>{members === null ? '…' : totals.count}</dd></div>
       <div><dt>Emanet toplamı</dt><dd>{n(totals.amount)}<u>USDT</u></dd></div>
       <div><dt>Günlük hedef toplamı</dt><dd>{n(totals.target)}<u>USDT</u></dd></div>
-      <div><dt>Kayıp limiti toplamı</dt><dd>{n(totals.loss)}<u>USDT</u></dd></div>
       <div className="amWide"><dt>Ücreti ödenen</dt><dd>{members === null ? '…' : `${feeCounts.paid} / ${feeCounts.all}`}</dd></div>
     </dl>
     <p className="amNote">Her görüntüleme ve her işlem üyenin erişim kaydına yazılır; her seferinde para çekme izninin kapalı olduğu yeniden doğrulanır. Ücret kayıtları normal üyelik ödemelerinden ayrıdır.</p>
@@ -157,7 +156,7 @@ export default function AdminManaged() {
             <span className="amName">{member.name || 'İsimsiz üye'}</span>
             <span className="amAmt">{n(member.managed_amount, 0)}<u>USDT</u></span>
             <span className={`amFee ${member.fee_state ?? ''}`}>{member.fee_state === 'paid' ? 'Ücret ödendi' : member.fee_state === 'expired' ? 'Süresi doldu' : 'Ücret ödenmedi'}</span>
-            <span className="amSub">hedef {n(member.daily_profit_target, 0)} · limit {n(member.daily_loss_limit, 0)} · {member.max_leverage}x</span>
+            <span className="amSub">hedef {n(member.daily_profit_target, 0)} · {member.max_leverage}x</span>
           </button>
         </li>)}</ul>
       </aside>
@@ -189,7 +188,6 @@ export default function AdminManaged() {
             <section className="amSection" aria-label="Sınır kullanımı">
               <h4>Sınır kullanımı</h4>
               <Meter label="Günlük hedef / izin verilen tavan" value={detail.terms.daily_profit_target ?? 0} max={detail.rules.target_max ?? 0} text={`${n(detail.terms.daily_profit_target)} / ${n(detail.rules.target_max)} USDT`}/>
-              <Meter label="Açık zarar / günlük kayıp limiti" value={lossUsed} max={detail.terms.daily_loss_limit ?? 0} text={`${n(lossUsed)} / ${n(detail.terms.daily_loss_limit)} USDT`}/>
               <Meter calm label="Üyenin kaldıraç sınırı / tutar tavanı" value={detail.terms.max_leverage} max={detail.rules.leverage_max ?? 20} text={`${detail.terms.max_leverage}x / ${detail.rules.leverage_max ?? '—'}x`}/>
             </section>
 
@@ -248,8 +246,6 @@ export default function AdminManaged() {
                   <div><dt>Hesapta izin verilen en çok</dt><dd>{detail.rules.balance_max ? `${n(detail.rules.balance_max)} USDT` : '—'}</dd></div>
                   <div><dt>Günlük hedef</dt><dd>{n(detail.terms.daily_profit_target)} USDT</dd></div>
                   <div><dt>Hedefe ulaşınca dur</dt><dd>{detail.terms.stop_at_target ? 'Evet' : 'Hayır'}</dd></div>
-                  <div><dt>Günlük kayıp limiti</dt><dd>{n(detail.terms.daily_loss_limit)} USDT</dd></div>
-                  <div><dt>Aylık kayıp limiti</dt><dd>{n(detail.terms.monthly_loss_limit)} USDT</dd></div>
                   <div><dt>En yüksek kaldıraç</dt><dd>{detail.terms.max_leverage}x</dd></div>
                   {detail.fee && <div><dt>Aylık ücret</dt><dd>{n(detail.fee.monthly_fee)} USDT · {detail.fee.active ? `ödendi (${when(detail.fee.paid_until)} sonuna kadar)` : 'ödenmedi'}</dd></div>}
                 </dl>

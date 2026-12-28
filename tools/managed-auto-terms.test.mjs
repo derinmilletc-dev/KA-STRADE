@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {autoTerms, monthlyFromDaily, netTargetFor, AMOUNT_PICKS, FEE_PCT} from '../managed-auto-terms.ts'
 
-test('limitler tutardan dolar, bakiye azsa bakiyeden', () => {
-  assert.deepEqual(autoTerms(1000, 150, 1100), {dailyTarget: 9, dailyLoss: 35, leverage: 5, targetMax: 200})
+test('kaldıraç tutardan dolar, kayıp limiti yok, bakiye azsa bakiyeden', () => {
+  assert.deepEqual(autoTerms(1000, 150, 1100), {dailyTarget: 9, leverage: 5, targetMax: 200})
   assert.equal(autoTerms(1000, 150, 400).leverage, 3)
-  assert.equal(autoTerms(1000, 150, 400).dailyLoss, 14)
+  assert.equal('dailyLoss' in autoTerms(1000, 150, 400), false)
 })
 
 test('tutar 150 altındaysa doldurmaz, hedefsiz günlük hedef boş', () => {

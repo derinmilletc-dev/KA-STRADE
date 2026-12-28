@@ -152,8 +152,10 @@ def plan_open(order: OpenOrder, terms: dict, ctx: dict, market: dict) -> dict:
     check(bool(amount) and used + margin <= amount + 1e-9, f"Toplam teminat {round(used + margin, 2)} / emanet {managed.money_text(amount or 0)} USDT")
     check(margin <= available + 1e-9, f"Teminat {margin} USDT, kullanılabilir {managed.money_text(available)} USDT")
     pnl_today = ctx["realized_today"] + ctx["unrealized"]
-    check(not daily or pnl_today > -daily, f"Bugünkü sonuç {managed.money_text(pnl_today)} USDT, günlük kayıp limiti {managed.money_text(daily or 0)} USDT")
-    check(not monthly or ctx["realized_month"] + ctx["unrealized"] > -monthly, f"Bu ayki sonuç {managed.money_text(ctx['realized_month'] + ctx['unrealized'])} USDT, aylık limit {managed.money_text(monthly or 0)} USDT")
+    if daily:
+        check(pnl_today > -daily, f"Bugünkü sonuç {managed.money_text(pnl_today)} USDT, günlük kayıp limiti {managed.money_text(daily or 0)} USDT")
+    if monthly:
+        check(ctx["realized_month"] + ctx["unrealized"] > -monthly, f"Bu ayki sonuç {managed.money_text(ctx['realized_month'] + ctx['unrealized'])} USDT, aylık limit {managed.money_text(monthly or 0)} USDT")
     if ctx.get("fee_required"):
         check(bool(ctx.get("fee_paid")), "Aylık hizmet ücreti ödenmiş" if ctx.get("fee_paid") else "Üyenin aylık hizmet ücreti ödenmemiş; ödeme gelene kadar yeni işlem açılmaz")
     stop = bool(terms.get("stop_at_target")) and bool(target) and ctx["realized_today"] >= target

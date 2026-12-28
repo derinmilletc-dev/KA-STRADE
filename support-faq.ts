@@ -199,7 +199,7 @@ export const FAQS: Faq[] = [
     "id": "m3",
     "category": "managed",
     "q": "Zarar edersem ne olur?",
-    "a": "Paranın tamamını kaybedebilirsin. Aylık kayıp sınırı yoktur. Günlük limit dolunca ekip o gün yeni işlem açmaz; bu, açık pozisyonlardaki zararı sınırlamaz."
+    "a": "Paranın tamamını kaybedebilirsin, tek günde bile. Günlük ya da aylık kayıp sınırı yoktur."
   },
   {
     "id": "m4",
