@@ -1756,6 +1756,12 @@ def _position_slot(item: dict[str, Any]) -> tuple[str, str]:
     return str(item.get("symbol") or "").upper(), str(item.get("position_side") or "BOTH").upper()
 
 
+def visible_plans(state: dict[str, Any], limit: int = 12) -> list[dict[str, Any]]:
+    """Ekrana giden planlar: son kayıtlar ve daha eski olsa da hâlâ açık olanlar (işlem satırları bunlardan okunur)."""
+    plans = list(state.get("plans", {}).values())
+    return [plan for plan in plans[:-limit] if plan.get("position_status") == "OPEN"] + plans[-limit:]
+
+
 def reconcile_demo_plans(state: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]:
     """Make durable plans follow the exchange position snapshot, never vice versa."""
     actual_positions = [
@@ -4595,7 +4601,7 @@ async def demo_account(request: Request) -> dict[str, Any]:
             persist_runtime(state)
         snapshot = enrich_snapshot_with_plans(snapshot, state)
         state.update({"connected": True, "last_checked": utc_now(), "last_error": None})
-        result = {**public_status(state), **snapshot, "plans": list(state.get("plans", {}).values())[-12:]}
+        result = {**public_status(state), **snapshot, "plans": visible_plans(state)}
         result["configured"] = credentials_configured(request)
         trace_log("account.complete", request_id, duration_ms=round((time.monotonic() - started) * 1000, 2), success=True)
         return result
@@ -4608,7 +4614,7 @@ async def demo_account(request: Request) -> dict[str, Any]:
                 "positions": [],
                 "open_orders": [],
                 "open_algo_orders": [],
-                "plans": list(state.get("plans", {}).values())[-12:],
+                "plans": visible_plans(state),
                 "last_error": str(exc)[:240],
             }
             trace_log(

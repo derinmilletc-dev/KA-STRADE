@@ -52,6 +52,7 @@ def reconcile(plan: dict[str, Any], position_quantity: Any, position_entry: Any,
     if quantity is None or entry is None or quantity <= 0 or entry <= 0:
         return tickets
     tolerance = (_dec(step) or Decimal(0)) / 2
+    _used_up_to(plan)
     if not tickets:
         tickets = [{"id": "t1", "quantity": _text(quantity), "entry_price": _text(entry), "opened_at": now}]
     total = sum((Decimal(item["quantity"]) for item in tickets), Decimal(0))
@@ -74,7 +75,7 @@ def reconcile(plan: dict[str, Any], position_quantity: Any, position_entry: Any,
         price = (entry * quantity - cost) / missing
         if price <= 0 or not price.is_finite():
             price = entry
-        tickets.append({"id": next_ticket_id(tickets), "quantity": _text(missing), "entry_price": _text(price), "opened_at": now, "unmatched": True})
+        tickets.append({"id": _new_id(plan, tickets), "quantity": _text(missing), "entry_price": _text(price), "opened_at": now, "unmatched": True})
     plan["tickets"] = tickets
     return tickets
 
@@ -82,6 +83,16 @@ def reconcile(plan: dict[str, Any], position_quantity: Any, position_entry: Any,
 def next_ticket_id(tickets: list[dict[str, Any]]) -> str:
     numbers = [int(item["id"][1:]) for item in tickets if str(item.get("id", "")).startswith("t") and str(item["id"])[1:].isdigit()]
     return f"t{max(numbers, default=0) + 1}"
+
+
+def _used_up_to(plan: dict[str, Any]) -> None:
+    """Kapanan işlemin numarası bir daha verilmez: ekran kapattığını numarasıyla hatırlar, eski Stop/Hedef de ona bağlıdır."""
+    numbers = [int(item["id"][1:]) for item in read_tickets(plan) if item["id"][1:].isdigit()]
+    plan["ticket_seq"] = max([int(plan.get("ticket_seq") or 0), *numbers])
+
+
+def _new_id(plan: dict[str, Any], tickets: list[dict[str, Any]]) -> str:
+    return f"t{max(int(plan.get('ticket_seq') or 0), int(next_ticket_id(tickets)[1:]) - 1) + 1}"
 
 
 def fill_price(order: Any, before_quantity: Decimal, before_entry: Decimal, after_quantity: Decimal, after_entry: Decimal) -> Decimal | None:
@@ -99,12 +110,13 @@ def fill_price(order: Any, before_quantity: Decimal, before_entry: Decimal, afte
 
 def add_ticket(plan: dict[str, Any], quantity: Decimal, price: Decimal, *, now: str) -> dict[str, Any]:
     tickets = read_tickets(plan)
-    ticket = {"id": next_ticket_id(tickets), "quantity": _text(quantity), "entry_price": _text(price), "opened_at": now}
+    ticket = {"id": _new_id(plan, tickets), "quantity": _text(quantity), "entry_price": _text(price), "opened_at": now}
     plan["tickets"] = [*tickets, ticket]
     return ticket
 
 
 def remove_ticket(plan: dict[str, Any], ticket_id: str) -> None:
+    _used_up_to(plan)
     plan["tickets"] = [item for item in read_tickets(plan) if item["id"] != ticket_id]
 
 
