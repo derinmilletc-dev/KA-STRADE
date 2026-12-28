@@ -92,6 +92,10 @@ def protected_lane_available() -> bool:
     return PROTECTED_LANE.available()
 
 
+# Arka plan analizi bu ağırlıkta durur; kalan pay (2400 - 1600) emirlere, hesaba ve grafiklere kalır.
+ANALYSIS_WEIGHT_CEILING = 1600
+
+
 class PublicMarketData:
     def __init__(self, clock: Callable[[], float] = time.monotonic):
         self.clock = clock
@@ -112,6 +116,7 @@ class PublicMarketData:
         self.source_weights: Counter[str] = Counter()
         self.metrics_at = clock()
         self.used_weight_1m: int | None = None
+        self.weight_minute = -1
 
     def set_original_symbols(self, symbols: list[str]) -> None:
         if (
@@ -180,6 +185,7 @@ class PublicMarketData:
         weight = response.headers.get("X-MBX-USED-WEIGHT-1M", "")
         if weight.isdigit():
             self.used_weight_1m = int(weight)
+            self.weight_minute = int(time.time() // 60)  # Binance sayacı takvim dakikasında sıfırlar
         if response.status_code in {418, 429}:
             delay = retry_after_seconds(response) or 30
             self.retry_at = max(self.retry_at, self.clock() + delay)
@@ -314,6 +320,15 @@ class PublicMarketData:
         blocked = self.blocked(path)
         if blocked is not None:
             return blocked
+        now = time.time()
+        if (source == "analysis" and path != "/fapi/v1/time" and self.weight_minute == int(now // 60)
+                and (self.used_weight_1m or 0) >= ANALYSIS_WEIGHT_CEILING):
+            self.counts["analysis_ceiling_hits"] += 1
+            return httpx.Response(
+                429, headers={"Retry-After": str(60 - int(now % 60))},
+                json={"code": -1003, "msg": "Binance public market-data cooldown active."},
+                request=httpx.Request("GET", f"https://fapi.binance.com{path}"),
+            )
         frame = values.get("interval", "bulk") if path.endswith("klines") else "bulk"
         source_key = f"{source}:GET:{path}:{frame}"
         self.source_counts[source_key] += 1
