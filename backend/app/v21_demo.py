@@ -22,7 +22,7 @@ from statistics import fmean
 from typing import Any, Callable, Literal
 
 import websockets
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from . import instruments
@@ -3220,7 +3220,12 @@ async def v21_observer_error_reset(request: Request, body: ObserverErrorResetReq
     return summary_payload(state)
 
 
-@router.post("/auto/start")
+async def _release_hedge_first(request: Request) -> None:
+    from .demo_manual import release_hedge
+    await release_hedge(request)
+
+
+@router.post("/auto/start", dependencies=[Depends(_release_hedge_first)])
 async def v21_auto_start(request: Request, body: AutoStartRequest) -> dict[str, Any]:
     state = state_for(request)
     if body.strategy_id is not None:

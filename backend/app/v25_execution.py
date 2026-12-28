@@ -37,7 +37,7 @@ from urllib.parse import urlencode
 
 import httpx
 import websockets
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field, model_validator
 
 from .analysis import analyze
@@ -6710,8 +6710,11 @@ def live_auto_start_gate(application: Any, state: dict[str, Any], request: Reque
     release = readiness(application, state, request)
     if not release["ready"]:
         return False, "Canlı yayın kapıları tamamlanmadı."
-    if snapshot.get("hedge_mode") is not False:
-        return False, "Canlı hesap One-way modunda değil."
+    # Manuel için açılan Hedge, hesap boşsa başlatırken kendiliğinden kapanır; Başlat düğmesi bu yüzden kilitlenmez.
+    releasable = bool(state.get("manual_hedge")) and not snapshot.get("positions") and not any(
+        isinstance(plan, dict) and live_plan_is_active(plan) for plan in state.get("plans", {}).values())
+    if snapshot.get("hedge_mode") is not False and not releasable:
+        return False, ("Önce açık manuel işlemleri ve bekleyen emirleri kapat." if state.get("manual_hedge") else "Canlı hesap One-way modunda değil.")
     available_balance = snapshot.get("available_balance")
     if available_balance is None or not math.isfinite(float(available_balance)) or float(available_balance) <= 0:
         return False, "Canlı hesap bakiyesi hazır değil."
@@ -9795,7 +9798,11 @@ class GridPlanRequest(BaseModel):
     leverage: int = Field(ge=1, le=125)
 
 
-@router.post("/grid/plan")
+async def _release_hedge_first(request: Request) -> None:
+    await release_manual_hedge(request)
+
+
+@router.post("/grid/plan", dependencies=[Depends(_release_hedge_first)])
 async def v25_grid_plan(request: Request, body: GridPlanRequest) -> dict[str, Any]:
     """Hesap-only grid hesaplayıcı: emir göndermez, yalnız risk dağılımını ve hesap sınırlarını gösterir."""
     execution_owner(request)
@@ -10078,7 +10085,7 @@ async def v25_grid_live_status(request: Request, history: int = Query(default=6,
     return {"ok": True, **runner.status_payload(user_id, owner=owner, history=history), "day": day}
 
 
-@router.post("/grid/live/start")
+@router.post("/grid/live/start", dependencies=[Depends(_release_hedge_first)])
 async def v25_grid_live_start(request: Request, body: GridLiveStartRequest) -> dict[str, Any]:
     """Canlı grid (ilk test: en fazla 2 kademe / 10 USDT). Varsayılan KAPALI; her risk kapısı geçilmeden tek emir gitmez.
     Gerçek başlatmada coin ve risk, plan hesabından grid defteri kaydına kadar rezerve edilir (eşzamanlı istekler çift kullanamaz)."""
@@ -10343,7 +10350,7 @@ async def v25_dca_live_status(request: Request, history: int = Query(default=6, 
                             "max_total_exposure_usdt": float(state_policy.get("max_total_exposure_usdt") or 0)}}
 
 
-@router.post("/dca/live/start")
+@router.post("/dca/live/start", dependencies=[Depends(_release_hedge_first)])
 async def v25_dca_live_start(request: Request, body: DcaLiveStartRequest) -> dict[str, Any]:
     """Canlı DCA botu. Varsayılan AÇIK (KAISTRADE_DCA_LIVE=0 ile kapanır); ilk testte toplam marjin sınırlıdır. Grid ile aynı kapılar + rezervasyon."""
     execution_owner(request)
@@ -11185,7 +11192,7 @@ async def v25_order(request: Request, body: ManualLiveOrderRequest) -> dict[str,
     return await execute_live_order(request.app, LiveOrderRequest(**payload), source="MANUAL", request=request)
 
 
-@router.post("/auto/start")
+@router.post("/auto/start", dependencies=[Depends(_release_hedge_first)])
 async def v25_auto_start(request: Request, body: AutoStartConfirmation) -> dict[str, Any]:
     return await _start_live_auto_session(request, body)
 
@@ -11862,6 +11869,32 @@ class TicketCloseRequest(BaseModel):
     confirmation: str = Field(default="", max_length=64)
 
 
+async def release_manual_hedge(request: Request) -> None:
+    """Bot ve otomatik işlem tek yön ister: başlatılırken hesap boşsa moda kendiliğinden dönülür (olmazsa uç kendi kapısında reddeder)."""
+    if not request.app.state.v25_execution.get("manual_hedge"):
+        return
+    try:
+        await v25_manual_hedge(request, ManualHedgeRequest(enabled=False))
+    except (HTTPException, LiveExchangeError):
+        return
+
+
+async def ensure_manual_hedge(request: Request) -> None:
+    """Hedge ayarı yok: hesap ve botlar boştayken ilk manuel emirde kendiliğinden açılır."""
+    state = request.app.state.v25_execution
+    if (state.get("manual_hedge") and (state.get("snapshot") or {}).get("hedge_mode") is not False) or any(isinstance(plan, dict) and live_plan_is_active(plan) for plan in state.get("plans", {}).values()):
+        return
+    from .demo_manual import _farmer_running
+    if _farmer_running(request.app, "live_farmer_runner", "live_farmer_registry"):
+        return
+    try:
+        await v25_manual_hedge(request, ManualHedgeRequest(enabled=True))
+    except (HTTPException, LiveExchangeError):
+        return
+    except Exception as exc:  # noqa: BLE001 - mod denemesi emri düşürmez; emrin kendi kapıları modu yeniden denetler
+        logger.warning("MANUAL_HEDGE_AUTO_FAILED type=%s", type(exc).__name__)
+
+
 @router.post("/ticket/open")
 async def v25_ticket_open(request: Request, body: ManualLiveOrderRequest) -> dict[str, Any]:
     """MetaTrader tarzı: coinde işlem yoksa normal emir açar; aynı yönde işlem varsa ayrı bir işlem olarak ekler.
@@ -11871,6 +11904,7 @@ async def v25_ticket_open(request: Request, body: ManualLiveOrderRequest) -> dic
     await require_confirmation_or_one_click(request, owner, body.confirmation, "CANLI EMİR GÖNDER", "Canlı manuel emir için CANLI EMİR GÖNDER yazın.")
     state = request.app.state.v25_execution
     symbol = normalize_symbol(body.symbol)
+    await ensure_manual_hedge(request)
     side = body.direction if state.get("manual_hedge") else None
     plan, problem = _ticket_plan_for_symbol(state, symbol, side)
     if plan is not None and str(plan.get("status") or "").upper() != PENDING_ENTRY_STATUS:

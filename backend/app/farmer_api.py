@@ -12,7 +12,7 @@ import asyncio
 import time
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from . import farmer_view
 from .farmer_engine.capability import live_entry_blockers
@@ -104,7 +104,12 @@ async def farmer_settings(request: Request, body: dict[str, Any]) -> dict[str, A
     return {"ok": True, "preview": farmer_view.preview(settings)}
 
 
-@router.post("/start")
+async def _release_hedge_first(request: Request) -> None:
+    from .v25_execution import release_manual_hedge
+    await release_manual_hedge(request)
+
+
+@router.post("/start", dependencies=[Depends(_release_hedge_first)])
 async def farmer_start(request: Request) -> dict[str, Any]:
     runtime = _require_runtime(request, _owner(request))
     blockers = live_entry_blockers()

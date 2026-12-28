@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode} from 'react'
 import {CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi} from 'lightweight-charts'
 import {ChartToolbar, useChartTools} from './ChartTools'
-import {ArrowLeftRight, AlertTriangle, ChevronDown, ChevronRight, ChevronUp, ChevronsRight, Clock, GripHorizontal, Info, Maximize2, Minimize2, Minus, Pencil, Plus, ShieldCheck, SlidersHorizontal, X, Zap} from 'lucide-react'
+import {AlertTriangle, ChevronDown, ChevronRight, ChevronUp, ChevronsRight, Clock, GripHorizontal, Info, Maximize2, Minimize2, Minus, Pencil, Plus, ShieldCheck, SlidersHorizontal, X, Zap} from 'lucide-react'
 import {API_BASE} from './api'
 import {fetchWithTimeout} from '../../master-trade-request'
 import {useLiveCandles} from '../../useLiveCandles'
@@ -60,9 +60,8 @@ type Props = {
   // Emir ön hesabı (sunucu /ticket/preview). Emir göndermez. Yoksa ya da cevap vermezse ekran aynı formüllerle yerel tahmin gösterir (≈).
   onPreview?: (request: PreviewRequest, signal: AbortSignal) => Promise<Preview>
   demo?: boolean
-  // Hedge (yalnız sanal Demo): açıksa aynı coinde Al ve Sat işlemleri ayrı tutulur. available=false ise anahtar hiç görünmez.
+  // Hedge (canlı ve sanal Demo): ayarı yok, sunucu hesap boşken ilk emirde kendiliğinden açar. Açıksa aynı coinde Al ve Sat ayrı tutulur.
   hedge?: {available: boolean; enabled: boolean} | null
-  onHedge?: (enabled: boolean) => Promise<void>
   // Tam ekrandaki "Pozisyonlar" tuşu doğrudan Pozisyonlar ekranına gider. Verilmezse küçük liste açılır.
   onShowPositions?: () => void
 }
@@ -164,7 +163,7 @@ type Group = {position: OpenPosition; planId: string | null; tickets: Ticket[]}
 type Ask = {kind: 'order'; order: ManualOrder; add: boolean} | {kind: 'close'; position: OpenPosition} | {kind: 'ticket'; group: Group; ticket: Ticket} | {kind: 'closeAll'} | {kind: 'level'; handle: Handle; price: number} | {kind: 'cancel'; id: string; symbol: string}
   | {kind: 'action'; text: string; button: string; okText: string; run: (confirmed: boolean) => Promise<void>} | {kind: 'daily'}
 
-export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice, onPreview, intro, onIntroAck, demo, hedge, onHedge, onShowPositions, onTicketProtection}: Props) {
+export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice, onPreview, intro, onIntroAck, demo, hedge, onShowPositions, onTicketProtection}: Props) {
   // Demo'da tutar/kaldıraç hatırlaması canlıdan ayrı tutulur: demo ayarı gerçek hesaba taşınmaz.
   const prefsKey = demo ? 'mmt-demo-order-prefs' : PREFS_KEY
   const notReadyText = demo ? 'Demo işlem şu an hazır değil.' : 'Canlı işlem şu an hazır değil.'
@@ -294,7 +293,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const conflict = conflictNote(symbol, open, autoRunning)
   const pendingOnCoin = minePending.length > 0
   const foreignOrders = orders.some(item => String(item.symbol ?? '').toUpperCase() === symbol)
-  const hedged = Boolean(hedge?.enabled)
+  // Boş hesapta sunucu ilk emirle Hedge'i açar; ekran da art arda Al/Sat basışını engellemez.
+  const hedged = Boolean(hedge?.enabled || (hedge?.available && !autoRunning && open.length === 0 && pending.length === 0))
   // Bu coinde açık işlem var: yeni basış ayrı işlem olarak eklenir. Hedge'de iki taraf da açıksa; tek taraf açıkken öbür yön yeni işlemdir.
   const adding = hedged ? mine.some(item => item.side === 'LONG') && mine.some(item => item.side === 'SHORT') : mine.length > 0
 
@@ -809,7 +809,7 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
     if (outcome.kind === 'blocked') {
       // Ters yön: Hedge kapalıysa nasıl açılacağı da söylenir (açık işlem varken anahtar değiştirilemez).
       const opposite = !hedged && Boolean(hedge?.available) && mine.some(item => item.side !== side)
-      setNote({tone: 'bad', text: opposite ? tx(`Hedge kapalı. Açık işlemi kapat, sonra sayfanın altındaki Hedge anahtarını aç.`, 'Hedge is off. Close the open trade, then turn on the Hedge switch at the bottom of the page.') : outcome.text}); return
+      setNote({tone: 'bad', text: opposite ? tx('Ters yön için önce açık işlemleri kapat; sonraki emirde Al ve Sat birlikte açılabilir.', 'Close the open trades first; from the next order Buy and Sell can be held together.') : outcome.text}); return
     }
     if (!check.ok) { setNote({tone: 'bad', text: check.reason}); return }
     const sideStop = side === 'LONG' ? longStop : shortStop
@@ -1414,12 +1414,6 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
           <ChevronRight aria-hidden="true"/>
         </button>}
       </div>
-      {hedge?.available && onHedge && <div className="mmtSafety2 mmtHedge" role="group" aria-label="Hedge">
-        <button type="button" role="switch" aria-checked={hedged} className="mmtSafeTap" disabled={busy}
-          onClick={() => { setBusy(true); setNote(null); void onHedge(!hedged).then(() => setNote({tone: 'ok', text: hedged ? tx('Hedge kapatıldı.', 'Hedge is off.') : tx('Hedge açıldı: aynı coinde Al ve Sat ayrı tutulur.', 'Hedge is on: Buy and Sell on one coin stay separate.')}), failure => setNote({tone: 'bad', text: errorText(failure)})).finally(() => setBusy(false)) }}>
-          <ArrowLeftRight aria-hidden="true"/><span data-i18n-skip>{tx('Hedge (Al ve Sat aynı anda)', 'Hedge (Buy and Sell at once)')}</span><i className="mmtToggleVis" aria-hidden="true"/>
-        </button>
-      </div>}
     </div>
 
     {/* Açık pozisyonlar Pozisyonlar sekmesinde. Burada yalnız dolmamış limit emri kalır: iptali başka yerde yok. */}
