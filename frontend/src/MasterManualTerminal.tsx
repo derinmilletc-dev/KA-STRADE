@@ -225,7 +225,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [drag, setDrag] = useState<{key: string; price: number} | null>(null)
   const [layoutTick, setLayoutTick] = useState(0)
   // Çizgi adları (AL 0,008 gibi) grafiğe çizdirilmez: kütüphanenin yazısı telefonda bulanık çıkıyor. Keskin HTML etiketi basılır.
-  const [tags, setTags] = useState<Array<{price: number; color: string; title: string}>>([])
+  const [tags, setTags] = useState<Array<{price: number; color: string; title: string; qty?: number}>>([])
   const [showMa, setShowMa] = useState(() => readFlag('mmt-ma', false))
   const [showVol, setShowVol] = useState(() => readFlag('mmt-vol', true))
   const [sound, setSound] = useState(() => readFlag('mmt-sound', true))
@@ -574,21 +574,29 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const orders = (planRecordFor(group.position)?.ticket_orders ?? {}) as TicketOrders
     return Object.entries(orders).flatMap(([id, entry]) => [{title: `SL #${id.slice(1)}`, price: Number(entry.stop?.price), color: '#ef5350'}, {title: `TP #${id.slice(1)}`, price: Number(entry.tp?.price), color: '#4aa3ff'}])
   })
-  const lineSignature = [ticketLines.map(item => item.title + item.price).join(','), typedStop ? stopPriceText : '', typedTargets ? targetTexts[0] : '', mine.map(item => item.planKey + item.entry + item.liquidation + item.quantity).join(','), lineCard ? mineTickets.map(item => item.id + item.entry).join(',') : '', currentLang(), ghosts.map(item => item.id).join(','), symbol, handles.map(item => `${item.key}${shown(item)}`).join(','), minePending.map(item => item.id + item.price).join(','), orderType === 'LIMIT' ? entry : ''].join('|')
+  const lineSignature = [ticketLines.map(item => item.title + item.price).join(','), typedStop ? stopPriceText : '', typedTargets ? targetTexts[0] : '', mine.map(item => item.planKey + item.entry + item.liquidation + item.quantity).join(','), mineTickets.map(item => item.id + item.entry + item.quantity).join(','), currentLang(), ghosts.map(item => item.id).join(','), symbol, handles.map(item => `${item.key}${shown(item)}`).join(','), minePending.map(item => item.id + item.price).join(','), orderType === 'LIMIT' ? entry : ''].join('|')
   useEffect(() => {
     const target = series.current
     if (!target) return
     lines.current.forEach(line => target.removePriceLine(line))
     lines.current = []
-    const named: Array<{price: number; color: string; title: string}> = []
+    const named: Array<{price: number; color: string; title: string; qty?: number}> = []
     const add = (value: number | null | undefined, color: string, title: string, style: LineStyle = LineStyle.Dashed, label = true) => {
       if (value === null || value === undefined || !Number.isFinite(value) || value <= 0) return
       lines.current.push(target.createPriceLine({price: value, color, lineWidth: 1, lineStyle: style, axisLabelVisible: label, title: ''}))
       if (title) named.push({price: value, color, title})
     }
-    // Çok işlem açıkken grafik karışmasın: tek ortalama çizgisi; işlemlerin girişleri yalnız çizgiye dokununca görünür.
-    if (lineCard) mineTickets.slice(0, 20).forEach(item => add(item.entry, 'rgba(139,151,167,.45)', '', LineStyle.Dotted, false))   // her işlemin girişi: sade, etiketsiz
-    mine.forEach(item => add(item.entry, item.side === 'LONG' ? '#2f8bff' : '#ff6b63', `${item.side === 'LONG' ? (EN() ? 'BUY' : 'AL') : (EN() ? 'SELL' : 'SAT')} ${formatQty(item.quantity)}`, LineStyle.Dashed))
+    // MetaTrader gibi: her işlem kendi giriş çizgisiyle görünür. Üst üste gelen etiketler çizimde birleştirilir.
+    mine.forEach(item => {
+      const color = item.side === 'LONG' ? '#2f8bff' : '#ff6b63'
+      const word = item.side === 'LONG' ? (EN() ? 'BUY' : 'AL') : (EN() ? 'SELL' : 'SAT')
+      const tickets = groups.find(group => group.position.symbol === symbol && group.position.side === item.side)?.tickets ?? []
+      const parts = tickets.length > 1 ? tickets : [item]
+      parts.forEach(part => {
+        add(part.entry, color, '', LineStyle.Dashed, parts.length === 1)
+        if (part.entry > 0) named.push({price: part.entry, color, title: word, qty: part.quantity})
+      })
+    })
     // Yoldaki emirler yön başına tek soluk çizgi: art arda basışta üst üste binen "AL …" etiketleri grafiği bulanık gösteriyordu.
     ;(['LONG', 'SHORT'] as const).forEach(side => add(ghosts.filter(item => item.symbol === symbol && item.side === side).at(-1)?.price, side === 'LONG' ? '#2f8bff' : '#ff6b63', '', LineStyle.Dotted, false))
     ticketLines.slice(0, 20).forEach(item => add(item.price, item.color, item.title, LineStyle.Dotted))
@@ -975,7 +983,11 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
     if (last && Date.now() - last.at < 320 && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 24) { lastTap.current = null; setLineCard(null); resetView(true); return }   // çift dokunuş: ilk görünüme dön
     let best: {side: Side; y: number; gap: number} | null = null
     for (const item of mine) {
-      const at = series.current?.priceToCoordinate(item.entry)
+      // Dokunuş, bu yönün herhangi bir işlem çizgisine yakınsa kart açılır.
+      const tickets = groups.find(group => group.position.symbol === symbol && group.position.side === item.side)?.tickets ?? []
+      const at = (tickets.length > 1 ? tickets.map(ticket => ticket.entry) : [item.entry])
+        .map(entry => series.current?.priceToCoordinate(entry)).filter(value => value !== null && value !== undefined)
+        .sort((left, right) => Math.abs(Number(left) - y) - Math.abs(Number(right) - y))[0]
       if (at === null || at === undefined) continue
       const gap = Math.abs(Number(at) - y)
       if (gap <= 16 && (!best || gap < best.gap)) best = {side: item.side, y: Number(at), gap}
@@ -1237,11 +1249,17 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
         <button type="button" className="mmtSizeBtn" onClick={() => setFull(value => !value)} aria-label={full ? 'Tam ekrandan çık' : 'Tam ekran'} aria-pressed={full} title={full ? 'Tam ekrandan çık' : 'Tam ekran'}>{full ? <Minimize2 aria-hidden="true"/> : <Maximize2 aria-hidden="true"/>}</button>
       </div>
 
-      {tags.map((tag, index) => {
-        const at = series.current?.priceToCoordinate(tag.price)
-        return at === null || at === undefined || Number(at) < 8 || Number(at) > height - 8 ? null
-          : <span key={`${tag.title}:${index}`} className="mmtTag" data-i18n-skip style={{top: Number(at) - 9, background: tag.color}}>{tag.title}</span>
-      })}
+      {(() => {
+        const placed: Array<{at: number; color: string; title: string; qty?: number; count: number}> = []
+        const seen = tags.flatMap(tag => { const at = series.current?.priceToCoordinate(tag.price); return at === null || at === undefined ? [] : [{...tag, at: Number(at)}] })
+        for (const tag of seen.sort((left, right) => left.at - right.at)) {
+          const near = tag.qty === undefined ? undefined : placed.find(item => item.qty !== undefined && item.color === tag.color && Math.abs(item.at - tag.at) < 16)
+          if (near) { near.qty = (near.qty ?? 0) + (tag.qty ?? 0); near.count += 1 } else placed.push({...tag, count: 1})
+        }
+        return placed.filter(tag => tag.at >= 8 && tag.at <= height - 8).map((tag, index) => <span key={`${tag.title}:${index}`} className="mmtTag" data-i18n-skip style={{top: tag.at - 9, background: tag.color}}>
+          {tag.title}{tag.qty === undefined ? '' : ` ${formatQty(tag.qty)}`}{tag.count > 1 ? ` ×${tag.count}` : ''}
+        </span>)
+      })()}
       {positioned.map(({handle, y, edge}) => <div key={handle.key} className="mmtHandle" data-edge={edge} data-kind={handle.kind} data-ghost={handle.ghost || undefined} data-active={drag?.key === handle.key || undefined}
         style={{top: Math.max(0, y - 10)}} role="slider" tabIndex={0} aria-label={`${KIND_NAME[handle.kind]} seviyesi, sürükle`} aria-valuenow={shown(handle)}
         onPointerDown={event => startDrag(event, handle)} onPointerMove={event => moveDrag(event, handle)}

@@ -876,18 +876,19 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
       quickActions.current.delete(key)
     }
   }
-  const openPositionAction = (mode: 'DETAILS' | 'CLOSE', symbol: string) => {
-    const position = (account?.positions ?? []).find(item => item.symbol === symbol)
+  const openPositionAction = (mode: 'DETAILS' | 'CLOSE', symbol: string, direction?: string) => {
+    const position = (account?.positions ?? []).find(item => item.symbol === symbol && (!direction || item.direction === direction))
     if (!position) return
     setPositionActionError('')
     setPositionAction({mode, position: positionWithProtection(position)})
   }
   // Tek dokunuş açıkken: sormadan kapatır. Sorun yoksa null, varsa sebebi döner.
-  const closeNow = async (symbol: string): Promise<string | null> => {
-    if (quickActions.current.has(symbol)) return null
-    const position = (accountRef.current?.positions ?? []).find(item => item.symbol === symbol && Number(item.quantity || 0) > 0)
+  const closeNow = async (symbol: string, direction?: string): Promise<string | null> => {
+    const key = `${symbol}:${direction ?? ''}`
+    if (quickActions.current.has(key)) return null
+    const position = (accountRef.current?.positions ?? []).find(item => item.symbol === symbol && (!direction || item.direction === direction) && Number(item.quantity || 0) > 0)
     if (!position) return null
-    quickActions.current.add(symbol)
+    quickActions.current.add(key)
     setCloseLifecycle({state: 'IDLE', message: 'READY'})
     try {
       const token = userSessionToken()
@@ -901,7 +902,7 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
     } catch {
       return 'Cevap alınamadı; emir gitmiş olabilir. Tekrar denemeden önce listeyi kontrol et.'
     } finally {
-      quickActions.current.delete(symbol)
+      quickActions.current.delete(key)
       void refreshAccountData().catch(() => undefined).then(() => setAccountRefreshNonce(value => value + 1))
     }
   }
@@ -1232,7 +1233,7 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
               orders={orderLines(account?.open_orders ?? [], account?.open_algo_orders ?? [], openRows.map(row => row.symbol))} formatPrice={value => String(fmtMarketPrice(value))}
               rows={openRows} unavailable={positionsUnavailable} instant={tradingDefaults.preferences?.one_click === true} onNew={() => navigateTab('canli')}
               status={closeLifecycle.state === 'IDLE' ? '' : `${closeLifecycle.message}${closeLifecycle.detail ? ` · ${closeLifecycle.detail}` : ''}`}
-              onClose={closeNow} onAskClose={symbol => openPositionAction('CLOSE', symbol)} onManage={managePosition}/>}
+              onClose={closeNow} onAskClose={(symbol, direction) => openPositionAction('CLOSE', symbol, direction)} onManage={managePosition}/>}
           </section>
 
         </div>

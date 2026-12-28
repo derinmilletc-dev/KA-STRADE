@@ -1,6 +1,6 @@
 // Pozisyonlar ekranındaki toplu kapatma: hangi pozisyonların seçileceği ve her biri için hangi istek atılacağı.
 export type BulkKind = 'all' | 'profit' | 'loss'
-export type BulkPosition = {symbol: string; direction?: string; quantity?: number; unrealized_pnl?: number}
+export type BulkPosition = {symbol: string; direction?: string; position_side?: string; quantity?: number; unrealized_pnl?: number}
 export type BulkPlan = {id?: string; symbol?: string; direction?: string; status?: string}
 
 const open = (item: BulkPosition) => Number(item.quantity || 0) > 0
@@ -20,8 +20,10 @@ export const totalPnl = (rows: readonly BulkPosition[]) => rows.reduce((sum, ite
 /** Canlı İşlem ekranındaki kuralın aynısı: coinin etkin planlarından yönü tutan, yoksa ilki. Plan yoksa dış pozisyon olarak kapatılır. */
 export function closeRequest(position: BulkPosition, plans: readonly BulkPlan[], confirmation: string) {
   const active = plans.filter(item => String(item.symbol || '').toUpperCase() === position.symbol.toUpperCase() && !['CLOSED', 'CANCELLED', 'KAPANDI', 'İPTAL'].includes(String(item.status || '').toUpperCase()))
-  const plan = active.find(item => String(item.direction || '').toUpperCase() === String(position.direction || '').toUpperCase()) ?? active[0]
+  const plan = active.find(item => String(item.direction || '').toUpperCase() === String(position.direction || '').toUpperCase())
+    // Hedge: diğer yönün planıyla kapatmak yanlış tarafı kapatır; yön bilinmiyorsa ilk etkin plan kullanılır.
+    ?? (position.direction ? active.find(item => !item.direction) : active[0])
   return plan?.id && plan.id.length >= 6
     ? {path: '/v25/position/close', body: {plan_id: plan.id, confirmation}}
-    : {path: '/v25/position/close-external', body: {symbol: position.symbol, confirmation}}
+    : {path: '/v25/position/close-external', body: {symbol: position.symbol, confirmation, ...(position.position_side && position.position_side !== 'BOTH' ? {position_side: position.position_side} : {})}}
 }
