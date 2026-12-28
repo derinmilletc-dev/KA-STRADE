@@ -225,6 +225,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [base, setBase] = useState<{key: string; candles: Candle[]; error: boolean} | null>(null)
   const [drag, setDrag] = useState<{key: string; price: number} | null>(null)
   const [layoutTick, setLayoutTick] = useState(0)
+  // Çizgi adları (AL 0,008 gibi) grafiğe çizdirilmez: kütüphanenin yazısı telefonda bulanık çıkıyor. Keskin HTML etiketi basılır.
+  const [tags, setTags] = useState<Array<{price: number; color: string; title: string}>>([])
   const [showMa, setShowMa] = useState(() => readFlag('mmt-ma', false))
   const [showVol, setShowVol] = useState(() => readFlag('mmt-vol', true))
   const [sound, setSound] = useState(() => readFlag('mmt-sound', true))
@@ -578,9 +580,11 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     if (!target) return
     lines.current.forEach(line => target.removePriceLine(line))
     lines.current = []
+    const named: Array<{price: number; color: string; title: string}> = []
     const add = (value: number | null | undefined, color: string, title: string, style: LineStyle = LineStyle.Dashed, label = true) => {
       if (value === null || value === undefined || !Number.isFinite(value) || value <= 0) return
-      lines.current.push(target.createPriceLine({price: value, color, lineWidth: 1, lineStyle: style, axisLabelVisible: label, title}))
+      lines.current.push(target.createPriceLine({price: value, color, lineWidth: 1, lineStyle: style, axisLabelVisible: label, title: ''}))
+      if (title) named.push({price: value, color, title})
     }
     // Çok işlem açıkken grafik karışmasın: tek ortalama çizgisi; işlemlerin girişleri yalnız çizgiye dokununca görünür.
     if (lineCard) mineTickets.slice(0, 20).forEach(item => add(item.entry, 'rgba(139,151,167,.45)', '', LineStyle.Dotted, false))   // her işlemin girişi: sade, etiketsiz
@@ -593,6 +597,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     if (orderType === 'LIMIT' && Number.isFinite(entry)) add(entry, '#f0b429', EN() ? 'Limit (draft)' : 'Limit (taslak)')
     if (typedStop && Number.isFinite(stopPrice)) add(stopPrice, '#ef5350', EN() ? 'Stop (draft)' : 'Stop (taslak)')
     if (typedTargets && typedPrices) add(typedPrices[0], '#4aa3ff', EN() ? 'Target (draft)' : 'Hedef (taslak)')
+    setTags(named)
   }, [lineSignature])  // eslint-disable-line react-hooks/exhaustive-deps
 
 
@@ -1232,6 +1237,11 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
         <button type="button" className="mmtSizeBtn" onClick={() => setFull(value => !value)} aria-label={full ? 'Tam ekrandan çık' : 'Tam ekran'} aria-pressed={full} title={full ? 'Tam ekrandan çık' : 'Tam ekran'}>{full ? <Minimize2 aria-hidden="true"/> : <Maximize2 aria-hidden="true"/>}</button>
       </div>
 
+      {tags.map((tag, index) => {
+        const at = series.current?.priceToCoordinate(tag.price)
+        return at === null || at === undefined || Number(at) < 8 || Number(at) > height - 8 ? null
+          : <span key={`${tag.title}:${index}`} className="mmtTag" data-i18n-skip style={{top: Number(at) - 9, background: tag.color}}>{tag.title}</span>
+      })}
       {positioned.map(({handle, y, edge}) => <div key={handle.key} className="mmtHandle" data-edge={edge} data-kind={handle.kind} data-ghost={handle.ghost || undefined} data-active={drag?.key === handle.key || undefined}
         style={{top: Math.max(0, y - 10)}} role="slider" tabIndex={0} aria-label={`${KIND_NAME[handle.kind]} seviyesi, sürükle`} aria-valuenow={shown(handle)}
         onPointerDown={event => startDrag(event, handle)} onPointerMove={event => moveDrag(event, handle)}
