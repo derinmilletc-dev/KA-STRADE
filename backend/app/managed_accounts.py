@@ -25,6 +25,7 @@ router = APIRouter(prefix="/api/v22/managed", tags=["Manage Me"])
 MAX_AMOUNT = 1_000_000.0
 CONTRACT_PATH = Path(__file__).with_name("legal") / "managed-contract.json"
 TERM_FIELDS = ("managed_amount", "daily_profit_target", "stop_at_target", "daily_loss_limit", "monthly_loss_limit", "max_leverage")
+NO_LIMIT = {"daily_loss_limit": None}   # Manage Me'de günlük kayıp limiti yok; eskiden kaydedilmiş değer de uygulanmaz
 # Gerçekçi olmayan beklentiyi sistem yakalar: sınırlar bağlı Binance Futures bakiyesine göre hesaplanır.
 MIN_BALANCE = 100.0            # bunun altında ekip yönetimi başlamaz
 MIN_AMOUNT = 150.0             # üyenin ekibe vereceği en düşük tutar (şart kaydederken)
@@ -92,7 +93,7 @@ def valid_acceptance(doc: dict, terms: dict) -> dict | None:
 
 
 def view(doc: dict) -> dict:
-    terms = {**DEFAULTS, **(doc.get("managed") or {})}
+    terms = {**DEFAULTS, **(doc.get("managed") or {}), **NO_LIMIT}
     terms["status"] = "ready" if valid_acceptance(doc, terms) else "draft"   # "ready" = sözleşme onaylı; ekip yönetimi yine ayrıca açılır
     return terms
 
@@ -241,7 +242,7 @@ async def save_terms(payload: Terms, request: Request):
         raise HTTPException(422, f"Ekibe vereceğin tutar en az {money_text(MIN_AMOUNT)} USDT olmalı.")
     balance = await live_balance(request, user["id"])
     async with store.edit(request, user["id"]) as doc:
-        merged = {**view(doc), **fields}
+        merged = {**view(doc), **fields, **NO_LIMIT}
         if balance is not None and "max_leverage" not in fields:
             lev_cap = rules_view(balance, merged.get("managed_amount"))["leverage_max"]
             if merged.get("max_leverage", 0) > lev_cap:
@@ -294,7 +295,7 @@ async def read_contract(request: Request):
         "enabled": contract_enabled(contract), "version": contract["version"], "title": contract["title"], "clauses": contract["clauses"], "intro": contract.get("intro"), "summary": contract.get("summary") or [],
         "accepted": bool(valid_acceptance(doc, terms)), "accepted_at": record.get("accepted_at") if valid_acceptance(doc, terms) else None,
         "key_ready": await live_key_ready(request),
-        "terms_ready": terms.get("daily_loss_limit") is not None and terms.get("managed_amount") is not None,
+        "terms_ready": terms.get("managed_amount") is not None,
     }
 
 
@@ -324,8 +325,6 @@ async def accept_contract(payload: Accept, request: Request):
         terms = view(doc)
         if terms.get("managed_amount") is None:
             raise HTTPException(409, "Önce ekibe emanet edeceğin tutarı belirle ve şartlarını kaydet.")
-        if terms.get("daily_loss_limit") is None:
-            raise HTTPException(409, "Önce günlük kayıp limitini belirle ve şartlarını kaydet.")
         verdict = assess(terms, balance)
         if verdict["errors"]:
             raise HTTPException(422, " ".join(verdict["errors"]))

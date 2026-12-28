@@ -187,7 +187,7 @@ def contract_copy_html(contract: dict, record: dict, member_no: str) -> str:
             ("Onaydaki bakiye", f"{managed.money_text(_num(record.get('balance_at_accept')))} USDT"),
             ("Emanet edilen tutar", f"{managed.money_text(_num(terms.get('managed_amount')))} USDT"),
             ("Günlük hedef", f"{managed.money_text(_num(terms.get('daily_profit_target')))} USDT" if terms.get("daily_profit_target") else "—"),
-            ("Günlük kayıp limiti", f"{managed.money_text(_num(terms.get('daily_loss_limit')))} USDT"),
+            ("Günlük kayıp limiti", f"{managed.money_text(_num(terms.get('daily_loss_limit')))} USDT" if terms.get("daily_loss_limit") else "Yok"),
             ("Aylık kayıp limiti", f"{managed.money_text(_num(terms.get('monthly_loss_limit')))} USDT" if terms.get("monthly_loss_limit") else "—"),
             ("En yüksek kaldıraç", f"{terms.get('max_leverage')}x")]
     parts = [f"<h1>{esc(contract['title'])}</h1>", "<table>" + "".join(f"<tr><th>{esc(k)}</th><td>{esc(str(v))}</td></tr>" for k, v in rows) + "</table>"]

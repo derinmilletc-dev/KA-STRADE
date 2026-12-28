@@ -1,13 +1,13 @@
 {
-  "version": "2026-12-27.1",
+  "version": "2026-12-28.1",
   "draft": true,
   "title": "Kais Yönetsin Hizmet Sözleşmesi",
   "intro": "Bu sözleşme, KaisTrade Kullanıcı Sözleşmesi'ne ek olarak, Binance Futures hesabında işlem açma ve kapatma yetkisini KaisTrade ekibine vermek isteyen üye ile ekip arasındaki kuralları açıkça yazar. Kais Yönetsin hizmetine ilişkin konularda bu sözleşme, diğer konularda Kullanıcı Sözleşmesi geçerlidir. Onaylamadan önce tamamını oku.",
   "summary": [
     "Hesap ve para her zaman sende kalır; ekip para çekemez ve transfer edemez.",
-    "Sen yalnız bütçeni seçersin; hedef, günlük kayıp limiti ve kaldıraç bütçene göre otomatik belirlenir.",
+    "Sen yalnız bütçeni seçersin; hedef ve kaldıraç bütçene göre otomatik belirlenir.",
     "Ekibe emanet ettiğin tutarın en çok %20 fazlası hesabında bulunabilir.",
-    "Kazanç garantisi yoktur ve aylık kayıp sınırı yoktur; paranın tamamını kaybedebilirsin.",
+    "Kazanç garantisi yoktur; günlük ya da aylık kayıp sınırı yoktur. Paranın tamamını tek günde bile kaybedebilirsin.",
     "Aylık ücret bütçenin %12'sidir ve zarar etsen de ödenir.",
     "İstediğin an onayı geri çekebilirsin."
   ],
@@ -47,24 +47,22 @@
       "items": [
         "aylık kazanç hedefi: ücretten sonra üyeye kalacak tutar bütçenin %20'sidir; ücretle birlikte ekibin hedefi bütçenin %32'sidir,",
         "günlük hedef: aylık ekip hedefinin otuzda biridir; ulaşılınca o gün yeni işlem açılmaz,",
-        "günlük kayıp limiti: bütçenin (bakiye daha azsa bakiyenin) %3,5'i,",
         "en yüksek kaldıraç: 5x (500 USDT altındaki bütçede 3x)."
       ],
-      "after": "Aylık kayıp sınırı yoktur. Günlük kayıp limiti yalnız yeni işlem açılmasını durdurur; açık pozisyonlardaki zararı sınırlamaz. Daha önce kaydedilmiş şartlar, üye değiştirene kadar geçerlidir. Şartlar değişirse onay geçersiz olur ve yeniden onaylaman gerekir."
+      "after": "Günlük ya da aylık kayıp sınırı yoktur; ekip zarardan sonra aynı gün yeni işlem açabilir. Daha önce kaydedilmiş şartlar, üye değiştirene kadar geçerlidir. Şartlar değişirse onay geçersiz olur ve yeniden onaylaman gerekir."
     },
     {
       "title": "Ekibin yapamayacakları",
       "text": "Ekip şunları yapamaz:",
       "items": [
-        "üyenin şartlarındaki kaldıraç veya kayıp limitlerini aşmak,",
-        "günlük kayıp limitine ulaşıldıktan sonra yeni işlem açmak,",
+        "üyenin şartlarındaki kaldıraç sınırını aşmak,",
         "hedefe ulaşınca durma seçilmişse o gün yeni işlem açmak,",
         "emanet tutardan fazla teminat kullanmak."
       ]
     },
     {
       "title": "Risk bildirimi",
-      "text": "Vadeli işlemlerde zarar olabilir ve hesaptaki paranın tamamı kaybedilebilir. Aylık kayıp sınırı yoktur. Kaldıraç kâr ve zararı büyütür. Hedefler ve ekranda gösterilen ay sonu hedef bakiye bir söz değildir; bu hedefler çok yüksektir ve gerçekleşmeyebilir. Geçmiş sonuçlar gelecekteki sonucu garanti etmez. Kazanç garantisi verilmez."
+      "text": "Vadeli işlemlerde zarar olabilir ve hesaptaki paranın tamamı kaybedilebilir. Günlük ya da aylık kayıp sınırı yoktur ve ekip emirlerine stop-loss koymaz; paranın tamamı tek günde kaybedilebilir. Kaldıraç kâr ve zararı büyütür. Hedefler ve ekranda gösterilen ay sonu hedef bakiye bir söz değildir; bu hedefler çok yüksektir ve gerçekleşmeyebilir. Geçmiş sonuçlar gelecekteki sonucu garanti etmez. Kazanç garantisi verilmez."
     },
     {
       "title": "Şeffaflık ve kayıt",
