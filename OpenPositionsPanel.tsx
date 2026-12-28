@@ -3,7 +3,7 @@ import {MoreHorizontal, Plus} from 'lucide-react'
 import {currentLang} from './i18n'
 import type {BulkKind} from './positions-bulk'
 import {CloseQueue} from './close-queue'
-import {closeSteps, liveRow, tradeRows, withNow, type LiveTicket, type OrderLine, type TradeRow} from './positions-live'
+import {closeSteps, laneOf, liveRow, tradeRows, withNow, type LiveTicket, type OrderLine, type TradeRow} from './positions-live'
 import {useLiveQuotes} from './frontend/src/useLiveQuotes'
 import './open-positions.css'
 
@@ -29,9 +29,9 @@ type Props = {
   instant: boolean
   onNew?: () => void
   /** Sorun yoksa null, varsa sunucunun sebebini döndürür. */
-  onClose: (symbol: string) => Promise<string | null>
+  onClose: (symbol: string, direction?: string) => Promise<string | null>
   /** Tek dokunuş kapalıyken pozisyonun tamamı için ekranın kendi onay penceresi. */
-  onAskClose?: (symbol: string) => void
+  onAskClose?: (symbol: string, direction?: string) => void
   onManage: (planId: string, action: ManageAction) => Promise<string | null>
 }
 type Job = {planId?: string; alongside?: () => boolean; keys: string[]; closes?: boolean; run: () => Promise<string | null>; name: string}
@@ -97,20 +97,21 @@ export default function OpenPositionsPanel({rows: serverRows, orders = [], forma
   }
   const send = (text: string, jobs: Job[]) => { if (unavailable || !jobs.length) return; if (instant) start(jobs); else { setMenu(null); setAsk({text, jobs}) } }
   const closeJobs = (chosen: readonly TradeRow<OpenRow>[]): Job[] => closeSteps(trades, chosen).map(step => {
-    const planId = rows.find(row => row.symbol === step.symbol)?.manage?.planId
+    const lane = laneOf(step)
+    const planId = rows.find(row => laneOf(row) === lane)?.manage?.planId
     // Sıra gelene kadar aynı coindeki diğerleri kapandıysa kalan tek işlem "tamamını kapat" ile kapanır.
     // Liste arada tek satıra inmiş olabilir (satır anahtarı değişir); bu yüzden satıra değil işlem kimliğine bakılır.
-    const others = () => (rowsNow.current.find(row => row.symbol === step.symbol)?.tickets ?? [])
-      .some(item => item.id !== step.ticketId && !closed.current.has(`${planId}/${step.symbol}:${item.id}`))
+    const others = () => (rowsNow.current.find(row => laneOf(row) === lane)?.tickets ?? [])
+      .some(item => item.id !== step.ticketId && !closed.current.has(`${planId}/${lane}:${item.id}`))
     // Geride dokunulmamış başka işlem kalıyorsa beklemeden gider; sonuncusu öncekileri bekler.
-    const alongside = () => Boolean(step.ticketId && planId) && tradesNow.current.some(row => row.source.symbol === step.symbol && !pending.current.has(row.key) && !closed.current.has(`${planId}/${row.key}`))
-    return {keys: step.keys, closes: true, planId, alongside, name: coin(step.symbol), run: () => step.ticketId && planId && others() ? onManage(planId, {kind: 'ticket', ticketId: step.ticketId}) : onClose(step.symbol)}
+    const alongside = () => Boolean(step.ticketId && planId) && tradesNow.current.some(row => laneOf(row.source) === lane && !pending.current.has(row.key) && !closed.current.has(`${planId}/${row.key}`))
+    return {keys: step.keys, closes: true, planId, alongside, name: coin(step.symbol), run: () => step.ticketId && planId && others() ? onManage(planId, {kind: 'ticket', ticketId: step.ticketId}) : onClose(step.symbol, step.direction)}
   })
   const closeOne = (trade: TradeRow<OpenRow>) => {
-    if (!instant && !trade.ticketId && onAskClose) { onAskClose(trade.source.symbol); return }
+    if (!instant && !trade.ticketId && onAskClose) { onAskClose(trade.source.symbol, trade.source.direction); return }
     send(`${trade.source.symbol} ${side(trade.source)} ${size(trade.quantity)}`, closeJobs([trade]))
   }
-  const manage = (row: OpenRow, action: ManageAction, text: string) => { if (row.manage) { const planId = row.manage.planId; send(`${coin(row.symbol)}: ${text}`, [{keys: [`${row.symbol}/${action.kind}`], name: coin(row.symbol), run: () => onManage(planId, action)}]) } }
+  const manage = (row: OpenRow, action: ManageAction, text: string) => { if (row.manage) { const planId = row.manage.planId; send(`${coin(row.symbol)}: ${text}`, [{keys: [`${laneOf(row)}/${action.kind}`], name: coin(row.symbol), run: () => onManage(planId, action)}]) } }
 
   const pick = (kind: BulkKind) => trades.filter(row => kind === 'all' || row.pnl !== undefined && (kind === 'profit' ? row.pnl > 0 : row.pnl < 0))
   const bulk: Array<[BulkKind, string]> = [['all', tx('Tüm pozisyonları kapat', 'Close all positions')], ['profit', tx('Kârdaki pozisyonları kapat', 'Close profitable positions')], ['loss', tx('Zarardaki pozisyonları kapat', 'Close losing positions')]]

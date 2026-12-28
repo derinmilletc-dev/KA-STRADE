@@ -38,21 +38,24 @@ export function orderLines(open: readonly RawOrder[], algo: readonly RawOrder[],
 export const withNow = (line: OrderLine, quotes: QuoteMap, nowMs: number): OrderLine => ({...line, now: midPrice(quotes[line.symbol], nowMs)})
 
 /** Ekrandaki bir satır: aynı coinde birden çok işlem varsa her işlem ayrı satırdır (MetaTrader gibi). */
+/** Hedge açıkken aynı coinde al ve sat ayrı pozisyondur; anahtarlar ve kapatma sırası yönü de taşır. */
+export const laneOf = (row: {symbol: string; direction?: string}) => row.direction ? `${row.symbol}:${row.direction}` : row.symbol
 export type TradeRow<T> = {key: string; source: T; ticketId: string | null; quantity: number | undefined; entry: number | undefined; pnl: number | undefined}
 export function tradeRows<T extends LiveInput>(rows: readonly T[]): TradeRow<T>[] {
   return rows.flatMap((source): TradeRow<T>[] => (source.tickets?.length ?? 0) > 1
-    ? source.tickets!.map(item => ({key: `${source.symbol}:${item.id}`, source, ticketId: item.id, quantity: item.quantity, entry: item.entry, pnl: item.pnl}))
-    : [{key: source.symbol, source, ticketId: null, quantity: source.quantity, entry: source.entryValue, pnl: source.unrealized_pnl}])
+    ? source.tickets!.map(item => ({key: `${laneOf(source)}:${item.id}`, source, ticketId: item.id, quantity: item.quantity, entry: item.entry, pnl: item.pnl}))
+    : [{key: laneOf(source), source, ticketId: null, quantity: source.quantity, entry: source.entryValue, pnl: source.unrealized_pnl}])
 }
 
-export type CloseStep = {symbol: string; ticketId: string | null; keys: string[]}
+export type CloseStep = {symbol: string; direction: string | undefined; ticketId: string | null; keys: string[]}
 /** Seçilen satırlar en az emirle kapatılır: coinin bütün işlemleri seçildiyse tek emir, değilse işlem işlem. */
 export function closeSteps<T extends LiveInput>(all: readonly TradeRow<T>[], chosen: readonly TradeRow<T>[]): CloseStep[] {
   const steps: CloseStep[] = []
-  for (const symbol of new Set(chosen.map(row => row.source.symbol))) {
-    const mine = chosen.filter(row => row.source.symbol === symbol)
-    if (mine.length === all.filter(row => row.source.symbol === symbol).length) steps.push({symbol, ticketId: null, keys: mine.map(row => row.key)})
-    else steps.push(...mine.map(row => ({symbol, ticketId: row.ticketId, keys: [row.key]})))
+  for (const lane of new Set(chosen.map(row => laneOf(row.source)))) {
+    const mine = chosen.filter(row => laneOf(row.source) === lane)
+    const {symbol, direction} = mine[0].source
+    if (mine.length === all.filter(row => laneOf(row.source) === lane).length) steps.push({symbol, direction, ticketId: null, keys: mine.map(row => row.key)})
+    else steps.push(...mine.map(row => ({symbol, direction, ticketId: row.ticketId, keys: [row.key]})))
   }
   return steps
 }

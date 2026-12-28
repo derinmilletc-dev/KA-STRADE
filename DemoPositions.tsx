@@ -43,7 +43,7 @@ export default function DemoPositions({account, configured, loading = false, api
   const attempt = async (work: () => Promise<unknown>): Promise<string | null> => {
     try { await work(); return null } catch (problem) { return problemText(problem) } finally { void onRefresh().catch(() => undefined) }
   }
-  const close = (symbol: string) => attempt(() => post('/position/close', {symbol, position_side: open.find(item => item.symbol === symbol)?.position_side || 'BOTH', confirmation: 'DEMO KAPAT'}))
+  const close = (symbol: string, direction?: string) => attempt(() => post('/position/close', {symbol, position_side: open.find(item => item.symbol === symbol && item.direction === direction)?.position_side || 'BOTH', confirmation: 'DEMO KAPAT'}))
   const manage = (planId: string, action: ManageAction) => {
     const symbol = rows.find(row => row.manage?.planId === planId)?.symbol
     return attempt(() => action.kind === 'half' ? post('/cockpit/position/reduce', {plan_id: planId, percent: 50})
