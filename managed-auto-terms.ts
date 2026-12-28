@@ -5,7 +5,6 @@ export const AMOUNT_PICKS = [150, 250, 500, 750, 1000, 1250, 1500, 1750, 2000]
 export const FEE_PCT = 12                              // sunucudaki aylık ücretle aynı
 export const MONTHLY_TARGET_MAX_PCT = 20
 // Üye yalnız bütçesini seçer; ücretten sonra ona kalacak aylık hedef bu orandan hesaplanır.
-export const MAX_AMOUNT_PICK = AMOUNT_PICKS[AMOUNT_PICKS.length - 1]
 export const netTargetFor = (amount: number) => Math.floor(amount * MONTHLY_TARGET_MAX_PCT + 1e-6) / 100
 export const AUTO_LEVERAGE = 5
 

@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import ManagedScrollRow from './ManagedScrollRow'
-import {autoTerms, monthlyFromDaily, netTargetFor, AMOUNT_PICKS, MAX_AMOUNT_PICK, MIN_AMOUNT} from './managed-auto-terms'
+import {autoTerms, monthlyFromDaily, netTargetFor, AMOUNT_PICKS, MIN_AMOUNT} from './managed-auto-terms'
 import {ChevronLeft, ChevronRight, Check, Wallet, CalendarDays, FileText} from 'lucide-react'
 import {accountRequest} from './account-settings-api'
 import {FeeCard, LiveStatus, StopTeam, Documents, KeyGuide, ManagedFaq, dateLocale} from './ManagedLive'
@@ -249,11 +249,11 @@ export default function ManagedAccount({active}: {active: boolean}) {
   }
   const pickBudget = (text: string) => {
     const value = parseAmount(text)
-    pick(text, value !== null && value >= MIN_AMOUNT && value <= MAX_AMOUNT_PICK ? String(netTargetFor(value)) : '')
+    pick(text, value !== null && value >= MIN_AMOUNT ? String(netTargetFor(value)) : '')
   }
   const auto = autoTerms(feeAmount, parseAmount(monthlyTarget), rules?.balance)
   const monthlyValue = parseAmount(monthlyTarget)
-  const budgetOutside = dirty && feeAmount !== null && (feeAmount < MIN_AMOUNT || feeAmount > MAX_AMOUNT_PICK)
+  const budgetOutside = dirty && feeAmount !== null && feeAmount < MIN_AMOUNT
 
   const stepNow = !contract?.key_ready ? 0 : !contract.terms_ready ? 1 : !contract.accepted ? 2 : 3
   const needBalance = !!contract?.key_ready && typeof rules?.balance === 'number' && rules.balance < MIN_AMOUNT
@@ -329,10 +329,10 @@ export default function ManagedAccount({active}: {active: boolean}) {
     </section> : <section className="mgCard" aria-labelledby="mg-terms">
       <h3 id="mg-terms">Bütçem</h3>
       <div className="mgAsk">
-        <div className="mgBig"><input id="mg-amount" aria-labelledby="mg-terms" inputMode="decimal" placeholder="0" autoComplete="off" maxLength={6} style={{width: `${Math.max(1, managedAmount.length) + 0.3}ch`}} value={managedAmount} onChange={event => pickBudget(event.target.value.replace(/[^0-9.,]/g, ''))}/><em>USDT</em></div>
+        <div className="mgBig"><input id="mg-amount" aria-labelledby="mg-terms" inputMode="decimal" placeholder="0" autoComplete="off" maxLength={12} style={{width: `${Math.max(1, managedAmount.length) + 0.3}ch`}} value={managedAmount} onChange={event => pickBudget(event.target.value.replace(/[^0-9.,]/g, ''))}/><em>USDT</em></div>
         <ManagedScrollRow label="Hazır tutarlar">{AMOUNT_PICKS.map(value => <button key={value} type="button" aria-pressed={feeAmount === value} onClick={() => pickBudget(String(value))}>{value.toLocaleString('en-US')}</button>)}</ManagedScrollRow>
         <small>{rulesKnown && rules ? `Paran Binance hesabında kalır · Bakiye ${money(rules.balance ?? 0)} USDT` : 'Paran Binance hesabında kalır'}</small>
-        {budgetOutside && <p className="mgMsg bad" role="status">Bütçe {MIN_AMOUNT} ile {MAX_AMOUNT_PICK} USDT arasında olmalı.</p>}
+        {budgetOutside && <p className="mgMsg bad" role="status">Bütçe en az {MIN_AMOUNT} USDT olmalı.</p>}
       </div>
       {feeValue !== null && !budgetOutside && <dl className="mgSum">
         {monthlyValue !== null && monthlyValue > 0 && <>
