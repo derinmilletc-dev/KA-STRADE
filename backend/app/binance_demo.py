@@ -5125,6 +5125,8 @@ async def demo_close_position(request: Request, body: ClosePositionRequest) -> d
     """Kapatma, yoldaki emirlerle aynı sıraya girer: önce gönderilmiş işlemler açılır, sonra pozisyonun tamamı kapanır.
 
     Sırasız olsaydı bekleyen emirler kapatmadan sonra dolar ve "tümünü kapat"tan sonra pozisyon açık kalırdı."""
+    if body.confirmation.strip().upper() != "DEMO KAPAT":
+        return await _demo_close_position(request, body)   # reddedilecek istek hesaba dokunmaz, sıraya girmez
     try:
         lock = state_for(request).setdefault("_ticket_lock", asyncio.Lock())
     except BinanceDemoError as exc:
