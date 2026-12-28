@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {autoTerms, monthlyFromDaily, netTargetFor, AMOUNT_PICKS, MAX_AMOUNT_PICK, FEE_PCT} from '../managed-auto-terms.ts'
+import {autoTerms, monthlyFromDaily, netTargetFor, AMOUNT_PICKS, FEE_PCT} from '../managed-auto-terms.ts'
 
 test('limitler tutardan dolar, bakiye azsa bakiyeden', () => {
   assert.deepEqual(autoTerms(1000, 150, 1100), {dailyTarget: 9, dailyLoss: 35, leverage: 5, targetMax: 200})
@@ -19,6 +19,10 @@ test('aylık hedef kaydedilip geri okununca aynı görünür', () => {
 })
 
 test('bütçeden hedef: 500 için hedef 160, ücret 60, üyeye 100', () => {
-  assert.deepEqual([AMOUNT_PICKS[0], MAX_AMOUNT_PICK, netTargetFor(500), 500 * FEE_PCT / 100], [150, 2000, 100, 60])
+  assert.deepEqual([AMOUNT_PICKS[0], AMOUNT_PICKS.at(-1), netTargetFor(500), 500 * FEE_PCT / 100], [150, 2000, 100, 60])
   assert.equal(autoTerms(500, netTargetFor(500), 500).dailyTarget, 5.33)
+})
+
+test('bütçede üst sınır yok', () => {
+  assert.deepEqual([netTargetFor(100000), autoTerms(100000, netTargetFor(100000), 100000).leverage], [20000, 5])
 })

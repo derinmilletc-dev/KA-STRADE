@@ -4935,7 +4935,7 @@
   "Hazır tutarlar": "Ready amounts",
   "Paran Binance hesabında kalır": "Your money stays on Binance",
   "Paran Binance hesabında kalır · Bakiye {} USDT": "Your money stays on Binance · Balance {} USDT",
-  "Bütçe {} ile {} USDT arasında olmalı.": "The budget must be between {} and {} USDT.",
+  "Bütçe en az {} USDT olmalı.": "The budget must be at least {} USDT.",
   "Kais payı": "Kais share",
   "Sana kalan": "You keep",
   "Bütçeni seç.": "Choose your budget.",
