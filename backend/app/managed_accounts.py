@@ -1,4 +1,4 @@
-"""Kais Yönetsin: üyenin kendi belirlediği hedef ve limitler.
+"""Manage Me: üyenin kendi belirlediği hedef ve limitler.
 
 Bu modül YALNIZ üyenin şartlarını kaydeder ve okur. Emir açmaz, mevcut risk kapılarına, botlara veya Binance'e dokunmaz.
 Ekibin üye adına işlem açması ayrı, henüz kapalı bir aşamadır (`status` bu yüzden "draft" kalır).
@@ -20,7 +20,7 @@ from . import account_store as store
 from . import v22_commercial as auth
 from .web_security import client_ip
 
-router = APIRouter(prefix="/api/v22/managed", tags=["Kais Yönetsin"])
+router = APIRouter(prefix="/api/v22/managed", tags=["Manage Me"])
 
 MAX_AMOUNT = 1_000_000.0
 CONTRACT_PATH = Path(__file__).with_name("legal") / "managed-contract.json"
@@ -338,7 +338,7 @@ async def accept_contract(payload: Accept, request: Request):
         }
         archive_acceptance(doc, contract, doc["managed_contract"])
         result, amount = view(doc), terms.get("managed_amount")
-    await _tell_owners(request, user, "Yeni Kais Yönetsin sözleşmesi", f"{member_no(user['id'])} ({str(user.get('display_name') or '')[:40]}) sözleşmeyi onayladı. Emanet tutarı: {money_text(amount)} USDT, Futures bakiyesi: {money_text(balance)} USDT.")
+    await _tell_owners(request, user, "Yeni Manage Me sözleşmesi", f"{member_no(user['id'])} ({str(user.get('display_name') or '')[:40]}) sözleşmeyi onayladı. Emanet tutarı: {money_text(amount)} USDT, Futures bakiyesi: {money_text(balance)} USDT.")
     return result
 
 
@@ -357,5 +357,5 @@ async def withdraw_contract(request: Request):
                     break
         result = view(doc)
     if withdrawn:
-        await _tell_owners(request, user, "Kais Yönetsin onayı geri çekildi", f"{member_no(user['id'])} ({str(user.get('display_name') or '')[:40]}) sözleşme onayını geri çekti; ekip bu üyenin hesabında artık işlem açamaz.")
+        await _tell_owners(request, user, "Manage Me onayı geri çekildi", f"{member_no(user['id'])} ({str(user.get('display_name') or '')[:40]}) sözleşme onayını geri çekti; ekip bu üyenin hesabında artık işlem açamaz.")
     return result

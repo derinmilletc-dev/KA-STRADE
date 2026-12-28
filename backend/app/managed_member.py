@@ -1,4 +1,4 @@
-"""Kais Yönetsin üye tarafı: canlı durum, aylık rapor (CSV), sözleşme kopyası ve e-posta bildirimi.
+"""Manage Me üye tarafı: canlı durum, aylık rapor (CSV), sözleşme kopyası ve e-posta bildirimi.
 
 Hepsi yalnız OKUR; üyenin kendi oturumundaki canlı anahtarını kullanır. Emir göndermez.
 """
@@ -21,7 +21,7 @@ from . import managed_accounts as managed
 from . import v22_commercial as auth
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/api/v22/managed", tags=["Kais Yönetsin üye"])
+router = APIRouter(prefix="/api/v22/managed", tags=["Manage Me üye"])
 _LIVE_CACHE: dict[str, tuple[float, dict]] = {}
 MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 

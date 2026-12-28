@@ -1,4 +1,4 @@
-"""Kais Yönetsin: ekibin üye hesabında emir açması/kapaması (OWNER'a özel, çok katmanlı kapalı).
+"""Manage Me: ekibin üye hesabında emir açması/kapaması (OWNER'a özel, çok katmanlı kapalı).
 
 Güvenlik katmanları:
   1. KAISTRADE_MANAGED_TEAM_ENABLED ve KAISTRADE_MANAGED_ORDERS_ENABLED bayrakları birlikte açık olmalı (varsayılan: kapalı).
@@ -28,7 +28,7 @@ from . import managed_accounts as managed
 from . import managed_team as team
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/api/v22/managed/admin", tags=["Kais Yönetsin emir"])
+router = APIRouter(prefix="/api/v22/managed/admin", tags=["Manage Me emir"])
 SYMBOL = re.compile(r"^[A-Z0-9]{2,20}USDT$")
 NONCE = re.compile(r"^[A-Za-z0-9_-]{8,36}$")
 _SEEN: dict[str, float] = {}
@@ -248,7 +248,7 @@ async def place_open(member_no: str, body: OpenOrder, request: Request):
     placed = await signed(request, "POST", "/fapi/v1/order", key, secret, offset, params)
     await team.write_log(request, user_id, actor, "order_open", f"{summary['symbol']} {summary['side']} {summary['quantity']} @ piyasa, {summary['leverage']}x")
     from .managed_member import notify_member
-    await notify_member(request, user_id, "Ekip hesabında işlem açtı", f"Kais ekibi hesabında {summary['symbol']} için {'long' if summary['side'] == 'BUY' else 'short'} işlem açtı: {summary['quantity']} adet, yaklaşık {summary['notional']} USDT, {summary['leverage']}x kaldıraç. Ayrıntılar Kais Yönetsin sayfasındaki erişim kaydında.")
+    await notify_member(request, user_id, "Ekip hesabında işlem açtı", f"Kais ekibi hesabında {summary['symbol']} için {'long' if summary['side'] == 'BUY' else 'short'} işlem açtı: {summary['quantity']} adet, yaklaşık {summary['notional']} USDT, {summary['leverage']}x kaldıraç. Ayrıntılar Manage Me sayfasındaki erişim kaydında.")
     return result_view("live", True, summary, (placed or {}).get("orderId") if isinstance(placed, dict) else None)
 
 
@@ -274,7 +274,7 @@ async def close_position(member_no: str, body: CloseOrder, request: Request):
     placed = await signed(request, "POST", "/fapi/v1/order", key, secret, offset, params)
     await team.write_log(request, user_id, actor, "order_close", f"{body.symbol} {side} {quantity} (azaltma-yönlü)")
     from .managed_member import notify_member
-    await notify_member(request, user_id, "Ekip hesabında pozisyon kapattı", f"Kais ekibi hesabında {body.symbol} pozisyonunu kapattı ({quantity} adet). Ayrıntılar Kais Yönetsin sayfasındaki erişim kaydında.")
+    await notify_member(request, user_id, "Ekip hesabında pozisyon kapattı", f"Kais ekibi hesabında {body.symbol} pozisyonunu kapattı ({quantity} adet). Ayrıntılar Manage Me sayfasındaki erişim kaydında.")
     return result_view("live", True, summary, (placed or {}).get("orderId") if isinstance(placed, dict) else None)
 
 
@@ -307,5 +307,5 @@ async def close_all(member_no: str, body: CloseAll, request: Request):
     await team.write_log(request, user_id, actor, "close_all" if live else "close_test", f"hepsini kapat: {len(done)}/{len(results)} pozisyon" + ("" if live else " (kuru deneme)"))
     if live and done:
         from .managed_member import notify_member
-        await notify_member(request, user_id, "Ekip hesabındaki pozisyonları kapattı", f"Kais ekibi hesabındaki {len(done)} pozisyonu kapattı: " + ", ".join(r["symbol"] for r in done) + ". Ayrıntılar Kais Yönetsin sayfasındaki erişim kaydında.")
+        await notify_member(request, user_id, "Ekip hesabındaki pozisyonları kapattı", f"Kais ekibi hesabındaki {len(done)} pozisyonu kapattı: " + ", ".join(r["symbol"] for r in done) + ". Ayrıntılar Manage Me sayfasındaki erişim kaydında.")
     return {"mode": "live" if live else "dry_run", "sent": live, "results": results}

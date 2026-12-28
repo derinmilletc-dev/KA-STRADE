@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react'
-import {ArrowRight, BarChart3, BriefcaseBusiness, X} from 'lucide-react'
+import {ArrowRight, BarChart3, ChartPie, X} from 'lucide-react'
 import {API_BASE} from './api'
 import {currentLang} from './i18n'
 import {SupportIcon} from './MenuIcons'
@@ -44,7 +44,7 @@ export default function MobileMenu({instagramUrl, showPerformance, onNavigate, o
     </button>
     <nav className="kmDock">
       {showPerformance && <button type="button" onClick={() => onNavigate('performance')}><BarChart3/>{L('Performans', 'Performance')}</button>}
-      <button type="button" onClick={() => onNavigate('managed')}><BriefcaseBusiness/>{L('Yönetsin', 'Managed')}</button>
+      <button type="button" onClick={() => onNavigate('managed')}><ChartPie/>Manage Me</button>
       <button type="button" onClick={() => onNavigate('kais')}><img src="/kais-coin.webp" alt="" width={26} height={26}/>KAIS Coin</button>
       <button type="button" onClick={() => onNavigate('support')}><SupportIcon/>{L('Destek', 'Support')}</button>
       <a href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label={L('KAISTRADE Instagram hesabını aç: @kaistrade_', 'Open the KAISTRADE Instagram account: @kaistrade_')} onClick={onClose}><InstagramIcon/>Instagram</a>

@@ -1,4 +1,4 @@
-"""Kais Yönetsin: üyenin şartları kaydedilir, başkası görmez, emir/risk kapılarına dokunulmaz."""
+"""Manage Me: üyenin şartları kaydedilir, başkası görmez, emir/risk kapılarına dokunulmaz."""
 from __future__ import annotations
 
 import asyncio

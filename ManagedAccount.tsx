@@ -276,7 +276,7 @@ export default function ManagedAccount({active}: {active: boolean}) {
   return <div className="mg">
     {toast && <div className={`mgToast ${toast.kind}`} role="status" aria-live="polite">{toast.text}</div>}
     <header className="mgHead">
-      <div><h2>Kais Yönetsin</h2><p>Bütçeni seç, gerisini ekip yönetsin. Sonucu buradan izle.</p></div>
+      <div><h2>Manage Me</h2><p>Bütçeni seç, gerisini ekip yönetsin. Sonucu buradan izle.</p></div>
       <span className={`mgPill ${contract?.accepted ? 'on' : ''}`}>{contract === null ? 'Yükleniyor' : contract.accepted ? 'Aktif' : `${stepsDone}/3 adım`}</span>
     </header>
 
