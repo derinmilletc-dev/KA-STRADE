@@ -83,3 +83,28 @@ def test_certificate_image_matches_the_site_card_size():
     png = kais_card.render(name="Ayşegül Çağrı Öztürk-Şahin İbrahimoğlu", wallet="7z8a7NpvPrPrw28n", balance=Decimal(4000000),
                            discount=10, now=datetime(2026, 12, 26, tzinfo=timezone.utc))
     assert Image.open(BytesIO(png)).size == (1080, 1350)
+
+
+def test_certificate_is_sent_once_and_the_reward_is_recorded(monkeypatch):
+    from contextlib import asynccontextmanager
+
+    from app import kais_mail
+
+    doc, sent = {}, []
+
+    @asynccontextmanager
+    async def edit(request, user_id):
+        yield doc
+
+    monkeypatch.setattr(kais_mail.store, "edit", edit)
+    monkeypatch.setattr(kais_mail.mail, "validate_app_base_url", lambda: "https://kaistrade.com")
+    monkeypatch.setattr(kais_mail.mail, "validate_action_url", lambda url: None)
+    monkeypatch.setattr(kais_mail.mail, "send_email_message", lambda **kwargs: sent.append(kwargs))
+    monkeypatch.setattr(kais_mail.kais_card, "render", lambda **kwargs: b"png")
+    user = {"id": "u", "email": "a@example.com", "display_name": "Ada"}
+    for _ in range(2):
+        asyncio.run(kais_mail.send_certificate(None, user, "7z8a7NpvPrPrw28n", Decimal(4000000), 10))
+    assert len(sent) == 1
+    reward = doc["kais_reward"]
+    assert (reward["email"], reward["wallet"], reward["balance"], reward["discount_pct"]) == ("a@example.com", "7z8a7NpvPrPrw28n", "4000000", 10)
+    assert reward["sent_at"]

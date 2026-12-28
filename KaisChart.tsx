@@ -21,17 +21,16 @@ export default function KaisChart({en, current, children}: {en: boolean; current
   const last = shown.length ? shown[shown.length - 1] : null
   const now = hover?.value ?? current ?? last?.close ?? null
   const change = now != null && shown.length > 1 ? (now / shown[0].close - 1) * 100 : null
-  const down = shown.length > 1 && shown[shown.length - 1].close < shown[0].close
 
   useEffect(() => {
     if (!box.current || shown.length < 2) return
-    const color = down ? '#f6465d' : '#2ebd85'
+    const color = '#d8d2c4'
     const chart = createChart(box.current, {
       autoSize: true,
       layout: {background: {type: ColorType.Solid, color: 'transparent'}, textColor: '#6b7a8c', fontSize: 11, attributionLogo: false},
       grid: {vertLines: {visible: false}, horzLines: {visible: false}},
       rightPriceScale: {visible: false},
-      timeScale: {borderVisible: false, fixLeftEdge: true, fixRightEdge: true},
+      timeScale: {visible: false, fixLeftEdge: true, fixRightEdge: true},
       crosshair: {mode: CrosshairMode.Magnet, horzLine: {visible: false, labelVisible: false}, vertLine: {color: 'rgba(255,255,255,.25)', width: 1, labelBackgroundColor: '#232a35'}},
       handleScroll: false,
       handleScale: false,

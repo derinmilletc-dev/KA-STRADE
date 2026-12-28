@@ -1,4 +1,4 @@
-"""E-postadaki üyelik belgesi görseli. Ölçü, renk ve düzen sitedeki kais-card.ts ile aynıdır; biri değişirse diğeri de değişmeli."""
+"""E-postadaki üyelik belgesi görseli. Belge yalnız e-postayla, hak kazanan üyeye bir kez gider."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ASSETS = Path(__file__).parent / "assets" / "kais"
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
-# https://kaistrade.com/kais karekodu (kais-card.ts ile aynı matris).
+# https://kaistrade.com/kais karekodu.
 QR = """1111111001111100001111111 1000001000010111101000001 1011101011111001101011101 1011101010100111001011101 1011101011001000101011101
 1000001011000101001000001 1111111010101010101111111 0000000011000011100000000 1011111001000111001111100 1100100011110100100100010
 1011111011110111101111011 1000010101000011011010001 1100011111111111011010111 1110010110101100100101010 1010011111000011000111011
