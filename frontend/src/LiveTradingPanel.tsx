@@ -46,6 +46,7 @@ import {MasterOnlyGate, PremiumWorkspace, TrialLiveGate, useMemberAccess} from '
 import OriginalV2LiveCard, {type OriginalV2EntryCheck, type OriginalV2LiveStatus, type OriginalPersistenceDiagnostics} from './OriginalV2LiveCard'
 import LiveCockpit from './LiveCockpit'
 import {beforeClose, trackOrder} from '../../order-flight'
+import {applyOpened, OVERLAY_MS, type Opened} from '../../order-overlay'
 import {accountNetPnl, positionNetPnl} from '../../net-pnl'
 import {LIVE_ORDER_SENT_EVENT, MANUAL_CLOSED_EVENT, MANUAL_INTENT_EVENT, MANUAL_MODE_EVENT, MANUAL_OPENED_EVENT, followSymbol, goPositions, markOrderPending, openLiveSheet, requestPositionsRefresh, takeIntentForOrder} from '../../trade-intent'
 import {checkProtection} from './order-protection'
@@ -617,6 +618,7 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
     ? `Binance bağlantısı geçici olarak hız sınırına ulaştı. Tekrar denemeden önce ${seconds} saniye bekleyin.`
     : 'Binance bağlantısı geçici olarak hız sınırına ulaştı.'
 
+  const [opened, setOpened] = useState<Opened[]>([])
   const call = async <T,>(base: string, path: string, options: RequestInit = {}): Promise<T> => {
     if (rateLimitSeconds !== null && rateLimitSeconds > 0 && base === CONNECTIONS && isConnectionAction(path)) throw new Error(rateLimitMessage(rateLimitSeconds))
     const headers = new Headers(options.headers)
@@ -2681,7 +2683,7 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
     // Emir ve kapatma: kullanıcı onay kutusunda onayladıysa yazı gönderilir; "tek tıkla" açıksa yazı boş gider ve sunucu hesap ayarını doğrular.
     // MetaTrader tarzı: /ticket/open coinde işlem yoksa yeni pozisyon açar, aynı yönde işlem varsa ayrı işlem olarak ekler.
     const placeManualOrder = async (order: ManualOrder, confirmed: boolean): Promise<{added: boolean; fill?: unknown; targetProblem?: string}> => {
-      let response: {added?: boolean; fill?: unknown; target_problem?: string} | null = null
+      let response: {added?: boolean; fill?: unknown; target_problem?: string; plan?: Record<string, unknown>; server_ms?: number} | null = null
       try {
         response = await trackOrder(order.symbol, order.direction, call(V25, '/ticket/open', {method: 'POST', timeoutMs: 90000, body: JSON.stringify({...order, confirmation: confirmed ? 'CANLI EMİR GÖNDER' : ''})}))
       } catch (error) {
@@ -2693,12 +2695,18 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
         throw error
       }
       markOrderPending(order.symbol); requestPositionsRefresh(true)
+      if (demo && response?.plan) {
+        const entry = {plan: {...response.plan}, at: Date.now()}
+        setOpened(current => [...current, entry])
+        window.setTimeout(() => setOpened(current => current.filter(item => item !== entry)), OVERLAY_MS)
+      }
       const added = response?.added === true
       if (!added && order.stop_loss !== null && order.tp1 !== undefined) { try { window.dispatchEvent(new CustomEvent(LIVE_ORDER_SENT_EVENT, {detail: {symbol: order.symbol, direction: order.direction, stop_loss: order.stop_loss, tp1: order.tp1}})) } catch { /* olay kapalı olsa da emir sonucu etkilenmez */ } }
       void refresh()
-      return {added, fill: response?.fill, targetProblem: response?.target_problem}
+      return {added, fill: response?.fill, targetProblem: response?.target_problem, serverMs: response?.server_ms}
     }
     const closeManualPosition = async (closeSymbol: string, side: 'LONG' | 'SHORT', confirmed: boolean) => {
+      setOpened([])
       await beforeClose(closeSymbol, side)
       const position = (status?.account?.positions ?? []).find(item => String(item.symbol || '').toUpperCase() === closeSymbol && String(item.direction || '').toUpperCase() === side)
       const planId = String((position ? findActivePlanForPosition(position)?.id : '') ?? '')
@@ -2709,10 +2717,12 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
       requestPositionsRefresh(true); void refresh()
     }
     const changeProtection = async (planId: string, change: ProtectionChange, confirmed: boolean) => {
+      setOpened([])
       await call(V25, '/position/protection', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, ...change, confirmation: confirmed ? 'KORUMAYI GÜNCELLE' : ''})})
       requestPositionsRefresh(true); void refresh()
     }
     const closeManualTicket = async (planId: string, ticketId: string, confirmed: boolean) => {
+      setOpened([])
       await call(V25, '/ticket/close', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, ticket_id: ticketId, confirmation: confirmed ? 'CANLI POZİSYONU KAPAT' : ''})})
       requestPositionsRefresh(true); void refresh()
     }
@@ -2729,6 +2739,7 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
       void refresh()
     }
     const reduceManualPosition = async (planId: string, percent: 25 | 50 | 75, confirmed: boolean) => {
+      setOpened([])
       await call(V25, '/position/reduce', {method: 'POST', timeoutMs: 60000, body: JSON.stringify({plan_id: planId, percent, confirmation: confirmed ? 'KISMİ KAPAT' : ''})})
       requestPositionsRefresh(true); void refresh()
     }
@@ -2759,9 +2770,10 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
         <button type="button" aria-pressed={liveMode !== 'manual'} onClick={() => setLiveMode('auto')}>Otomatik</button>
       </div>
     </div>
+    const shown = applyOpened((status?.account?.positions ?? []) as unknown as Array<Record<string, unknown>>, (status?.plans ?? []) as Array<Record<string, unknown>>, opened, Date.now())
     const manualTerminal = <MasterManualTerminal
       rows={universe ?? []} initialSymbol={symbol} livePrice={liveMidFor}
-      positions={status?.account?.positions ?? []} plans={(status?.plans ?? []) as Array<Record<string, unknown>>} orders={[...(status?.account?.open_orders ?? []), ...((((status?.account as any)?.open_algo_orders as Array<Record<string, unknown>>) ?? []))] as Array<Record<string, unknown>>}
+      positions={shown.positions} plans={shown.plans} orders={[...(status?.account?.open_orders ?? []), ...((((status?.account as any)?.open_algo_orders as Array<Record<string, unknown>>) ?? []))] as Array<Record<string, unknown>>}
       available={Number.isFinite(available) ? available : null}
       ready={manualOrderReady} blocker={blocker} autoRunning={runtime?.enabled === true || status?.live_auto_trade === true}
       oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition} onProtection={changeProtection} onCancelPending={cancelPendingOrder} onCloseTicket={closeManualTicket}

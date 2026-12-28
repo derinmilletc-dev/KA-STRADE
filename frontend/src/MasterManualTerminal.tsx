@@ -42,7 +42,7 @@ type Props = {
   oneClick: boolean; onOneClick: (value: boolean) => Promise<void>
   // confirmed=true: kullanıcı az önce onay kutusunda onayladı. false: "tek tıkla" ayarına güvenilir (sunucu ayarı doğrular).
   // Sonuç: added=true ise aynı coine ayrı işlem eklendi; false ise yeni pozisyon açıldı.
-  onOrder: (order: ManualOrder, confirmed: boolean) => Promise<{added: boolean; fill?: unknown; targetProblem?: string}>
+  onOrder: (order: ManualOrder, confirmed: boolean) => Promise<{added: boolean; fill?: unknown; targetProblem?: string; serverMs?: number}>
   onClose: (symbol: string, side: Side, confirmed: boolean) => Promise<void>
   onProtection: (planId: string, change: ProtectionChange, confirmed: boolean) => Promise<void>
   onCancelPending: (planId: string, confirmed: boolean) => Promise<void>
@@ -216,7 +216,8 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [sending, setSending] = useState(0)   // sıradaki emir sayısı (art arda basışlar)
   const queue = useRef<Array<{order: ManualOrder; confirmed: boolean; stamp: number; ghost: number}>>([])
   // Basar basmaz grafikte görünen geçici çizgi; gerçek pozisyon gelince ya da emir reddedilince kalkar.
-  const [ghosts, setGhosts] = useState<Array<{id: number; symbol: string; side: Side; price: number}>>([])
+  const [ghosts, setGhosts] = useState<Array<{id: number; symbol: string; side: Side; price: number; sent?: boolean}>>([])
+  const sentGhost = (id: number) => setGhosts(current => current.map(item => item.id === id ? {...item, sent: true} : item))
   const dropGhost = (id: number) => setGhosts(current => current.filter(item => item.id !== id))
   const chimeRef = useRef<() => void>(() => undefined)
   const draining = useRef(false)
@@ -226,7 +227,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   const [drag, setDrag] = useState<{key: string; price: number} | null>(null)
   const [layoutTick, setLayoutTick] = useState(0)
   // Çizgi adları (AL 0,008 gibi) grafiğe çizdirilmez: kütüphanenin yazısı telefonda bulanık çıkıyor. Keskin HTML etiketi basılır.
-  const [tags, setTags] = useState<Array<{price: number; color: string; title: string; qty?: number}>>([])
+  const [tags, setTags] = useState<Array<{price: number; color: string; title: string; qty?: number; waiting?: boolean}>>([])
   const [showMa, setShowMa] = useState(() => readFlag('mmt-ma', false))
   const [showVol, setShowVol] = useState(() => readFlag('mmt-vol', true))
   const [sound, setSound] = useState(() => readFlag('mmt-sound', true))
@@ -571,13 +572,13 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
     const orders = (planRecordFor(group.position)?.ticket_orders ?? {}) as TicketOrders
     return Object.entries(orders).flatMap(([id, entry]) => [{title: `SL #${id.slice(1)}`, price: Number(entry.stop?.price), color: '#ef5350'}, {title: `TP #${id.slice(1)}`, price: Number(entry.tp?.price), color: '#4aa3ff'}])
   })
-  const lineSignature = [ticketLines.map(item => item.title + item.price).join(','), typedStop ? stopPriceText : '', typedTargets ? targetTexts[0] : '', mine.map(item => item.planKey + item.entry + item.liquidation + item.quantity).join(','), mineTickets.map(item => item.id + item.entry + item.quantity).join(','), currentLang(), ghosts.map(item => item.id).join(','), symbol, handles.map(item => `${item.key}${shown(item)}`).join(','), minePending.map(item => item.id + item.price).join(','), orderType === 'LIMIT' ? entry : ''].join('|')
+  const lineSignature = [ticketLines.map(item => item.title + item.price).join(','), typedStop ? stopPriceText : '', typedTargets ? targetTexts[0] : '', mine.map(item => item.planKey + item.entry + item.liquidation + item.quantity).join(','), mineTickets.map(item => item.id + item.entry + item.quantity).join(','), currentLang(), ghosts.map(item => `${item.id}${item.sent ? 's' : ''}`).join(','), symbol, handles.map(item => `${item.key}${shown(item)}`).join(','), minePending.map(item => item.id + item.price).join(','), orderType === 'LIMIT' ? entry : ''].join('|')
   useEffect(() => {
     const target = series.current
     if (!target) return
     lines.current.forEach(line => target.removePriceLine(line))
     lines.current = []
-    const named: Array<{price: number; color: string; title: string; qty?: number}> = []
+    const named: Array<{price: number; color: string; title: string; qty?: number; waiting?: boolean}> = []
     const add = (value: number | null | undefined, color: string, title: string, style: LineStyle = LineStyle.Dashed, label = true) => {
       if (value === null || value === undefined || !Number.isFinite(value) || value <= 0) return
       lines.current.push(target.createPriceLine({price: value, color, lineWidth: 1, lineStyle: style, axisLabelVisible: label, title: ''}))
@@ -594,8 +595,15 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         if (part.entry > 0) named.push({price: part.entry, color, title: word, qty: part.quantity})
       })
     })
-    // Yoldaki emirler yön başına tek soluk çizgi: art arda basışta üst üste binen "AL …" etiketleri grafiği bulanık gösteriyordu.
-    ;(['LONG', 'SHORT'] as const).forEach(side => add(ghosts.filter(item => item.symbol === symbol && item.side === side).at(-1)?.price, side === 'LONG' ? '#2f8bff' : '#ff6b63', '', LineStyle.Dotted, false))
+    // Basılan an görünür: yoldaki her emir soluk çizgi; yön başına tek "gönderiliyor" etiketi (üst üste binmesin).
+    ;(['LONG', 'SHORT'] as const).forEach(side => {
+      const flight = ghosts.filter(item => item.symbol === symbol && item.side === side)
+      const color = side === 'LONG' ? '#2f8bff' : '#ff6b63'
+      flight.forEach(item => add(item.price, color, '', LineStyle.Dotted, false))
+      const waiting = flight.filter(item => !item.sent)
+      const word = side === 'LONG' ? (EN() ? 'BUY' : 'AL') : (EN() ? 'SELL' : 'SAT')
+      if (waiting.length) named.push({price: waiting[waiting.length - 1].price, color, title: `${word} ${EN() ? 'sending' : 'gönderiliyor'}${waiting.length > 1 ? ` ×${waiting.length}` : ''}`, waiting: true})
+    })
     ticketLines.slice(0, 20).forEach(item => add(item.price, item.color, item.title, LineStyle.Dotted))
     mine.forEach(item => { if (item.liquidation > 0) add(item.liquidation, '#ff8a3d', EN() ? 'LIQ' : 'TASFİYE', LineStyle.SparseDotted) })
     handles.forEach(item => { if (!item.ghost || (drag && drag.key === item.key)) add(shown(item), item.kind === 'stop' ? '#ef5350' : item.kind === 'limit' ? '#f0b429' : '#4aa3ff', '') })   // adı tutamaçta yazıyor
@@ -628,9 +636,10 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
         const job = queue.current.shift() as {order: ManualOrder; confirmed: boolean; stamp: number; ghost: number}
         if (droppedByClose(job.order.symbol, job.order.direction, job.stamp)) { dropGhost(job.ghost); continue }
         const label = `${coin(job.order.symbol)} ${sideWord(job.order.direction)}`
+        const started = performance.now()
         try {
           const result = await onOrder(job.order, job.confirmed)
-          window.setTimeout(() => dropGhost(job.ghost), 4000)
+          sentGhost(job.ghost); window.setTimeout(() => dropGhost(job.ghost), 4000)
           if (job.order.order_type === 'MARKET') chimeRef.current()
           // İlk işlem açıldı: aynı coinde aynı yöndeki sıradakiler artık ek işlemdir, birbirini beklemeden gider.
           if (job.order.order_type === 'MARKET') {
@@ -642,7 +651,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
           const filled = job.order.order_type === 'MARKET' ? fillNote(result.fill) : null
           if (result.targetProblem) setNote({tone: 'bad', text: `${label} işlemi açıldı ama hedef konamadı. ${result.targetProblem}`})
           else setNote({tone: 'ok', text: job.order.order_type === 'LIMIT' ? `${coin(job.order.symbol)} ${job.order.direction === 'LONG' ? (currentLang() === 'en' ? 'Buy' : 'Al') : (currentLang() === 'en' ? 'Sell' : 'Sat')} limit emri gönderildi. Fiyata gelince dolacak.`
-            : `${result.added ? `${label}: yeni işlem eklendi.` : `${label} işlemi açıldı.`}${filled ? ` ${filled}` : ''}`})
+            : `${result.added ? `${label}: yeni işlem eklendi.` : `${label} işlemi açıldı.`}${filled ? ` ${filled}` : ''} · ${tookText(started, result.serverMs)}`})
         } catch (failure) {
           dropGhost(job.ghost)
           const skipped = queue.current.length
@@ -656,14 +665,20 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   // Emirler beklemeden, aynı anda yola çıkar; sırayı ve çakışmayı sunucu düzenler (coin başına kilit).
   // Gerçek hesapta yalnız coindeki İLK emir tek başına gider: pozisyon oluşmadan gelen ikinci emri borsa akışı reddeder.
   const flying = useRef(0)
+  const tookText = (started: number, serverMs?: number) => {
+    const sec = (ms: number) => (ms / 1000).toLocaleString(EN() ? 'en-US' : 'tr-TR', {maximumFractionDigits: 1, minimumFractionDigits: 1})
+    return `${sec(performance.now() - started)} ${EN() ? 's' : 'sn'}${serverMs === undefined ? '' : ` (${EN() ? 'server' : 'sunucu'} ${sec(serverMs)})`}`
+  }
   const fire = async (order: ManualOrder, confirmed: boolean, ghost: number) => {
     const label = `${coin(order.symbol)} ${sideWord(order.direction)}`
     flying.current += 1
+    const started = performance.now()
     try {
       const result = await onOrder(order, confirmed)
-      window.setTimeout(() => dropGhost(ghost), 4000)
+      sentGhost(ghost); window.setTimeout(() => dropGhost(ghost), 4000)
       if (order.order_type === 'MARKET') chimeRef.current()
       if (result.targetProblem) setNote({tone: 'bad', text: `${label} işlemi açıldı ama hedef konamadı. ${result.targetProblem}`})
+      else setNote({tone: 'ok', text: `${label} · ${tookText(started, result.serverMs)}`})
     } catch (failure) { dropGhost(ghost); setNote({tone: 'bad', text: `${label}: ${errorText(failure)}`}) }
     finally { flying.current -= 1 }
   }
@@ -1247,13 +1262,13 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
       </div>
 
       {(() => {
-        const placed: Array<{at: number; color: string; title: string; qty?: number; count: number}> = []
+        const placed: Array<{at: number; color: string; title: string; qty?: number; waiting?: boolean; count: number}> = []
         const seen = tags.flatMap(tag => { const at = series.current?.priceToCoordinate(tag.price); return at === null || at === undefined ? [] : [{...tag, at: Number(at)}] })
         for (const tag of seen.sort((left, right) => left.at - right.at)) {
           const near = tag.qty === undefined ? undefined : placed.find(item => item.qty !== undefined && item.color === tag.color && Math.abs(item.at - tag.at) < 16)
           if (near) { near.qty = (near.qty ?? 0) + (tag.qty ?? 0); near.count += 1 } else placed.push({...tag, count: 1})
         }
-        return placed.filter(tag => tag.at >= 8 && tag.at <= height - 8).map((tag, index) => <span key={`${tag.title}:${index}`} className="mmtTag" data-i18n-skip style={{top: tag.at - 9, background: tag.color}}>
+        return placed.filter(tag => tag.at >= 8 && tag.at <= height - 8).map((tag, index) => <span key={`${tag.title}:${index}`} className="mmtTag" data-i18n-skip style={{top: tag.at - 9, background: tag.color, ...(tag.waiting ? {transform: 'translateX(-115%)', opacity: .8} : {})}}>
           {tag.title}{tag.qty === undefined ? '' : ` ${formatQty(tag.qty)}`}{tag.count > 1 ? ` ×${tag.count}` : ''}
         </span>)
       })()}

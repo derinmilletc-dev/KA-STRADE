@@ -5122,6 +5122,18 @@ async def _close_filled_waiting_plans(client: BinanceDemoClient, state: dict[str
 
 @router.post("/position/close")
 async def demo_close_position(request: Request, body: ClosePositionRequest) -> dict[str, Any]:
+    """Kapatma, yoldaki emirlerle aynı sıraya girer: önce gönderilmiş işlemler açılır, sonra pozisyonun tamamı kapanır.
+
+    Sırasız olsaydı bekleyen emirler kapatmadan sonra dolar ve "tümünü kapat"tan sonra pozisyon açık kalırdı."""
+    try:
+        lock = state_for(request).setdefault("_ticket_lock", asyncio.Lock())
+    except BinanceDemoError as exc:
+        raise safe_exchange_error(exc) from exc
+    async with lock:
+        return await _demo_close_position(request, body)
+
+
+async def _demo_close_position(request: Request, body: ClosePositionRequest) -> dict[str, Any]:
     if body.confirmation.strip().upper() != "DEMO KAPAT":
         raise HTTPException(422, "Pozisyonu kapatmak için DEMO KAPAT yazın.")
     try:
