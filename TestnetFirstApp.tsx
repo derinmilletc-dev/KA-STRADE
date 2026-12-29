@@ -1,5 +1,6 @@
 import GuestAuthButtons from './GuestAuthButtons'
 import Greeting from './Greeting'
+import {studioRequested} from './trade-intent'
 import {currentLang} from './i18n'
 import { Fragment, lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {AnalystIcon, SupportIcon} from './MenuIcons'
@@ -690,6 +691,11 @@ export default function TestnetFirstApp() {
     if (!isGuest() || GUEST_VIEWS.includes(view)) return
     window.history.replaceState({}, '', '/'); setView('dashboard')
     window.setTimeout(requireLogin, 0)
+  }, [view])
+  // Ziyaretçiye Master Trade analiz ekranı gösterilmez, Analist açılır. Yalnız Analist'ten istenen Analiz Stüdyosu geçer.
+  useEffect(() => {
+    if (!isGuest() || view !== 'master-trade' || studioRequested()) return
+    window.history.replaceState({}, '', '/analist'); setView('analyst')
   }, [view])
   // Kaldırılan ya da taşınan sayfaların eski adresleri: Tarama → Analist, Risk → Demo İşlem, Operasyon → ana sayfa.
   useEffect(() => {

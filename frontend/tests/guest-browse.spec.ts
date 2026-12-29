@@ -54,7 +54,8 @@ test('ziyaretçi üyenin ekranlarını görür: menü aynı, hata bandı ve yata
     await page.goto(path)
     await expect(page.locator('main.v26App')).toBeVisible()
     await expect(page.getByRole('button', {name: 'Ana sayfa', exact: true}).first()).toBeVisible()
-    expect(new URL(page.url()).pathname).toBe(path.split('?')[0])
+    // Ziyaretçiye Master Trade analiz ekranı gösterilmez; Analist açılır.
+    await expect.poll(() => new URL(page.url()).pathname).toBe(path.startsWith('/master-trade') ? '/analist' : path)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
     await expect(page.getByRole('alert')).toHaveCount(0)
     await expectLoginFits(page)
@@ -112,7 +113,7 @@ test('ana sayfa üyedekiyle aynı: takvim görünür, platform bağlama ve demo 
     await sheet(page).getByRole('button', {name: 'Gezmeye devam et'}).click()
   }
   await home.getByRole('button', {name: 'Canlı işlem'}).click()
-  await expect.poll(() => new URL(page.url()).search).toBe('?tab=analiz')
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/analist')
   expect(memberCalls(api)).toEqual([])
 })
 
@@ -133,10 +134,11 @@ test('giriş düğmesi pencereyi açar; giriş sonrası dönülecek ekran saklan
   await sheet(page).getByRole('button', {name: 'Gezmeye devam et'}).click()
   await expect(sheet(page)).toHaveCount(0)
   await page.goto('/master-trade?tab=analiz')
+  await expect(page).toHaveURL(/\/analist$/)
   await loginButton(page).click()
   await sheet(page).getByRole('button', {name: 'Giriş yap'}).click()
   await expect(page).toHaveURL(/\/login$/)
-  expect(await page.evaluate(() => sessionStorage.getItem('kt-return'))).toBe('/master-trade?tab=analiz')
+  expect(await page.evaluate(() => sessionStorage.getItem('kt-return'))).toBe('/analist')
   expect(memberCalls(api)).toEqual([])
 })
 
@@ -146,7 +148,7 @@ test('düğmelere basmak sunucuya üye isteği ya da emir göndermez, sayfa hata
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('dialog', dialog => void dialog.dismiss())
-  for (const path of ['/', '/master-trade?tab=analiz', '/analist', '/pricing', '/support']) {
+  for (const path of ['/', '/analist', '/pricing', '/support']) {
     await page.goto(path)
     await page.waitForTimeout(2500)
     const count = Math.min(await page.locator('main button, main summary').count(), 60)
@@ -166,8 +168,8 @@ test('düğmelere basmak sunucuya üye isteği ya da emir göndermez, sayfa hata
 
 test('yatay stüdyoda AL giriş ister, emir gitmez', async ({page}) => {
   const api = await prepare(page, {width: 844, height: 390})
-  await page.goto('/master-trade?tab=analiz')
-  await page.locator('.kfsStudioBtn').click()
+  await page.goto('/analist')
+  await page.getByRole('button', {name: /Analiz Stüdyosu/}).first().click()
   await expect(page.locator('.refChart[data-fs="on"]')).toBeVisible()
   await page.waitForTimeout(1500)
   await page.screenshot({path: 'test-results/guest-studio.png'})
@@ -251,6 +253,16 @@ test('menüden KAIS coin ve Manage Me üyelik ister', async ({page}) => {
     await expect(sheet(page)).toHaveCount(0)
     await expect(page.locator('.kaisPage')).toHaveCount(0)
   }
+})
+
+test('Analistten açılan stüdyo kapanınca ziyaretçi Analiste döner', async ({page}) => {
+  await prepare(page, {width: 844, height: 390})
+  await page.goto('/analist')
+  await page.getByRole('button', {name: /Analiz Stüdyosu/}).first().click()
+  await expect(page.locator('.refChart[data-fs="on"]')).toBeVisible()
+  await page.getByRole('button', {name: 'Tam ekrandan çık'}).click()
+  await expect(page).toHaveURL(/\/analist$/)
+  await expect(page.locator('.masterReferenceAnalysis')).toHaveCount(0)
 })
 
 test.describe('iPhone ana ekran bildirimi', () => {
