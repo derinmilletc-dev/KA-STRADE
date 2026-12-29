@@ -27,7 +27,7 @@ export default function RegisterScreen({value, onChange, errors, clearError, sho
   return <main className="regScreen">
     <section className="regCard">
       <header className="regTop">
-        <img src="/kaistrade-logo.png" alt="KaisTrade"/>
+        <img src="/kaistrade-logo-trim.png" alt="KaisTrade" width={896} height={216}/>
         <button type="button" onClick={onLogin}>Giriş yap</button>
       </header>
       <h1>Hesabını oluştur</h1>
