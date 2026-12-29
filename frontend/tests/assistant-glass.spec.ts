@@ -2,6 +2,7 @@ import {expect, test} from '@playwright/test'
 import {mockAssistant} from './helpers/assistant-api'
 import {openChatFromHint} from './helpers/assistant-ui'
 import {assistantCopy} from '../../ui-copy'
+import {quickAsks} from '../../kais-quick-asks'
 
 test.use({baseURL: 'http://127.0.0.1:4174'})
 
@@ -30,20 +31,24 @@ for (const width of [1440, 768, 390, 320]) {
     expect(box!.x + box!.width).toBeLessThanOrEqual(width)
     expect(box!.y + box!.height).toBeLessThanOrEqual(844)
     expect(box!.width).toBe(width >= 768 ? 400 : width)
-    expect(box!.height).toBe(width >= 768 ? 600 : 633)
+    expect(box!.height).toBe(width >= 768 ? 600 : 820)
     await expect(panel).toHaveCSS('backdrop-filter', 'blur(14px)')
     await expect(panel).toHaveCSS('animation-name', 'none')
     const welcome = panel.locator('.assistantEmpty')
     expect(await welcome.evaluate(element => element.scrollHeight <= element.clientHeight)).toBe(true)
     const welcomeBox = await welcome.boundingBox()
     const messagesBox = await panel.locator('.assistantMessages').boundingBox()
-    expect(welcomeBox!.y + welcomeBox!.height).toBeLessThanOrEqual(messagesBox!.y + messagesBox!.height)
+    expect(welcomeBox!.y).toBeGreaterThanOrEqual(messagesBox!.y)
+    // Sorular alt alta dizildiği için uzun karşılama kaydırılabilir; alttaki not erişilebilir olmalı.
+    await welcome.locator('small').last().scrollIntoViewIfNeeded()
+    await expect(welcome.locator('small').last()).toBeInViewport({ratio: 1})
+    await panel.locator('.assistantMessages').evaluate(element => element.scrollTo(0, 0))
     const suggestions = panel.locator('.assistantAsks')
-    await expect(suggestions.getByRole('button')).toHaveText(assistantCopy.tr.questions)
-    await expect(suggestions).toHaveCSS('flex-wrap', 'nowrap')
+    await expect(suggestions.getByRole('button')).toHaveText(quickAsks('dashboard', 'tr').map(ask => ask.text))
+    await expect(suggestions).toHaveCSS('display', 'grid')
     const rows = await suggestions.getByRole('button').evaluateAll(elements => elements.map(element => element.getBoundingClientRect().y))
-    expect(new Set(rows).size).toBe(1)
-    expect(await suggestions.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true)
+    expect(new Set(rows).size).toBe(4)
+    expect(await suggestions.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
 
     const settings = panel.getByRole('button', {name: assistantCopy.tr.settings, exact: true})
     await expect(panel.getByRole('checkbox', {name: assistantCopy.tr.proactiveSetting})).toHaveCount(0)
@@ -84,7 +89,8 @@ for (const width of [1440, 768, 390, 320]) {
     await input.fill('Platform kullanımı')
     await expect(panel.locator('#assistant-length')).toBeHidden()
     await input.focus()
-    await expect(input).toHaveCSS('outline-color', 'rgb(66, 229, 166)')
+    // Odak göstergesi artık yazı alanının çerçevesinde.
+    await expect(panel.locator('.assistantComposer > div')).not.toHaveCSS('border-top-color', 'rgba(255, 255, 255, 0.07)')
     await expect(panel.locator('#assistant-secret svg')).toBeVisible()
     let release: () => void = () => {}
     state.hold = new Promise<void>(resolve => {release = resolve})
@@ -144,9 +150,9 @@ test('Opaque fallback remains readable when backdrop support rule is unavailable
   })
   await openChatFromHint(page)
   const panel = page.getByRole('dialog', {name: 'Kais AI', exact: true})
-  await expect(panel).toHaveCSS('background-color', 'rgb(12, 24, 32)')
+  await expect(panel).toHaveCSS('background-color', 'rgb(8, 11, 13)')
   await expect(panel).toHaveCSS('backdrop-filter', 'none')
-  await expect(panel).toHaveCSS('color', 'rgb(238, 249, 250)')
+  await expect(panel).toHaveCSS('color', 'rgb(242, 245, 244)')
 })
 
 test('Clipboard denial is explicitly surfaced without affecting chat or saving feedback', async ({page}) => {

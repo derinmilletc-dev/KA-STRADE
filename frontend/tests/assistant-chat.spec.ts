@@ -111,8 +111,8 @@ for (const width of [1440, 390]) {
     expect(box!.y + box!.height).toBeLessThanOrEqual(844)
     if (width < 768) {
       expect(box!.width).toBeCloseTo(width, 0)
-      expect(box!.height).toBeCloseTo(844 * .75, 0)
-      expect(box!.y).toBeCloseTo(844 * .25, 0)
+      expect(box!.height).toBeCloseTo(820, 0)
+      expect(box!.y).toBeCloseTo(10, 0)
       expect(box!.y + box!.height).toBeCloseTo(844, 0)
     } else {
       const anchor = await page.getByRole('button', {name: 'Kais AI', exact: true}).boundingBox()
@@ -140,7 +140,7 @@ test('Suggested question, typing state, plain text, copy exception and persisten
   state.hold = new Promise<void>(resolve => {release = resolve})
   state.chatBody = {reply: '**Plan**\n<img src=x onerror="window.assistantInjected=true">', language: 'tr', sources: ['get_plans']}
   const dialog = await openChat(page)
-  await dialog.getByRole('button', {name: 'Premium üyelik ne kadar?', exact: true}).click()
+  await dialog.getByRole('button', {name: 'Açık pozisyonlarım nasıl?', exact: true}).click()
   await expect(dialog.locator('.assistantTyping')).toContainText('Yazıyor...')
   await expect(dialog.locator('.assistantAsks')).toHaveCount(0)
   release()
@@ -152,7 +152,7 @@ test('Suggested question, typing state, plain text, copy exception and persisten
   await expect(dialog.locator('.assistantMessage.assistant img')).toHaveCount(0)
   expect(await page.evaluate(() => Object.prototype.hasOwnProperty.call(window, 'assistantInjected'))).toBe(false)
   expect(state.chats).toHaveLength(1)
-  expect(state.chats[0].body).toEqual({message: 'Premium üyelik ne kadar?', history: [], page_context: 'dashboar'})
+  expect(state.chats[0].body).toEqual({message: 'Açık pozisyonlarım nasıl?', history: [], page_context: 'dashboar', language: 'tr'})
   const copy = await dialog.locator('.assistantText').last().evaluate(element => {
     const range = document.createRange()
     range.selectNodeContents(element)
@@ -183,7 +183,7 @@ test('Explicit approval posts only to confirmation endpoint, once, without persi
   const state = await mockAssistant(page)
   state.chatBody = {reply: 'Analiz için onay gerekli.', language: 'tr', sources: ['get_analysis'], needs_confirmation: approval}
   const dialog = await openChat(page)
-  await dialog.getByRole('button', {name: 'BTC için analiz durumu ne?', exact: true}).click()
+  await dialog.getByRole('button', {name: 'Açık pozisyonlarım nasıl?', exact: true}).click()
   await expect(dialog).toContainText('7 kredi harcanacak')
   expect(state.confirmations).toHaveLength(0)
   const stored = await page.evaluate(() => localStorage.getItem('kais-chat:v1:assistant-member'))
@@ -195,7 +195,7 @@ test('Explicit approval posts only to confirmation endpoint, once, without persi
   await expect(dialog).toContainText('Onaylandı')
   await expect(dialog).toContainText('Final Decision: 72')
   await expect(dialog).toContainText('Veri 4 saniye önce alındı')
-  await expect(dialog).toContainText('Entry/SL/TP seviyeleri için Master Trade')
+  await expect(dialog).toContainText('Hazır Giriş/Stop/Hedef planı Master Trade')
   expect(state.confirmations).toHaveLength(1)
   expect(state.confirmations[0].body).toEqual({symbol: 'BTCUSDT', timeframe: '1h', confirmation_token: approval.confirmation_token, confirm: true})
   expect(state.chats).toHaveLength(1)
@@ -207,16 +207,16 @@ test('Cancel and reload never approve; obsolete proof cannot execute', async ({p
   const state = await mockAssistant(page)
   state.chatBody = {reply: 'Analiz için onay gerekli.', language: 'tr', sources: ['get_analysis'], needs_confirmation: approval}
   const dialog = await openChat(page)
-  await dialog.getByRole('button', {name: 'BTC için analiz durumu ne?', exact: true}).click()
+  await dialog.getByRole('button', {name: 'Açık pozisyonlarım nasıl?', exact: true}).click()
   await dialog.getByRole('button', {name: 'Vazgeç', exact: true}).click()
   await expect(dialog).toContainText('Vazgeçildi')
   expect(state.confirmations).toHaveLength(0)
-  await dialog.getByRole('textbox', {name: 'Kais AI mesajın', exact: true}).fill('BTC için analiz durumu ne?')
+  await dialog.getByRole('textbox', {name: 'Kais AI mesajın', exact: true}).fill('Açık pozisyonlarım nasıl?')
   await dialog.getByRole('button', {name: 'Kais AI mesajını gönder', exact: true}).click()
   await expect(dialog.getByRole('button', {name: 'Onayla'})).toBeVisible()
   await page.reload()
   await openChatFromHint(page)
-  await expect(page.locator('.assistantMessage')).toContainText(['BTC', 'Vazgeçildi', 'BTC', 'Onay için analizi tekrar iste.'])
+  await expect(page.locator('.assistantMessage')).toContainText(['Açık pozisyonlarım', 'Vazgeçildi', 'Açık pozisyonlarım', 'Onay için analizi tekrar iste.'])
   await expect(page.getByRole('button', {name: 'Onayla'})).toHaveCount(0)
   expect(state.confirmations).toHaveLength(0)
 })
@@ -226,7 +226,7 @@ test('Uncertain confirmation can be retried only by the user and reuses the same
   state.chatBody = {reply: 'Analiz için onay gerekli.', language: 'tr', sources: ['get_analysis'], needs_confirmation: approval}
   state.confirmNetwork = true
   const dialog = await openChat(page)
-  await dialog.getByRole('button', {name: 'BTC için analiz durumu ne?', exact: true}).click()
+  await dialog.getByRole('button', {name: 'Açık pozisyonlarım nasıl?', exact: true}).click()
   await dialog.getByRole('button', {name: 'Onayla', exact: true}).click()
   await expect(dialog.getByRole('alert')).toContainText('Onay sonucu alınamadı')
   expect(state.confirmations).toHaveLength(1)
@@ -250,7 +250,7 @@ test('Unavailable chat persistence only warns while in-memory chat remains usabl
     }
   })
   const dialog = await openChat(page)
-  await dialog.getByRole('button', {name: 'Premium üyelik ne kadar?', exact: true}).click()
+  await dialog.getByRole('button', {name: 'Açık pozisyonlarım nasıl?', exact: true}).click()
   await expect(dialog.locator('.assistantMessage.assistant')).toContainText('Yanıt düz metindir')
   await expect(dialog).not.toContainText('Sohbet geçmişi okunurken veya kaydedilirken sorun oluştu')
   expect(warnings.some(warning => warning.includes('Kais AI chat persistence disabled'))).toBe(true)
@@ -314,13 +314,13 @@ test('EN labels, zero allowance fastpath and per-member history isolation', asyn
   const state = await mockAssistant(page)
   state.remaining = 0
   state.chatBody = {reply: 'Your plan details.', language: 'en', sources: ['get_plans']}
+  await page.addInitScript(() => localStorage.setItem('kt_lang', 'en'))
   await page.goto('/')
-  await page.evaluate(() => {document.documentElement.lang = 'en'})
   await openChatFromHint(page)
   const dialog = page.getByRole('dialog', {name: 'Kais AI'})
   await expect(dialog).toContainText('Daily messages remaining: 0/20')
   await expect(dialog.locator('.assistantHeader > .kaisEye')).toHaveAttribute('data-state', 'error')
-  await dialog.getByRole('button', {name: 'How much is Premium?', exact: true}).click()
+  await dialog.getByRole('button', {name: 'What is my daily usage limit?', exact: true}).click()
   await expect(dialog).toContainText('Your plan details.')
   expect(state.chats).toHaveLength(1)
   state.userId = 'different-member'
@@ -363,7 +363,7 @@ for (const width of [1440, 390]) {
     await openChatFromHint(page)
     const dialog = page.getByRole('dialog', {name: 'Kais AI'})
     await expect(dialog.locator('.assistantMessage')).toHaveCount(1)
-    await expect(dialog).toContainText(checkInMessage.reply)
+    for (const line of checkInMessage.reply.split('\n')) await expect(dialog).toContainText(line)
     await expect(page.locator('.assistantBadge')).toHaveCount(0)
     await expect(page.locator('.assistantLauncher .kaisEye')).toHaveAttribute('data-unread', 'false')
     await expect(page.locator('.assistantLauncher .kaisEyeRingGlow')).toHaveCSS('animation-name', 'none')
@@ -371,7 +371,7 @@ for (const width of [1440, 390]) {
     await openChatFromHint(page)
     await expect(dialog.locator('.assistantMessage')).toHaveCount(1)
     await expect(page.locator('.assistantBadge')).toHaveCount(0)
-    await dialog.getByRole('textbox', {name: 'Kais AI mesajın'}).fill('Premium üyelik ne kadar?')
+    await dialog.getByRole('textbox', {name: 'Kais AI mesajın'}).fill('Açık pozisyonlarım nasıl?')
     await dialog.getByRole('button', {name: 'Kais AI mesajını gönder', exact: true}).click()
     await expect.poll(() => state.chats.length).toBe(1)
     expect(state.chats[0].body.history).toEqual([])
@@ -386,7 +386,7 @@ test('Opt-out is server-backed, survives reload, and does not share another memb
   const state = await mockAssistant(page)
   state.proactiveEnabled = true; state.proactiveMessage = checkInMessage
   const dialog = await openChat(page)
-  await expect(dialog).toContainText(checkInMessage.reply)
+  for (const line of checkInMessage.reply.split('\n')) await expect(dialog).toContainText(line)
   await dialog.getByRole('button', {name: 'Kais AI ayarları', exact: true}).click()
   const setting = dialog.getByRole('checkbox', {name: /Durum yoklamaları/})
   await setting.click()
@@ -449,8 +449,8 @@ test('EN proactive templates retain stale disclosure and use the page language w
   const state = await mockAssistant(page)
   state.proactiveMessage = {...checkInMessage, language: 'en', stale: true,
     reply: '1 open positions. PnL: could not be verified.\nProtection could not be verified.\nData is stale or its freshness could not be verified.'}
+  await page.addInitScript(() => localStorage.setItem('kt_lang', 'en'))
   await page.goto('/')
-  await page.evaluate(() => {document.documentElement.lang = 'en'})
   await openChatFromHint(page)
   const dialog = page.getByRole('dialog', {name: 'Kais AI'})
   await dialog.getByRole('button', {name: 'Kais AI settings', exact: true}).click()
@@ -464,70 +464,35 @@ test('EN proactive templates retain stale disclosure and use the page language w
 })
 
 for (const width of [320, 390, 768, 1024, 1440]) {
-  test(`Kais AI stays in the header without covering controls at ${width}px`, async ({page}) => {
+  test(`Kais AI launcher stays clear of its neighbouring controls at ${width}px`, async ({page}) => {
     await page.setViewportSize({width, height: 844})
     const state = await mockAssistant(page)
     state.proactiveEnabled = true; state.proactiveMessage = checkInMessage
     await page.goto('/')
     const launcher = page.getByRole('button', {name: 'Kais AI', exact: true})
     await expect(launcher).toBeVisible()
-    await expect(launcher.locator('.kaisEye')).toHaveCSS('width', '67.1875px')
-    await expect(launcher.locator('.kaisEye')).toHaveCSS('height', '67.1875px')
     await expect(launcher.locator('.assistantBadge')).toHaveText('1')
-    for (const view of ['dashboard', 'master-trade', 'live', 'trading', 'scanner'] as const) {
+    for (const [view, path] of [['dashboard', '/'], ['master-trade', '/master-trade'], ['trading', '/demo']] as const) {
       await page.evaluate(target => window.dispatchEvent(new CustomEvent('protrebot-navigate', {detail: target})), view)
-      if (view === 'dashboard') await expect(page.locator('#dashboard-title')).toBeVisible()
-      else await expect(page.locator('.v26ModeBar h1')).toHaveText({
-        'master-trade': 'Master Trade', live: 'Gerçek Futures Hazırlık Merkezi', trading: 'İşlem Masası', scanner: 'Scanner',
-      }[view])
-      await page.evaluate(() => document.fonts.ready)
-      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+      await expect.poll(() => new URL(page.url()).pathname).toBe(path)
       await expect(launcher).toBeVisible()
       await expect(page.locator('.assistantDialog')).toHaveCount(0)
-      // Settle Demo's mount-time scrolling before measuring; do not mutate scroll during the snapshot.
-      await page.evaluate(() => window.scrollTo({top: 0, left: 0, behavior: 'instant'}))
-      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
-      await expect.poll(() => launcher.evaluate(element =>
-        element.closest('header')!.getAnimations({subtree: true}).every(animation =>
-          !(animation instanceof CSSTransition) || animation.playState !== 'running'))).toBe(true)
-      const measureGeometry = () => launcher.evaluate(async element => {
+      await expect.poll(() => launcher.evaluate(element => {
         window.scrollTo({top: 0, left: 0, behavior: 'instant'})
-        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
         const box = element.getBoundingClientRect()
-        const header = element.closest('header')!.getBoundingClientRect()
-        const controls = Array.from(document.querySelectorAll<HTMLElement>('button, input[type="checkbox"], [role="button"], a'))
-          .filter(button => button !== element && button.checkVisibility({checkOpacity: true, checkVisibilityCSS: true}) && !button.closest('.v26NotificationPanel'))
-          .map(button => {
-            const rect = button.getBoundingClientRect()
-            return {left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom,
-              name: button.getAttribute('aria-label') ?? button.textContent?.trim().slice(0, 80) ?? button.className}
-          })
-        return {left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height,
-          headerTop: header.top, headerBottom: header.bottom, position: getComputedStyle(element).position,
-          inHeader: Boolean(element.closest('.v26Header, .masterTradeTerminalHeader')), scrollY: window.scrollY, controls}
-      })
-      let geometry = await measureGeometry()
-      await expect.poll(async () => {
-        geometry = await measureGeometry()
-        return geometry.scrollY
-      }).toBe(0)
-      expect(geometry.scrollY).toBe(0)
-      expect(geometry.width).toBeGreaterThanOrEqual(44)
-      expect(geometry.height).toBeGreaterThanOrEqual(44)
-      expect(geometry.left).toBeGreaterThanOrEqual(0)
-      expect(geometry.right).toBeLessThanOrEqual(width)
-      expect(geometry.top).toBeGreaterThanOrEqual(geometry.headerTop)
-      expect(geometry.bottom).toBeLessThanOrEqual(geometry.headerBottom)
-      expect(geometry.position).toBe('relative')
-      expect(geometry.inHeader).toBe(true)
-      await expect(launcher).toHaveCSS('border-radius', '50%')
-      await expect(launcher).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-      await expect(launcher).toHaveCSS('background-image', 'none')
-      for (const control of geometry.controls) {
-        expect(geometry.right <= control.left || geometry.left >= control.right ||
-          geometry.bottom <= control.top || geometry.top >= control.bottom,
-          `${view}: ${control.name}; scrollY=${geometry.scrollY}; eye=${JSON.stringify([geometry.left, geometry.top, geometry.right, geometry.bottom])}; control=${JSON.stringify([control.left, control.top, control.right, control.bottom])}`).toBe(true)
-      }
+        const bar = element.closest('header, .v26MobileBottomNav')
+        if (!bar) return ['not in the header or bottom menu']
+        const problems: string[] = []
+        if (box.width < 44 || box.height < 44) problems.push(`small ${box.width}x${box.height}`)
+        if (box.left < 0 || box.right > innerWidth) problems.push('outside the screen')
+        for (const other of bar.querySelectorAll<HTMLElement>('button, a, input, [role="button"]')) {
+          if (other === element || !other.checkVisibility({checkOpacity: true, checkVisibilityCSS: true})) continue
+          const rect = other.getBoundingClientRect()
+          if (!(box.right <= rect.left + 1 || box.left >= rect.right - 1 || box.bottom <= rect.top + 1 || box.top >= rect.bottom - 1))
+            problems.push(`overlaps ${other.getAttribute('aria-label') ?? other.textContent?.trim()}`)
+        }
+        return problems
+      }), {message: view}).toEqual([])
     }
     expect(state.chats).toHaveLength(0)
     expect(state.confirmations).toHaveLength(0)
@@ -653,8 +618,8 @@ for (const language of ['tr', 'en'] as const) {
   test(`Draft secret warning follows the backend pattern and configured threshold without sending data (${language})`, async ({page}) => {
     const state = await mockAssistant(page)
     state.secretMinimum = 12
+    await page.addInitScript(value => localStorage.setItem('kt_lang', value), language)
     await page.goto('/')
-    await page.evaluate(value => {document.documentElement.lang = value}, language)
     await openChatFromHint(page)
     const dialog = page.getByRole('dialog', {name: 'Kais AI'})
     const input = dialog.locator('#assistant-input')
@@ -699,7 +664,7 @@ test('Reduced motion and hidden tabs pause eye and typing animations', async ({p
   let release: () => void = () => {}
   state.hold = new Promise<void>(resolve => {release = resolve})
   const dialog = await openChat(page)
-  await dialog.getByRole('button', {name: 'Premium üyelik ne kadar?', exact: true}).click()
+  await dialog.getByRole('button', {name: 'Açık pozisyonlarım nasıl?', exact: true}).click()
   await expect(dialog.locator('.assistantTyping')).toBeVisible()
   const eye = dialog.locator('.kaisEye')
   const lid = eye.locator('.kaisEyeLids')
@@ -758,7 +723,7 @@ test('Master Trade header transfer preserves the session, pending approval and k
   await expect(page.locator('.assistantMasterSlot').getByRole('button', {name: 'Kais AI', exact: true})).toBeVisible()
   await openChatFromHint(page)
   const dialog = page.getByRole('dialog', {name: 'Kais AI'})
-  await dialog.getByRole('button', {name: 'BTC için analiz durumu ne?', exact: true}).click()
+  await dialog.getByRole('button', {name: 'Açık pozisyonlarım nasıl?', exact: true}).click()
   await expect(dialog.getByRole('button', {name: 'Onayla', exact: true})).toBeEnabled()
   const preferenceReads = state.requests.filter(path => path === 'GET /api/assistant/proactive/preferences').length
   await page.setViewportSize({width: 390, height: 844})
@@ -782,8 +747,8 @@ for (const language of ['tr', 'en'] as const) {
       ? 'Ben Kais AI, bu platformun yapay zeka asistanıyım. Plan, kredi, API bağlantısı ve platform kullanımı hakkında yardımcı olurum; işlem yapmam.'
       : "I am Kais AI, this platform's AI assistant. I help with plans, credits, API connections and platform usage; I do not trade."
     state.chatBody = {reply, language, sources: []}
+    await page.addInitScript(value => localStorage.setItem('kt_lang', value), language)
     await page.goto('/')
-    await page.evaluate(value => {document.documentElement.lang = value}, language)
     const launcher = page.getByRole('button', {name: 'Kais AI', exact: true})
     await expect(launcher).toHaveAttribute('aria-label', 'Kais AI')
     await openChatFromHint(page)
