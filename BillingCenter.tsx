@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent} from 'react'
 import {ArrowRight, BarChart3, Bot, Check, ChevronLeft, ChevronRight, Clock3, CreditCard, Crown, Grid3X3, Lock, MessageCircle, RefreshCw, ShieldCheck, Sparkles, Wallet, X, Zap} from 'lucide-react'
 import {userSessionToken} from './api'
+import {isGuest, requireLogin} from './guest-mode'
 import {askKais} from './kais-ask'
 import NowPaymentsPay from './NowPaymentsPay'
 import {trialRequest, type Trial} from './FreeTrialPricing'
@@ -112,6 +113,7 @@ export default function BillingCenter({subscription, loading, loadError, trialEn
   }, [trialEnabled, authenticated, trialAttempt])
 
   const startTrial = async () => {
+    if (isGuest()) { requireLogin(); return }
     if (inFlight.current) return
     inFlight.current = true; setTrialBusy(true); setTrialError('')
     try {
@@ -141,15 +143,16 @@ export default function BillingCenter({subscription, loading, loadError, trialEn
   const trialUsed = trial?.enabled === true && trial.used
   const trialDays = trial?.enabled === true && trial.ends_at ? Math.max(0, Math.ceil((Date.parse(trial.ends_at) - now) / 86400000)) : 0
   const trialActive = trial?.enabled === true && trial.active && trialDays > 0
-  const trialLabel = !trialEnabled ? 'Deneme yakında açılacak' : !authenticated ? 'Giriş yapın'
+  const guest = isGuest()
+  const trialLabel = guest ? 'Giriş yap' : !trialEnabled ? 'Deneme yakında açılacak' : !authenticated ? 'Giriş yapın'
     : trialLoading ? 'Yükleniyor…' : trialBusy ? 'Başlatılıyor…' : trialActive ? `Deneme aktif · ${trialDays} gün kaldı` : trialUsed ? 'Deneme hakkı kullanıldı' : 'Ücretsiz denemeyi başlat'
-  const trialDisabled = !trialEnabled || !authenticated || trialLoading || trialBusy || !trial || trialUsed
+  const trialDisabled = !guest && (!trialEnabled || !authenticated || trialLoading || trialBusy || !trial || trialUsed)
 
-  const masterLabel = methodsLoading ? 'Yükleniyor…' : methodsError ? 'Ödeme bilgisi alınamadı' : !binanceEnabled ? 'Ödeme yakında açılacak'
+  const masterLabel = guest ? 'Giriş yap' : methodsLoading ? 'Yükleniyor…' : methodsError ? 'Ödeme bilgisi alınamadı' : !binanceEnabled ? 'Ödeme yakında açılacak'
     : owner || (binancePaid && hasAccess) ? 'Erişimin aktif' : 'Ödemeye geç'
-  const smartLabel = methodsLoading ? 'Yükleniyor…' : methodsError ? 'Ödeme bilgisi alınamadı' : !binanceEnabled ? 'Ödeme yakında açılacak'
+  const smartLabel = guest ? 'Giriş yap' : methodsLoading ? 'Yükleniyor…' : methodsError ? 'Ödeme bilgisi alınamadı' : !binanceEnabled ? 'Ödeme yakında açılacak'
     : owner || (binancePaid && hasAccess && smartTrade) ? 'Erişimin aktif' : 'Ödemeye geç'
-  const goToPayment = (plan: PaidPlan) => { lastFocus.current = document.activeElement as HTMLElement | null; setSelectedPlan(plan); setCheckoutOpen(true) }
+  const goToPayment = (plan: PaidPlan) => { if (guest) { requireLogin(); return } lastFocus.current = document.activeElement as HTMLElement | null; setSelectedPlan(plan); setCheckoutOpen(true) }
   const closeCheckout = () => { setCheckoutOpen(false); window.setTimeout(() => lastFocus.current?.focus?.(), 0) }
   const canPay = binanceEnabled && authenticated && !owner && !(binancePaid && hasAccess)
   const onCardTap = (index: number, event: ReactMouseEvent<HTMLElement>) => {
@@ -183,7 +186,7 @@ export default function BillingCenter({subscription, loading, loadError, trialEn
     {celebrate && <TrialCelebration onDone={finishCelebration}/>}
 
 
-    <section className={`ktBillStatus tone-${badgeTone}${noPlan && !loading && !loadError ? ' isNoPlan' : ''}`} aria-label="Mevcut abonelik">
+    {!guest && <section className={`ktBillStatus tone-${badgeTone}${noPlan && !loading && !loadError ? ' isNoPlan' : ''}`} aria-label="Mevcut abonelik">
       <div className="ktBillStatusMain">
         <div className="ktBillStatusIcon">{hasAccess ? <ShieldCheck/> : <Lock/>}</div>
         <div>
@@ -200,7 +203,7 @@ export default function BillingCenter({subscription, loading, loadError, trialEn
       </dl>
       {hasAccess && <button type="button" className="ktBillGhost" onClick={onMasterTrade}><ShieldCheck/>Master Trade’e git<ArrowRight/></button>}
       {loadError && <p className="ktBillAlert" role="alert">Abonelik bilgileri yüklenemedi. <button type="button" onClick={onRetry}>Yeniden dene</button></p>}
-    </section>
+    </section>}
 
     <div className="ktBillTabs" role="tablist" aria-label="Plan seç" data-plan={PLAN_TABS[activePlan].key}>
       {PLAN_TABS.map((tab, index) => <button key={tab.key} type="button" role="tab" aria-selected={activePlan === index} className={activePlan === index ? 'isActive' : undefined} onClick={() => { setSwiped(true); scrollToPlan(index, 'smooth') }}>{tab.icon}<span>{tab.label}</span></button>)}
@@ -238,7 +241,7 @@ export default function BillingCenter({subscription, loading, loadError, trialEn
         <button type="button" className="ktBillMore" onClick={() => openSheet(1)}>+{SMART_FEATURES.length + 1 - 4} özellik daha · Tümünü gör<ChevronRight aria-hidden="true"/></button>
         <p className="ktBillNoAuto"><Lock/> Kais otomatik stratejileri ve Auto Trade bu plana dahil değildir.</p>
         <p className="ktBillNote"><Wallet/>Kripto ile güvenle ödenir.</p>
-        <button type="button" className="ktBillButton" onClick={() => goToPayment('SMART_TRADE')} disabled={!binanceEnabled || !authenticated || owner || (binancePaid && hasAccess)}>{smartLabel}{binanceEnabled && !owner && !(binancePaid && hasAccess) && <ArrowRight/>}</button>
+        <button type="button" className="ktBillButton" onClick={() => goToPayment('SMART_TRADE')} disabled={!guest && (!binanceEnabled || !authenticated || owner || (binancePaid && hasAccess))}>{smartLabel}{binanceEnabled && !owner && !(binancePaid && hasAccess) && <ArrowRight/>}</button>
         <small className="ktBillTerms">Denemedeyken ödeme onaylanırsa 30 gün deneme bitişinden başlar. Otomatik yenileme yok.</small>
       </article>
 
@@ -254,7 +257,7 @@ export default function BillingCenter({subscription, loading, loadError, trialEn
         <FeatureList items={MASTER_FEATURES}/>
         <button type="button" className="ktBillMore" onClick={() => openSheet(2)}>+{MASTER_FEATURES.length - 5} özellik daha · Tümünü gör<ChevronRight aria-hidden="true"/></button>
         <p className="ktBillNote"><Wallet/>Kripto ile güvenle ödenir.</p>
-        <button type="button" className="ktBillButton isPrimary" onClick={() => goToPayment('MASTER_MODE')} disabled={!binanceEnabled || !authenticated || owner || (binancePaid && hasAccess)}>{masterLabel}{binanceEnabled && !owner && !(binancePaid && hasAccess) && <ArrowRight/>}</button>
+        <button type="button" className="ktBillButton isPrimary" onClick={() => goToPayment('MASTER_MODE')} disabled={!guest && (!binanceEnabled || !authenticated || owner || (binancePaid && hasAccess))}>{masterLabel}{binanceEnabled && !owner && !(binancePaid && hasAccess) && <ArrowRight/>}</button>
         <small className="ktBillTerms">Denemedeyken ödeme onaylanırsa 30 gün deneme bitişinden başlar. Otomatik yenileme yok.</small>
       </article>
     </section>
@@ -272,7 +275,7 @@ export default function BillingCenter({subscription, loading, loadError, trialEn
         {sheetPlan === 0 ? <FeatureList items={TRIAL_FEATURES} locked="Canlı işlem · ücretli planlarda açılır"/> : sheetPlan === 1 ? <FeatureList items={SMART_FEATURES} locked="Canlıda KAIS stratejileri ve Auto Trade bu planda yok"/> : <FeatureList items={MASTER_FEATURES}/>}
         {sheetPlan === 0
           ? <button type="button" className="ktBillButton ktSheetCta" onClick={() => { closeSheet(); void startTrial() }} disabled={trialDisabled}>{trialLabel}</button>
-          : <button type="button" className="ktBillButton ktSheetCta" onClick={() => { const plan: PaidPlan = sheetPlan === 1 ? 'SMART_TRADE' : 'MASTER_MODE'; setSheetPlan(null); goToPayment(plan) }} disabled={!binanceEnabled || !authenticated || owner || (binancePaid && hasAccess)}>{sheetPlan === 1 ? smartLabel : masterLabel}</button>}
+          : <button type="button" className="ktBillButton ktSheetCta" onClick={() => { const plan: PaidPlan = sheetPlan === 1 ? 'SMART_TRADE' : 'MASTER_MODE'; setSheetPlan(null); goToPayment(plan) }} disabled={!guest && (!binanceEnabled || !authenticated || owner || (binancePaid && hasAccess))}>{sheetPlan === 1 ? smartLabel : masterLabel}</button>}
       </div>
     </div>}
     {checkoutOpen && binanceEnabled && authenticated && <div className="ktCheckout" role="dialog" aria-modal="true" aria-labelledby="ktCheckoutTitle">
@@ -303,7 +306,7 @@ export default function BillingCenter({subscription, loading, loadError, trialEn
         <p className="ktCheckoutTip"><Clock3/><span>Ödemeler genelde birkaç dakika içinde onaylanır. Takılırsan <b>Destek</b> bölümünden yazabilirsin.</span></p>
       </div>
     </div>}
-    {methodsError && <p className="ktBillAlert" role="alert">{methodsError} <button type="button" onClick={onRetry}><RefreshCw/>Yeniden dene</button></p>}
+    {methodsError && !guest && <p className="ktBillAlert" role="alert">{methodsError} <button type="button" onClick={onRetry}><RefreshCw/>Yeniden dene</button></p>}
 
     <footer className="ktBillTrust">
       <div><CreditCard/><span><b>Otomatik ücret yok</b><small>Kartın veya cüzdanın kayıtlı tutulmaz.</small></span></div>
@@ -316,7 +319,7 @@ export default function BillingCenter({subscription, loading, loadError, trialEn
       </div>
       {activePlan === 0
         ? <button type="button" className="ktBillButton" onClick={() => void startTrial()} disabled={trialDisabled}>{trialLabel}</button>
-        : <button type="button" className={`ktBillButton${activePlan === 2 ? ' isPrimary' : ''}`} onClick={() => goToPayment(activePlan === 1 ? 'SMART_TRADE' : 'MASTER_MODE')} disabled={!binanceEnabled || !authenticated || owner || (binancePaid && hasAccess)}>{activePlan === 1 ? smartLabel : masterLabel}</button>}
+        : <button type="button" className={`ktBillButton${activePlan === 2 ? ' isPrimary' : ''}`} onClick={() => goToPayment(activePlan === 1 ? 'SMART_TRADE' : 'MASTER_MODE')} disabled={!guest && (!binanceEnabled || !authenticated || owner || (binancePaid && hasAccess))}>{activePlan === 1 ? smartLabel : masterLabel}</button>}
     </div>
   </main>
 }

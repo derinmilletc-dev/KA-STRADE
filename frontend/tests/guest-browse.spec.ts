@@ -30,16 +30,50 @@ const memberCalls = (api: string[]) => api.filter(call => /\/api\//.test(call) &
 const sheet = (page: Page) => page.getByRole('dialog', {name: 'Giriş gerekli'})
 const loginButton = (page: Page) => page.locator('button.guestLogin:visible').first()
 
+/** "Giriş yap" ekranın içinde ve üstüne hiçbir şey binmiyor. */
+async function expectLoginFits(page: Page) {
+  await expect(loginButton(page)).toBeVisible()
+  await expect.poll(() => loginButton(page).evaluate(button => {
+    const box = button.getBoundingClientRect()
+    const free = [box.left + 6, box.left + box.width / 2, box.right - 6].every(x => document.elementFromPoint(x, box.top + box.height / 2) === button)
+    // Bulanık bir kutu üstünde durmasın (tıklamayı engellemese de yazıyı gizler).
+    const covered = [...document.querySelectorAll('body *')].some(other => {
+      if (other.contains(button) || button.contains(other)) return false
+      const style = getComputedStyle(other), rect = other.getBoundingClientRect()
+      return style.backdropFilter !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.left < box.right - 2 && rect.right > box.left + 2 && rect.top < box.bottom - 2 && rect.bottom > box.top + 2
+    })
+    return !covered && free && box.left >= 0 && box.right <= window.innerWidth && button.scrollWidth <= button.clientWidth
+  }), {message: new URL(page.url()).pathname}).toBe(true)
+}
+
 test('ziyaretçi üyenin ekranlarını görür: menü aynı, hata bandı ve yatay taşma yok', async ({page}) => {
   test.setTimeout(120000)
   const api = await prepare(page, {width: 390, height: 844})
-  for (const path of ['/', '/master-trade', '/master-trade?tab=analiz', '/analist', '/performans', '/ayarlar', '/support']) {
+  for (const path of ['/', '/master-trade', '/master-trade?tab=analiz', '/analist', '/pricing', '/support']) {
     await page.goto(path)
     await expect(page.locator('main.v26App')).toBeVisible()
     await expect(page.getByRole('button', {name: 'Ana sayfa', exact: true}).first()).toBeVisible()
     expect(new URL(page.url()).pathname).toBe(path.split('?')[0])
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-    await expect(page.getByText('İşlem tercihleri uygulanamadı')).toHaveCount(0)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expectLoginFits(page)
+    // Dil tarayıcıdan seçilir; ekranın üstünde yüzen seçici yok.
+    await expect(page.locator('.langToggle:visible')).toHaveCount(0)
+  }
+  expect(memberCalls(api)).toEqual([])
+})
+
+for (const width of [320, 375, 390, 430]) test(`Giriş yap ${width} genişlikte tam görünür, üye ekranları açılmaz`, async ({page}) => {
+  test.setTimeout(120000)
+  const api = await prepare(page, {width, height: 760})
+  for (const path of ['/', '/master-trade', '/analist', '/pricing', '/support']) {
+    await page.goto(path)
+    await expectLoginFits(page)
+  }
+  for (const path of ['/performans', '/ayarlar', '/demo']) {
+    await page.goto(path)
+    await expect(sheet(page)).toBeVisible()
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/')
   }
   expect(memberCalls(api)).toEqual([])
 })
@@ -65,7 +99,7 @@ test('düğmelere basmak sunucuya üye isteği ya da emir göndermez, sayfa hata
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('dialog', dialog => void dialog.dismiss())
-  for (const path of ['/', '/master-trade?tab=analiz', '/master-trade?tab=canli', '/master-trade?tab=baglanti', '/demo', '/analist']) {
+  for (const path of ['/', '/master-trade?tab=analiz', '/analist', '/pricing', '/support']) {
     await page.goto(path)
     await page.waitForTimeout(2500)
     const count = Math.min(await page.locator('main button, main summary').count(), 60)

@@ -1,6 +1,8 @@
 // Üyesiz gezme: ziyaretçi piyasayı üyeyle aynı ekranda görür; hesap isteyen her eylem giriş penceresini açar.
 export const LOGIN_EVENT = 'kt-guest-login'
 const RETURN_KEY = 'kt-return'
+/** Ziyaretçinin açabildiği ekranlar; diğerleri hesaba aittir ve giriş ister. */
+export const GUEST_VIEWS: readonly string[] = ['dashboard', 'analyst', 'master-trade', 'pricing', 'billing', 'support', 'kais']
 let guest = false
 const APP_PATHS = ['/', '/demo', '/analist', '/tarama', '/performans', '/operasyon', '/support', '/ayarlar', '/risk-kasasi', '/pricing', '/billing', '/master-trade', '/kais-yonetsin', '/kais']
 
