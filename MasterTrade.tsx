@@ -14,6 +14,7 @@ const CoinbaseManualTerminal = lazy(() => import('./frontend/src/CoinbaseManualT
 const CoinbaseManualSetup = lazy(() => import('./frontend/src/CoinbaseManualSetup'))
 import { Activity, BarChart3, Cable, Check, ChevronDown, Clock3, Crosshair, Gauge, History, ListChecks, LockKeyhole, ShieldX, UnlockKeyhole, Wallet, X, XCircle } from 'lucide-react'
 import { API_BASE, userSessionToken } from './api'
+import {isGuest, requireLogin} from './guest-mode'
 import {userIsScrolling, userScrollDirection, watchUserScroll} from './user-scroll'
 import LiveTradingPanel, { liveCredentialStatusMatches, type SharedConnectionStatus, type SharedLiveStatus } from './frontend/src/LiveTradingPanel'
 import {readLiveStatusResponses} from './frontend/src/live-status-read'
@@ -167,6 +168,7 @@ const subscribeTab = (notify: () => void) => {
 }
 const readTab = (): MasterTradeTab => {
   const requested = new URLSearchParams(window.location.search).get('tab')
+  if (isGuest()) return 'analiz'   // ziyaretçide hesap sekmeleri yok
   return MASTER_TRADE_TABS.find(tab => tab.id === requested)?.id ?? 'canli'
 }
 const subscribePresentation = (notify: () => void) => {
@@ -184,6 +186,7 @@ const degradeLiveStatus = (current: SharedLiveStatus | null): SharedLiveStatus |
   ? {...current, connected: false, armed: false, real_trading_locked: true, authorization: {...(current.authorization ?? {}), valid: false}, readiness: {...(current.readiness ?? {}), ready: false}} as SharedLiveStatus
   : null
 const navigateTab = (tab: MasterTradeTab) => {
+  if (isGuest() && tab !== 'analiz') { requireLogin(); return }
   const url = new URL(window.location.href)
   url.searchParams.set('tab', tab)
   window.history.pushState(window.history.state, '', url)
@@ -1024,7 +1027,7 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
           {masterTradeOffline && <p className="masterTradeFocusNotice">Market bağlantısı bekleniyor. İşlem kararı ve canlı metrikler veri gelene kadar pasif tutuluyor.</p>}
         </section>
 
-        {!embedDemo && <nav className="masterTradeTabs" aria-label="Master Trade" role="tablist"><img className="masterTradeBrandLogo" src="/kaistrade-logo-trim.png" alt="KaisTrade" width={896} height={216}/>{MASTER_TRADE_TABS.filter(tab => tab.id !== 'analiz').map(({id,label,icon:Icon}) => <button key={id} type="button" id={`master-tab-${id}`} role="tab" aria-selected={layoutTab === id} aria-controls={`master-panel-${id}`} onClick={() => navigateTab(id)}><Icon aria-hidden="true"/><span>{label}</span></button>)}</nav>}
+        {!embedDemo && !isGuest() && <nav className="masterTradeTabs" aria-label="Master Trade" role="tablist"><img className="masterTradeBrandLogo" src="/kaistrade-logo-trim.png" alt="KaisTrade" width={896} height={216}/>{MASTER_TRADE_TABS.filter(tab => tab.id !== 'analiz').map(({id,label,icon:Icon}) => <button key={id} type="button" id={`master-tab-${id}`} role="tab" aria-selected={layoutTab === id} aria-controls={`master-panel-${id}`} onClick={() => navigateTab(id)}><Icon aria-hidden="true"/><span>{label}</span></button>)}</nav>}
         </div>
 
         <div className="masterTradeWorkspace" id="master-panel-analiz" role="tabpanel" aria-labelledby="master-tab-analiz" hidden={layoutTab !== 'analiz'}>

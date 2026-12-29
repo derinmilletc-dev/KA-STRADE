@@ -69,7 +69,7 @@ if (adminHost) {
   const application = publicPolicy
     ? <><PublicPolicyPage policy={publicPolicy}/><LanguageToggle/></>
     : guestKais ? <><KaisPublic/><LanguageToggle/></>
-    : guest ? <><CopyProtection/><BackToTop/><Suspense fallback={null}><GuestApp/></Suspense><LanguageToggle/><InstallPrompt/><UpdateBanner/></>
+    : guest ? <><CopyProtection/><BackToTop/><Suspense fallback={null}><GuestApp/></Suspense><InstallPrompt/><UpdateBanner/></>
     : <><CopyProtection/><BackToTop/><WebAccessGate><AuthGate><MemberAccessProvider><TestnetFirstApp/></MemberAccessProvider></AuthGate></WebAccessGate><InstallPrompt/><UpdateBanner/></>
   void initI18n().then(() => {
     applyNotificationExchange()   // bildirimden gelindiyse o borsa seçili açılsın

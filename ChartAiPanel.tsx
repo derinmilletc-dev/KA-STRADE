@@ -5,6 +5,7 @@ import {ChartAiIcon} from './chart-ai-icon'
 import {ChartClientError, chartRequest, chartResult, chartUsage, captureChart, CHART_AI_DISCLAIMER, CHART_AI_PRIVACY,
   imageBase64, validateChartUpload, type ChartResult, type ChartSnapshot, type ChartUsage} from './chart-ai-client'
 import {OPEN_CHART_AI_EVENT, publishAiNote, readEngineNote, withEngineNote} from './studio-insights'
+import {isGuest, requireLogin} from './guest-mode'
 import './chart-ai.css'
 
 type Pending = {request_key: string; symbol: string; timeframe: string}
@@ -111,7 +112,7 @@ export default function ChartAiPanel(props: Props) {
     return () => URL.revokeObjectURL(preview.url)
   }, [preview])
   useEffect(() => {
-    const onOpen = () => { setOpen(true); window.setTimeout(() => { if (!locked.current) void prepare() }, 0) }
+    const onOpen = () => { if (isGuest()) { requireLogin(); return } setOpen(true); window.setTimeout(() => { if (!locked.current) void prepare() }, 0) }
     window.addEventListener(OPEN_CHART_AI_EVENT, onOpen)
     return () => window.removeEventListener(OPEN_CHART_AI_EVENT, onOpen)
   })
@@ -219,7 +220,7 @@ export default function ChartAiPanel(props: Props) {
       onChange={event => {const file = event.target.files?.[0]; event.target.value = ''; if (file) void prepare(file)}}/>
   </label>
   return <>
-    <button type="button" className="chartAiButton" aria-label="Kais AI'a Sor" disabled={loading} onClick={() => setOpen(true)} title="Grafiği açıkla; işlem veya emir göndermez">
+    <button type="button" className="chartAiButton" aria-label="Kais AI'a Sor" disabled={loading && !isGuest()} onClick={() => isGuest() ? requireLogin() : setOpen(true)} title="Grafiği açıkla; işlem veya emir göndermez">
       <ChartAiIcon/><span className="chartAiLabel">Kais AI<span className="refLabelExtra">'a Sor</span></span>
     </button>
     {open && createPortal(<dialog ref={dialog} className="chartAiDialog" aria-labelledby="chart-ai-title" onCancel={event => {event.preventDefault(); setOpen(false)}}>

@@ -5,6 +5,9 @@ import {currentLang} from './i18n'
 import {SupportIcon} from './MenuIcons'
 import {useMemberAccess} from './premium-access'
 import './mobile-menu.css'
+import './guest.css'
+import LanguageToggle from './LanguageToggle'
+import {isGuest, requireLogin} from './guest-mode'
 
 type Target = 'performance' | 'managed' | 'kais' | 'support' | 'billing'
 type Props = {instagramUrl: string; showPerformance: boolean; onNavigate: (target: Target) => void; onClose: () => void}
@@ -38,16 +41,20 @@ export default function MobileMenu({instagramUrl, showPerformance, onNavigate, o
       <i aria-hidden="true"/>
       <button type="button" className="kmClose" aria-label={L('Menüyü kapat', 'Close menu')} onClick={onClose}><X/></button>
     </header>
-    <button type="button" className="kmPlan" onClick={() => onNavigate('billing')}>
+    {isGuest() ? <button type="button" className="kmPlan" onClick={requireLogin}>
+      <span><small>{L('Hesap', 'Account')}</small><b>{L('Giriş yap / Üye ol', 'Sign in / Create account')}</b></span><em><ArrowRight/></em>
+    </button> : <button type="button" className="kmPlan" onClick={() => onNavigate('billing')}>
       <span><small>{L('Planın', 'Your plan')}</small><b>{planName}</b></span>
       <em>{premium && !freeTrial ? L('Yönet', 'Manage') : L('Yükselt', 'Upgrade')}<ArrowRight/></em>
-    </button>
+    </button>}
     <nav className="kmDock">
       {showPerformance && <button type="button" onClick={() => onNavigate('performance')}><BarChart3/>{L('Performans', 'Performance')}</button>}
-      <button type="button" onClick={() => onNavigate('managed')}><ChartPie/>Manage Me</button>
+      {isGuest() ? <button type="button" onClick={() => onNavigate('billing')}><ChartPie/>{L('Paketler', 'Plans')}</button>
+        : <button type="button" onClick={() => onNavigate('managed')}><ChartPie/>Manage Me</button>}
       <button type="button" onClick={() => onNavigate('kais')}><img src="/kais-coin.webp" alt="" width={26} height={26}/>KAIS Coin</button>
       <button type="button" onClick={() => onNavigate('support')}><SupportIcon/>{L('Destek', 'Support')}</button>
       <a href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label={L('KAISTRADE Instagram hesabını aç: @kaistrade_', 'Open the KAISTRADE Instagram account: @kaistrade_')} onClick={onClose}><InstagramIcon/>Instagram</a>
     </nav>
+    {isGuest() && <div className="kmLang"><LanguageToggle/></div>}
   </section>
 }
