@@ -1,0 +1,117 @@
+import {expect, test, type Page} from '@playwright/test'
+import {previewAnalysis, previewCandles, previewMarkets} from './helpers/master-trade-preview-data'
+
+test.use({baseURL: 'http://127.0.0.1:4174', locale: 'tr-TR'})
+
+/** Ziyaretçi: yalnız herkese açık uçlar cevap verir; diğer her istek kayda geçer. */
+async function prepare(page: Page, size: {width: number; height: number}) {
+  await page.setViewportSize(size)
+  await page.addInitScript(() => localStorage.setItem('kt-e2e-guest', '1'))
+  const api: string[] = []
+  await page.route('https://**', route => route.abort())
+  await page.routeWebSocket(/binance/, socket => { void socket.close() })
+  await page.route(/\/api\//, route => {
+    const url = new URL(route.request().url())
+    if (!url.pathname.startsWith('/api/')) return route.continue()
+    api.push(`${route.request().method()} ${url.pathname}`)
+    const guest = url.pathname.replace('/api/public/guest/', '')
+    if (guest === 'markets') return route.fulfill({json: previewMarkets})
+    if (guest.startsWith('klines/')) return route.fulfill({json: previewCandles(guest.split('/')[1], Date.now())})
+    if (guest.startsWith('analysis/')) return route.fulfill({json: previewAnalysis(guest.split('/')[1])})
+    if (guest === 'analysis-universe') return route.fulfill({json: {results: []}})
+    if (url.pathname === '/api/health') return route.fulfill({json: {status: 'ok'}})
+    return route.fulfill({status: 401, json: {detail: 'Oturum gerekli.'}})
+  })
+  return api
+}
+
+/** Sunucuya giden, ziyaretçiye ait olmaması gereken istekler. */
+const memberCalls = (api: string[]) => api.filter(call => /\/api\//.test(call) && !call.includes('/api/public/guest/') && !call.endsWith('/api/health') && !call.includes('client-errors') && !call.includes('/api/v2/networks/'))
+const sheet = (page: Page) => page.getByRole('dialog', {name: 'Giriş gerekli'})
+const loginButton = (page: Page) => page.locator('button.guestLogin:visible').first()
+
+test('ziyaretçi üyenin ekranlarını görür: menü aynı, hata bandı ve yatay taşma yok', async ({page}) => {
+  test.setTimeout(120000)
+  const api = await prepare(page, {width: 390, height: 844})
+  for (const path of ['/', '/master-trade', '/master-trade?tab=analiz', '/analist', '/performans', '/ayarlar', '/support']) {
+    await page.goto(path)
+    await expect(page.locator('main.v26App')).toBeVisible()
+    await expect(page.getByRole('button', {name: 'Ana sayfa', exact: true}).first()).toBeVisible()
+    expect(new URL(page.url()).pathname).toBe(path.split('?')[0])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+    await expect(page.getByText('İşlem tercihleri uygulanamadı')).toHaveCount(0)
+  }
+  expect(memberCalls(api)).toEqual([])
+})
+
+test('giriş düğmesi pencereyi açar; giriş sonrası dönülecek ekran saklanır', async ({page}) => {
+  const api = await prepare(page, {width: 390, height: 844})
+  await page.goto('/')
+  await loginButton(page).click()
+  await expect(sheet(page)).toBeVisible()
+  await sheet(page).getByRole('button', {name: 'Gezmeye devam et'}).click()
+  await expect(sheet(page)).toHaveCount(0)
+  await page.goto('/master-trade?tab=analiz')
+  await loginButton(page).click()
+  await sheet(page).getByRole('button', {name: 'Giriş yap'}).click()
+  await expect(page).toHaveURL(/\/login$/)
+  expect(await page.evaluate(() => sessionStorage.getItem('kt-return'))).toBe('/master-trade?tab=analiz')
+  expect(memberCalls(api)).toEqual([])
+})
+
+test('düğmelere basmak sunucuya üye isteği ya da emir göndermez, sayfa hatası vermez', async ({page}) => {
+  test.setTimeout(400000)
+  const api = await prepare(page, {width: 390, height: 844})
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('dialog', dialog => void dialog.dismiss())
+  for (const path of ['/', '/master-trade?tab=analiz', '/master-trade?tab=canli', '/master-trade?tab=baglanti', '/demo', '/analist']) {
+    await page.goto(path)
+    await page.waitForTimeout(2500)
+    const count = Math.min(await page.locator('main button, main summary').count(), 60)
+    for (let index = 0; index < count; index += 1) {
+      if (new URL(page.url()).pathname !== path.split('?')[0]) await page.goto(path)
+      const button = page.locator('main button, main summary').nth(index)
+      if (!await button.isVisible().catch(() => false) || !await button.isEnabled().catch(() => false)) continue
+      if (/kfsStudioBtn/.test(await button.getAttribute('class').catch(() => '') ?? '')) continue
+      await button.click({timeout: 700}).catch(() => undefined)
+      if (await sheet(page).count()) await sheet(page).getByRole('button', {name: 'Gezmeye devam et'}).click()
+      await page.keyboard.press('Escape')
+    }
+    expect(memberCalls(api), path).toEqual([])
+  }
+  expect(errors.filter(message => !/WebSocket/.test(message))).toEqual([])
+})
+
+test('yatay stüdyoda AL giriş ister, emir gitmez', async ({page}) => {
+  const api = await prepare(page, {width: 844, height: 390})
+  await page.goto('/master-trade?tab=analiz')
+  await page.locator('.kfsStudioBtn').click()
+  await expect(page.locator('.refChart[data-fs="on"]')).toBeVisible()
+  await page.waitForTimeout(1500)
+  await page.screenshot({path: 'test-results/guest-studio.png'})
+  await page.getByRole('button', {name: 'BTCUSDT AL (LONG)'}).click()
+  await expect(sheet(page)).toBeVisible()
+  await page.screenshot({path: 'test-results/guest-studio-sheet.png'})
+  expect(memberCalls(api)).toEqual([])
+})
+
+// 4174 test kipi girişsiz oturum açtığı için giriş kapısı 4175'te (gerçek kapı) denetlenir.
+test.describe('giriş kapısı', () => {
+  test.use({baseURL: 'http://127.0.0.1:4175'})
+  test('giriş ve doğrulama bağlantıları ziyaretçi ekranına düşmez', async ({page}) => {
+  await prepare(page, {width: 390, height: 844})
+  for (const path of ['/login', '/register', '/?google=abc', '/?mfa=abc']) {
+    await page.goto(path)
+    await expect(page.locator('input').first()).toBeVisible()
+    await expect(page.locator('button.guestLogin')).toHaveCount(0)
+  }
+})
+})
+
+test('sunucu ziyaretçi uçlarını bilmiyorsa giriş sayfasına düşer', async ({page}) => {
+  await prepare(page, {width: 390, height: 844})
+  await page.route(/\/api\/public\/guest\//, route => route.fulfill({status: 401, json: {detail: 'Oturum gerekli.'}}))
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/login$/)
+})

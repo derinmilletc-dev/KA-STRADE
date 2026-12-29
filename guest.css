@@ -1,0 +1,10 @@
+/* Üyesiz ziyaretçi: giriş penceresi ve başlıktaki giriş düğmesi. İşlem ekranlarının teması. */
+.guestSheetBack{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:rgba(0,0,0,.6)}
+.guestSheet{display:flex;flex-direction:column;gap:8px;width:min(420px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;padding:16px;border:1px solid #2c2c2e;border-radius:16px;background:#111113;color:#f2f2f7;text-align:center}
+.guestSheet b{font-size:17px}
+.guestSheet p{margin:0 0 4px;font-size:13px;line-height:1.45;color:#8e8e93}
+.guestSheet button{min-height:44px;border:1px solid #2c2c2e;border-radius:12px;background:#1c1c1e;color:#f2f2f7;font:600 15px/1 inherit;cursor:pointer}
+.guestSheet button.guestPrimary{border-color:#0a84ff;background:#0a84ff;color:#fff}
+.guestSheet button.guestClose{min-height:36px;border:0;background:transparent;color:#8e8e93;font-weight:500}
+@media (orientation:landscape) and (max-height:500px){.guestSheetBack{align-items:center}.guestSheet{gap:6px;padding:12px}.guestSheet button{min-height:38px}}
+#root main.v26App :is(.v26HeaderProfileSlot,.masterTradeProfileSlot) button.guestLogin{flex:0 0 auto!important;align-self:center!important;width:auto!important;height:34px!important;min-height:34px!important;margin:0;padding:0 14px!important;border:0!important;border-radius:999px!important;background:#0a84ff!important;box-shadow:none!important;color:#fff!important;font-size:13px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}

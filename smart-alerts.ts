@@ -1,3 +1,4 @@
+import {isGuest} from './guest-mode.ts'
 // Akıllı alarm (RSI / hacim): sunucu mumları izler, koşul olunca telefona bildirim gönderir. Emir göndermez.
 export type SmartKind = 'rsi_above' | 'rsi_below' | 'volume_spike'
 export type SmartFrame = '15m' | '1h' | '4h'
@@ -47,10 +48,12 @@ export function kindHelp(kind: SmartKind, lang: Lang): string {
 }
 
 async function call(path: string, init?: RequestInit): Promise<Response | null> {
+  if (isGuest()) return null
   try { return await fetch(`${BASE}${path}`, {credentials: 'include', ...init}) } catch { return null }
 }
 
 export async function fetchSmart(): Promise<{alerts: SmartAlert[]; fired: SmartAlert[]; max: number} | 'denied' | null> {
+  if (isGuest()) return 'denied'
   const response = await call('/alerts')
   if (!response) return null
   if (response.status === 401 || response.status === 403) return 'denied'

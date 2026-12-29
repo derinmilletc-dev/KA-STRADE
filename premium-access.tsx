@@ -2,6 +2,7 @@ import { Children, cloneElement, createContext, isValidElement, type MouseEvent 
 import { createPortal } from 'react-dom'
 import { Check, Crown, LockKeyhole, X } from 'lucide-react'
 import { API_BASE, userSessionToken } from './api'
+import {isGuest, requireLogin} from './guest-mode'
 import {emitKaisTargetReaction} from './kais-reactions'
 import {clearKaisChatHistory, resumeKaisChatHistory} from './frontend/src/kais-chat-storage'
 import {setStaffView} from './error-visibility'
@@ -13,6 +14,11 @@ type MemberAccess = {premium: boolean; ready: boolean; userId: string | null; di
 const missingProvider = () => { throw new Error('MemberAccessProvider is required for premium interactions.') }
 const AccessContext = createContext<MemberAccess>({premium: false, ready: false, userId: null, owner: false, error: '', assistantAllowed:false, freeTrial:false, liveAllowed:false, openUpgrade: missingProvider})
 export const useMemberAccess = () => useContext(AccessContext)
+
+/** Üyesiz ziyaretçi: premium olmayan üyeyle aynı ekran; kilitli her düğme giriş penceresini açar. */
+export function GuestAccessProvider({children}: {children: ReactNode}) {
+  return <AccessContext.Provider value={{premium: false, ready: true, userId: null, owner: false, error: '', assistantAllowed: false, freeTrial: false, liveAllowed: false, openUpgrade: requireLogin}}>{children}</AccessContext.Provider>
+}
 
 export function MemberAccessProvider({children}: {children: ReactNode}) {
   const [access, setAccess] = useState<Omit<MemberAccess, 'openUpgrade'>>({premium: false, ready: false, userId: null, owner: false, error: '', assistantAllowed:false,freeTrial:false,liveAllowed:false})
@@ -143,7 +149,7 @@ export function PremiumBoundary({label, children, compact = false}: {label: stri
   if (premium) return children
   return <section className={`premiumLocked${compact ? ' premiumLockedCompact' : ''}`} data-premium-locked={label}>
     {!compact && <div className="premiumPlaceholder" aria-hidden="true"><span/><span/><span/></div>}
-    <button type="button" disabled={!ready || !userId} onClick={() => openUpgrade(label)}><LockKeyhole aria-hidden="true"/><span>{label} · Premium</span></button>
+    <button type="button" disabled={!ready || (!userId && !isGuest())} onClick={() => openUpgrade(label)}><LockKeyhole aria-hidden="true"/><span>{label} · Premium</span></button>
   </section>
 }
 

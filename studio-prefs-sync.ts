@@ -1,5 +1,7 @@
 // Grafik ayarlarının (gösterge, ızgara, grafik türü…) hesapla eşitlenmesi. Kural: son yazan kazanır (damga, ms).
 // Sunucu yoksa yerel kayıt çalışmaya devam eder; hata ekranı çıkmaz.
+import {isGuest} from './guest-mode.ts'
+
 export type PrefsRecord = {prefs: Record<string, unknown>; updatedAt: number}
 
 const STAMP_KEY = 'kaistrade-chart-prefs-stamp'
@@ -29,6 +31,7 @@ export function parsePrefsRemote(value: unknown): PrefsRecord | null {
 }
 
 export async function fetchPrefsRemote(): Promise<PrefsRecord | null | 'unavailable' | 'denied'> {
+  if (isGuest()) return 'denied'
   try {
     const response = await fetch(BASE, {credentials: 'include'})
     if (response.status === 404) return null
@@ -39,6 +42,7 @@ export async function fetchPrefsRemote(): Promise<PrefsRecord | null | 'unavaila
 }
 
 export async function pushPrefsRemote(record: PrefsRecord, keepalive = false): Promise<boolean> {
+  if (isGuest()) return false
   try {
     const response = await fetch(BASE, {
       method: 'PUT', credentials: 'include', keepalive, headers: {'Content-Type': 'application/json'},

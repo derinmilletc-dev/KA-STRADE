@@ -21,6 +21,7 @@ import {authenticatedPath, type AccountRole} from './account-role'
 import ProfileSettings, {AccountRecoveryScreen} from './ProfileSettings'
 import { AUTH_PANEL_MARKETS, LIVE_MARKET_CONFIG } from './live-market-config'
 import {checkEmail} from './email-check'
+import {takeReturn} from './guest-mode'
 import TickerTape from './TickerTape'
 import { useShowcaseVisible } from './instagram-showcase-visibility'
 import TopMovers from './TopMovers'
@@ -838,6 +839,9 @@ export default function AuthGate({children,surface='customer'}:{children:ReactNo
   if (surface === 'admin' && session.user.role !== 'OWNER' && session.user.role !== 'MODERATOR') {
     return <main className="authLoading"><div className="authLoader"><ShieldCheck/><b>403 · ERİŞİM YOK</b><span>Bu adres yalnızca yönetici ve moderatör hesaplarına açıktır.</span><button onClick={() => void logout()}>Çıkış yap</button><button onClick={() => window.location.assign(CUSTOMER_ORIGIN)}>KaisTrade'e dön</button></div></main>
   }
+  // Ziyaretçiyken bakılan ekrana giriş sonrası dönülür.
+  const wanted = surface === 'customer' ? takeReturn(window.location.pathname) : null
+  if (wanted) history.replaceState(null, '', wanted)
   const rolePath = authenticatedPath(session.user.role, window.location.pathname)
   const path = surface === 'admin' ? staffSurfacePath(session.user.role, rolePath) : rolePath
   if (path !== window.location.pathname) history.replaceState(null, '', path)
