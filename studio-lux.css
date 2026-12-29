@@ -279,3 +279,26 @@ html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__
 @media (orientation: landscape) and (max-height: 380px) {
 html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer .sqtCard { max-height:calc(100dvh - 118px) !important; overflow-y:auto !important }
 }
+
+/* İşlem penceresi: engeller kartın üstünde, tam genişlikte; yazı sarar, düğme kendi yerinde, yan kaydırma yok. */
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer .sqtSheet { overflow-x:hidden !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer .sqtSheet > .sqtChecks { display:flex !important; flex-direction:column; flex-wrap:nowrap; gap:6px; max-height:none !important; overflow:visible !important; min-width:0 }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer .sqtSheet > .sqtChecks > li { display:flex !important; align-items:center; gap:8px; width:100%; min-width:0; box-sizing:border-box; padding:6px 10px; border:1px solid var(--lx-line); border-radius:10px; font-size:11.5px; line-height:1.3 }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer .sqtSheet > .sqtChecks > li > svg { flex:none; width:14px; height:14px }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer .sqtSheet > .sqtChecks > li > span:not(.sqcAnchor) { flex:1 1 auto; min-width:0 }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer .sqtSheet > .sqtChecks > li :is(.sqcAnchor,.sqtFixLev) { flex:none; margin:0 }
+/* Üstteki skor etiketleri tekrar bilgi: uyarı kutusu yeterli. */
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer .sqtSheet .sqtChips { display:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtPopWarn { flex-wrap:wrap }
+/* Alçak yatay telefon: her şey kaydırmadan sığsın. Vazgeç üstteki X ile aynı olduğu için kalkar. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 640px) {
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer .sqtSheet { gap:5px !important; padding-top:6px !important; padding-bottom:6px !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer .sqtSheet > .sqtChecks > li { padding:3px 10px; font-size:11px }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer .sqtSheet .sqtCancel { display:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer .sqtSheet .sqtParam > small { display:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer .sqtSheet .sqtParam > div[role="radiogroup"] > button { min-height:26px !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer .sqtSheet :is(.sqtOrd,.sqtSizing) { gap:4px !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer .sqtSheet .sqtStats > div { padding-top:2px !important; padding-bottom:2px !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer .sqtSheet .sqtStats > div:not([data-tone]) { display:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer .sqtSheet .sqtHold { min-height:38px !important }
+}

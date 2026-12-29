@@ -640,3 +640,23 @@ test('Tek tıkla kapalıyken SAT: onay kartı açılır, emir gitmez', async ({p
   await page.waitForTimeout(500)
   expect(mock.orders).toHaveLength(0)
 })
+
+for (const size of [{width: 750, height: 342}, {width: 844, height: 390}]) {
+  test(`Engelli kart ${size.width}×${size.height}: eski yüksek teminat limite iner, uyarılar taşmaz`, async ({page}) => {
+    await page.addInitScript(() => localStorage.setItem('kaistrade-studio-trade-prefs', JSON.stringify({margin: 10000, leverage: 50, sizing: 'fixed', riskPct: 1})))
+    const mock = await prepare(page, {}, size, async page => {
+      await page.route('**/api/v25/status', route => route.fulfill({json: {connected: true, real_trading_locked: false, armed: true, execution_state: 'READY', live_auto_trade: false, recovery_ready: true,
+        credentials: {configured: true, fingerprint: 'ABCDEF'}, readiness: {ready: true, gates: []}, authorization: {valid: false, reason: 'EXPIRED'}, consent: {active: false}, policy_acknowledged: true,
+        policy: {max_margin_per_trade: 100, max_leverage: 50}, account: {wallet_balance: 1000, available_balance: 900, positions: [], open_orders: []}, plans: [], events: []}}))
+    })
+    await layer(page).getByRole('button', {name: /AL \(LONG\)/}).click()
+    const sheet = layer(page).locator('.sqtSheet')
+    await expect(sheet).toBeVisible()
+    await expect(sheet.getByRole('textbox', {name: 'Teminat'})).toHaveValue('100')
+    await expect(sheet.locator('.sqtChecks [data-ok="false"]').first()).toBeVisible()
+    const wide = await sheet.evaluate(node => [...node.querySelectorAll('*')].filter(item => { const a = item.getBoundingClientRect(), b = node.getBoundingClientRect(); return a.width > 0 && getComputedStyle(item).visibility !== 'hidden' && (a.left < b.left - 1 || a.right > b.right + 1) }).map(item => item.className.toString()))
+    expect(wide).toEqual([])
+    await page.screenshot({path: `test-results/sheet-blocked-${size.width}.png`})
+    expect(mock.orders).toHaveLength(0)
+  })
+}
