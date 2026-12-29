@@ -94,6 +94,8 @@ def protected_lane_available() -> bool:
 
 # Arka plan analizi bu ağırlıkta durur; kalan pay (2400 - 1600) emirlere, hesaba ve grafiklere kalır.
 ANALYSIS_WEIGHT_CEILING = 1600
+# Ziyaretçi (üyesiz) okumaları daha erken durur; üyelerin analizi ve emirleri öncelikli kalır.
+GUEST_WEIGHT_CEILING = 1100
 
 
 class PublicMarketData:
@@ -250,7 +252,7 @@ class PublicMarketData:
         limit = None
         if path == "/fapi/v1/klines":
             limit = int(values.get("limit", 500))
-            cache_floor = 260 if source in {"analysis", "original_live", "original_warmer"} else 500
+            cache_floor = 260 if source in {"analysis", "guest", "original_live", "original_warmer"} else 500
             values["limit"] = max(cache_floor, limit)
             values["symbol"] = str(values.get("symbol", "")).upper()
         key = (path, tuple(sorted(values.items())))
@@ -321,9 +323,10 @@ class PublicMarketData:
         if blocked is not None:
             return blocked
         now = time.time()
-        if (source == "analysis" and path != "/fapi/v1/time" and self.weight_minute == int(now // 60)
-                and (self.used_weight_1m or 0) >= ANALYSIS_WEIGHT_CEILING):
-            self.counts["analysis_ceiling_hits"] += 1
+        ceiling = {"analysis": ANALYSIS_WEIGHT_CEILING, "guest": GUEST_WEIGHT_CEILING}.get(source)
+        if (ceiling is not None and path != "/fapi/v1/time" and self.weight_minute == int(now // 60)
+                and (self.used_weight_1m or 0) >= ceiling):
+            self.counts[f"{source}_ceiling_hits"] += 1
             return httpx.Response(
                 429, headers={"Retry-After": str(60 - int(now % 60))},
                 json={"code": -1003, "msg": "Binance public market-data cooldown active."},

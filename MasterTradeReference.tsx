@@ -54,6 +54,7 @@ import './master-trade-fullscreen.css'
 import './studio-pro.css'
 import './studio-lux.css'
 import BrandLogo from './BrandLogo'
+import {isGuest, requireLogin} from './guest-mode'
 
 type Candle = {time: number; open: number; high: number; low: number; close: number; volume: number}
 type Props = {
@@ -569,7 +570,7 @@ export default function MasterTradeReference(props: Props) {
   // Sunucu yoksa/oturum yoksa yerel kayıt aynen çalışır; hata ekranı çıkmaz.
   const syncPending = useRef(new Map<string, SyncRecord>())
   const syncTimer = useRef<number | undefined>(undefined)
-  const syncOff = useRef(false)
+  const syncOff = useRef(isGuest())
   const flushSync = (keepalive = false) => {
     window.clearTimeout(syncTimer.current)
     const jobs = [...syncPending.current.entries()]
@@ -589,7 +590,7 @@ export default function MasterTradeReference(props: Props) {
     queueSync(symbol, {drawings: next, updatedAt: stamp})
   }
   // Sunucu alarmı: çizgiye kurulan alarm sunucuda da açılır (sayfa kapalıyken izler, telefona bildirim yollar). Sunucu yoksa yerel alarm çalışmaya devam eder.
-  const alarmOff = useRef(false)
+  const alarmOff = useRef(isGuest())
   const openServerAlarms = (symbol: string, lines: ReturnType<typeof alarmDiff>['create']) => {
     for (const line of lines) {
       void createServerAlarm(symbol, line.price).then(serverId => {
@@ -652,7 +653,7 @@ export default function MasterTradeReference(props: Props) {
   const [drawingsHidden, setDrawingsHidden] = useState(false)
   const clearDrawings = () => { if (window.confirm(`${props.symbol} grafiğindeki tüm çizimler silinsin mi?`)) { changeDrawings([]); setDrawMode('none') } }
   // Yeni çizim aracı seçilince gizli çizimler tekrar görünür; kullanıcı çizdiğini görsün.
-  const pickTool = (mode: DrawMode) => { if (prefs.chartType === 'renko') return; setDrawingsHidden(false); setDrawMode(current => current === mode ? 'none' : mode) }
+  const pickTool = (mode: DrawMode) => { if (mode === 'alarm' && isGuest()) { requireLogin(); return } if (prefs.chartType === 'renko') return; setDrawingsHidden(false); setDrawMode(current => current === mode ? 'none' : mode) }
   // --- Yatay tam ekran: yalnız görünüm. Emir, TP/SL veya pozisyon durumuna dokunmaz. ---
   const [drawerOpen, setDrawerOpen] = useState(false)
   const fullscreen = useLandscapeFullscreen(() => drawMode !== 'none' || document.querySelector('.masterReferenceAnalysis :is(.refChartSettings, .refIndicators)[open], .masterReferenceAnalysis .kfsCoinPicker, .masterReferenceAnalysis .kfsRail[data-menu-open="true"], .masterReferenceAnalysis .kfsDrawer[data-open="true"], .masterReferenceAnalysis :is(.sqtSheet, .sqtPop, .sqtTray, .sqgPanel, .sqtPickHint)') !== null)
@@ -901,7 +902,7 @@ export default function MasterTradeReference(props: Props) {
       {demo
         ? <span className="refConnection" data-connected={props.demoConnected === true}><i/>{props.demoConnected === null || props.demoConnected === undefined ? 'DEMO OKUNUYOR' : props.demoConnected ? 'DEMO BAĞLI' : 'DEMO BAĞLANTI YOK'}</span>
         : <span className="refConnection" data-connected={live?.connected === true}><i/>{live?.connected ? 'BAĞLI' : 'BAĞLANTI YOK'}{locked && <><LockKeyhole/> KİLİTLİ</>}</span>}
-      <div className="masterTradeProfileSlot" aria-label="Profil menüsü"/>{props.assistantSlotRef && <div className="assistantMasterSlot" ref={props.assistantSlotRef}/>}
+      <div className="masterTradeProfileSlot" aria-label="Profil menüsü">{isGuest() && <button type="button" className="guestLogin" data-i18n-skip onClick={requireLogin}>{currentLang() === 'en' ? 'Sign in' : 'Giriş yap'}</button>}</div>{props.assistantSlotRef && <div className="assistantMasterSlot" ref={props.assistantSlotRef}/>}
     </header>
     <main className="refWorkspace masterAnalysis" role="tabpanel" aria-labelledby="masterTradeTab-analiz" id="masterTradePanel-analiz">
       <MasterTradeMarketWatch symbol={props.symbol} query={props.query} onQuery={props.onQuery} onMarket={props.onMarket} scores={props.scores} feed={props.marketFeed}/>
@@ -931,7 +932,7 @@ export default function MasterTradeReference(props: Props) {
               <button type="button" className="refDrawTool" aria-label="Paralel kanal çiz" title="Kanal: iki nokta ana çizgiyi, üçüncü nokta paralel çizgiyi belirler" aria-pressed={drawMode === 'channel'} onClick={() => pickTool('channel')}><ChannelIcon/></button>
               <button type="button" className="refDrawTool" aria-label="Ölçüm aracı" title="Ölçüm: iki noktaya tıkla; fark, yüzde, mum sayısı ve süre görünür" aria-pressed={drawMode === 'measure'} onClick={() => pickTool('measure')}><MeasureIcon/></button>
               <button type="button" className="refDrawTool" aria-label="Metin notu ekle" title="Metin: bir noktaya tıkla ve notunu yaz" aria-pressed={drawMode === 'text'} onClick={() => pickTool('text')}><TextIcon/></button>
-              <button type="button" className="refDrawTool" aria-label="Fiyat alarmı kur" title="Alarm: bir fiyata tıkla; fiyat oraya gelince uyarır (sayfa açıkken)" aria-pressed={drawMode === 'alarm'} onClick={() => {pickTool('alarm'); primeAlarm()}}><Bell/></button>
+              <button type="button" className="refDrawTool" aria-label="Fiyat alarmı kur" title="Alarm: bir fiyata tıkla; fiyat oraya gelince uyarır (sayfa açıkken)" aria-pressed={drawMode === 'alarm'} onClick={() => {pickTool('alarm'); if (!isGuest()) primeAlarm()}}><Bell/></button>
               <button type="button" className="refDrawTool" aria-label="Çizim sil" title="Silgi: silmek istediğin çizgiye tıkla (ya da çizgiye sağ tıkla)" aria-pressed={drawMode === 'erase'} disabled={!symbolDrawings.length} onClick={() => pickTool('erase')}><Eraser/></button>
               <button type="button" className="refDrawTool" aria-label="Tüm çizimleri sil" title="Bu coindeki tüm çizimleri sil" disabled={!symbolDrawings.length} onClick={clearDrawings}><Trash2/></button>
               <span className="refToolDivider" aria-hidden="true"/>

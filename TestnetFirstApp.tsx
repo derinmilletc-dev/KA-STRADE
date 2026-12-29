@@ -23,6 +23,7 @@ import {fetchPublicMarketData, fetchWithTimeout} from './master-trade-request'
 import {marketDataResponseError} from './master-trade-data-error'
 import {parseRequiredMarketQuotes} from './master-market-data'
 import {useMemberAccess} from './premium-access'
+import {isGuest, requireLogin} from './guest-mode'
 import MobileMenu from './MobileMenu'
 import './cws.css'
 import './setup-conn.css'
@@ -723,6 +724,7 @@ export default function TestnetFirstApp() {
     // Ana sayfada erişim önceden sorulur; Master Trade'e geçişte bekleme ekranı çıkmaz.
     if (view !== 'master-trade' && view !== 'dashboard') return
     const token = userSessionToken()
+    if (isGuest()) { setMasterTradeAccess('granted'); return }
     if (!token) {
       if (view === 'master-trade') window.location.assign('/login')
       return
@@ -1075,7 +1077,7 @@ export default function TestnetFirstApp() {
         <AssistantChat pageContext={view} onNavigate={navigate} launcherTarget={phoneLayout ? navAssistantHost : (view === 'master-trade' || view === 'trading') && desktopHeader ? masterAssistantHost : undefined}/>
         <button className="v26Refresh" aria-label="Piyasa verisini yenile" title="Piyasa verisini yenile" onClick={refresh} disabled={loading}><RefreshCw className={loading ? 'spin' : ''}/></button>
         <div className="v26Notifications" ref={notificationRef}>
-          <button className={`v26NotificationButton${unreadNotifications ? ' hasUnread' : ''}`} type="button" aria-label={`Bildirimler${unreadNotifications ? `, ${unreadNotifications} okunmamış` : ''}`} aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(open => !open)}><Bell/>{unreadNotifications > 0 && <span className="v26NotificationBadge">{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>}</button>
+          <button className={`v26NotificationButton${unreadNotifications ? ' hasUnread' : ''}`} type="button" aria-label={`Bildirimler${unreadNotifications ? `, ${unreadNotifications} okunmamış` : ''}`} aria-expanded={notificationsOpen} onClick={() => isGuest() ? requireLogin() : setNotificationsOpen(open => !open)}><Bell/>{unreadNotifications > 0 && <span className="v26NotificationBadge">{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>}</button>
           {notificationsOpen && <section className="v26NotificationPanel" role="dialog" aria-label="Bildirimler" data-state={notificationState} aria-busy={notificationState === 'loading' || notificationReadBusy}>
             <header><div><h2>Bildirimler</h2></div><div><button type="button" aria-label="Bildirimleri yenile" title="Bildirimleri yenile" disabled={notificationState === 'loading' || notificationReadBusy} onClick={() => void refreshNotifications()}><RefreshCw/></button>{unreadNotifications > 0 && <button type="button" className="v26NotificationReadAll" disabled={notificationReadBusy} onClick={() => void markAllNotificationsRead()}>Tümü okundu</button>}{notifications.length > 0 && <button type="button" className={`v26NotificationClear${notificationClearArmed ? ' armed' : ''}`} aria-label="Bildirimleri temizle" disabled={notificationReadBusy} onClick={() => {if (notificationClearArmed) {setNotificationClearArmed(false);void clearNotifications()} else setNotificationClearArmed(true)}}><Trash2/>{notificationClearArmed ? 'Silinsin mi?' : 'Temizle'}</button>}</div></header>
             {notificationState === 'loading' && !notifications.length && <div className="v26NotificationSkeleton" aria-hidden="true"><i/><i/></div>}
@@ -1092,7 +1094,7 @@ export default function TestnetFirstApp() {
           <footer className="v26NotificationFoot"><button type="button" onClick={() => {setNotificationsOpen(false);navigate('setup')}}><Settings/><span>Bildirim ayarları</span><ChevronRight/></button></footer>
           </section>}
         </div>
-        <div className="v26HeaderProfileSlot" />
+        <div className="v26HeaderProfileSlot">{isGuest() && <button type="button" className="guestLogin" data-i18n-skip onClick={requireLogin}>{currentLang() === 'en' ? 'Sign in' : 'Giriş yap'}</button>}</div>
       </div>
     </header>
     {view !== 'billing' && <FoundingResume onBilling={() => navigate('billing')}/>}
