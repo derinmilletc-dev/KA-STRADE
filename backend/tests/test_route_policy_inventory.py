@@ -31,6 +31,7 @@ from test_moderator_role import headers, setup  # noqa: F401  (fixture re-export
 MOD_ROUTES = {
     ("GET", "/api/mod/me"): None,
     ("GET", "/api/mod/customers"): "customers.view",
+    ("GET", "/api/mod/trial-live"): "subscriptions.view",
     ("GET", "/api/mod/customers/{user_id}"): "customers.view",
     ("GET", "/api/mod/customers/{user_id}/subscription"): "subscriptions.view",
     ("GET", "/api/mod/customers/{user_id}/payments"): "payments.view",
@@ -85,7 +86,11 @@ OWNER_OUTSIDE_ADMIN_PREFIX = {
     ("POST", "/api/v22/commerce/leads"),
     ("PUT", "/api/v22/commerce/leads/{lead_id}/status"),
     ("PUT", "/api/v22/commerce/support/{ticket_id}"),
+    ("GET", "/api/assistant/admin/spend"),
 }
+# The marker also matches ``combined_reserved_risk(..., owner=True)``: this route is the caller's own account
+# (``execution_owner``, customers included), not an OWNER permission.
+OWNER_MARKER_FALSE_POSITIVES = {("POST", "/api/v25/manual/hedge")}
 
 OWNER_GUARD_MARKERS = re.compile(r"owner\s*=\s*True|monitoring_admin\(|is_owner\(|owner_connection\(")
 SAMPLE_ID = "a" * 32
@@ -156,6 +161,7 @@ def test_owner_guarded_routes_outside_the_admin_prefix_are_inventoried():
             continue
         if OWNER_GUARD_MARKERS.search(source):
             found.add((method, path))
+    found -= OWNER_MARKER_FALSE_POSITIVES
     assert found - OWNER_OUTSIDE_ADMIN_PREFIX == set(), (
         f"OWNER-guarded routes missing from OWNER_OUTSIDE_ADMIN_PREFIX (and from the owner endpoint tests): {sorted(found - OWNER_OUTSIDE_ADMIN_PREFIX)}")
     assert OWNER_OUTSIDE_ADMIN_PREFIX - found == set(), (
