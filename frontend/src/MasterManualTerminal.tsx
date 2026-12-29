@@ -61,6 +61,8 @@ type Props = {
   // Emir ön hesabı (sunucu /ticket/preview). Emir göndermez. Yoksa ya da cevap vermezse ekran aynı formüllerle yerel tahmin gösterir (≈).
   onPreview?: (request: PreviewRequest, signal: AbortSignal) => Promise<Preview>
   demo?: boolean
+  // Başka borsa (cüzdan): mum ve alış/satış fiyatı Binance yayını yerine buradan okunur.
+  feed?: {klines: (symbol: string, interval: string) => Promise<unknown>; book: (symbol: string) => Promise<{bid: number; ask: number} | null>}
   // Hedge (canlı ve sanal Demo): ayarı yok, sunucu hesap boşken ilk emirde kendiliğinden açar. Açıksa aynı coinde Al ve Sat ayrı tutulur.
   hedge?: {available: boolean; enabled: boolean} | null
   // Tam ekrandaki "Pozisyonlar" tuşu doğrudan Pozisyonlar ekranına gider. Verilmezse küçük liste açılır.
@@ -164,7 +166,25 @@ type Group = {position: OpenPosition; planId: string | null; tickets: Ticket[]}
 type Ask = {kind: 'order'; order: ManualOrder; add: boolean} | {kind: 'close'; position: OpenPosition} | {kind: 'ticket'; group: Group; ticket: Ticket} | {kind: 'closeAll'} | {kind: 'level'; handle: Handle; price: number} | {kind: 'cancel'; id: string; symbol: string}
   | {kind: 'action'; text: string; button: string; okText: string; run: (confirmed: boolean) => Promise<void>} | {kind: 'daily'}
 
-export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice, onPreview, intro, onIntroAck, demo, hedge, onShowPositions, onTicketProtection}: Props) {
+// Yayını olmayan borsada fiyat ve mumlar 2 saniyede bir okunur.
+function useFeedQuote(feed: Props['feed'], symbol: string, interval: string, key: string, setBase: (value: {key: string; candles: Candle[]; error: boolean}) => void) {
+  const [book, setBook] = useState<{symbol: string; bid: number; ask: number; at: number} | null>(null)
+  useEffect(() => {
+    if (!feed) return
+    let live = true
+    setBook(null)
+    const poll = () => {
+      void feed.book(symbol).then(next => { if (live && next) setBook({symbol, ...next, at: Date.now()}) }).catch(() => undefined)
+      void feed.klines(symbol, interval).then(rows => { const candles = parse(rows); if (live && candles.length > 1) setBase({key, candles, error: false}) }).catch(() => undefined)
+    }
+    poll()
+    const timer = window.setInterval(poll, 2000)
+    return () => { live = false; window.clearInterval(timer) }
+  }, [feed, symbol, interval])  // eslint-disable-line react-hooks/exhaustive-deps
+  return {book: book?.symbol === symbol ? book : null, open: book?.symbol === symbol}
+}
+
+export default function MasterManualTerminal({rows, initialSymbol, livePrice, positions, plans, orders, available, ready, blocker, autoRunning, oneClick, onOneClick, onOrder, onClose, onProtection, onCancelPending, onCloseTicket, dailyLimit, onDailyLimit, onReduce, onTrail, onReprice, onPreview, intro, onIntroAck, demo, hedge, onShowPositions, onTicketProtection, feed}: Props) {
   // Demo'da tutar/kaldıraç hatırlaması canlıdan ayrı tutulur: demo ayarı gerçek hesaba taşınmaz.
   const prefsKey = demo ? 'mmt-demo-order-prefs' : PREFS_KEY
   const notReadyText = demo ? 'Demo işlem şu an hazır değil.' : 'Canlı işlem şu an hazır değil.'
@@ -281,7 +301,7 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
 
   // Açık işlemlerin fiyatı ve kâr/zararı anlık yayından akar; yayın yoksa sunucunun son değeri kalır.
   const served = useMemo(() => readPositions(positions), [positions])
-  const {quotes: liveQuotes, now: quoteNow} = useLiveQuotes(served.map(item => item.symbol), served.length > 0)
+  const {quotes: liveQuotes, now: quoteNow} = useLiveQuotes(feed ? [] : served.map(item => item.symbol), !feed && served.length > 0)
   const open = useMemo(() => served.map(item => {
     const now = closeEstimate({long: item.side === 'LONG', entry: item.entry, quantity: item.quantity, quote: liveQuotes[item.symbol], nowMs: quoteNow})
     return now ? {...item, mark: now.exitPrice, pnl: now.pnl} : item
@@ -308,16 +328,22 @@ export default function MasterManualTerminal({rows, initialSymbol, livePrice, po
   useEffect(() => {
     const controller = new AbortController()
     setBase(null)
-    void fetchWithTimeout(`${API_BASE}/klines/${encodeURIComponent(symbol)}?interval=${interval}&limit=500`, {cache: 'no-store', signal: controller.signal}).then(async response => {
+    const read = feed ? feed.klines(symbol, interval) : fetchWithTimeout(`${API_BASE}/klines/${encodeURIComponent(symbol)}?interval=${interval}&limit=500`, {cache: 'no-store', signal: controller.signal}).then(response => {
       if (!response.ok) throw new Error('klines')
-      const candles = parse(await response.json())
+      return response.json()
+    })
+    void read.then(rows => {
+      const candles = parse(rows)
       if (candles.length < 2) throw new Error('empty')
       if (!controller.signal.aborted) setBase({key, candles, error: false})
     }).catch(failure => { if (failure?.name !== 'AbortError' && !controller.signal.aborted) setBase({key, candles: [], error: true}) })
     return () => controller.abort()
   }, [symbol, interval])  // eslint-disable-line react-hooks/exhaustive-deps
-  const stream = useLiveCandles(symbol, interval, base && base.key === key ? base.candles : [])
-  const {book, open: bookOpen} = useBookTicker(symbol)
+  const binanceStream = useLiveCandles(feed ? '' : symbol, interval, base && base.key === key ? base.candles : [])
+  const binanceBook = useBookTicker(feed ? '' : symbol)
+  const polled = useFeedQuote(feed, symbol, interval, key, setBase)
+  const stream = feed ? {candles: base && base.key === key ? base.candles : [], updatedAt: polled.book?.at ?? 0, connected: polled.open} : binanceStream
+  const {book, open: bookOpen} = feed ? polled : binanceBook
   // Son mum, SELL fiyatıyla aynı anda oynar (MetaTrader grafiği de satış fiyatını çizer); grafik ile düğmede iki ayrı fiyat görünmez.
   const candles = useMemo(() => withQuote(stream.candles, book?.symbol === symbol ? book : null, interval, Date.now()), [stream.candles, book, interval, symbol])
   const live = {...stream, candles}
@@ -1420,7 +1446,7 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
           {infoOpen && !adding && !noStop && !compact && lossBoth.length > 0 && <p className="mmtSumNote" data-i18n-skip>{english
             ? 'The loss at stop includes fees and a slippage allowance. The stop closes at market; in a very fast move it can fill at a worse price, so the real loss can be slightly higher.'
             : 'Stopta kayıp, komisyon ve kayma payı dahildir. Stop piyasa emriyle kapanır; çok hızlı bir harekette daha kötü fiyattan dolabilir, gerçek kayıp biraz artabilir.'}</p>}
-          {approx && <p className="mmtSumNote">{serverFailed ? 'Sunucu hesabı alınamadı; rakamlar tahmini, tasfiye gösterilemiyor.' : 'Rakamlar güncelleniyor…'}</p>}
+          {approx && onPreview && <p className="mmtSumNote">{serverFailed ? 'Sunucu hesabı alınamadı; rakamlar tahmini, tasfiye gösterilemiyor.' : 'Rakamlar güncelleniyor…'}</p>}
         </div>
       })()}
       {(infoOpen || !summaryPreview) && <details className="mmtAdv mmtAdv2" open={advOpen} onToggle={event => { const next = event.currentTarget.open; if (next !== advOpen) { setAdvOpen(next); writeFlag('mmt-adv-open', next) } }}>
