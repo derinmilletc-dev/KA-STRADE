@@ -101,12 +101,12 @@ const overlaps = (a: {x: number; y: number; width: number; height: number}, b: {
   a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1
 const boxOf = async (locator: Locator) => { const box = await locator.boundingBox(); expect(box).not.toBeNull(); return box! }
 
-test('Dock: açık işlem yokken yalnız AL görünür (SAT yok); hiçbir şeyin üstüne binmez', async ({page}) => {
+test('Dock: açık işlem yokken SAT ve AL görünür; hiçbir şeyin üstüne binmez', async ({page}) => {
   await prepare(page)
   const dock = layer(page).locator('.sqtDock')
   await expect(dock).toBeVisible()
   await expect(dock.getByRole('button', {name: /AL \(LONG\)/})).toBeEnabled()
-  await expect(dock.getByRole('button', {name: /SAT/})).toHaveCount(0)
+  await expect(dock.getByRole('button', {name: /SAT \(SHORT\)/})).toBeEnabled()
   await expect(layer(page).locator('.sqtCloseDock')).toHaveCount(0)
   const size = page.viewportSize()!
   const d = await boxOf(dock)
@@ -199,7 +199,7 @@ test('Belirsiz sonuç (sunucu 502): emir tekrar gönderilmez, uyarı çıkar, do
   await layer(page).getByRole('button', {name: /AL \(LONG\)/}).click()
   await hold(page, layer(page).locator('.sqtSheet .sqtHold'), 1700)
   await expect(layer(page).locator('.sqtToast')).toContainText('doğrulanamadı')
-  await expect(layer(page).locator('.sqtDock .sqtSide').first()).toBeDisabled()
+  await expect(layer(page).locator('.sqtDock .sqtQuote').first()).toBeDisabled()
   expect(mock.orders).toHaveLength(1)
 })
 
@@ -307,7 +307,7 @@ test('İngilizce: AL/SAT yerine BUY/SELL, onay kartı İngilizce', async ({brows
   const context = await browser.newContext({baseURL: 'http://127.0.0.1:4174', hasTouch: true, isMobile: true, viewport: {width: 844, height: 390}, locale: 'en-US'})
   const page = await context.newPage()
   await prepare(page)
-  await expect(layer(page).getByRole('button', {name: /SELL/})).toHaveCount(0)
+  await expect(layer(page).getByRole('button', {name: /SELL \(SHORT\)/})).toBeEnabled()
   await layer(page).getByRole('button', {name: /BUY \(LONG\)/}).click()
   await expect(layer(page).locator('.sqtSheet')).toContainText('If stopped out')
   await expect(layer(page).locator('.sqtSheet')).toContainText('Hold · BUY')
@@ -599,4 +599,44 @@ test('Canlı kapanış fiyatı: LONG kâr/zararı en iyi alıştan hesaplanır; 
   await expect(card.locator('.sqtLive[data-state="stale"]')).toBeVisible({timeout: 8000})
   await expect(card.locator('.sqtCloseAt')).toContainText('fiyat güncel değil')
   await page.screenshot({path: 'test-results/studio-live-close-price-stale.png'})
+})
+
+for (const [side, label] of [['LONG', /AL \(LONG\)/], ['SHORT', /SAT \(SHORT\)/]] as const) {
+  test(`Tek tıkla açıkken ${side}: tek dokunuş, onay kartı olmadan tek emir gönderir`, async ({page}) => {
+    const mock = await prepare(page, {}, undefined, async target => {
+      await target.route('**/api/v22/profile', route => route.fulfill({json: {user: {id: 'studio-member', email: 'member@example.test', role: 'OWNER', active: true, email_verified: true}, access: {canAccessMasterTrade: true, isPremium: true}, profile: {preferences: {one_click: true}}}}))
+    })
+    await layer(page).locator('.sqtDock').getByRole('button', {name: label}).tap()
+    await expect.poll(() => mock.orders.length, {timeout: 8000}).toBe(1)
+    await page.waitForTimeout(500)
+    expect(mock.orders).toHaveLength(1)
+    expect(mock.tests).toHaveLength(1)
+    expect(mock.orders[0]).toMatchObject({symbol: 'BTCUSDT', direction: side, order_type: 'MARKET', confirmation: 'CANLI EMİR GÖNDER'})
+    expect(Number(mock.orders[0].stop_loss)).toBeGreaterThan(0)
+    await expect(layer(page).locator('.sqtSheet')).toHaveCount(0)
+  })
+}
+
+test('SAT / AL canlı alış-satış fiyatını gösterir; renk yükselişte up, düşüşte down olur', async ({page}) => {
+  let bid = 50000
+  await prepare(page, {}, undefined, async target => {
+    await target.route('https://fapi.binance.com/fapi/v1/ticker/bookTicker**', route => route.fulfill({json: {symbol: 'BTCUSDT', bidPrice: String(bid), askPrice: String(bid + 10)}, headers: {'Access-Control-Allow-Origin': '*'}}))
+  })
+  const dock = layer(page).locator('.sqtDock'), sell = dock.locator('.sqtQuote[data-side="sell"]'), buy = dock.locator('.sqtQuote[data-side="buy"]')
+  await expect(sell).toContainText('50.000', {timeout: 8000})
+  await expect(buy).toContainText('50.010')
+  bid = 50100
+  await expect(sell).toHaveAttribute('data-tick', 'up', {timeout: 8000})
+  bid = 49900
+  await expect(sell).toHaveAttribute('data-tick', 'down', {timeout: 8000})
+  await expect(buy).toContainText('49.910')
+  await page.screenshot({path: 'test-results/studio-quote.png'})
+})
+
+test('Tek tıkla kapalıyken SAT: onay kartı açılır, emir gitmez', async ({page}) => {
+  const mock = await prepare(page)
+  await layer(page).locator('.sqtDock').getByRole('button', {name: /SAT \(SHORT\)/}).tap()
+  await expect(layer(page).locator('.sqtSheet')).toContainText('SAT · SHORT')
+  await page.waitForTimeout(500)
+  expect(mock.orders).toHaveLength(0)
 })

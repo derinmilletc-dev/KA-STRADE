@@ -658,6 +658,8 @@ export default function MasterTradeReference(props: Props) {
   const fullscreen = useLandscapeFullscreen(() => drawMode !== 'none' || document.querySelector('.masterReferenceAnalysis :is(.refChartSettings, .refIndicators)[open], .masterReferenceAnalysis .kfsCoinPicker, .masterReferenceAnalysis .kfsRail[data-menu-open="true"], .masterReferenceAnalysis .kfsDrawer[data-open="true"], .masterReferenceAnalysis :is(.sqtSheet, .sqtPop, .sqtTray, .sqgPanel, .sqtPickHint)') !== null)
   const terminal = fullscreen.state.open && fullscreen.state.landscape
   const rotating = fullscreen.state.open && !fullscreen.state.landscape
+  // Yatay terminaldeki SAT / AL düğmelerinin canlı alış-satış fiyatı (MT5 gibi). Coinde pozisyon varken düğmeler gizlidir.
+  const quote = useFuturesBook(props.symbol, terminal && !(props.positions ?? []).some(item => item.symbol === props.symbol && Math.abs(Number(item.quantity) || 0) > 0))
   useIsolatedFocus(terminal ? '.refChart[data-fs="on"]' : rotating ? '.kfsOverlay' : null)
   useEffect(() => { if (!terminal) setDrawingsHidden(false) }, [terminal])
   const studioButton = useRef<HTMLButtonElement>(null)
@@ -974,7 +976,7 @@ export default function MasterTradeReference(props: Props) {
             {terminal && <AnalysisDrawer id="kfsAnalysisDrawer" open={drawerOpen} onClose={() => setDrawerOpen(false)}>
               <div className="kfsTiles"><IndicatorTiles analysis={analysis} decision={decision} candles={liveChart.candles} opportunity={false}/></div>
             </AnalysisDrawer>}
-            {terminal && <StudioQuickTrade symbol={props.symbol} price={liveChart.price ?? props.price} book={liveBook} demo={demo} premium={premium} onUpgrade={() => openUpgrade('Manuel emir')} live={live}
+            {terminal && <StudioQuickTrade symbol={props.symbol} price={liveChart.price ?? props.price} book={liveBook} quote={quote} demo={demo} premium={premium} onUpgrade={() => openUpgrade('Manuel emir')} live={live}
               analysis={analysis} decision={{direction: decision.direction, confidenceScore: decision.confidenceScore, mtfScore: decision.mtfScore, mtfConfirmed: decision.mtfConfirmed ?? 0, mtfTotal: decision.mtfTotal, status: decision.status, riskReward: decision.riskReward}} interval={props.interval}
               positions={props.positions ?? []} onSelect={selectOpenPosition} drawerOpen={drawerOpen} candles={liveChart.candles} onGridLines={setGridLines} onChartTools={setChartTools} dataReady={available && liveChart.candles.length >= 2 && !props.dataIssue && !props.refreshing}/>}
           </div>
