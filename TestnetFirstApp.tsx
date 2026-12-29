@@ -12,8 +12,7 @@ import BackButton from './BackButton'
 import {spotStream, type StreamStatus} from './market-stream'
 import CoinAnalysisCenter from './CoinAnalysisCenter'
 import MobileHome from './MobileHome'
-import {linkedWallet, startVirtual} from './wallet-account'
-const WalletPicker = lazy(() => import('./WalletPicker'))
+import {writeExchange} from './frontend/src/exchange-pref'
 import AssistantChat, {GuestKais} from './AssistantChat'
 import AppReadyPrompt from './AppReadyPrompt'
 import ComplianceContent from './ComplianceContent'
@@ -574,7 +573,6 @@ export default function TestnetFirstApp() {
     return () => media.removeEventListener('change',update)
   },[])
   const initialView = ():View => viewForPath(window.location.pathname)
-  const [walletPicking, setWalletPicking] = useState(false)
   const [view,setView] = useState<View>(initialView)
   const [perfMode,setPerfMode] = useState<'live'|'demo'>('live')
   useEffect(() => {applyPageMetadataForPath(`/${view}`,window.location.pathname)},[view])
@@ -682,8 +680,9 @@ export default function TestnetFirstApp() {
     if (window.location.pathname !== nextPath) window.history.pushState({},'', nextPath)
   },[])
 
-  // Cüzdan / cüzdansız: sanal bakiyeyle mevcut Demo ekranı açılır.
-  const openVirtual = () => { void startVirtual().catch(() => undefined).then(() => { setDemoTab('canli'); navigate('trading') }) }
+  const walletLinked = () => { try { return Boolean(localStorage.getItem('kt_hl_test_wallet')) } catch { return false } }
+  // Cüzdan: Canlı İşlem ekranı cüzdan seçili olarak açılır; bağlantı orada yapılır.
+  const openWallet = () => { writeExchange('wallet'); navigate('master-trade'); window.history.replaceState({}, '', '/master-trade?tab=canli') }
   const memberAccess = useMemberAccess()
   // Hesaba ait bir adres doğrudan açılırsa ziyaretçi ana sayfaya alınır ve giriş penceresi gösterilir.
   useEffect(() => {
@@ -1204,12 +1203,11 @@ export default function TestnetFirstApp() {
             <span><b>{title}</b><small>{note}</small><em>{!connectionStatus ? 'Okunuyor' : item?.active ? 'Bağlı' : item?.configured ? 'Anahtar kayıtlı, bağlı değil' : 'Bağlı değil'}</em></span>
             <button type="button" aria-label={item?.active ? `${title} bağlantısını aç` : label} onClick={open}>{item?.active ? 'Yönet' : 'Bağla'}<ChevronRight/></button>
           </div>)}
-        <div className="cwsConnRow" data-state={linkedWallet() ? 'ok' : 'off'}>
-          <span><b>Cüzdan</b><small>Demo ekranında sanal bakiye</small><em>{linkedWallet() ? 'Bağlı' : 'Bağlı değil'}</em></span>
-          <button type="button" aria-label={linkedWallet() ? 'Demo ekranını aç' : 'Cüzdan bağla'} onClick={() => { if (linkedWallet()) openVirtual(); else setWalletPicking(true) }}>{linkedWallet() ? 'Aç' : 'Bağla'}<ChevronRight/></button>
+        <div className="cwsConnRow" data-state={walletLinked() ? 'ok' : 'off'}>
+          <span><b>Cüzdan</b><small>Hyperliquid test ağı · gerçek para yok</small><em>{walletLinked() ? 'Bağlı' : 'Bağlı değil'}</em></span>
+          <button type="button" aria-label="Cüzdanla işlem ekranını aç" onClick={openWallet}>{walletLinked() ? 'Aç' : 'Bağla'}<ChevronRight/></button>
         </div>
       </article>
-      {walletPicking && <Suspense fallback={null}><WalletPicker onClose={() => setWalletPicking(false)} onLinked={openVirtual} onTry={openVirtual}/></Suspense>}
       <SettingsFold enabled={phoneLayout} icon={<Bell/>} title="Bildirimler"><div className="cwsEmbed"><NotificationSettings/></div></SettingsFold>
       <SettingsFold enabled={phoneLayout} icon={<LockKeyhole/>} title="Açık oturumlar"><div className="cwsEmbed"><ActiveSessionsCard/></div></SettingsFold>
     </section>}

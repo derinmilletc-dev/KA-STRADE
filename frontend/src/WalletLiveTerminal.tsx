@@ -2,7 +2,6 @@
 // burada yalnız veriler ve emirler cüzdan borsasına bağlanır.
 import {useCallback, useEffect, useRef, useState, type ReactNode} from 'react'
 import MasterManualTerminal, {type CoinRow, type ManualOrder, type ProtectionChange} from './MasterManualTerminal'
-import {PremiumWorkspace} from '../../premium-access'
 import * as hl from '../../wallet-trade'
 import {info} from '../../wallet-testnet-account'
 import WalletPicker from '../../WalletPicker'
@@ -212,19 +211,29 @@ export default function WalletLiveTerminal({symbol, exchangeSlot}: {symbol: stri
   const free = account ? account.free || account.spot : null
   const empty = Boolean(account && account.value <= 0 && account.spot <= 0)
   const blocker = !user ? L('İşlem için cüzdanını bağla.', 'Connect your wallet to trade.') : !allowed ? L('İşlem iznini ver.', 'Grant trading permission.') : ''
-  return <PremiumWorkspace>
+  return <>
     <div className="mmtTopRow">{exchangeSlot}</div>
-    <div className="wlBar" data-i18n-skip data-testid="wallet-bar">
-      <p><b>{L('Deneme ağı', 'Test network')}</b> {!user ? L('Gerçek para kullanılmaz.', 'No real money.') : `${user.slice(0, 6)}…${user.slice(-4)}${free === null ? '' : ` · ${num(free)} USDC`}`}</p>
-      {!user ? <button type="button" className="go" onClick={() => setPicking(true)}>{L('Cüzdan bağla', 'Connect wallet')}</button>
-        : <span>
-          {!allowed && <button type="button" className="go" disabled={busy} onClick={() => void allow()}>{busy ? L('Cüzdanda onayla…', 'Approve in wallet…') : L('İşlem izni ver', 'Allow trading')}</button>}
-          {empty && <a href={hl.DRIP_URL} target="_blank" rel="noreferrer">{L('Deneme parası al', 'Get test money')}</a>}
-          <button type="button" onClick={leave}>{L('Çıkış', 'Disconnect')}</button>
-        </span>}
-      {busy && appLink && <a className="wlApp" href={appLink}>{L('Cüzdan uygulamasını aç', 'Open wallet app')}</a>}
+    {user && allowed ? <div className="wlBar" data-i18n-skip data-testid="wallet-bar">
+      <p><b>{L('Deneme ağı', 'Test network')}</b> {`${user.slice(0, 6)}…${user.slice(-4)}${free === null ? '' : ` · ${num(free)} USDC`}`}</p>
+      <span>
+        {empty && <a href={hl.DRIP_URL} target="_blank" rel="noreferrer">{L('Deneme parası al', 'Get test money')}</a>}
+        <button type="button" onClick={leave}>{L('Çıkış', 'Disconnect')}</button>
+      </span>
       {message && <p className="wlBad" role="status">{message}</p>}
-    </div>
+    </div> : <div className="wlStart" data-i18n-skip data-testid="wallet-bar">
+      <h3>{L('Cüzdanınla işlem aç', 'Trade with your wallet')}</h3>
+      <p>{L('Binance hesabı ya da API anahtarı gerekmez. Şimdilik deneme ağı: gerçek para kullanılmaz.', 'No Binance account or API key needed. Test network for now: no real money.')}</p>
+      <ol>
+        <li data-state={user ? 'done' : 'now'}><i>{user ? '✓' : '1'}</i><span><b>{L('Cüzdanını bağla', 'Connect your wallet')}</b><small>{user ? `${user.slice(0, 6)}…${user.slice(-4)}` : L('MetaMask, Trust Wallet ve benzeri', 'MetaMask, Trust Wallet and similar')}</small></span></li>
+        <li data-state={user ? 'now' : undefined}><i>2</i><span><b>{L('İşlem izni ver', 'Allow trading')}</b><small>{L('Tek imza. Cüzdanından para çekilemez.', 'One signature. It cannot withdraw funds.')}</small></span></li>
+        <li><i>3</i><span><b>{L('Al ya da Sat’a bas', 'Tap Buy or Sell')}</b><small>{L('Grafik ve düğmeler aşağıda.', 'The chart and buttons are below.')}</small></span></li>
+      </ol>
+      {!user ? <button type="button" className="go" onClick={() => setPicking(true)}>{L('Cüzdan bağla', 'Connect wallet')}</button>
+        : <button type="button" className="go" disabled={busy} onClick={() => void allow()}>{busy ? L('Cüzdanda onayla…', 'Approve in wallet…') : L('İşlem izni ver', 'Allow trading')}</button>}
+      {busy && appLink && <a className="wlApp" href={appLink}>{L('Cüzdan uygulamasını aç', 'Open wallet app')}</a>}
+      {user && <button type="button" className="wlOut" onClick={leave}>{L('Başka cüzdan kullan', 'Use another wallet')}</button>}
+      {message && <p className="wlBad" role="status">{message}</p>}
+    </div>}
     {picking && <WalletPicker signing onClose={() => setPicking(false)} onLinked={linked}/>}
     <div ref={root}>
       <MasterManualTerminal
@@ -248,5 +257,5 @@ export default function WalletLiveTerminal({symbol, exchangeSlot}: {symbol: stri
         </li>
       })}</ul>
     </div>}
-  </PremiumWorkspace>
+  </>
 }
