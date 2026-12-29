@@ -4,7 +4,7 @@ import {previewAnalysis, previewCandles, previewMarkets} from './master-trade-pr
 
 export const mobileSurfaces = [
   {name: 'login', path: '/login', selector: '.authCard', public: true},
-  {name: 'register', path: '/register', selector: '.authCard', public: true},
+  {name: 'register', path: '/register', selector: '.regCard', public: true},
   {name: 'forgot', path: '/forgot-password', selector: '.authCard', public: true},
   {name: 'reset', path: '/reset-password?token=offline-layout-proof-token', selector: '.authCard', public: true},
   {name: 'verify', path: '/verify-email', selector: '.authCard', public: true},

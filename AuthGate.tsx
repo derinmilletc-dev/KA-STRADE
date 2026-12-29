@@ -1,6 +1,7 @@
 import SnowFall from './SnowFall'
 import MfaScreen from './MfaScreen'
 import AuthFocus from './AuthFocus'
+import RegisterScreen from './RegisterScreen'
 import './account-menu.css'
 import {clearHomeCache} from './home-cache'
 import {useGreeting} from './Greeting'
@@ -780,6 +781,20 @@ export default function AuthGate({children,surface='customer'}:{children:ReactNo
         {sessionUnavailable && <button type="button" className="mfaGhost" disabled={busy} onClick={() => void loadSession(token)}>Oturumu yeniden kontrol et</button>}
       </AuthFocus></>
     }
+    if (mode === 'register') return <><MaintenanceCountdown variant="login"/><RegisterScreen
+      value={register} onChange={setRegister} errors={fieldErrors} clearError={key => setFieldErrors(current => ({...current,[key]:''}))}
+      showPassword={showPassword} onTogglePassword={() => setShowPassword(value => !value)}
+      formRef={registrationFormRef} onSubmit={submit} onGoogle={() => void startGoogle()} onLogin={() => setMode('login')} busy={busy}
+      consent={<TermsConsent accepted={register.terms_accepted} marketingAccepted={register.marketing_accepted} error={termsError} onChange={value => {setRegister(current => ({...current,terms_accepted:value}));setTermsError('')}} onMarketingChange={value => setRegister(current => ({...current,marketing_accepted:value}))}/>}
+      status={<>
+        {verificationMailFailed && <div className="authVerificationPanel mfaPanel">
+          <b>Doğrulama maili gönderilemedi.</b>
+          <span>Spam klasörünü kontrol et. Gereksiz / Tanıtımlar klasörüne de bakabilirsin.</span>
+          <button type="button" className="mfaGhost" disabled={busy || resendSeconds > 0} onClick={() => registrationFormRef.current?.requestSubmit()}>Doğrulama mailini tekrar gönder{resendSeconds > 0 ? ` (${resendSeconds} sn)` : ''}</button>
+        </div>}
+        {message && message !== 'Oturum doğrulanıyor…' && <p className={`mfaNote${submitFailed ? ' mfaError' : ''}`} role={submitFailed ? 'alert' : 'status'}>{message}</p>}
+        {sessionUnavailable && <button type="button" className="mfaGhost" disabled={busy} onClick={() => void loadSession(token)}>Oturumu yeniden kontrol et</button>}
+      </>}/></>
     return <LoginMarketShell>{market => <><MaintenanceCountdown variant="login"/><main className={`authPage${isRegistration ? ' authPageRegister' : ''}${mode === 'login' ? ' authPageLogin' : ''}`}>
       {mode !== 'login' && <p className="authMobileSlogan">KaisTrade piyasayı tek yerden yönetin</p>}
       {mode === 'login' && <header className="authMobileIdentity"><img src="/kaistrade-logo-trim.png" alt="KaisTrade"/><p className="authTagline"><span>TRADING INTELLIGENCE</span></p></header>}
