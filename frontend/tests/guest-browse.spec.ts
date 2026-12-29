@@ -107,7 +107,7 @@ test('ana sayfa üyedekiyle aynı: takvim görünür, platform bağlama ve demo 
   await expect(home.locator('.hmCal')).toBeVisible()
   await expect(home).not.toContainText(/alınamıyor|üyelikle açılır|okunamadı/)
   await page.screenshot({path: 'test-results/guest-home.png'})
-  for (const name of ['Binance', 'Demo işlem', 'Demo hesap']) {
+  for (const name of ['Binance', 'Demo işlem']) {
     await home.getByRole('button', {name}).first().click()
     await expect(sheet(page), name).toBeVisible()
     await sheet(page).getByRole('button', {name: 'Gezmeye devam et'}).click()
@@ -210,6 +210,7 @@ test('Briefs sırası: BTC, Altın, Nvidia, ETH, sonra diğerleri', async ({page
   await expect(names).toHaveText(['BTC', 'XAU', 'NVDA', 'ETH', 'SOL', 'XRP', 'XAG'])
   await page.locator('.hcoins').scrollIntoViewIfNeeded()
   await expect(page.locator('.khBadge')).toHaveCount(0)
+  await expect(page.locator('.khPlatforms').locator('..')).not.toContainText('Demo hesap')
   await page.screenshot({path: 'test-results/guest-briefs.png'})
 })
 
