@@ -58,7 +58,7 @@ export function useIsolatedFocus(selector: string | null) {
     const changed: Element[] = []
     for (let node: Element | null = target; node && node !== document.body; node = node.parentElement) {
       for (const sibling of Array.from(node.parentElement?.children ?? [])) {
-        if (sibling === node || sibling.hasAttribute('inert') || ['SCRIPT', 'STYLE', 'LINK'].includes(sibling.tagName)) continue
+        if (sibling === node || sibling.hasAttribute('inert') || sibling.hasAttribute('data-inert-exempt') || ['SCRIPT', 'STYLE', 'LINK'].includes(sibling.tagName)) continue
         sibling.setAttribute('inert', '')
         changed.push(sibling)
       }
