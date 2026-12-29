@@ -65,6 +65,7 @@ test('same live screen trades through a wallet', async ({page}, testInfo) => {
   })
   await page.goto('/master-trade?tab=canli', {waitUntil: 'domcontentloaded'})
   const bar = page.getByTestId('wallet-bar')
+  await page.screenshot({path: testInfo.outputPath('start.png')})
   await bar.getByRole('button', {name: /Cüzdan bağla|Connect wallet/}).click()
   await page.getByRole('button', {name: /MetaMask/}).first().click()
   await bar.getByRole('button', {name: /İşlem izni ver|Allow trading/}).click()
@@ -94,4 +95,28 @@ test('same live screen trades through a wallet', async ({page}, testInfo) => {
   expect(serverOrders.filter(path => /v25|order|ticket/.test(path))).toEqual([])
   expect(errors).toEqual([])
   console.log(JSON.stringify(sent.map(a => a.type === 'order' ? {type: a.type, n: a.orders.length} : a.type)))
+})
+
+test('home wallet button opens the wallet screen with three clear steps', async ({page}, testInfo) => {
+  await page.route('https://**', route => route.abort())
+  await page.routeWebSocket('**', socket => socket.onMessage(() => {}))
+  await page.addInitScript(() => sessionStorage.setItem('protrebot-v25-session', 'wallet-test-session'))
+  await page.route('**/api/**', async route => {
+    const path = new URL(route.request().url()).pathname
+    const user = {id: 'wallet-ui-user', role: 'OWNER', email: 'owner@example.com', display_name: 'UI Owner', active: true, email_verified: true}
+    const fixtures: Record<string, unknown> = {'/api/v22/profile': {access: {canAccessMasterTrade: true}, user}, '/api/v22/session': {user},
+      '/api/exchange-connections/status': {vault: {ready: true}, connections: {}}}
+    await route.fulfill({status: /v25\/status|binance-demo|coinbase/.test(path) ? 404 : 200, json: fixtures[path] ?? {}})
+  })
+  await page.goto('/', {waitUntil: 'domcontentloaded'})
+  const entry = page.getByTestId('home-wallet')
+  await expect(entry).toBeVisible()
+  await entry.scrollIntoViewIfNeeded()
+  await page.screenshot({path: testInfo.outputPath('home.png')})
+  await entry.click()
+  await expect(page.getByTestId('wallet-bar').getByRole('button', {name: /Cüzdan bağla|Connect wallet/})).toBeVisible()
+  await expect(page).toHaveURL(/master-trade\?tab=canli/)
+  await page.waitForTimeout(6000)
+  await page.screenshot({path: testInfo.outputPath('start2.png')})
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 })
