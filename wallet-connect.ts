@@ -31,7 +31,7 @@ export async function walletAppLink(app: string): Promise<string> {
 
 const SIGNING = ['eth_signTypedData_v4']
 
-/** Bağlanmış oturumdaki adres. İmza yalnız `signing` ile (test ağı işlem sayfası) istenebilir. */
+/** Bağlanmış oturumdaki adres. İmza yalnız `signing` ile (cüzdanla işlem ekranı) istenebilir. */
 export function walletConnectWallet(app: string, name: string, signing = false): EvmWallet {
   return {name, wc: app, provider: {request: async ({method, params}) => {
     const provider = await loadWalletConnect()

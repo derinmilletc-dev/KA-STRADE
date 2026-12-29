@@ -49,7 +49,7 @@ const COPY = {
     signals: 'Sinyal dağılımı', signalsSub: '15 dk’lık grafik', wait: 'Bekle', realTitle: 'Gerçek hareket · 24 saat', real: (u: number, d: number) => `${u} coin yükseldi, ${d} coin düştü`,
     stamp: (n: number, at: string) => `15 dk · ${n} coin${at ? ` · ${at}` : ''}`, masterDetail: 'Tam erişim',
     goLive: 'Canlı işlem', goLiveSub: (n: number | null) => n === null ? 'Gerçek hesap' : `Gerçek hesap · ${n} açık işlem`, goDemo: 'Demo işlem', goDemoSub: 'Gerçek para kullanmadan dene',
-    emptyCoinbase: 'Bakiyen boş. Coinbase hesabına para aktar.', score: 'puan / 100', platforms: 'Platform bağla', wallet: 'Cüzdan', testNote: 'Test ağı', virtual: 'Sanal hesap', walletNote: 'Sanal bakiye', walletFail: 'Açılamadı, tekrar dene', soon: 'Çok yakında', offTip: (demoTab: boolean) => demoTab ? 'Demoda gerçek para kullanmadan deneyebilirsin.' : 'Canlıya geçmeden planını demoda dene.', today: 'bugün', week: '7 gün', fund: 'Para ekle'},
+    emptyCoinbase: 'Bakiyen boş. Coinbase hesabına para aktar.', score: 'puan / 100', platforms: 'Platform bağla', wallet: 'Cüzdan', walletVia: 'Hyperliquid', virtual: 'Sanal hesap', walletNote: 'Sanal bakiye', walletFail: 'Açılamadı, tekrar dene', soon: 'Çok yakında', offTip: (demoTab: boolean) => demoTab ? 'Demoda gerçek para kullanmadan deneyebilirsin.' : 'Canlıya geçmeden planını demoda dene.', today: 'bugün', week: '7 gün', fund: 'Para ekle'},
   en: {greet: (h: number) => h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening', home: 'Home',
     liveTitle: 'Total balance · Binance Futures', coinbaseTitle: 'Balance · Coinbase (futures + spot)', exchange: 'Exchange', demoTitle: 'Demo account balance', account: 'Account', live: 'Live', demo: 'Demo',
     unrealized: 'Unrealized', open: (n: number) => `${n} open ${n === 1 ? 'trade' : 'trades'}`, liveOff: 'Live account not connected', demoOff: 'Demo account not connected',
@@ -67,7 +67,7 @@ const COPY = {
     signals: 'Signal spread', signalsSub: '15m chart', wait: 'Wait', realTitle: 'Actual move · 24 hours', real: (u: number, d: number) => `${u} coins up, ${d} down`,
     stamp: (n: number, at: string) => `15m · ${n} coins${at ? ` · ${at}` : ''}`, masterDetail: 'Full access',
     goLive: 'Live trade', goLiveSub: (n: number | null) => n === null ? 'Real account' : `Real account · ${n} open ${n === 1 ? 'trade' : 'trades'}`, goDemo: 'Demo trade', goDemoSub: 'Practice without real money',
-    emptyCoinbase: 'Your balance is empty. Add funds to Coinbase.', score: 'score / 100', platforms: 'Connect a platform', wallet: 'Wallet', testNote: 'Test network', virtual: 'Virtual account', walletNote: 'Virtual balance', walletFail: 'Could not open, try again', soon: 'Coming soon', offTip: (demoTab: boolean) => demoTab ? 'Demo lets you practise without real money.' : 'Try your plan in demo before going live.', today: 'today', week: '7 days', fund: 'Add funds'},
+    emptyCoinbase: 'Your balance is empty. Add funds to Coinbase.', score: 'score / 100', platforms: 'Connect a platform', wallet: 'Wallet', walletVia: 'Hyperliquid', virtual: 'Virtual account', walletNote: 'Virtual balance', walletFail: 'Could not open, try again', soon: 'Coming soon', offTip: (demoTab: boolean) => demoTab ? 'Demo lets you practise without real money.' : 'Try your plan in demo before going live.', today: 'today', week: '7 days', fund: 'Add funds'},
 }
 const EVENT_NAMES = {fomc: {tr: 'Fed faiz kararı', en: 'Fed rate decision'}, cpi: {tr: 'ABD enflasyon verisi', en: 'US inflation data'}, jobs: {tr: 'ABD istihdam verisi', en: 'US jobs report'}}
 const money = (value: number) => value.toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2})
@@ -237,7 +237,7 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
     <b>{t.platforms}</b>
     <button type="button" onClick={() => onNavigate(target === 'demo' ? 'demo-connect' : 'setup')}><span>Binance</span><em><ChevronRight aria-hidden="true"/></em></button>
     {target === 'live' && <button type="button" onClick={() => setSoon(true)}><span>Coinbase</span><em aria-live="polite">{soon ? t.soon : <ChevronRight aria-hidden="true"/>}</em></button>}
-    {target === 'live' && <button type="button" data-testid="home-wallet" onClick={() => { if (isGuest()) { requireLogin(); return } writeExchange('wallet'); onNavigate('master-trade') }}><span>{t.wallet}</span><em>{t.testNote}<ChevronRight aria-hidden="true"/></em></button>}
+    {target === 'live' && <button type="button" data-testid="home-wallet" onClick={() => { if (isGuest()) { requireLogin(); return } writeExchange('wallet'); onNavigate('master-trade') }}><span>{t.wallet}</span><em>{t.walletVia}<ChevronRight aria-hidden="true"/></em></button>}
     {target === 'demo' && <button type="button" onClick={() => isGuest() ? requireLogin() : setPicking(true)}><span>{t.virtual}</span><em aria-live="polite">{walletError ? t.walletFail : t.walletNote}<ChevronRight aria-hidden="true"/></em></button>}
   </div>
 

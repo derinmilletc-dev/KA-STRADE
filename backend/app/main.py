@@ -1751,9 +1751,10 @@ app.include_router(public_ticker_router)
 async def _guest_markets(limit: int, full: bool) -> tuple[list[dict], bool]:
     if not full:
         return await _markets(limit=limit), False
-    cache = getattr(app.state, "market_universe_cache", None)
+    # Tam liste üyeninkiyle aynı: Altın, Gümüş, Nvidia gibi TradFi sözleşmeleri de görünür.
+    cache = getattr(app.state, "market_universe_cache_tradfi", None)
     if cache is None:
-        cache = app.state.market_universe_cache = MarketUniverseCache(include_tradfi=False)
+        cache = app.state.market_universe_cache_tradfi = MarketUniverseCache(include_tradfi=True)
     return await cache.get(lambda path: market_data_request(app, path, source="guest"))
 
 

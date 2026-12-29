@@ -1,5 +1,5 @@
-// Cüzdan hesabının okunması (Hyperliquid DENEME AĞI). Canlı işlem ekranının cüzdan seçeneği kullanır.
-export const API = 'https://api.hyperliquid-testnet.xyz'
+// Cüzdan hesabının okunması (Hyperliquid ana ağı). Canlı işlem ekranının cüzdan seçeneği kullanır.
+export const API = 'https://api.hyperliquid.xyz'
 
 export type Position = {coin: string; size: number; entry: number; pnl: number; leverage: number; mark: number; liquidation: number}
 export type OpenOrder = {coin: string; oid: number; isBuy: boolean; price: number; size: number; kind: 'sl' | 'tp' | 'limit'}
