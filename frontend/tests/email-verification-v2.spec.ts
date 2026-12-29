@@ -80,7 +80,7 @@ test('Registration navigates via History API; reload resumes server-side pending
   await page.locator('input[autocomplete="new-password"]').nth(0).fill('Offline-Password1!')
   await page.locator('input[autocomplete="new-password"]').nth(1).fill('Offline-Password1!')
   await page.getByRole('checkbox').check()
-  await page.getByRole('button', {name: 'HESAP OLUŞTUR', exact: true}).click()
+  await page.getByRole('button', {name: 'Hesap oluştur', exact: true}).click()
   await expect(page).toHaveURL(baseURL + '/verify-email')
   await expect(page.getByRole('heading', {name: 'E-postanı doğrula'})).toBeVisible()
   await expect(page.getByText('E-postana bir doğrulama bağlantısı gönderdik.')).toBeVisible()

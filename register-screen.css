@@ -1,0 +1,47 @@
+/* Kayıt ekranı: koyu zemin, üstte hafif yeşil ışık, dolgulu alanlar, hap düğmeler. */
+html body #root .regScreen{box-sizing:border-box;display:flex;justify-content:center;min-height:100dvh;width:100%;padding:calc(18px + env(safe-area-inset-top)) 22px 20px;background:radial-gradient(120% 46% at 50% -8%,rgba(16,185,129,.17),transparent 70%),#07090b;color:#f2f5f4;font-family:var(--font-sans,system-ui),sans-serif}
+html body #root .regCard{width:min(100%,380px);text-align:left;animation:regIn .45s cubic-bezier(.2,.7,.2,1) both}
+@keyframes regIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+html body #root .regTop{display:flex;align-items:center;justify-content:space-between}
+html body #root .regTop img{width:126px;height:auto;margin-left:-24px;mix-blend-mode:screen}
+html body #root .regTop button{min-height:36px;margin:0;border:0;border-radius:999px;padding:0 16px;background:rgba(255,255,255,.07);box-shadow:none;color:#f2f5f4;font-size:13px;font-weight:600;cursor:pointer}
+html body #root .regCard h1{margin:30px 0 20px;font:700 30px/1.15 var(--font-sans,system-ui),sans-serif;letter-spacing:-.035em;color:#fff}
+html body #root .regCard .regGoogle{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;margin:0;border:0;border-radius:999px;background:#fff;box-shadow:none;color:#101314;font-size:15px;font-weight:600;cursor:pointer}
+html body #root .regGoogle svg{width:19px;height:19px}
+html body #root .regOr{display:flex;align-items:center;gap:12px;margin:16px 0;color:#667270;font-size:12px}
+html body #root .regOr::before,html body #root .regOr::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.08)}
+html body #root .regCard form{display:grid;gap:8px;margin:0}
+
+/* Etiket alanın içinde durur; yazmaya başlayınca yukarı küçülür. */
+html body #root .regCard .regField{position:relative;display:block;margin:0;padding:0;text-transform:none;letter-spacing:0}
+html body #root .regCard .regField input{box-sizing:border-box;width:100%;height:56px;min-height:56px;margin:0;border:1px solid transparent;border-radius:16px;padding:20px 16px 4px;outline:none;background:#12171a;box-shadow:none;color:#fff;font-size:16px;font-weight:500;transition:border-color .18s,background .18s}
+html body #root .regCard .regField input:focus{border-color:#10b981;background:#0f1a17}
+html body #root .regCard .regField input[aria-invalid="true"]{border-color:#a14650}
+html body #root .regCard .regField>span,html body #root .regCard .regField>label{position:absolute;left:17px;top:18px;margin:0;color:#7b8684;font-size:15px;font-weight:500;line-height:20px;pointer-events:none;transition:top .15s,font-size .15s}
+html body #root .regCard .regField input:focus~span,html body #root .regCard .regField input:not(:placeholder-shown)~span,html body #root .regCard .regField input:focus~label,html body #root .regCard .regField input:not(:placeholder-shown)~label{top:7px;font-size:11px;line-height:16px}
+html body #root .regCard .regField button{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:44px;height:44px;margin:0;border:0;padding:0;background:none;box-shadow:none;color:#7b8684;cursor:pointer}
+html body #root .regCard .regField button svg{width:18px;height:18px}
+html body #root .regCard div.regField input{padding-right:54px}
+html body #root .regRules{display:flex;flex-wrap:wrap;gap:4px 12px;padding:0 4px;color:#8b9593;font-size:12px}
+html body #root .regRules span::before{content:"• "}
+
+/* Onaylar: yuvarlak işaret, küçük yazı. */
+html body #root .regCard .authConsentGroup{display:grid;gap:10px;margin:8px 0 6px;text-align:left}
+html body #root .regCard label.authConsent{display:grid;grid-template-columns:20px minmax(0,1fr);gap:11px;align-items:start;margin:0;border:0;border-radius:0;padding:0 2px;background:none;box-shadow:none;color:#8b9593;font-size:11.5px;font-weight:400;line-height:1.45;letter-spacing:0;text-transform:none;cursor:pointer}
+html body #root .regCard label.authConsent input{appearance:none;-webkit-appearance:none;box-sizing:border-box;width:20px!important;height:20px!important;min-width:20px!important;min-height:0!important;margin:0!important;border:1.5px solid #3a4447;border-radius:50%!important;background:transparent;cursor:pointer}
+html body #root .regCard label.authConsent input:checked{border-color:#10b981;background:radial-gradient(circle,#10b981 0 5px,transparent 6px)}
+html body #root .regCard label.authConsent input:focus-visible{outline:2px solid #10b981;outline-offset:2px}
+html body #root .regCard label.authConsent a{color:#f2f5f4;text-decoration:underline;text-underline-offset:2px}
+html body #root .regCard label.authConsent small{display:block;color:#667270;font-size:11px}
+html body #root .regCard label.authCheckError,html body #root .regCard .authInlineError{color:#f08a94}
+html body #root .regCard .authCheckError input{border-color:#f08a94}
+html body #root .regCard .authInlineError{margin:0;font-size:12.5px}
+
+html body #root .regCard .regSubmit{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin:4px 0 0;border:0;border-radius:999px;background:#10b981;box-shadow:0 10px 28px -10px rgba(16,185,129,.6);color:#03130d;font-size:16px;font-weight:700;letter-spacing:0;text-transform:none;cursor:pointer}
+html body #root .regCard .regSubmit:active:not(:disabled){transform:scale(.985)}
+html body #root .regCard .regSubmit:disabled{opacity:.45;cursor:default}
+html body #root .regSubmit svg{width:20px;height:20px}
+html body #root .regCard p.mfaNote{margin:12px 0 0;font-size:13px}
+html body #root .regLegal{margin:14px 0 0;text-align:center;font-size:11.5px}
+html body #root .regLegal a{color:#667270}
+@media (prefers-reduced-motion:reduce){html body #root .regCard{animation:none}}
