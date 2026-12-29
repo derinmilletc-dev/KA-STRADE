@@ -516,7 +516,7 @@ export default function StudioQuickTrade({symbol, price, demo, premium, onUpgrad
             <div className="sqtChips">
               {aligned(side) !== 'none' && <span data-tone={aligned(side) === 'with' ? 'ok' : 'bad'}>{confidenceText}</span>}
               {aligned(side) === 'none' && <span data-tone="warn">{tx('Analiz: net yön yok', 'Analysis: no clear direction')}</span>}
-              {decision.mtfScore !== null && aligned(side) !== 'none' && <span data-tone={aligned(side) === 'with' ? 'ok' : 'bad'}>{tx(`MTF ${decision.mtfConfirmed}/${decision.mtfTotal} ${aligned(side) === 'with' ? 'uyumlu' : 'ters yönde'}`, `MTF ${decision.mtfConfirmed}/${decision.mtfTotal} ${aligned(side) === 'with' ? 'aligned' : 'opposite'}`)}</span>}
+              {decision.mtfScore !== null && aligned(side) !== 'none' && <span className="sqtMtf" data-tone={aligned(side) === 'with' ? 'ok' : 'bad'}>{tx(`MTF ${decision.mtfConfirmed}/${decision.mtfTotal} ${aligned(side) === 'with' ? 'uyumlu' : 'ters yönde'}`, `MTF ${decision.mtfConfirmed}/${decision.mtfTotal} ${aligned(side) === 'with' ? 'aligned' : 'opposite'}`)}</span>}
               {risk.rewardRisk !== null && <span data-tone={risk.rewardRisk >= 1 ? 'ok' : 'warn'}>{tx('R/Ö', 'R/R')} 1 : {fmt(risk.rewardRisk, 1)}</span>}
             </div>
             {aligned(side) === 'against' && <p className="sqtWarn"><b>{tx(`Analiz ${decision.direction} diyor.`, `The analysis says ${decision.direction}.`)}</b> {tx(`${side === 'LONG' ? 'LONG AL' : 'SHORT AL'} analizin tersine bir işlemdir.`, `${side === 'LONG' ? 'BUY LONG' : 'OPEN SHORT'} is a trade against the analysis.`)}</p>}
@@ -754,7 +754,7 @@ function Ladder({side, entry, levels}: {side: Side; entry: number; levels: Level
   const lossW = Math.max(6, loss / total * 100), gainW = Math.max(6, gain / total * 100)
   return <div className="sqtLadder" aria-label={tx('Stop ve hedef seviyeleri', 'Stop and target levels')}>
     <div className="sqtBar" aria-hidden="true">{stopFirst ? <><i data-tone="loss" style={{flexBasis: `${lossW}%`}}/><i data-tone="entry"/><i data-tone="gain" style={{flexBasis: `${gainW}%`}}/></> : <><i data-tone="gain" style={{flexBasis: `${gainW}%`}}/><i data-tone="entry"/><i data-tone="loss" style={{flexBasis: `${lossW}%`}}/></>}</div>
-    <div className="sqtLevels">{rows.map(([name, value, tone]) => <span key={`${name}-${tone}`} data-tone={tone}><small>{name}</small>{analysisPrice(value)}</span>)}</div>
+    <div className="sqtLevels">{rows.map(([name, value, tone]) => <span key={`${name}-${tone}`} data-row={name} data-tone={tone}><small>{name}</small>{analysisPrice(value)}</span>)}</div>
   </div>
 }
 

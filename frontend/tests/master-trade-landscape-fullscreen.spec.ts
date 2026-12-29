@@ -563,7 +563,9 @@ test('The drawing rail is a compact icon-only vertical toolbar beside the chart'
     })
     return {bar: {left: bar.left, right: bar.right, width: bar.width}, canvasLeft: canvas.left, buttons}
   })
-  expect(info.buttons.map(button => button.name)).toEqual(['Collapse drawing tools', 'Crosshair', 'Trend line', 'Horizontal line', 'Eraser', 'Undo', 'Redo', 'More tools'])
+  // Çizim yokken boşta duran silgi/geri al/yinele gizli; çizim yapılınca görünür.
+  expect(info.buttons.filter(button => button.w > 0).map(button => button.name)).toEqual(['Collapse drawing tools', 'Crosshair', 'Trend line', 'Horizontal line', 'More tools'])
+  info.buttons = info.buttons.filter(button => button.w > 0)
   for (const button of info.buttons) { expect(button.text, button.name!).toBe(''); expect(button.hasIcon, button.name!).toBe(true) }
   for (const button of info.buttons.slice(1)) { expect(button.w, button.name!).toBeGreaterThanOrEqual(36); expect(button.h, button.name!).toBeGreaterThanOrEqual(36) }
   // Çubuk grafiğin solunda ayrı bir sütun: grafiği ve fiyat etiketlerini örtmez; düğmeler birbirine binmez.

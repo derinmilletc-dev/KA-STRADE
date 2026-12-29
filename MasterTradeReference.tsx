@@ -52,6 +52,7 @@ import './master-tabs-match.css'
 // Sonra yüklenmeli: yatay tam ekran kuralları mobil kuralların üstüne yazar.
 import './master-trade-fullscreen.css'
 import './studio-pro.css'
+import './studio-lux.css'
 import BrandLogo from './BrandLogo'
 
 type Candle = {time: number; open: number; high: number; low: number; close: number; volume: number}
@@ -401,7 +402,7 @@ function ReferenceChart({candles: sourceCandles, symbol, interval, analysis, tri
           <g className="masterTradeChartLabels">{([] as typeof labels).map(label => <g key={`${label.label}-${label.value}`} data-level={label.label} className={`chartLevel level-${label.tone}`}><line x1="0" x2={plotWidth} y1={label.priceY} y2={label.priceY}/>{Math.abs(label.y - label.priceY) > 1 && <path d={`M ${plotWidth + 2} ${label.priceY} L ${plotWidth + 8} ${label.y}`} className="masterTradeLabelLeader"/>}</g>)}</g>
           <g className="refTimeAxis">{Array.from({length: narrow ? 4 : 6}, (_, index) => {const last = narrow ? 3 : 5; const candle = visible[Math.round(index / last * (visible.length - 1))]; return <text key={index} x={10 + index / last * (plotWidth - 20)} y={size.height - 6} textAnchor={index === 0 ? 'start' : index === last ? 'end' : 'middle'}>{candleTime(candle.time)}</text>})}</g>
           {gridLines.length > 0 && <g className="refGridOverlay" aria-hidden="true">{gridLines.filter(line => line.price >= range.low && line.price <= range.high && !(lineDrag && line.id === lineDrag.id)).map((line, index) => <g key={`${line.kind}-${line.price}-${index}`} data-kind={line.kind}>
-            <line x1="0" x2={plotWidth} y1={y(line.price)} y2={y(line.price)} vectorEffect="non-scaling-stroke"/>{line.label && <text x={plotWidth - 4} y={y(line.price) - 3} textAnchor="end">{line.label}</text>}</g>)}</g>}
+            <line x1="0" x2={plotWidth} y1={y(line.price)} y2={y(line.price)} vectorEffect="non-scaling-stroke"/>{line.label && <text x={plotWidth - 4} y={Math.max(11, y(line.price) - 3)} textAnchor="end">{line.label}</text>}</g>)}</g>}
           {tools?.onLineDrop && <g className="refGridDrag">{gridLines.filter(line => line.draggable && line.id && line.price >= range.low && line.price <= range.high).map(line => {
             const shown = lineDrag && lineDrag.id === line.id ? lineDrag.price : line.price
             const priceFrom = (event: {clientY: number; currentTarget: SVGLineElement}) => {
