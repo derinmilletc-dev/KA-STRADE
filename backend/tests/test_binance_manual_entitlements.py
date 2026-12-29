@@ -177,6 +177,15 @@ def configured(monkeypatch):
     monkeypatch.setenv("BINANCE_MANUAL_ACCESS_ENABLED", "true")
 
 
+def assert_access_matches(result, legacy, *, daily_limit):
+    """access(), eski access_snapshot alanlarını korur; üzerine yalnız asistan/analist haklarını ekler."""
+    owner = legacy["isAdmin"]
+    premium = legacy["isPremium"]
+    assert result == {**legacy, "assistantAllowed": premium,
+                      "entitlements": {**legacy["entitlements"], "unlimitedAnalyst": owner,
+                                       "analystDailyLimit": daily_limit, "canUseAutomation": True}}
+
+
 @pytest.mark.parametrize("status,plan,end_days,grace_days", [
     ("ACTIVE", "MASTER_MODE", 30, None), ("TRIALING", "TRIAL", 7, None),
     ("PAST_DUE", "MASTER_MODE", -1, 2), ("PAST_DUE", "MASTER_MODE", -1, -1),
@@ -197,7 +206,9 @@ def test_stripe_snapshot_and_access_are_exactly_unchanged(status, plan, end_days
     conn.subscriptions = [copy.deepcopy(row)]
     assert asyncio.run(entitlements.target_subscription(conn, {}, "user-a")) == result
     user = {"id": "user-a", "role": "CUSTOMER"}
-    assert entitlements.access(result, user) == access_snapshot(state, user)
+    legacy = access_snapshot(state, user)
+    assert_access_matches(entitlements.access(result, user), legacy,
+                          daily_limit=entitlements.ANALYST_PAID_DAILY if legacy["isPremium"] else None)
     assert state == before
 
 
@@ -206,8 +217,9 @@ def test_active_stripe_and_owner_do_not_depend_on_manual_database():
     state = {"subscriptions": [{"user_id": "user-a", "plan": "MASTER_MODE", "status": "ACTIVE",
                                 "current_period_end": (now + timedelta(days=1)).isoformat()}]}
     assert asyncio.run(entitlements.resolve(None, state, "user-a")) == entitlement_snapshot(state, "user-a")
-    assert entitlements.access(entitlement_snapshot({"subscriptions": []}, "owner"),
-                               {"id": "owner", "role": "OWNER"}) == access_snapshot({"subscriptions": []}, {"id": "owner", "role": "OWNER"})
+    owner = {"id": "owner", "role": "OWNER"}
+    assert_access_matches(entitlements.access(entitlement_snapshot({"subscriptions": []}, "owner"), owner),
+                          access_snapshot({"subscriptions": []}, owner), daily_limit=None)
 
 
 def test_approval_grants_exactly_30_days_once_and_writes_atomic_audit():
@@ -540,7 +552,10 @@ def test_invalid_approved_period_returns_display_error_not_fake_dates(api, monke
     conn.periods[row.id]["period_end"] += timedelta(days=1)
     response = client.get("/api/v22/payments/binance-manual/requests/current", headers=headers("customer","CUSTOMER"))
     assert response.status_code == 503
-    assert response.json() == {"detail":"Onaylı ödeme dönemi doğrulanamadı."}
+    # Üyeye 5xx ayrıntısı gösterilmez (error_exposure); yanıtta dönem tarihi de iç mesaj da bulunmaz.
+    body = response.json()
+    assert set(body) == {"detail", "code", "request_id"} and body["code"] == "SERVER_ERROR"
+    assert "Onaylı ödeme dönemi" not in response.text and "period" not in response.text
 
 
 def test_request_proof_is_user_version_and_expiry_bound():

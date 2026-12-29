@@ -562,6 +562,8 @@ class ExecutionReliabilityTests(unittest.TestCase):
     def test_ban_starting_during_queued_owner_recheck_blocks_live_dispatch(self):
         import httpx
 
+        from app import account_fence
+
         application, state = application_for_loop()
         state["real_trading_locked"] = False
         calls = 0
@@ -583,7 +585,9 @@ class ExecutionReliabilityTests(unittest.TestCase):
             http, "OFFLINE_KEY_PLACEHOLDER", "OFFLINE_SECRET_PLACEHOLDER",
             application=application, diagnostic_state=state, background_session=True,
         )
-        with patch.object(execution, "background_authorization_active", new=authority), \
+        with patch.object(account_fence, "begin_entry", new=AsyncMock(return_value="offline-fence")), \
+             patch.object(account_fence, "end_entry", new=AsyncMock()), \
+             patch.object(execution, "background_authorization_active", new=authority), \
              patch.object(execution, "is_armed", return_value=True):
             with self.assertRaises(execution.LiveRateLimitError) as error:
                 asyncio.run(client._request("POST", "/fapi/v1/order/test", {}, signed=True))

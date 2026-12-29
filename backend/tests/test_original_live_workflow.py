@@ -8,6 +8,7 @@ import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
 
+from vault_fakes import MemoryVault
 from app import account_settings, exchange_connections as connections
 from app import original_live_risk as risk, original_v2_live as original, v25_execution as live
 
@@ -38,8 +39,8 @@ def test_normal_understanding_preserves_site_mfa_requirement_without_consuming_t
 @pytest.mark.parametrize("code", [None, "123456"])
 def test_live_key_save_requires_current_mfa_before_transport_or_credential_write(monkeypatch, code):
     owner = {"id": "owner", "role": "OWNER"}
-    pool = SimpleNamespace(execute=AsyncMock())
-    request = SimpleNamespace(app=SimpleNamespace(), state=SimpleNamespace(member=owner),
+    pool = MemoryVault()
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(db_pool=pool)), state=SimpleNamespace(member=owner),
                               headers={"x-protrebot-session": "offline-session"})
     monkeypatch.setattr(connections, "_require_ready", AsyncMock(return_value=pool))
     monkeypatch.setattr(connections, "ensure_schema", AsyncMock())
@@ -63,11 +64,12 @@ def test_live_key_save_requires_current_mfa_before_transport_or_credential_write
 @pytest.mark.parametrize("operation", ["deactivate", "delete"])
 @pytest.mark.parametrize("role", ["OWNER", "CUSTOMER"])
 def test_connection_removal_still_checks_owner_without_repeating_mfa(monkeypatch, operation, role):
-    pool = SimpleNamespace(execute=AsyncMock())
-    request = SimpleNamespace(app=SimpleNamespace(), state=SimpleNamespace(member={"id": "owner", "role": role}),
+    pool = MemoryVault()
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(db_pool=pool)), state=SimpleNamespace(member={"id": "owner", "role": role}),
                               headers={"x-protrebot-session": "offline-session"})
     monkeypatch.setattr(connections, "_require_ready", AsyncMock(return_value=pool))
     monkeypatch.setattr(connections, "ensure_session_cache", AsyncMock())
+    monkeypatch.setattr(connections, "ensure_schema", AsyncMock())
     monkeypatch.setattr(connections, "_SESSION_META", {})
     monkeypatch.setattr(connections, "_SESSION_CACHE", {})
     monkeypatch.setattr(connections, "session_credentials", Mock(return_value=(None, None)))
@@ -97,10 +99,10 @@ def protection_fixture():
         "stop_client_id": live.client_id_for("SL", "offline-protection"),
         "targets": ["110", "115", "120"], "initial_quantity": "1", "quantity": "1", "step": "0.01",
     }
-    common = {"symbol": "BTCUSDT", "side": "SELL", "status": "NEW", "working_type": "MARK_PRICE"}
+    common = {"symbol": "BTCUSDT", "side": "SELL", "status": "NEW", "working_type": "CONTRACT_PRICE"}  # #591: kâr hedefleri son fiyatla tetiklenir
     rows = [
         {**common, "algo_id": 1, "client_algo_id": plan["stop_client_id"], "type": "STOP_MARKET",
-         "trigger_price": "90", "close_position": True},
+         "trigger_price": "90", "close_position": True, "working_type": "MARK_PRICE"},
         {**common, "algo_id": 2, "client_algo_id": live.client_id_for("TP12", plan["intent_id"]),
          "type": "TAKE_PROFIT_MARKET", "trigger_price": "110", "quantity": "0.60", "reduce_only": True},
         {**common, "algo_id": 3, "client_algo_id": live.client_id_for("TP3", plan["intent_id"]),
@@ -120,7 +122,7 @@ def test_protection_confirmation_matches_each_target_without_mutation():
 
 @pytest.mark.parametrize("change", [
     {"trigger_price": "111"}, {"quantity": "0.59"}, {"side": "BUY"},
-    {"status": "CANCELED"}, {"working_type": "CONTRACT_PRICE"}, {"reduce_only": False},
+    {"status": "CANCELED"}, {"working_type": "MARK_PRICE"}, {"reduce_only": False},
     {"client_algo_id": "unrelated-client"},
 ])
 def test_tp1_cannot_be_confirmed_by_wrong_parameters_or_identity(change):

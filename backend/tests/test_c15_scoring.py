@@ -6,8 +6,9 @@ import math
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 import pytest
+
+pd = pytest.importorskip("pandas")  # araştırma aracı; üretim bağımlılığı değil
 
 import c15_scoring_cli as cli
 from app import analysis

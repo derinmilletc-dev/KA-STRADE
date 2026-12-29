@@ -36,6 +36,7 @@ def test_train_mask_purges_label_window():
 
 
 def test_ece_and_slope_on_calibrated_probs():
+    pytest.importorskip("sklearn")
     rng = np.random.default_rng(0)
     p = rng.dirichlet([2, 2, 3], size=20000)
     y = np.array([rng.choice(3, p=row) for row in p])

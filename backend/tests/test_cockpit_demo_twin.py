@@ -1,4 +1,5 @@
 """Demo ikizi: canlı motora dokunmaz, yalnız demo motoruna yönlenir."""
+import ast
 import re
 from pathlib import Path
 
@@ -8,8 +9,16 @@ SOURCE = (Path(__file__).resolve().parents[1] / "app" / "cockpit_demo_twin.py").
 
 
 def test_twin_never_imports_or_names_the_live_engine():
+    # "original_v2_live" ekranın beklediği JSON alan adıdır; yasak olan canlı motoru içe aktarmak ya da kullanmaktır.
+    imported = set()
+    for node in ast.walk(ast.parse(SOURCE)):
+        if isinstance(node, ast.ImportFrom):
+            imported.update({node.module or "", *(alias.name for alias in node.names)})
+        elif isinstance(node, ast.Import):
+            imported.update(alias.name for alias in node.names)
+    assert not {name for name in imported if re.search(r"v25_execution|original_v2_live|LIVE_REST_BASE", name)}
     body = SOURCE.split('"""', 2)[2]
-    assert not re.search(r"v25_execution|original_v2_live|LIVE_REST_BASE", body)
+    assert not re.search(r"v25_execution\.|original_v2_live\.|LIVE_REST_BASE", body)
     assert "fapi.binance.com" not in re.sub(r"demo-fapi\.binance\.com", "", SOURCE)
 
 

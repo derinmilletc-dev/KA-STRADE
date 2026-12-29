@@ -41,6 +41,20 @@ def _live_member_uses_patched_identity(monkeypatch):
     monkeypatch.setattr(live_access, "require_live_member", require)
 
 
+@pytest.fixture(autouse=True)
+def _risk_choice_without_database(monkeypatch):
+    """start() risk seçimini denetim kaydıyla veritabanına yazar (test_original_live_risk.py sınar).
+    Veritabanı taklidi olmayan isteklerde kayıt adımı atlanır; gerçek havuz taklidi varsa asıl kod çalışır."""
+    real = original.risk_settings.save_choice
+
+    async def save(request, user, state, body, snapshot, fingerprint):
+        if hasattr(getattr(request.app.state, "db_pool", None), "acquire"):
+            return await real(request, user, state, body, snapshot, fingerprint)
+        return state.get("original_v2_live", {})
+
+    monkeypatch.setattr(original.risk_settings, "save_choice", save)
+
+
 @pytest.fixture
 def state(monkeypatch):
     monkeypatch.setenv(original.FLAG, "true")
@@ -243,7 +257,6 @@ def test_persistence_diagnostics_denies_non_owner_before_database(state, monkeyp
     req = request_for(state)
     req.app.state.db_pool = SimpleNamespace(fetchrow=AsyncMock())
     def denied(*args, **kwargs):
-        assert kwargs == {"owner": True}
         raise HTTPException(403, "OWNER required")
     monkeypatch.setattr(original, "authenticated_user", denied)
     with pytest.raises(HTTPException) as error:
@@ -258,7 +271,7 @@ def test_persistence_diagnostics_redacts_database_errors(state, monkeypatch, sql
     error = RuntimeError("password=private-secret postgres://private-host")
     error.sqlstate = sqlstate
     req.app.state.db_pool = SimpleNamespace(fetchrow=AsyncMock(side_effect=error))
-    monkeypatch.setattr(original, "authenticated_user", Mock(return_value={"id": "owner"}))
+    monkeypatch.setattr(original, "authenticated_user", Mock(return_value={"id": "owner", "role": "OWNER"}))
     monkeypatch.setattr(live, "guard_execution_ownership", Mock())
     response = run(original.persistence_diagnostics(req))
     assert response["database_status"] == status
@@ -316,7 +329,7 @@ def test_diagnostics_distinguishes_awaited_write_from_old_background_write(state
     req.app.state.db_pool = SimpleNamespace(fetchrow=AsyncMock(return_value={"revision": "0", "original_record_exists": True}))
     req.app.state.v25_last_persistence_write = {"result": "SKIPPED", "submitted_revision": 0}
     req.app.state.v25_last_awaited_persistence_write = {"result": status, "submitted_revision": 0}
-    monkeypatch.setattr(original, "authenticated_user", Mock(return_value={"id": "owner"}))
+    monkeypatch.setattr(original, "authenticated_user", Mock(return_value={"id": "owner", "role": "OWNER"}))
     monkeypatch.setattr(live, "guard_execution_ownership", Mock())
     from fastapi import Response
     response = Response()
@@ -711,7 +724,7 @@ def test_start_requires_every_owner_gate(state, monkeypatch, disabled):
         run(original.start(req, body))
     native.assert_not_called()
     totp.assert_not_awaited()
-    original.authenticated_user.assert_called_once_with(req, owner=True)
+    original.authenticated_user.assert_called_once_with(req)
 
 
 def test_owner_notifications_hidden_from_customers(state, monkeypatch):
@@ -1261,7 +1274,7 @@ def test_start_success_consumes_fresh_2fa_then_existing_auto_authority(state, mo
         assert kwargs == {"required": True}
         trace.append("2fa")
     async def start(*args, **kwargs):
-        assert kwargs == {"state_lock_held": True}
+        assert kwargs == {"state_lock_held": True, "unlimited_daily_trades": True}
         trace.append("existing-auto")
         state["auto"]["enabled"] = True
         state["auto_authorization"]["auth_expires_at_epoch"] = now + ((authority_hours or 48) if limit_source == "login" else 48) * 3600

@@ -69,21 +69,19 @@ await test('invalid number blocks saving, no request sent', async () => {
   assert.ok(!(await calls(p)).some(c => c.includes('/farmer/settings'))); await p.ctx.close()
 })
 await test('running with no position explains why and does not push trading', async () => {
-  const p = await open('running_empty'); assert.match(await text(p, 'farmer-message'), /actively scanning/)
-  assert.match(await text(p, 'farmer-why-primary'), /No setup reached the required score/)
+  const p = await open('running_empty'); assert.match(await text(p, 'farmer-message'), /Closest is XRPUSDT: 88, threshold 92\. I enter only if it gets there\./)
   const body = await p.innerText('body'); assert.ok(!/start trading|fill.*slots|empty slot.*start/i.test(body))
-  assert.match(await text(p, 'farmer-no-positions'), /only when a qualified setup appears/); await p.ctx.close()
+  assert.strictEqual(await p.getByTestId('farmer-position').count(), 0); await p.ctx.close()
 })
 await test('capacity: 2 effective of 5 theoretical, never shows 2/5', async () => {
   const p = await open('running_two'); const s = await text(p, 'farmer-slots')
-  assert.match(s, /2 \/ 2 effective positions/); assert.match(s, /allows only 2 simultaneous/); assert.ok(!/2 \/ 5/.test(s))
-  assert.strictEqual(await p.locator('[data-testid="farmer-slots"] i').count(), 2); await p.ctx.close()
+  assert.match(s, /Positions 2\/2/); assert.match(s, /Margin 100 \/ 100 USDT/); assert.ok(!/2\s*\/\s*5/.test(s)); await p.ctx.close()
 })
-await test('capacity: zero shows explanation', async () => {
-  const p = await open('zero_cap'); assert.match(await text(p, 'farmer-slots'), /no position can be opened/); await p.ctx.close()
+await test('capacity: zero shows zero positions', async () => {
+  const p = await open('zero_cap'); assert.match(await text(p, 'farmer-slots'), /Positions 0\/0/); assert.strictEqual(await p.getByTestId('farmer-position').count(), 0); await p.ctx.close()
 })
 await test('available slots wording is not pressure', async () => {
-  const p = await open('running_one'); const s = await text(p, 'farmer-slots'); assert.match(s, /1 position available\. KAIS FARMER will use them only when a qualified setup appears/); await p.ctx.close()
+  const p = await open('running_one'); const s = await text(p, 'farmer-slots'); assert.match(s, /Positions 1\/2/); assert.ok(!/available|empty|fill/i.test(s), s); await p.ctx.close()
 })
 await test('positions: cards, protection, verified/pending/unverified pnl, no fake zero', async () => {
   const p = await open('pnl'); const cards = p.getByTestId('farmer-position'); assert.strictEqual(await cards.count(), 3)
@@ -95,10 +93,11 @@ await test('ARM expired: message, single renew, existing positions stay protecte
   assert.match(await text(p, 'farmer-badge'), /ENTRY PAUSED/); assert.ok(await p.getByText('PROTECTED').first().isVisible())
   await p.getByTestId('farmer-renew-arm').click(); await p.waitForTimeout(100); assert.ok((await calls(p)).some(c => c === 'POST /arm {"understood":true}')); await p.ctx.close()
 })
-await test('STOP BOT: posts stop-bot only, copy says existing positions remain protected, no emergency', async () => {
-  const p = await open('running_one'); assert.match(await p.innerText('body'), /STOP BOT stops new entries only/)
+await test('STOP BOT: posts stop-bot only, confirms existing positions stay protected, no emergency', async () => {
+  const p = await open('running_one')
   await p.getByTestId('farmer-stop').click(); await p.waitForTimeout(100); const c = await calls(p)
-  assert.ok(c.includes('POST /farmer/stop-bot')); assert.ok(!c.some(x => x.includes('emergency'))); await p.ctx.close()
+  assert.ok(c.includes('POST /farmer/stop-bot')); assert.ok(!c.some(x => x.includes('emergency')))
+  assert.match(await p.innerText('body'), /New entries stopped\. Existing positions stay protected\./); await p.ctx.close()
 })
 await test('stopping state copy', async () => {
   const p = await open('stopping'); assert.match(await text(p, 'farmer-message'), /New positions are stopped\. Existing positions continue under their protection orders/); assert.strictEqual(await p.getByTestId('farmer-stop').count(), 0); await p.ctx.close()
@@ -128,15 +127,16 @@ for (const [mode, id, re] of [['', 'farmer-emergency-success', /verified flat/],
     assert.ok((await calls(p)).includes('POST /farmer/emergency-close')); assert.match(await text(p, id), re); await p.ctx.close()
   })
 }
-await test('scanner: candidates with statuses; none → no forcing copy', async () => {
-  const p = await open('running_two'); const t = await text(p, 'farmer-scanner'); for (const s of ['Qualified', 'Waiting confirmation', 'Rejected', 'Cooling down']) assert.ok(t.includes(s), s)
-  assert.match(t, /Higher score = a stronger setup/); const q = await open('running_none'); assert.match(await text(q, 'farmer-no-candidates'), /No trade is being forced/); await p.ctx.close(); await q.ctx.close()
+await test('scanner: candidates with statuses; none → no scanner card', async () => {
+  const p = await open('running_two'); const card = p.getByTestId('farmer-scanner'); await card.locator('summary').click()
+  const t = await card.innerText(); for (const s of ['Qualified', 'Waiting confirmation', 'Rejected', 'Cooling down']) assert.ok(t.includes(s), s)
+  assert.match(t, /Higher score = a stronger setup/); const q = await open('running_none'); assert.strictEqual(await q.getByTestId('farmer-scanner').count(), 0); await p.ctx.close(); await q.ctx.close()
 })
 await test('guide opens (KAIS REHBER), covers topics, Esc closes, Learn more deep-links', async () => {
   const p = await open('running_two'); await p.getByTestId('farmer-open-guide').click(); const g = p.getByTestId('farmer-guide'); assert.ok(await g.isVisible())
   const t = await g.innerText(); for (const k of ['KAIS LONG', 'DCA', 'Profit Target', 'Max Loss', 'Minimum Score', 'Dead Position Protection', 'ARM', 'STOP BOT', 'Emergency Close', 'verified', 'guaranteed', 'exchange-side protection']) assert.ok(new RegExp(k, 'i').test(t), k)
   await p.keyboard.press('Escape'); assert.strictEqual(await g.count(), 0)
-  await p.getByTestId('farmer-scanner').getByRole('button', {name: 'Learn more'}).click(); assert.match(await p.getByTestId('farmer-guide').innerText(), /Minimum score/i); await p.ctx.close()
+  await p.getByTestId('farmer-scanner').locator('summary').click(); await p.getByTestId('farmer-scanner').locator('button.fmLink').click(); assert.match(await p.getByTestId('farmer-guide').innerText(), /Minimum score/i); await p.ctx.close()
 })
 await test('settings are read-only while positions are open', async () => {
   const p = await open('running_one'); await p.getByTestId('farmer-settings').locator('summary').first().click(); assert.ok(await p.getByRole('textbox', {name: 'Profit Target'}).isDisabled()); assert.match(await text(p, 'farmer-settings'), /only while KAIS FARMER is off/); await p.ctx.close()

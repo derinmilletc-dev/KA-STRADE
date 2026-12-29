@@ -35,7 +35,7 @@ def test_manual_scan_sends_no_notification():
                 patch.object(v21_demo, "credentials_configured", return_value=False), \
                 patch.object(v21_demo, "scan_demo_universe", new=AsyncMock(return_value=[])), \
                 patch.object(v21_demo, "persist_state"):
-            await v21_demo.v21_manual_scan(SimpleNamespace(app=app), v21_demo.ScannerScanRequest())
+            await v21_demo.v21_manual_scan(SimpleNamespace(app=app, state=SimpleNamespace()), v21_demo.ScannerScanRequest())
     asyncio.run(run())
     assert [item["type"] for item in v21_demo.notification_payload(a)] == []
     assert v21_demo.notification_payload(b) == []
@@ -66,10 +66,12 @@ def test_scan_decisions_are_identical_with_and_without_user_notification():
                 patch.object(v21_demo.time, "perf_counter", return_value=10), \
                 patch.object(v21_demo, "now_iso", return_value="2026-10-10T00:00:00+00:00"):
             await scan(global_app)
-            await scan(user_app, user("user-a"))
+            await scan(user_app, recipient)
+    recipient = user("user-a")
     asyncio.run(run())
-    assert global_app.state.v21_demo["scanner"] == user_app.state.v21_demo["scanner"]
-    assert global_app.state.v21_demo["auto"] == user_app.state.v21_demo["auto"]
+    # Üyenin taraması sonucu üyenin kendi durumuna yazar; kararlar ortak taramayla aynı olmalı.
+    assert global_app.state.v21_demo["scanner"] == recipient["scanner"]
+    assert global_app.state.v21_demo["auto"] == recipient["auto"]
 
 
 def test_start_stop_repeats_do_not_notify_but_real_restart_does_even_same_second():

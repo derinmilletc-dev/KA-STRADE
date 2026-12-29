@@ -35,9 +35,11 @@ def test_configuration_comes_from_server_and_disabled_method_has_no_pay_id(api, 
     client, _ = api
     response = client.get(BASE + "/config", headers=H)
     assert response.status_code == 200
-    assert response.json() == {"enabled": True, "amount": "119.90", "currency": "USDT", "pay_id": "987654321", "plans": [
-        {"plan": "MASTER_MODE", "name": "MASTER TRADE", "amount": "119.90"},
-        {"plan": "SMART_TRADE", "name": "SMART TRADE", "amount": "39.90"}]}
+    # Premium olmayan üyenin GET yanıtından "plans" anahtarı genel gizlilik süzgeciyle (premium_access.PRIVATE_KEYS)
+    # düşer; ekran fiyatları smart-trade-plans sabitlerinden okur. Sunucunun plan listesi ayrıca doğrulanır.
+    assert response.json() == {"enabled": True, "amount": "119.90", "currency": "USDT", "pay_id": "987654321"}
+    assert [(p.plan, p.name, str(p.amount)) for p in routes.method_configuration().plans] == [
+        ("MASTER_MODE", "MASTER TRADE", "119.90"), ("SMART_TRADE", "SMART TRADE", "39.90")]
     assert response.headers["cache-control"] == "no-store"
     monkeypatch.delenv("BINANCE_MANUAL_PAY_ID")
     assert client.get(BASE + "/config", headers=H).json() == {"enabled": False}

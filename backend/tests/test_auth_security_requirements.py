@@ -34,7 +34,7 @@ def test_shared_python_browser_password_vectors(vector):
 
 
 def request_for(client, host="192.0.2.1"):
-    return SimpleNamespace(app=client.app, client=SimpleNamespace(host=host))
+    return SimpleNamespace(app=client.app, client=SimpleNamespace(host=host), headers={})
 
 
 def assert_status(status, operation):
@@ -259,8 +259,10 @@ def test_sensitive_changes_renew_current_session_only_and_preserve_expiry(setup,
         current = {}
     if operation in {"password", "legacy-password"}:
         path = "/api/v22/account/password" if operation == "password" else "/api/v22/auth/change-password"
-        response = client.post(path, headers=current, json={
-            "current_password": PASSWORD, "new_password": PASSWORD + "new", "confirm_password": PASSWORD + "new"})
+        body = {"current_password": PASSWORD, "new_password": PASSWORD + "new"}
+        if operation == "password":  # eski uç onay alanı almaz (fazla alanı 422 ile reddeder)
+            body["confirm_password"] = PASSWORD + "new"
+        response = client.post(path, headers=current, json=body)
     elif operation == "enable":
         enrollment = client.post("/api/v22/account/2fa/setup", headers=current, json={"current_password": PASSWORD})
         response = client.post("/api/v22/account/2fa/enable", headers=current,

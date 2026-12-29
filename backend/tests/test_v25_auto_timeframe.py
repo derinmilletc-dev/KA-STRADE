@@ -26,7 +26,7 @@ class LiveAutoTimeframeTests(unittest.TestCase):
             execution,
             execution_owner=lambda request: {"id": "offline-owner", "role": "OWNER"},
             live_owner_binding=lambda request: "owner:offline-owner",
-            live_auto_start_gate=lambda *args: gate,
+            live_auto_start_gate=lambda *args, **kwargs: gate,
             live_credentials_status=lambda request: ("offline-key", "offline-secret", "offline-fingerprint"),
             session_id=lambda request: "offline-session",
             authenticated_live_expiry=lambda request: time.time() + 600,
