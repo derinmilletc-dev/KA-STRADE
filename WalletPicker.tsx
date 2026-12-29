@@ -22,7 +22,8 @@ const APPS: [string, string, string, ((url: string, ref: string) => string) | nu
 const key = (name: string) => APPS.find(app => name.toLowerCase().includes(app[0]))?.[0]
 
 // onTry verilirse cüzdansız deneme düğmesi de görünür.
-export default function WalletPicker({onClose, onLinked, onTry}: {onClose: () => void; onLinked?: (wallet: hl.EvmWallet, address: `0x${string}`) => void; onTry?: () => void}) {
+// signing: test ağı işlem sayfası; imza istenebilir, sanal hesap kaydına dokunulmaz (sayfa cüzdanı kendisi saklar).
+export default function WalletPicker({onClose, onLinked, onTry, signing = false}: {onClose: () => void; onLinked?: (wallet: hl.EvmWallet, address: `0x${string}`) => void; onTry?: () => void; signing?: boolean}) {
   const en = currentLang() === 'en'
   const L = (tr: string, english: string) => en ? english : tr
   const [wallets, setWallets] = useState<hl.EvmWallet[] | null>(null)
@@ -46,7 +47,7 @@ export default function WalletPicker({onClose, onLinked, onTry}: {onClose: () =>
 
   const finish = async (wallet: hl.EvmWallet) => {
     const address = await hl.connect(wallet)
-    linkWallet({address, name: wallet.name, wc: wallet.wc})
+    if (!signing) linkWallet({address, name: wallet.name, wc: wallet.wc})
     onLinked?.(wallet, address)
     onClose()
   }
@@ -69,8 +70,8 @@ export default function WalletPicker({onClose, onLinked, onTry}: {onClose: () =>
         if (attempt.current !== mine) return
         setPairing({app, name, uri})
         if (phone && app) window.location.href = wc.wcLink(app, uri)
-      })
-      if (attempt.current === mine) await finish(wc.walletConnectWallet(app, name))
+      }, signing)
+      if (attempt.current === mine) await finish(wc.walletConnectWallet(app, name, signing))
     } catch { if (attempt.current === mine) { setFailed(true); setPairing(null) } }
   }
   const copy = () => navigator.clipboard.writeText(pairing!.uri).then(() => setCopied(true)).catch(() => undefined)
@@ -104,7 +105,7 @@ export default function WalletPicker({onClose, onLinked, onTry}: {onClose: () =>
       </ul>
       {failed && <p className="bad" role="status">{L('Bağlanamadı. Cüzdanında onaylayıp tekrar dene.', 'Could not connect. Approve it in your wallet and try again.')}</p>}
       {onTry && <button type="button" className="wpTry" onClick={() => { onTry(); onClose() }}>{L('Cüzdansız dene', 'Try without a wallet')}</button>}
-      <p>{L('Sanal parayla işlem. Cüzdanından para çıkmaz, imza istenmez.', 'You trade with virtual money. Nothing leaves your wallet and no signature is asked.')}</p>
+      <p>{signing ? L('Deneme ağı: gerçek para kullanılmaz.', 'Test network: no real money is used.') : L('Sanal parayla işlem. Cüzdanından para çıkmaz, imza istenmez.', 'You trade with virtual money. Nothing leaves your wallet and no signature is asked.')}</p>
       </>}
   </section>
   </div>, document.querySelector('main.v26App') ?? document.getElementById('root') ?? document.body)

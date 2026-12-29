@@ -23,22 +23,36 @@ export function loadWalletConnect(): Promise<UniversalProvider> {
 
 const accounts = (provider: UniversalProvider) => provider.session?.namespaces.eip155?.accounts ?? []
 
-/** Bağlanmış oturumdaki adres; yalnız okunur. */
-export function walletConnectWallet(app: string, name: string): EvmWallet {
-  return {name, wc: app, provider: {request: async () => {
-    const address = accounts(await loadWalletConnect())[0]?.split(':')[2]
+/** İmza istenince cüzdan uygulamasını öne getirmek için bağlantı. */
+export async function walletAppLink(app: string): Promise<string> {
+  const redirect = (await loadWalletConnect()).session?.peer.metadata.redirect
+  return redirect?.native || redirect?.universal || SCHEMES[app] || ''
+}
+
+const SIGNING = ['eth_signTypedData_v4']
+
+/** Bağlanmış oturumdaki adres. İmza yalnız `signing` ile (test ağı işlem sayfası) istenebilir. */
+export function walletConnectWallet(app: string, name: string, signing = false): EvmWallet {
+  return {name, wc: app, provider: {request: async ({method, params}) => {
+    const provider = await loadWalletConnect()
+    const [, chain, address] = accounts(provider)[0]?.split(':') ?? []
     if (!address) throw new Error('wc-session')
-    return [address]
+    if (method === 'eth_requestAccounts' || method === 'eth_accounts') return [address]
+    if (!signing) throw new Error('read-only')
+    if (method === 'eth_chainId') return `0x${Number(chain).toString(16)}`
+    const answer = provider.request({method, params}, `eip155:${chain}`)
+    if (SIGNING.includes(method) && onPhone()) void walletAppLink(app).then(link => { if (link) window.location.href = link })
+    return answer
   }}}
 }
 
 /** Yeni eşleşme başlatır. `show` eşleşme adresini verir; cüzdan onaylayınca söz tamamlanır. */
-export async function pairWalletConnect(show: (uri: string) => void): Promise<void> {
+export async function pairWalletConnect(show: (uri: string) => void, signing = false): Promise<void> {
   const provider = await loadWalletConnect()
   if (provider.session) await provider.disconnect().catch(() => undefined)
   provider.on('display_uri', show)
   try {
-    await provider.connect({optionalNamespaces: {eip155: {chains: CHAINS.map(id => `eip155:${id}`), methods: ['personal_sign'], events: ['chainChanged', 'accountsChanged']}}})
+    await provider.connect({optionalNamespaces: {eip155: {chains: CHAINS.map(id => `eip155:${id}`), methods: signing ? ['eth_signTypedData_v4', 'personal_sign'] : ['personal_sign'], events: ['chainChanged', 'accountsChanged']}}})
   } finally { provider.removeListener('display_uri', show) }
   if (!accounts(provider).length) throw new Error('wc-session')
 }

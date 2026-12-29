@@ -1,0 +1,23 @@
+/* Cüzdan bağlantı satırı: işlem ekranının üstünde tek ince kutu. */
+html body #root .wlBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; padding: 9px 12px; border-radius: 10px; background: #0f121a; border: 1px solid rgba(255,255,255,.08); color: #aab6c4; font-size: 12.5px; }
+html body #root .wlBar p { margin: 0; min-width: 0; font-size: 12.5px; }
+html body #root .wlBar p b { color: #e7c25a; margin-right: 6px; }
+html body #root .wlBar span { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+html body #root .wlBar button { min-height: 0; margin: 0; padding: 7px 12px !important; border-radius: 8px; border: 1px solid rgba(255,255,255,.12) !important; background: transparent !important; box-shadow: none !important; color: #e8edf3 !important; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+html body #root .wlBar button.go { border: 0 !important; background: #2ebd85 !important; color: #06140e !important; }
+html body #root .wlBar button:disabled { opacity: .6; }
+html body #root .wlBar a { color: #e8edf3; }
+html body #root .wlBar .wlBad { width: 100%; color: #f6465d; }
+html body #root .wlList { margin: 10px 0 0; padding: 12px; border-radius: 10px; background: #0f121a; border: 1px solid rgba(255,255,255,.08); color: #e8edf3; }
+html body #root .wlList h3 { margin: 0 0 6px; font-size: 14px; }
+html body #root .wlList p { margin: 0; color: #8b98a8; font-size: 12.5px; }
+html body #root .wlList ul { margin: 0; padding: 0; list-style: none; }
+html body #root .wlList li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.06); }
+html body #root .wlList li div { display: grid; gap: 2px; min-width: 0; margin-right: auto; }
+html body #root .wlList li b { font-size: 13.5px; }
+html body #root .wlList li small { color: #8b98a8; font-size: 11.5px; }
+html body #root .wlList li i { font-style: normal; font-size: 11.5px; color: #f6465d; }
+html body #root .wlList li i[data-long] { color: #3b9bff; }
+html body #root .wlList li em { font-style: normal; font-weight: 700; font-size: 13px; color: #f6465d; white-space: nowrap; }
+html body #root .wlList li em[data-up] { color: #2ebd85; }
+html body #root .wlList li button { min-height: 0; margin: 0; padding: 6px 12px !important; border-radius: 8px; border: 1px solid rgba(255,255,255,.14) !important; background: transparent !important; box-shadow: none !important; color: #e8edf3 !important; font-size: 12px; font-weight: 700; white-space: nowrap; }
