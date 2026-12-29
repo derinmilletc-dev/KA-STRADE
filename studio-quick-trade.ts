@@ -135,12 +135,12 @@ export const marginCap = (demo: boolean, policyMax: unknown): number => demo ? 3
 export const leverageCap = (demo: boolean, policyMax: unknown): number => demo ? 50 : Math.min(Number(policyMax) >= 1 ? Math.floor(Number(policyMax)) : 3, 50)
 /** Teminat kaydırıcısı karekök ölçeklidir: küçük tutarlarda ince, büyüklerde hızlı ayar. */
 export const SLIDER_STEPS = 1000
-export const marginToSlider = (value: number): number => Math.round(SLIDER_STEPS * Math.sqrt((clampMargin(value) - MARGIN_MIN) / (MARGIN_UI_MAX - MARGIN_MIN)))
-export function marginFromSlider(position: number): number {
+export const marginToSlider = (value: number, max: number = MARGIN_UI_MAX): number => Math.round(SLIDER_STEPS * Math.min(1, Math.sqrt((clampMargin(value) - MARGIN_MIN) / Math.max(1, max - MARGIN_MIN))))
+export function marginFromSlider(position: number, max: number = MARGIN_UI_MAX): number {
   const ratio = Math.min(1, Math.max(0, position / SLIDER_STEPS))
-  const raw = MARGIN_MIN + (MARGIN_UI_MAX - MARGIN_MIN) * ratio * ratio
+  const raw = MARGIN_MIN + Math.max(0, max - MARGIN_MIN) * ratio * ratio
   const step = raw < 100 ? 1 : raw < 500 ? 5 : raw < 2500 ? 25 : 100
-  return clampMargin(Math.round(raw / step) * step)
+  return Math.min(clampMargin(ratio === 1 ? max : Math.round(raw / step) * step), max)
 }
 export const nearestChoice = (value: number, choices: readonly number[]): number =>
   choices.includes(value) ? value : choices.reduce((best, item) => Math.abs(item - value) < Math.abs(best - value) ? item : best, choices[0])
