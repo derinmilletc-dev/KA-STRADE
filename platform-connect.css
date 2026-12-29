@@ -1,0 +1,21 @@
+/* Ana sayfa platform seçimi: alttan açılan liste (bağlı hesabın boş sekmesinde onu açan tek satır). */
+html body #root main.v26App .mobileHome.mobileHome.mobileHome button.pcRow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;height:auto;min-height:52px;margin:0;padding:0 14px 0 16px;border:0;border-radius:14px;background:#111619;box-shadow:none;color:#f2f5f4;text-align:left;cursor:pointer}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome button.pcRow>b{font-size:15px;font-weight:600;color:#f2f5f4}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome button.pcRow>svg{width:18px;height:18px;flex:0 0 18px;color:#6b7780}
+html body #root main.v26App .mobileHome.mobileHome.mobileHome button.pcRow:active{background:#161d21}
+
+.pcBack{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6);animation:pcFade .18s ease-out both}
+.pcSheet{box-sizing:border-box;display:flex;flex-direction:column;width:min(480px,100%);max-height:88dvh;overflow-y:auto;padding:14px 20px calc(16px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:#111619;color:#f2f5f4;animation:pcUp .22s ease-out both}
+.pcSheet header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.pcSheet h2{margin:0;font-size:13px;font-weight:600;color:#8a949c}
+.pcSheet button.pcClose{display:flex;align-items:center;justify-content:center;width:34px;height:34px;min-height:34px;margin:0 -8px 0 0;padding:0;border:0;background:transparent;color:#8a949c;cursor:pointer}
+.pcClose svg{width:18px;height:18px}
+.pcSheet button.pcItem{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;flex:0 0 auto;margin:0;padding:0;border:0;border-top:1px solid #1e262b;border-radius:0;background:transparent;color:#f2f5f4;text-align:left;cursor:pointer}
+.pcItem>b{flex:1;min-width:0;font-size:16px;font-weight:600}
+.pcItem>small{font-size:12.5px;color:#8a949c}
+.pcItem>svg{width:18px;height:18px;flex:0 0 18px;color:#5d676e}
+.pcSheet button.pcItem:active>b{color:#34d399}
+@keyframes pcFade{from{opacity:0}}
+@keyframes pcUp{from{transform:translateY(20px);opacity:0}}
+@media (orientation:landscape) and (max-height:500px){.pcSheet button.pcItem{min-height:44px}}
+@media (prefers-reduced-motion:reduce){.pcBack,.pcSheet{animation:none}}
