@@ -680,7 +680,7 @@ export default function TestnetFirstApp() {
     if (window.location.pathname !== nextPath) window.history.pushState({},'', nextPath)
   },[])
 
-  const walletLinked = () => { try { return Boolean(localStorage.getItem('kt_hl_test_wallet')) } catch { return false } }
+  const walletLinked = () => { try { return Boolean(localStorage.getItem('kt_hl_wallet')) } catch { return false } }
   // Cüzdan: Canlı İşlem ekranı cüzdan seçili olarak açılır; bağlantı orada yapılır.
   const openWallet = () => { writeExchange('wallet'); navigate('master-trade'); window.history.replaceState({}, '', '/master-trade?tab=canli') }
   const memberAccess = useMemberAccess()
@@ -1204,7 +1204,7 @@ export default function TestnetFirstApp() {
             <button type="button" aria-label={item?.active ? `${title} bağlantısını aç` : label} onClick={open}>{item?.active ? 'Yönet' : 'Bağla'}<ChevronRight/></button>
           </div>)}
         <div className="cwsConnRow" data-state={walletLinked() ? 'ok' : 'off'}>
-          <span><b>Cüzdan</b><small>Hyperliquid test ağı · gerçek para yok</small><em>{walletLinked() ? 'Bağlı' : 'Bağlı değil'}</em></span>
+          <span><b>Cüzdan</b><small>Hyperliquid · gerçek para</small><em>{walletLinked() ? 'Bağlı' : 'Bağlı değil'}</em></span>
           <button type="button" aria-label="Cüzdanla işlem ekranını aç" onClick={openWallet}>{walletLinked() ? 'Aç' : 'Bağla'}<ChevronRight/></button>
         </div>
       </article>

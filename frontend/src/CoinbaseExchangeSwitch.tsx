@@ -5,7 +5,7 @@ export type Exchange = 'binance' | 'coinbase' | 'wallet'
 const OPTIONS: {id: Exchange; name: string; note: string}[] = [
   {id: 'binance', name: 'Binance', note: 'USDT-M Futures'},
   {id: 'coinbase', name: 'Coinbase', note: 'Futures · manuel'},
-  {id: 'wallet', name: 'Cüzdan', note: 'Deneme ağı'},
+  {id: 'wallet', name: 'Cüzdan', note: 'Hyperliquid'},
 ]
 
 /** Borsa seçici: aynı ekranlar, hangi borsanın arka planda çalışacağını seçer. Master Trade sekme çubuğuyla aynı görünüm. */

@@ -1,9 +1,9 @@
-// Canlı işlem ekranının cüzdan bağlantısı (Hyperliquid DENEME AĞI). Ekran Binance ile aynıdır (MasterManualTerminal);
+// Canlı işlem ekranının cüzdan bağlantısı (Hyperliquid, gerçek para). Ekran Binance ile aynıdır (MasterManualTerminal);
 // burada yalnız veriler ve emirler cüzdan borsasına bağlanır.
 import {useCallback, useEffect, useRef, useState, type ReactNode} from 'react'
 import MasterManualTerminal, {type CoinRow, type ManualOrder, type ProtectionChange} from './MasterManualTerminal'
 import * as hl from '../../wallet-trade'
-import {info} from '../../wallet-testnet-account'
+import {info} from '../../wallet-hl-account'
 import WalletPicker from '../../WalletPicker'
 import {endWalletConnect, onPhone, walletAppLink, walletConnectWallet} from '../../wallet-connect'
 import {currentLang} from '../../i18n'
@@ -18,9 +18,9 @@ function explain(error: unknown): Error {
   const known: [RegExp, string][] = [
     [/wc-session|session topic|no matching key/i, L('Cüzdan bağlantısı kapanmış. Çıkış yapıp yeniden bağla.', 'The wallet connection has closed. Disconnect and connect again.')],
     [/reject|denied|cancel/i, L('Cüzdanda onaylamadın.', 'You did not approve it in your wallet.')],
-    [/does not exist|must deposit/i, L('Bu cüzdanın deneme hesabında para yok. Önce deneme parası al.', 'This wallet has no funds on the test exchange. Get test money first.')],
+    [/does not exist|must deposit/i, L('Bu cüzdanın Hyperliquid hesabında para yok. Önce USDC yatır.', 'This wallet has no funds on Hyperliquid. Deposit USDC first.')],
     [/insufficient margin/i, L('Bakiye yetmiyor. Tutarı ya da kaldıracı küçült.', 'Not enough balance. Lower the amount or leverage.')],
-    [/could not immediately match/i, L('Deneme borsasında bu fiyattan karşı emir yok. Başka coin dene.', 'No matching order on the test exchange at this price. Try another coin.')],
+    [/could not immediately match/i, L('Bu fiyattan karşı emir yok. Tekrar dene.', 'No matching order at this price. Try again.')],
     [/minimum value/i, L(`İşlem büyüklüğü en az ${hl.MIN_ORDER} USDC olmalı.`, `Position size must be at least ${hl.MIN_ORDER} USDC.`)],
   ]
   return new Error(known.find(item => item[0].test(text))?.[1] ?? text.slice(0, 160))
@@ -39,7 +39,7 @@ export default function WalletLiveTerminal({symbol, exchangeSlot}: {symbol: stri
   const [message, setMessage] = useState('')
   const [appLink, setAppLink] = useState('')
   const [closing, setClosing] = useState('')
-  const [oneClick, setOneClick] = useState(() => { try { return window.localStorage.getItem('kt-wallet-one-click') === '1' } catch { return false } })
+  const [oneClick, setOneClick] = useState(() => { try { return window.localStorage.getItem('kt-wallet-live-one-click') === '1' } catch { return false } })
 
   useEffect(() => hl.watchEvmWallets(setWallets), [])
   useEffect(() => {
@@ -214,15 +214,15 @@ export default function WalletLiveTerminal({symbol, exchangeSlot}: {symbol: stri
   return <>
     <div className="mmtTopRow">{exchangeSlot}</div>
     {user && allowed ? <div className="wlBar" data-i18n-skip data-testid="wallet-bar">
-      <p><b>{L('Deneme ağı', 'Test network')}</b> {`${user.slice(0, 6)}…${user.slice(-4)}${free === null ? '' : ` · ${num(free)} USDC`}`}</p>
+      <p><b>Hyperliquid</b> {`${user.slice(0, 6)}…${user.slice(-4)}${free === null ? '' : ` · ${num(free)} USDC`}`}</p>
       <span>
-        {empty && <a href={hl.DRIP_URL} target="_blank" rel="noreferrer">{L('Deneme parası al', 'Get test money')}</a>}
+        {empty && <a href={hl.FUND_URL} target="_blank" rel="noreferrer">{L('Para yatır', 'Deposit')}</a>}
         <button type="button" onClick={leave}>{L('Çıkış', 'Disconnect')}</button>
       </span>
       {message && <p className="wlBad" role="status">{message}</p>}
     </div> : <div className="wlStart" data-i18n-skip data-testid="wallet-bar">
       <h3>{L('Cüzdanınla işlem aç', 'Trade with your wallet')}</h3>
-      <p>{L('Binance hesabı ya da API anahtarı gerekmez. Şimdilik deneme ağı: gerçek para kullanılmaz.', 'No Binance account or API key needed. Test network for now: no real money.')}</p>
+      <p>{L('Binance hesabı ya da API anahtarı gerekmez. Gerçek parayla işlem: Hyperliquid hesabında USDC olmalı.', 'No Binance account or API key needed. Real money: your Hyperliquid account needs USDC.')}</p>
       <ol>
         <li data-state={user ? 'done' : 'now'}><i>{user ? '✓' : '1'}</i><span><b>{L('Cüzdanını bağla', 'Connect your wallet')}</b><small>{user ? `${user.slice(0, 6)}…${user.slice(-4)}` : L('MetaMask, Trust Wallet ve benzeri', 'MetaMask, Trust Wallet and similar')}</small></span></li>
         <li data-state={user ? 'now' : undefined}><i>2</i><span><b>{L('İşlem izni ver', 'Allow trading')}</b><small>{L('Tek imza. Cüzdanından para çekilemez.', 'One signature. It cannot withdraw funds.')}</small></span></li>
@@ -237,9 +237,9 @@ export default function WalletLiveTerminal({symbol, exchangeSlot}: {symbol: stri
     {picking && <WalletPicker signing onClose={() => setPicking(false)} onLinked={linked}/>}
     <div ref={root}>
       <MasterManualTerminal
-        demo feed={feed} rows={rows} initialSymbol={coins.has(symbol) ? symbol : 'BTCUSDT'} livePrice={value => rows.find(item => item.symbol === value)?.price ?? null}
+        feed={feed} rows={rows} initialSymbol={coins.has(symbol) ? symbol : 'BTCUSDT'} livePrice={value => rows.find(item => item.symbol === value)?.price ?? null}
         positions={positions} plans={plans} orders={[]} available={free} ready={Boolean(user && allowed && rows.length)} blocker={blocker} autoRunning={false}
-        oneClick={oneClick} onOneClick={async value => { try { window.localStorage.setItem('kt-wallet-one-click', value ? '1' : '0') } catch { /* depolama kapalı */ } setOneClick(value) }}
+        oneClick={oneClick} onOneClick={async value => { try { window.localStorage.setItem('kt-wallet-live-one-click', value ? '1' : '0') } catch { /* depolama kapalı */ } setOneClick(value) }}
         onOrder={placeOrder} onClose={value => reduce(value, 1)} onProtection={protect} onCancelPending={cancelPending}
         onCloseTicket={planId => reduce(planId.slice(3), 1)} dailyLimit={null} onDailyLimit={async () => undefined}
         onReduce={(planId, percent) => reduce(planId.slice(3), percent / 100)} onTrail={async () => { throw new Error(L('Cüzdanda iz süren stop yok.', 'Trailing stop is not available.')) }}

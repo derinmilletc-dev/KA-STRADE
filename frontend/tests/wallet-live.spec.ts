@@ -32,7 +32,7 @@ test('same live screen trades through a wallet', async ({page}, testInfo) => {
     await route.fulfill({json: fixtures[path] ?? {}})
   })
   await mockAssistant(page).catch(() => undefined)
-  await page.route('https://api.hyperliquid-testnet.xyz/**', async route => {
+  await page.route('https://api.hyperliquid.xyz/**', async route => {
     const body = route.request().postDataJSON()
     if (route.request().url().endsWith('/exchange')) {
       sent.push(body.action)

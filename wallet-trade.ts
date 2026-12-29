@@ -1,16 +1,16 @@
-// Cüzdanla Hyperliquid işlemi. YALNIZ DENEME AĞI (testnet): gerçek para kullanılmaz.
+// Cüzdanla Hyperliquid işlemi. Ana ağ: GERÇEK PARA.
 // Kullanıcının anahtarı siteye gelmez. Cüzdan bir kez, yalnız emir verebilen (para çekemeyen) geçici bir işlem anahtarını onaylar.
 import {ExchangeClient, HttpTransport} from '@nktkas/hyperliquid'
 import {formatPrice, formatSize} from '@nktkas/hyperliquid/utils'
 import {createWalletClient, custom, getAddress} from 'viem'
 import {generatePrivateKey, privateKeyToAccount} from 'viem/accounts'
 
-import {info} from './wallet-testnet-account'
+import {info} from './wallet-hl-account'
 import type {EvmWallet} from './wallet-detect'
-export {account, type Account} from './wallet-testnet-account'
+export {account, type Account} from './wallet-hl-account'
 import type {Linked} from './wallet-account'
-// Test sayfasının cüzdan kaydı sanal hesaptan ayrıdır.
-const WALLET_KEY = 'kt_hl_test_wallet'
+// İşlem cüzdanının kaydı sanal hesaptan ayrıdır.
+const WALLET_KEY = 'kt_hl_wallet'
 export function linkedWallet(): Linked | null {
   try {
     const value = JSON.parse(localStorage.getItem(WALLET_KEY) ?? 'null') as Linked | null
@@ -21,7 +21,7 @@ export function linkWallet(value: Linked | null) {
   try { if (value) localStorage.setItem(WALLET_KEY, JSON.stringify(value)); else localStorage.removeItem(WALLET_KEY) } catch { /* depolama kapalı */ }
 }
 export {watchEvmWallets, connect, type EvmWallet} from './wallet-detect'
-export const DRIP_URL = 'https://app.hyperliquid-testnet.xyz/drip'
+export const FUND_URL = 'https://app.hyperliquid.xyz/trade'
 export const MIN_ORDER = 10
 export const MAX_LEVERAGE = 50
 const SLIPPAGE = 0.01
@@ -51,7 +51,7 @@ export async function book(coin: string): Promise<{bid: number; ask: number} | n
   return bid > 0 && ask >= bid ? {bid, ask} : null
 }
 
-const storeKey = (user: string) => `kt_hl_test_agent_${user.toLowerCase()}`
+const storeKey = (user: string) => `kt_hl_agent_${user.toLowerCase()}`
 type Saved = {key: `0x${string}`; until: number}
 function saved(user: string): Saved | null {
   try {
@@ -70,7 +70,7 @@ export async function authorized(user: string): Promise<boolean> {
   return agents.some(agent => agent.address.toLowerCase() === address)
 }
 
-const transport = () => new HttpTransport({isTestnet: true})
+const transport = () => new HttpTransport({isTestnet: false})
 
 export async function authorize(wallet: EvmWallet, user: `0x${string}`): Promise<void> {
   const key = generatePrivateKey()
