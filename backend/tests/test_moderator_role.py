@@ -186,6 +186,9 @@ def setup():
     # routers the OWNER inventory exercises must be included explicitly (this one used to answer 404, not 403).
     from app.premium_requests import admin_router as premium_admin_router
     application.include_router(premium_admin_router)
+    # Only the OWNER spend route: the whole assistant router would change what other suites sharing this fixture see.
+    from app.assistant_api import router as assistant_router
+    application.router.routes.extend(r for r in assistant_router.routes if r.path.endswith("/admin/spend"))
     for route in main.app.routes:
         if getattr(route, "path", "").startswith("/api/v22/admin/"):
             if not any(getattr(existing, "path", None) == route.path

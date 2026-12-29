@@ -34,12 +34,21 @@ def test_role_change_records_canonical_old_and_new_role(setup, initial_role, new
     rid = str(uuid.uuid4())
     result = client.patch("/api/v22/admin/users/customer/role",
                           headers={**headers("owner", "OWNER"), "x-request-id": rid},
-                          json={"role": new_role, "email": "private@example.test", "token": "private-token"})
+                          json={"role": new_role})
     assert result.status_code == 200
     assert pool.users["customer"]["auth_version"] == 2
     assert_audit(pool, "ROLE_CHANGED", "customer", {"role": initial_role}, {"role": new_role}, rid)
     assert pool.audits[0]["target_type"] == "USER"
     assert "private@example.test" not in str(pool.audits)
+
+
+def test_role_change_rejects_extra_fields_without_writing(setup):
+    client, pool = setup
+    result = client.patch("/api/v22/admin/users/customer/role", headers=headers("owner", "OWNER"),
+                          json={"role": "MODERATOR", "email": "private@example.test", "token": "private-token"})
+    assert result.status_code == 422
+    assert pool.users["customer"]["security"]["role"] == "CUSTOMER"
+    assert pool.audits == []
 
 
 @pytest.mark.parametrize("method,initial,action,final", [
