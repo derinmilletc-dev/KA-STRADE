@@ -1,6 +1,6 @@
-"""Demo Kais Long: canlıdaki Kais Long kurallarının Binance Demo karşılığı (bayrakla açılır, varsayılan KAPALI).
+"""Demo Kais Long: canlıdaki Kais Long kurallarının Binance Demo karşılığı (varsayılan AÇIK, bayrakla kapatılır).
 
-Bayrak `PROTREBOT_DEMO_KAIS_LONG_LIKE_LIVE` kapalıyken Demo'nun eski davranışı birebir aynı kalır. Açıkken Demo:
+Bayrak `PROTREBOT_DEMO_KAIS_LONG_LIKE_LIVE` `false` yapılırsa Demo'nun eski davranışı birebir aynı kalır. Açıkken Demo:
   * canlıdaki gibi günlük hacme göre sıralı coin listesiyle (varsayılan 40) taranır,
   * canlıdaki sinyal yolunu kullanır (30 dk sinyal, yalnız LONG, güven >= 86, 15 dk momentum, SHORT filtresi),
   * miktarı canlıdaki gibi bakiye x risk yüzdesinden hesaplar (3x, işlem başı %30 / toplam %80 teminat, sistem tavanları),
@@ -44,7 +44,7 @@ CONTEXT: ContextVar[dict[str, Any] | None] = ContextVar("demo_kais_long_context"
 
 
 def enabled() -> bool:
-    value = os.getenv(FLAG, "false").strip().lower()
+    value = os.getenv(FLAG, "true").strip().lower()
     if value in {"false", "0", "no", "off", ""}:
         return False
     if value in {"true", "1", "yes", "on"}:
