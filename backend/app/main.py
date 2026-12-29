@@ -167,7 +167,6 @@ CHART_MIN_ANALYSIS_CANDLES = 30
 SCAN_CACHE: dict[tuple[int, str], tuple[float, list]] = {}
 ANALYSIS_UNIVERSE_CACHE: dict[str, tuple[float, list[dict]]] = {}
 CANDLE_CACHE: dict[tuple[str, str, int], tuple[int, list[dict]]] = {}
-CANDLE_CACHE_ENTRIES = 1500  # ziyaretçi ya da üye her pariteyi gezse de bellek sınırlı kalır
 CANDLE_INFLIGHT: dict[tuple[str, str, int], asyncio.Lock] = {}
 CONSENSUS_CACHE: dict[str, tuple[float, dict]] = {}
 GUARD_CACHE: dict[str, tuple[float, dict]] = {}
@@ -2236,7 +2235,7 @@ async def fetch_candles(symbol: str, interval: str, limit: int, *, chart_only: b
         ]
         if int(time.time() // interval_seconds) == candle_bucket:
             CANDLE_CACHE[key] = (candle_bucket, result)
-            while len(CANDLE_CACHE) > CANDLE_CACHE_ENTRIES:
+            while len(CANDLE_CACHE) > 1500:  # ziyaretçi ya da üye her pariteyi gezse de bellek sınırlı kalır
                 del CANDLE_CACHE[next(iter(CANDLE_CACHE))]
         return result
 
