@@ -1,4 +1,5 @@
 import {useEffect, useState, type ReactNode} from 'react'
+import {isGuest, requireLogin} from './guest-mode'
 import {createPortal} from 'react-dom'
 import {Bell, X} from 'lucide-react'
 import CoinPlanChart, {type PlanLine} from './CoinPlanChart'
@@ -71,7 +72,7 @@ export default function CoinDetailPhone({symbol, display, price, interval, row, 
           {plan.targets.map((value, index) => <div key={index} data-tone="up"><dt>{`${index + 1}. hedef`}</dt><dd>{priceText(value)}</dd><em>{away(value)}</em></div>)}
         </dl></> : <p className="cdMuted">{side === 'BEKLE' ? 'Yön netleşince giriş, stop ve hedef burada görünür.' : 'Bu yönde hazır bir plan henüz yok.'}</p>}
       <div className="cdActions">
-        <button type="button" className="cdButton" onClick={() => setAlarm(true)}><Bell aria-hidden="true"/>Alarm kur</button>
+        <button type="button" className="cdButton" onClick={() => { if (isGuest()) { requireLogin(); return } setAlarm(true) }}><Bell aria-hidden="true"/>Alarm kur</button>
         {onPaper && <button type="button" className="cdButton cdPrimary" onClick={onPaper}>Paper işlem aç</button>}
       </div>
       <small className="cdMuted">Hesaplanmış bir öneri değildir; emir göndermez.</small>

@@ -1,3 +1,4 @@
+import GuestAuthButtons from './GuestAuthButtons'
 import Greeting from './Greeting'
 import {currentLang} from './i18n'
 import { Fragment, lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -1100,7 +1101,7 @@ export default function TestnetFirstApp() {
           <footer className="v26NotificationFoot"><button type="button" onClick={() => {setNotificationsOpen(false);navigate('setup')}}><Settings/><span>Bildirim ayarları</span><ChevronRight/></button></footer>
           </section>}
         </div>}
-        <div className="v26HeaderProfileSlot">{isGuest() && <button type="button" className="guestLogin" data-i18n-skip onClick={requireLogin}>{currentLang() === 'en' ? 'Sign in' : 'Giriş yap'}</button>}</div>
+        <div className="v26HeaderProfileSlot">{isGuest() && <GuestAuthButtons/>}</div>
       </div>
     </header>
     {view !== 'billing' && <FoundingResume onBilling={() => navigate('billing')}/>}

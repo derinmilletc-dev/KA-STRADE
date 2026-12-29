@@ -29,7 +29,7 @@ async function prepare(page: Page, size: {width: number; height: number}) {
 /** Sunucuya giden, ziyaretçiye ait olmaması gereken istekler. */
 const memberCalls = (api: string[]) => api.filter(call => /\/api\//.test(call) && !call.includes('/api/public/guest/') && !call.endsWith('/api/health') && !call.includes('client-errors') && !call.includes('/api/v2/networks/'))
 const sheet = (page: Page) => page.getByRole('dialog', {name: 'Giriş gerekli'})
-const loginButton = (page: Page) => page.locator('button.guestLogin:visible').first()
+const loginButton = (page: Page) => page.locator('button.guestLogin:not(.guestRegister):visible').first()
 
 /** "Giriş yap" ekranın içinde ve üstüne hiçbir şey binmiyor. */
 async function expectLoginFits(page: Page) {
@@ -195,4 +195,59 @@ test('sunucu ziyaretçi uçlarını bilmiyorsa giriş sayfasına düşer', async
   await page.route(/\/api\/public\/guest\//, route => route.fulfill({status: 401, json: {detail: 'Oturum gerekli.'}}))
   await page.goto('/')
   await expect(page).toHaveURL(/\/login$/)
+})
+
+test('Briefs sırası: BTC, Altın, Nvidia, ETH, sonra diğerleri', async ({page}) => {
+  await prepare(page, {width: 390, height: 844})
+  const market = (symbol: string, volume: number, category?: string) => ({symbol, display: `${symbol.replace('USDT', '')}/USDT`, price: 100, change: 1, volume, ...(category ? {category} : {})})
+  await page.route(/\/api\/public\/guest\/markets/, route => route.fulfill({json: [market('SOLUSDT', 900), market('ETHUSDT', 800), market('BTCUSDT', 700), market('XRPUSDT', 600),
+    market('XAGUSDT', 500, 'TRADFI'), market('NVDAUSDT', 400, 'TRADFI'), market('XAUUSDT', 300, 'TRADFI')]}))
+  await page.route(/\/api\/public\/guest\/klines/, route => route.fulfill({json: previewCandles('BTCUSDT', Date.now())}))
+  await page.goto('/')
+  const names = page.locator('.hcoins li span b')
+  await expect(names).toHaveText(['BTC', 'XAU', 'NVDA', 'ETH', 'SOL', 'XRP', 'XAG'])
+  await page.locator('.hcoins').scrollIntoViewIfNeeded()
+  await page.screenshot({path: 'test-results/guest-briefs.png'})
+})
+
+test('ziyaretçi coin analizini ve stüdyoyu görür; çizim giriş ister', async ({page}) => {
+  test.setTimeout(90000)
+  const api = await prepare(page, {width: 390, height: 844})
+  await page.goto('/analist?coin=ETHUSDT')
+  await expect(page.locator('.apDetailHead')).toBeVisible()
+  await page.waitForTimeout(1500)
+  await expect(page.locator('.apPage')).not.toContainText(/Üyelik yetkisi|analiz açılmadı|Analiz açılamadı/)
+  await expect(page.getByRole('button', {name: 'Tekrar dene'})).toHaveCount(0)
+  await expect(page.locator('button.guestRegister:visible')).toBeVisible()
+  await page.screenshot({path: 'test-results/guest-coin.png'})
+  await page.getByRole('button', {name: 'Alarm kur'}).first().click()
+  await page.waitForTimeout(400)
+  await expect(sheet(page)).toBeVisible()
+  await page.goto('/analist?coin=ETHUSDT')
+  await page.locator('.apStudioMini').click()
+  await expect(sheet(page)).toHaveCount(0)
+  await page.setViewportSize({width: 844, height: 390})
+  await expect(page.locator('.masterReferenceAnalysis')).toBeVisible()
+  await page.waitForTimeout(1500)
+  await page.screenshot({path: 'test-results/guest-coin-studio.png'})
+  await page.getByRole('button', {name: 'Trend çizgisi', exact: true}).click()
+  await expect(sheet(page)).toBeVisible()
+  await sheet(page).getByRole('button', {name: 'Gezmeye devam et'}).click()
+  await page.getByRole('button', {name: 'Grid paneli'}).click()
+  await expect(sheet(page)).toBeVisible()
+  await page.screenshot({path: 'test-results/guest-coin-studio-draw.png'})
+  expect(memberCalls(api).filter(call => !call.startsWith('GET'))).toEqual([])
+})
+
+test('menüden KAIS coin ve Manage Me üyelik ister', async ({page}) => {
+  await prepare(page, {width: 390, height: 844})
+  await page.goto('/')
+  for (const name of ['KAIS Coin', 'Manage Me']) {
+    await page.locator('.v26MobileBottomNav').getByRole('button', {name: 'Menü'}).click()
+    await page.getByRole('button', {name}).click()
+    await expect(sheet(page), name).toBeVisible()
+    await sheet(page).getByRole('button', {name: 'Gezmeye devam et'}).click()
+    await expect(sheet(page)).toHaveCount(0)
+    await expect(page.locator('.kaisPage')).toHaveCount(0)
+  }
 })
