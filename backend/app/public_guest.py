@@ -86,6 +86,7 @@ def build_router(
     universe: Callable[[str, int], Awaitable[dict]],
     intervals: frozenset[str],
     scan_intervals: frozenset[str],
+    calendar: Callable[[int], dict] | None = None,
     gate: GuestGate | None = None,
 ) -> APIRouter:
     router = APIRouter()
@@ -133,5 +134,13 @@ def build_router(
         # Tek tarama boyu: farklı limit istemek yeni bir tarama başlatamaz.
         result = await universe(interval, UNIVERSE_SCAN_LIMIT)
         return {**result, "results": result.get("results", [])[:limit]}
+
+    @router.get(PREFIX + "market-calendar")
+    async def guest_calendar(request: Request, days: int = Query(21, ge=1, le=60)) -> dict:
+        """Herkese açık makro takvim (FOMC, enflasyon, istihdam): üyedekiyle aynı liste."""
+        guard.check_ip(client_ip(request))
+        if calendar is None:
+            raise HTTPException(404, "Takvim yok.")
+        return calendar(days)
 
     return router

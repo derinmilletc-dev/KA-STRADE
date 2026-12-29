@@ -31,6 +31,7 @@ from .kais_tts import router as speech_router
 from .chart_ai_api import router as chart_ai_router, shutdown_chart_ai
 from .instagram_showcase import router as instagram_showcase_router
 from .public_guest import PREFIX as GUEST_PREFIX, build_router as build_guest_router
+from . import market_events
 from .public_ticker import router as public_ticker_router
 from .chart_ai_maintenance import chart_ai_maintenance_loop
 from .browser_security import (
@@ -1771,6 +1772,7 @@ app.include_router(build_guest_router(
     universe=lambda interval, limit: analysis_universe(interval, limit),
     intervals=frozenset(CHART_INTERVAL_SECONDS),
     scan_intervals=frozenset(ALLOWED_INTERVALS),
+    calendar=lambda days: market_events.calendar(datetime.now(timezone.utc), days=days),
 ))
 app.include_router(binance_demo_router)
 app.include_router(v21_demo_router)

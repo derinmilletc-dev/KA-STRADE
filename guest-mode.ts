@@ -36,7 +36,7 @@ export function takeReturn(currentPath: string): string | null {
   } catch { return null }
 }
 
-const PUBLIC_MARKET = /^\/api\/(markets$|klines\/|analysis\/|analysis-universe$)/
+const PUBLIC_MARKET = /^\/api\/(markets$|klines\/|analysis\/|analysis-universe$|v22\/market-calendar$)/
 
 /** Ziyaretçi üyenin uygulamasının aynısını görür. Ağ katında: piyasa verisi ziyaretçi ucundan gelir,
  *  üye/hesap istekleri sunucuya hiç gitmez, bir şey değiştirmek isteyen istek giriş penceresini açar. */
@@ -48,7 +48,7 @@ export function installGuestFetch(): void {
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
     if (url.pathname === '/api/health' || url.pathname.includes('client-errors')) return online(input, init)
     if (method === 'GET' && PUBLIC_MARKET.test(url.pathname)) {
-      url.pathname = url.pathname.replace('/api/', '/api/public/guest/')
+      url.pathname = url.pathname.replace('/api/v22/', '/api/').replace('/api/', '/api/public/guest/')
       return online(url.toString(), init)
     }
     if (method !== 'GET' && method !== 'HEAD') requireLogin()

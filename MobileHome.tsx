@@ -18,6 +18,7 @@ import type {Exchange} from './frontend/src/CoinbaseExchangeSwitch'
 import './mobile-home.css'
 import './home-simple.css'
 import {homeCache} from './home-cache'
+import {isGuest, requireLogin} from './guest-mode'
 
 // Telefon ana sayfası (<=700px). Tek ekran, kaydırma yok: selam, canlı/demo bakiye, abonelik durumu,
 // piyasa ve öne çıkan fırsat. Sayfalar arası geçiş alttaki menüden yapılır.
@@ -236,7 +237,7 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
     <b>{t.platforms}</b>
     <button type="button" onClick={() => onNavigate(target === 'demo' ? 'demo-connect' : 'setup')}><span>Binance</span><em><ChevronRight aria-hidden="true"/></em></button>
     {target === 'live' && <button type="button" onClick={() => setSoon(true)}><span>Coinbase</span><em aria-live="polite">{soon ? t.soon : <ChevronRight aria-hidden="true"/>}</em></button>}
-    {(target === 'demo' || (!liveReady && !demoReady && !coinbaseReady)) && <button type="button" onClick={() => setPicking(true)}><span>{t.wallet}</span><em aria-live="polite">{walletError ? t.walletFail : t.walletNote}<ChevronRight aria-hidden="true"/></em></button>}
+    {(target === 'demo' || (!liveReady && !demoReady && !coinbaseReady)) && <button type="button" onClick={() => isGuest() ? requireLogin() : setPicking(true)}><span>{t.wallet}</span><em aria-live="polite">{walletError ? t.walletFail : t.walletNote}<ChevronRight aria-hidden="true"/></em></button>}
   </div>
 
   return <section ref={page} className="mobileHome" aria-label={t.home} data-i18n-skip="">

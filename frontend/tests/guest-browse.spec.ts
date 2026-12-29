@@ -19,6 +19,7 @@ async function prepare(page: Page, size: {width: number; height: number}) {
     if (guest.startsWith('klines/')) return route.fulfill({json: previewCandles(guest.split('/')[1], Date.now())})
     if (guest.startsWith('analysis/')) return route.fulfill({json: previewAnalysis(guest.split('/')[1])})
     if (guest === 'analysis-universe') return route.fulfill({json: {results: []}})
+    if (guest === 'market-calendar') return route.fulfill({json: {covered: true, items: [{kind: 'fomc', name: 'FOMC', at: new Date(Date.now() + 172_800_000).toISOString(), minutes: 2880}]}})
     if (url.pathname === '/api/health') return route.fulfill({json: {status: 'ok'}})
     return route.fulfill({status: 401, json: {detail: 'Oturum gerekli.'}})
   })
@@ -42,7 +43,7 @@ async function expectLoginFits(page: Page) {
       const style = getComputedStyle(other), rect = other.getBoundingClientRect()
       return style.backdropFilter !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.left < box.right - 2 && rect.right > box.left + 2 && rect.top < box.bottom - 2 && rect.bottom > box.top + 2
     })
-    return !covered && free && box.left >= 0 && box.right <= window.innerWidth && button.scrollWidth <= button.clientWidth
+    return !covered && free && box.left >= 0 && box.right <= window.innerWidth - 8 && button.scrollWidth <= button.clientWidth
   }), {message: new URL(page.url()).pathname}).toBe(true)
 }
 
@@ -95,6 +96,33 @@ test('alt menü ve menü üyedekiyle aynı; Kais, Performans ve Manage Me giriş
   await page.getByRole('button', {name: 'Manage Me'}).click()
   await expect(sheet(page)).toBeVisible()
   expect(memberCalls(api)).toEqual([])
+})
+
+test('ana sayfa üyedekiyle aynı: takvim görünür, platform bağlama ve demo giriş ister', async ({page}) => {
+  test.setTimeout(90000)
+  const api = await prepare(page, {width: 390, height: 844})
+  await page.goto('/')
+  const home = page.locator('.mobileHome')
+  await expect(home.locator('.hmCal')).toBeVisible()
+  await expect(home).not.toContainText(/alınamıyor|üyelikle açılır|okunamadı/)
+  await page.screenshot({path: 'test-results/guest-home.png'})
+  for (const name of ['Binance', 'Demo işlem', 'Demo hesap']) {
+    await home.getByRole('button', {name}).first().click()
+    await expect(sheet(page), name).toBeVisible()
+    await sheet(page).getByRole('button', {name: 'Gezmeye devam et'}).click()
+  }
+  await home.getByRole('button', {name: 'Canlı işlem'}).click()
+  await expect.poll(() => new URL(page.url()).search).toBe('?tab=analiz')
+  expect(memberCalls(api)).toEqual([])
+})
+
+test('eski sunucu takvim vermezse ana sayfada hata yazısı olmaz', async ({page}) => {
+  await prepare(page, {width: 390, height: 844})
+  await page.route(/guest\/market-calendar/, route => route.fulfill({status: 401, json: {}}))
+  await page.goto('/')
+  await expect(page.locator('.mobileHome .khCard').first()).toBeVisible()
+  await expect(page.locator('.mobileHome .hmCal')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/$/)
 })
 
 test('giriş düğmesi pencereyi açar; giriş sonrası dönülecek ekran saklanır', async ({page}) => {

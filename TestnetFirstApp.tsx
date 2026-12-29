@@ -24,7 +24,6 @@ import {marketDataResponseError} from './master-trade-data-error'
 import {parseRequiredMarketQuotes} from './master-market-data'
 import {useMemberAccess} from './premium-access'
 import {GUEST_VIEWS, isGuest, requireLogin} from './guest-mode'
-import GuestHome from './GuestHome'
 import MobileMenu from './MobileMenu'
 import './cws.css'
 import './setup-conn.css'
@@ -1112,8 +1111,7 @@ export default function TestnetFirstApp() {
       <div>{view !== 'support' && <small>WORKSPACE</small>}<h1>{view === 'risk' ? 'Risk Kasası' : view === 'scanner' ? 'Scanner' : view === 'performance' ? 'Performance' : view === 'ops' ? 'Bulut Operasyon ve Kanıt Merkezi' : view === 'support' ? 'Destek' : view === 'pricing' ? 'Plans & Pricing' : view === 'billing' ? 'Billing & Subscription' : view === 'master-trade' ? 'Master Trade' : 'Ayarlar'}</h1><p>{view === 'risk' ? 'Risk limiti, pozisyon boyutu ve koruma ayarları.' : view === 'scanner' ? 'Piyasadaki uygun adayları ve sinyalleri tara.' : view === 'performance' ? 'İşlem sonuçlarını, PnL ve risk ölçümlerini incele.' : view === 'ops' ? 'Otonom taramanın son kararı, pozisyonlar ve yeniden başlatmaya dayanıklı PostgreSQL kanıt defteri.' : view === 'support' ? '' : view === 'pricing' || view === 'billing' ? 'Planını seç, ödemeni yap, erişimini takip et.' : ''}</p></div>
     </section>}
 
-    {view === 'dashboard' && phoneLayout && isGuest() && <GuestHome onStudio={() => { navigate('master-trade'); window.history.replaceState({}, '', '/master-trade?tab=analiz') }} onCoin={symbol => { if (symbol) setSymbol(symbol); navigate('analyst') }}/>}
-    {view === 'dashboard' && phoneLayout && !isGuest() && <MobileHome onNavigate={target => { if (target === 'demo-connect') { openDemoConnection(); return } navigate(target); if (target === 'master-trade') window.history.replaceState({}, '', '/master-trade?tab=canli') }} onCoin={symbol => { navigate('analyst'); if (symbol) window.history.replaceState({}, '', `${window.location.pathname}?coin=${encodeURIComponent(symbol)}`) }}/>}
+    {view === 'dashboard' && phoneLayout && <MobileHome onNavigate={target => { if (target === 'demo-connect') { if (isGuest()) requireLogin(); else openDemoConnection(); return } navigate(target); if (target === 'master-trade') window.history.replaceState({}, '', isGuest() ? '/master-trade?tab=analiz' : '/master-trade?tab=canli') }} onCoin={symbol => { navigate('analyst'); if (symbol) window.history.replaceState({}, '', `${window.location.pathname}?coin=${encodeURIComponent(symbol)}`) }}/>}
     {view === 'dashboard' && !phoneLayout && <section className="v26Dashboard" aria-labelledby="dashboard-title">
       <header className="v26DashboardHero"><div><h1 id="dashboard-title"><span className="dashboardTitlePlain">İşlem</span>{' '}<span className="dashboardTitleGradient">Terminali</span></h1><p>Bir çalışma alanı seçin.</p></div><Greeting/></header>
       <MarketCalendarStrip onOpen={() => navigate('analyst')}/>

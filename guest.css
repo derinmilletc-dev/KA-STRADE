@@ -10,20 +10,12 @@
 html body #root main.v26App.v26App .v26Header :is(.v26HeaderProfileSlot,.masterTradeProfileSlot) button.guestLogin,
 html body #root main.v26App.v26App :is(.v26HeaderProfileSlot,.masterTradeProfileSlot) button.guestLogin{position:static!important;min-width:max-content!important;max-width:none!important;transform:none!important;flex:0 0 auto!important;align-self:center!important;width:auto!important;height:34px!important;min-height:34px!important;margin:0;padding:0 14px!important;border:0!important;border-radius:999px!important;background:#0a84ff!important;box-shadow:none!important;color:#fff!important;font-size:13px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}
 /* Ziyaretçi: hesaba ait parçalar yok, giriş düğmesi tam sığar. */
-#root .guestHome{display:flex!important;flex-direction:column;gap:10px;height:auto!important;overflow:visible!important}
-#root .guestHome .guestStudio{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 14px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:#14171b;color:#f2f2f7;text-align:left;cursor:pointer}
-#root .guestHome .guestStudio > svg{flex:none;width:20px;height:20px;color:#3ddc97}
-#root .guestHome .guestStudio span{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
-#root .guestHome .guestStudio b{font-size:15px}
-#root .guestHome .guestStudio small{font-size:12px;color:#8e8e93}
-#root .guestHome .guestJoin{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:#14171b;text-align:center}
-#root .guestHome .guestJoin p{margin:0;font-size:13px;color:#aeb4bb}
-#root .guestHome .guestJoin button{min-height:44px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
 /* Düğmeyi taşıyan yuva, yazı kadar genişler (profil resmi için ayrılan dar kutu kırpmasın). */
 html body #root main.v26App.v26App .v26Header :is(.v26HeaderProfileSlot,.masterTradeProfileSlot):has(.guestLogin),
 html body #root main.v26App.v26App :is(.v26HeaderProfileSlot,.masterTradeProfileSlot):has(.guestLogin){width:auto!important;min-width:max-content!important;max-width:none!important;height:auto!important;flex:0 0 auto!important;transform:none!important;overflow:visible!important;background:none!important;border:0!important;box-shadow:none!important;margin-left:auto}
-html body #root main.v26App.v26App .guestHome .guestJoin button{display:block!important;width:100%!important;min-height:46px!important;border:0!important;border-radius:12px!important;background:#0a84ff!important;color:#fff!important}
 /* Analiz ekranında ana başlıktan kalan boş, bulanık kare "Giriş yap"ın üstüne biniyordu. */
 html body #root:not(#uh1):not(#uh2) > main.v26App.v26App:has(.masterTradeProfileSlot .guestLogin) > header.v26Header.v26HomeHeader.v26HomeHeader{display:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;visibility:hidden!important}
 /* Analiz ekranında düğme sağ kenara yapışmasın (profil resmi için verilen 10px kaydırma burada geçersiz). */
 html body #root:not(#uh1):not(#uh2) > main.v26App.workspaceRoute .masterReferenceAnalysis .masterTradeProfileSlot:has(.guestLogin){left:0!important}
+/* "Giriş yap" sağ kenara yapışmasın: kartlarla aynı hizada dursun. */
+html body #root:not(#uh1):not(#uh2) > main.v26App.v26App > header.v26Header.v26HomeHeader .v26HeaderActions:has(button.guestLogin){padding-right:10px!important;box-sizing:border-box!important}

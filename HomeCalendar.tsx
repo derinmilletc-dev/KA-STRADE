@@ -5,6 +5,7 @@ import {currentLang} from './i18n'
 import {useEventAlert} from './MarketCalendar'
 import {countdown, dayLabel, downloadIcs, expectations, fetchCalendar, kindName, kindWhy, timeLabel, urgency, type CalendarItem} from './market-calendar'
 import {homeCache} from './home-cache'
+import {isGuest} from './guest-mode'
 
 const NAMES = {
   fomc: {tr: 'Fed faiz kararı', en: 'Fed interest rate decision'},
@@ -46,6 +47,8 @@ export default function HomeCalendar({onUpgrade}: {onUpgrade: () => void}) {
     : state === 'error' ? L('Takvim şu an alınamıyor.', 'The calendar is unavailable right now.')
     : state === 'loading' ? L('Takvim yükleniyor…', 'Loading calendar…')
     : items.length ? '' : L('Yaklaşan önemli açıklama yok.', 'No major releases coming up.')
+  // Sunucu ziyaretçiye takvim vermiyorsa (henüz güncellenmemiş kurulum) boş kart ya da hata yazısı gösterilmez.
+  if (isGuest() && state !== 'ok') return null
   return <>
     <section className="mhOpp khCard hmCal" aria-label={title}>
       <header><b>{title}</b>

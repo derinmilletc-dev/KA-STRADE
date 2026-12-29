@@ -85,3 +85,10 @@ def test_guest_reads_stop_earlier_than_member_analysis():
     from app import public_market_data as data
 
     assert data.GUEST_WEIGHT_CEILING < data.ANALYSIS_WEIGHT_CEILING
+
+
+def test_visitor_gets_the_public_calendar():
+    web = TestClient(main.app)
+    body = web.get("/api/public/guest/market-calendar?days=21").json()
+    assert set(body) >= {"items", "covered"}
+    assert web.get("/api/public/guest/market-calendar?days=999").status_code == 422
