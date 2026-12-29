@@ -643,6 +643,7 @@ export default function TestnetFirstApp() {
   const marketPickerRef = useRef<HTMLDivElement>(null)
   const headerScrollYRef = useRef(0)
   const unreadNotifications = notifications.filter(item => !item.read).length
+  const notificationGroups = useMemo(() => groupNotifications(notifications),[notifications])
   const selectedMarket = markets.find(market => market.symbol === symbol)
   const reactionArea = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -794,11 +795,14 @@ export default function TestnetFirstApp() {
     } catch {}
   }
 
-  const refreshNotifications = async () => {
-    if (notificationController.current || notificationReadInFlight.current) return
+  // silent: arka plan yoklaması. Liste yüklendikten sonra ekranı 'yükleniyor'a çevirmez, kaydırma bölünmez.
+  const refreshNotifications = async (silent = false) => {
+    if (notificationReadInFlight.current) return
+    const showLoading = !silent || !notificationLoaded.current
+    if (notificationController.current) { if (!silent) setNotificationState('loading'); return }
     const controller = new AbortController()
     notificationController.current = controller
-    setNotificationState('loading')
+    if (showLoading) setNotificationState('loading')
     try {
       const headers = new Headers(); const token = userSessionToken(); if (token) headers.set('Authorization',`Bearer ${token}`)
       let items: ReturnType<typeof notificationItems> | null = null
@@ -823,8 +827,11 @@ export default function TestnetFirstApp() {
       if (controller.signal.aborted) return
       const cleared = readNotificationCleared()
       items = items.filter(item => !notificationWasCleared(item,cleared))
-      notificationItemsRef.current = items
-      setNotifications(items)
+      // Değişen bir şey yoksa listeyi yeniden çizme.
+      if (JSON.stringify(items) !== JSON.stringify(notificationItemsRef.current)) {
+        notificationItemsRef.current = items
+        setNotifications(items)
+      }
       notificationLoaded.current = true
       setNotificationError(''); setNotificationErrorCode('')
       setNotificationState(items.length ? 'data' : 'empty')
@@ -844,7 +851,7 @@ export default function TestnetFirstApp() {
     void refreshConnectionStatus()
     void refreshNotifications()
     const timer = window.setInterval(() => void refresh(),60000)
-    const notificationTimer = window.setInterval(() => void refreshNotifications(),10000)
+    const notificationTimer = window.setInterval(() => void refreshNotifications(true),10000)
     const openExchangeSettings = () => navigate('setup')
     window.addEventListener('protrebot-open-exchange-settings', openExchangeSettings)
     return () => {
@@ -1070,12 +1077,12 @@ export default function TestnetFirstApp() {
         <div className="v26Notifications" ref={notificationRef}>
           <button className={`v26NotificationButton${unreadNotifications ? ' hasUnread' : ''}`} type="button" aria-label={`Bildirimler${unreadNotifications ? `, ${unreadNotifications} okunmamış` : ''}`} aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(open => !open)}><Bell/>{unreadNotifications > 0 && <span className="v26NotificationBadge">{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>}</button>
           {notificationsOpen && <section className="v26NotificationPanel" role="dialog" aria-label="Bildirimler" data-state={notificationState} aria-busy={notificationState === 'loading' || notificationReadBusy}>
-            <header><div><h2>Bildirimler</h2></div><div><button type="button" aria-label="Bildirimleri yenile" title="Bildirimleri yenile" disabled={notificationState === 'loading' || notificationReadBusy} onClick={() => void refreshNotifications()}><RefreshCw/></button>{unreadNotifications > 0 && <button type="button" disabled={notificationReadBusy} onClick={() => void markAllNotificationsRead()}>Tümü okundu</button>}{notifications.length > 0 && <button type="button" className={`v26NotificationClear${notificationClearArmed ? ' armed' : ''}`} aria-label="Bildirimleri temizle" disabled={notificationReadBusy} onClick={() => {if (notificationClearArmed) {setNotificationClearArmed(false);void clearNotifications()} else setNotificationClearArmed(true)}}><Trash2/>{notificationClearArmed ? 'Silinsin mi?' : 'Temizle'}</button>}</div></header>
-            {notificationState === 'loading' && <div className="v26NotificationSkeleton" aria-hidden="true"><i/><i/></div>}
+            <header><div><h2>Bildirimler</h2></div><div><button type="button" aria-label="Bildirimleri yenile" title="Bildirimleri yenile" disabled={notificationState === 'loading' || notificationReadBusy} onClick={() => void refreshNotifications()}><RefreshCw/></button>{unreadNotifications > 0 && <button type="button" className="v26NotificationReadAll" disabled={notificationReadBusy} onClick={() => void markAllNotificationsRead()}>Tümü okundu</button>}{notifications.length > 0 && <button type="button" className={`v26NotificationClear${notificationClearArmed ? ' armed' : ''}`} aria-label="Bildirimleri temizle" disabled={notificationReadBusy} onClick={() => {if (notificationClearArmed) {setNotificationClearArmed(false);void clearNotifications()} else setNotificationClearArmed(true)}}><Trash2/>{notificationClearArmed ? 'Silinsin mi?' : 'Temizle'}</button>}</div></header>
+            {notificationState === 'loading' && !notifications.length && <div className="v26NotificationSkeleton" aria-hidden="true"><i/><i/></div>}
             {notificationState === 'loading' && <div className="v26NotificationEmpty" role="status"><RefreshCw className="spin"/><b>{notificationLoaded.current ? 'Bildirimler güncelleniyor…' : 'Bildirimler yükleniyor…'}</b></div>}
             {notificationState === 'error' && <div className="v26NotificationStatus" role="alert"><b>{notificationError}</b><button type="button" onClick={() => void refreshNotifications()}>YENİDEN DENE</button>{notificationErrorCode && <small>Hata kodu: {notificationErrorCode}</small>}</div>}
             {notificationReadError && <div className="v26NotificationStatus" role="alert"><b>{notificationReadError}</b></div>}
-            {notifications.length ? <div className="v26NotificationList">{groupNotifications(notifications).map(group => {
+            {notifications.length ? <div className="v26NotificationList">{notificationGroups.map(group => {
               const item = group.items[0]
               const count = group.items.length
               return <SwipeToDelete key={group.key} onDelete={() => void dismissNotificationGroup(group.items)}>

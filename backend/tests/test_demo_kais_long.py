@@ -59,9 +59,9 @@ def test_scaled_targets_rejects_wrong_side_like_live():
 
 # ---- bayrak ----
 
-def test_flag_default_off_and_invalid_is_rejected(monkeypatch):
+def test_flag_default_on_and_invalid_is_rejected(monkeypatch):
     monkeypatch.delenv(kais.FLAG, raising=False)
-    assert kais.enabled() is False
+    assert kais.enabled() is True
     for value in ("true", "1", "on", "YES"):
         monkeypatch.setenv(kais.FLAG, value)
         assert kais.enabled() is True
