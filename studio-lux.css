@@ -1,0 +1,281 @@
+/* Analiz stüdyosu · sade "lüks" görünüm (yalnız tam ekran stüdyo). Sitenin işlem ekranlarının teması: siyah zemin, koyu gri yüzey,
+   mavi vurgu; yeşil/kırmızı yalnız fiyat, yön ve kâr/zarar için; al mavi, sat kırmızı. Ölçülere dokunulmaz. */
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] { --lx-bg:#000000; --lx-panel:#0e0f12; --lx-raise:#1c1c1e; --lx-line:#1f1f1f; --lx-text:#f2f2f7; --lx-mut:#8e8e93; --lx-accent:#0a84ff; --lx-accent-soft:rgba(10,132,255,.14); --lx-up:#4fa59b; --lx-down:#e05c55; background-color:var(--lx-bg) !important; color:var(--lx-text) }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer { --sqm-live:var(--lx-accent); --sqm-demo:var(--lx-accent); --sqm-accent:var(--lx-accent); --sqm-glass:rgba(14,15,18,.98); --sqm-line:var(--lx-line) }
+
+/* Üst çubuk: çerçevesiz düğmeler, ince ayraç */
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refToolbar { background-color:var(--lx-bg) !important; border-bottom:1px solid var(--lx-line) !important; box-shadow:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refToolbar > select,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsSymbolBtn,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsAnalysisBtn,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsExitBtn,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refToolbar summary,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refIndicators > summary,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refChartSettings > summary { background-color:transparent !important; border-color:transparent !important; box-shadow:none !important; color:var(--lx-text) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refToolbar > select { background-color:var(--lx-raise) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsAnalysisBtn[aria-expanded="true"] { background-color:var(--lx-accent-soft) !important; color:var(--lx-accent) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refToolbar button:is([class*="chartAi" i], [class*="Ai"]) { background:transparent !important; border-color:rgba(10,132,255,.4) !important; color:var(--lx-accent) !important; box-shadow:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refToolbar button:is([class*="chartAi" i], [class*="Ai"]) svg { color:var(--lx-accent) !important }
+
+/* Grafik üstü araçlar */
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsRail { background-color:var(--lx-bg) !important; border-color:var(--lx-line) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsRail button { color:var(--lx-mut) !important; border-color:transparent !important; background-color:transparent !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsRail button[aria-pressed="true"] { color:var(--lx-accent) !important; background-color:var(--lx-accent-soft) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsQuickBar :is(button, select),
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refReplayToggle,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refZoomTools { background-color:transparent !important; border-color:transparent !important; box-shadow:none !important; color:var(--lx-mut) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refZoomTools button { color:var(--lx-mut) !important; background:transparent !important; border-color:transparent !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refOhlc, .refOhlc * { color:var(--lx-mut) }
+
+/* Seviye etiketleri: dolgu yalnız güncel fiyatta; diğerleri sessiz yazı */
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .masterTradeChartPills span { background:transparent !important; border-color:transparent !important; box-shadow:none !important; color:var(--lx-mut) !important; font-weight:600 !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .masterTradeChartPills span[class*="level-tp"] { color:var(--lx-up) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .masterTradeChartPills span.level-stop { color:var(--lx-down) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .masterTradeChartPills span:is(.level-resistance, .level-trigger) { color:var(--lx-accent) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .masterTradeChartPills span.level-current { background:var(--lx-text) !important; color:#0a0b0d !important; font-weight:750 !important }
+
+/* Alt işlem çubuğu */
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtDock,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtCloseDock,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtChip,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtPosBtn,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgChip,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqjChip,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtInsightBtn { background:var(--lx-panel) !important; border-color:var(--lx-line) !important; box-shadow:0 8px 24px rgba(0,0,0,.45) !important; -webkit-backdrop-filter:none; backdrop-filter:none }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtDock .sqtPosBtn,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtDock .sqtMid { background:transparent !important; border-color:transparent !important; box-shadow:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtSide { box-shadow:none !important; background-image:none !important; border-color:transparent !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtSide[data-side="buy"] { background-color:#0a84ff !important; color:#ffffff !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtSide[data-side="sell"] { background-color:#e05c55 !important; color:#ffffff !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtSide * { color:inherit !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtPosIc,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtPosIc svg,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgChip svg,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqjChip svg,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtInsightBtn > svg { color:var(--lx-accent) !important; background:transparent !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtMode,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtAcc { background:transparent !important; box-shadow:none !important; border-color:var(--lx-line) !important }
+
+/* Açılan paneller: tek yüzey, iç içe kutu yok */
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtSheet,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtCard,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtTray,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtPop,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtPosPanel,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqjPanel,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtInsightCard,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsCoinPicker,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsDrawer { background:var(--lx-panel) !important; border-color:var(--lx-line) !important; box-shadow:0 24px 60px rgba(0,0,0,.6) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtSheet::before,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel::before,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtCard::before { display:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtHead,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgHead,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgFoot,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsDrawer header { background:var(--lx-panel) !important; border-color:var(--lx-line) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtSheet .sqtActions { background:var(--lx-panel) !important; box-shadow:0 -8px 10px -4px var(--lx-panel) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtX,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgX,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtRound,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsCoinPickerClose,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsDrawer header button { background:transparent !important; border-color:transparent !important; box-shadow:none !important; color:var(--lx-mut) !important }
+
+/* İşlem penceresi */
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtTag,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtTagBtn { background:transparent !important; border-color:var(--lx-line) !important; box-shadow:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtTagBtn[data-side="LONG"],
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtCardTop span[data-side="LONG"],
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtPosName em[data-side="LONG"] { color:var(--lx-up) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtTagBtn[data-side="SHORT"],
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtCardTop span[data-side="SHORT"],
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtPosName em[data-side="SHORT"] { color:var(--lx-down) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtChips > span { background:transparent !important; border:0 !important; padding-inline:0 !important; color:var(--lx-mut) !important; font-weight:550 !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtBar { height:3px !important; box-shadow:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtBar i[data-tone="gain"] { background:var(--lx-up) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtBar i[data-tone="loss"] { background:var(--lx-down) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLevels > span { background:transparent !important; border-radius:0 !important; border-bottom:1px solid var(--lx-line) }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLevels > span[data-tone="entry"] { color:var(--lx-text) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLevels > span small { color:var(--lx-mut) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtStats > div { background:transparent !important; border:0 !important; border-bottom:1px solid var(--lx-line) !important; border-radius:0 !important; box-shadow:none !important; padding-inline:0 !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtStats small { color:var(--lx-mut) !important; text-transform:none; letter-spacing:0 !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtChecks li[data-ok="true"],
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtChecks li[data-ok="true"] svg { color:var(--lx-mut) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtChecks li[data-ok="false"],
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtChecks li[data-ok="false"] svg,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtPopWarn { color:var(--lx-accent) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtParam > small,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtField > small,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgField small,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtManage > small { color:var(--lx-mut) !important; text-transform:none !important; letter-spacing:0 !important; font-size:11px !important; font-weight:550 !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtParam > div[role="radiogroup"],
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgTabs,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgSeg { background:var(--lx-bg) !important; border-color:var(--lx-line) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtParam > div[role="radiogroup"] > button[data-on="true"],
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgTabs button:is([data-on="true"], [aria-selected="true"], [aria-pressed="true"]),
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgSeg button:is([data-on="true"], [aria-pressed="true"], [aria-checked="true"]) { background:var(--lx-raise) !important; color:var(--lx-accent) !important; box-shadow:inset 0 0 0 1px rgba(10,132,255,.35) !important; border-color:transparent !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtSlide input.sqtRange::-webkit-slider-runnable-track { background:linear-gradient(90deg, var(--lx-accent) var(--p), rgba(255,255,255,.12) var(--p)) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtSlide input.sqtRange::-webkit-slider-thumb { background:var(--lx-text) !important; border:2px solid var(--lx-accent) !important; box-shadow:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtSlide .sqtNum input:focus { color:var(--lx-accent) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtHold { box-shadow:none !important; background-image:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtHold[data-tone="buy"]:not(:disabled) { background-color:#0a84ff !important; border-color:transparent !important; color:#ffffff !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtHold[data-tone="sell"]:not(:disabled),
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtHold[data-tone="danger"]:not(:disabled) { background-color:#e05c55 !important; border-color:transparent !important; color:#ffffff !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtCancel,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtBtn { background:transparent !important; border-color:var(--lx-line) !important; box-shadow:none !important; color:var(--lx-text) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtBtn[data-tone="primary"] { background:var(--lx-accent) !important; border-color:var(--lx-accent) !important; color:#ffffff !important }
+
+/* Grid, günlük, piyasa listesi, analiz çekmecesi, akıllı yorum */
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgCard,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgStats > div,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqjRow,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgBack,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgNote,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgCol { background:transparent !important; border-color:var(--lx-line) !important; box-shadow:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel :is(button) { box-shadow:none !important; background-image:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgFoot button:first-of-type:not(:disabled) { background:var(--lx-accent) !important; border-color:var(--lx-accent) !important; color:#ffffff !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsCoinSearch,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsCoinSearch input { background:var(--lx-bg) !important; border-color:var(--lx-line) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsCoinFilters button { background:transparent !important; border-color:transparent !important; color:var(--lx-mut) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsCoinFilters button:is([aria-pressed="true"], [data-on="true"], [aria-selected="true"]) { color:var(--lx-accent) !important; background:var(--lx-accent-soft) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsCoinRow { border-color:var(--lx-line) !important; box-shadow:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsCoinRow:is([aria-selected="true"], [data-on="true"], [aria-current="true"]) { background:var(--lx-accent-soft) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsCoinSignal { background:transparent !important; border-color:transparent !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsTiles > * { background:transparent !important; border:0 !important; border-bottom:1px solid var(--lx-line) !important; border-radius:0 !important; box-shadow:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsTiles { gap:0 14px }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtInsightConf,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtInsightTf > span,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtInsightAi,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtInsightList li,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtInsightAdvice li { background:transparent !important; border-color:var(--lx-line) !important; box-shadow:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtInsightAsk { background:transparent !important; border-color:rgba(10,132,255,.4) !important; color:var(--lx-accent) !important }
+
+/* Üst çubukta renkli zemin ve çerçeve yok */
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refToolbar { background-image:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refToolbar select,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refToolbar summary,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refToolbar .kfsAnalysisBtn,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refToolbar .kfsExitBtn,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refToolbar .kfsShotBtn,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refSplitPicker,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refLabToggles,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refIndPicker { background-color:transparent !important; background-image:none !important; border-color:transparent !important; box-shadow:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refToolbar .chartAiButton { background:transparent !important; border-color:rgba(10,132,255,.45) !important; color:var(--lx-accent) !important; box-shadow:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refToolbar .chartAiButton * { color:var(--lx-accent) !important }
+
+/* Grid sihirbazı */
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sgwStrip,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sgwStep { background:transparent !important; border-color:var(--lx-line) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sgwStep { border:0 !important; padding-inline:0 !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel :is(.sgwSmart, .sqgMap) { background:var(--lx-bg) !important; border-color:var(--lx-line) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sgwSmart > span,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sgwSmart span:first-child { background:var(--lx-accent-soft) !important; color:var(--lx-accent) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sgwSmartBtn { background:transparent !important; border-color:rgba(10,132,255,.45) !important; color:var(--lx-accent) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel [class*="sgw"] > button:not(.sgwNext):not(.sgwSmartBtn),
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel button:has(> i) { background:transparent !important; border-color:var(--lx-line) !important; color:var(--lx-mut) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel button:has(> i):is([data-on="true"], [aria-selected="true"], [aria-current="step"], [aria-pressed="true"]) { border-color:rgba(10,132,255,.45) !important; color:var(--lx-accent) !important; background:var(--lx-accent-soft) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel button:has(> i) i { background:var(--lx-raise) !important; color:var(--lx-accent) !important }
+
+/* Pozisyon kartı: kapat yazısı sığsın */
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtActs > * { min-width:0 !important; padding-inline:4px !important; font-size:11.5px !important; white-space:nowrap }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtActs .sqtHold { letter-spacing:0 !important }
+
+/* Uzun uyarılar düğmenin arkasında kalmasın: liste kendi içinde kayar */
+@media (max-height: 620px) and (min-width: 640px) {
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer .sqtSheet .sqtChecks { max-height: 70px; overflow-y: auto; overscroll-behavior: contain; align-content: start }
+}
+
+/* Dikey analiz sayfası: sitenin aynı mavi vurgu */
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refMarketFilters button:is([aria-pressed="true"], [aria-selected="true"], [data-on="true"], .active) { background: rgba(10,132,255,.14) !important; border-color: rgba(10,132,255,.45) !important; color: #0a84ff !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refTradeCta { background: #0a84ff !important; border-color: #0a84ff !important; color: #ffffff !important; box-shadow: none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refTradeCta svg { color: #ffffff !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refAutoLink { color: #0a84ff !important }
+
+/* Kesilen, sıkışan, taşan bir şey kalmasın (yatay telefon) */
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"]:has(.kfsAnalysisBtn[aria-expanded="true"]) .kfsQuickBar { display:none !important }
+@media (orientation: landscape) and (max-height: 500px) {
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsCoinName { display:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtChip .sqtNet,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtChip em { display:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtChip * { white-space:nowrap; flex-shrink:0; overflow:visible !important; text-overflow:clip }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtPosDock .sqtPosTx b { display:none }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtPosDock .sqtPosTx,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtPosDock .sqtPosTx small { white-space:nowrap; overflow:visible !important; max-width:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtPosDock:not(:only-child) .sqtPosBtn { min-width:0 }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel { top:4px !important; bottom:4px !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sgwStrip { padding-block:4px !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sgwSteps button { padding-block:2px !important; min-height:30px }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sgwSteps i { width:18px; height:18px }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sgw,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sgwStep,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgBody { gap:6px !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgBody { padding-bottom:18px !important; -webkit-mask-image:linear-gradient(#000 calc(100% - 18px), transparent); mask-image:linear-gradient(#000 calc(100% - 18px), transparent) }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgFoot { padding-block:6px !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgFoot:has(.sgwNext) .sqgFine { display:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgFoot:has(.sgwNext) { grid-template-columns:1fr !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sqgFoot .sgwNext { min-height:36px !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sgwSmart { padding:6px 8px !important; gap:5px !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sgwSmartBtn { min-height:30px !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sgwModes button { min-height:40px !important; gap:2px !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sqgHint { margin:0 !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtCloseInfo b { display:none }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtPosDock .sqtPosTx small:has(em) { font-size:0 !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtPosDock .sqtPosTx small em { font-size:12px !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtPosDock .sqtPosTx small strong { display:none }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel > header.sqgHead { padding-block:4px !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sgwSmart { display:grid !important; grid-template-columns:minmax(0,1fr) auto; align-items:center }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sgwSmartHead small { display:none }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sgwSmartHead { align-items:center !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sgwSmartBtn { padding-inline:12px !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgPanel .sgwModes button { grid-auto-flow:column; justify-content:center; gap:6px !important; min-height:34px !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtCard .sqtCloseAt { display:none }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtCard { gap:5px !important; padding-block:8px !important; max-height:calc(100% - 8px) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtCard .sqtBtn,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtCard .sqtHold,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtCard input { min-height:30px !important; height:30px }
+}
+
+/* Mum, hacim ve değer renkleri de işlem ekranlarındaki yeşil/kırmızı; uyarılar turuncu */
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] { --ref-green:#4fa59b; --lx-warn:#ff9f0a }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refCandle { stroke:var(--lx-up) !important; fill:var(--lx-up) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refCandle.down { stroke:var(--lx-down) !important; fill:var(--lx-down) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refCandle rect { stroke:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtChecks li[data-ok="false"],
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtChecks li[data-ok="false"] svg,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtPopWarn { color:var(--lx-warn) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .masterTradeChartPills span:is(.level-resistance, .level-trigger) { color:var(--lx-mut) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsTiles [data-tone="positive"],
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsTiles [data-tone="positive"] strong { color:var(--lx-up) !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsTiles [data-tone="negative"],
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsTiles [data-tone="negative"] strong { color:var(--lx-down) !important }
+
+/* Sadeleştirme: tekrar eden / süs öğeleri gizlenir; işlev kaybı yok */
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsRailDivider,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsShotBtn,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refOhlc > span:not(.refLiveBadge) { display:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsRail .kfsTool:disabled:not([data-menu-item]) { display:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .masterTradeChartPills span:is(.level-resistance, .level-support, .level-trigger) { display:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsAiBtn > svg,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsAnalysisBtn > svg { display:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLevels [data-row="TP2"],
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLevels [data-row="TP3"],
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtBar,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtMtf,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtChecks li[data-ok="true"] { display:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sgwSteps button > i,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sgwSmartHead > span,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sgwModes svg,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sgwSmartBtn svg,
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqgHint > svg { display:none !important }
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsTiles .masterTradeMetricStatus:has(> svg),
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .kfsCoinName { display:none !important }
+
+@media (pointer: coarse) {
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refZoomTools button:not(.refZoomReset) { display:none !important }
+}
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .refOhlc { pointer-events:none !important }
+
+/* Çok kısa ekranda pozisyon kartı grafiğin dışına taşmaz; içi kayar */
+@media (orientation: landscape) and (max-height: 380px) {
+html body #root .masterReferenceAnalysis.masterReferenceAnalysis:not(#_):not(#__) .refChart[data-fs="on"] .sqtLayer .sqtCard { max-height:calc(100dvh - 118px) !important; overflow-y:auto !important }
+}
