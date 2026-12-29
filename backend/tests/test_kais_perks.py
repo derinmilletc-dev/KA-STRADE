@@ -63,11 +63,11 @@ def test_certificate_email_is_english_and_escapes_the_name():
 
     from app import kais_mail
 
-    subject, text, html = kais_mail.content(name="Ay<b> Yılmaz", balance=Decimal("4512300.7"), wallet="7z8a7NpvPr",
+    subject, text, html = kais_mail.content(account="3f2a9c1b-7d4", name="Ay<b> Yılmaz", balance=Decimal("4512300.7"), wallet="7z8a7NpvPr",
                                             discount=10, link="https://kaistrade.com/kais",
                                             now=datetime(2026, 12, 26, tzinfo=timezone.utc))
     assert subject == "Your KaisTrade membership certificate"
-    assert "4,512,300 KAIS" in text and "KS-7Z8A7N" in text and "26 December 2026" in text
+    assert "4,512,300 KAIS" in text and "Account ID: 3f2a9c1b-7d4" in text and "26 December 2026" in text
     assert "cid:kaistrade-membership-certificate" in html
     assert "Ay&lt;b&gt; Yılmaz" in html and "Ay<b>" not in html
 
@@ -80,7 +80,7 @@ def test_certificate_image_matches_the_site_card_size():
 
     from app import kais_card
 
-    png = kais_card.render(name="Ayşegül Çağrı Öztürk-Şahin İbrahimoğlu", wallet="7z8a7NpvPrPrw28n", balance=Decimal(4000000),
+    png = kais_card.render(account="3f2a9c1b-7d4", name="Ayşegül Çağrı Öztürk-Şahin İbrahimoğlu", wallet="7z8a7NpvPrPrw28n", balance=Decimal(4000000),
                            discount=10, now=datetime(2026, 12, 26, tzinfo=timezone.utc))
     assert Image.open(BytesIO(png)).size == (1080, 1350)
 

@@ -1,4 +1,6 @@
+import GuestAuthButtons from './GuestAuthButtons'
 import Greeting from './Greeting'
+import {studioRequested} from './trade-intent'
 import {currentLang} from './i18n'
 import { Fragment, lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {AnalystIcon, SupportIcon} from './MenuIcons'
@@ -12,9 +14,8 @@ import BackButton from './BackButton'
 import {spotStream, type StreamStatus} from './market-stream'
 import CoinAnalysisCenter from './CoinAnalysisCenter'
 import MobileHome from './MobileHome'
-import {linkedWallet, startVirtual} from './wallet-account'
-const WalletPicker = lazy(() => import('./WalletPicker'))
-import AssistantChat from './AssistantChat'
+import {writeExchange} from './frontend/src/exchange-pref'
+import AssistantChat, {GuestKais} from './AssistantChat'
 import AppReadyPrompt from './AppReadyPrompt'
 import ComplianceContent from './ComplianceContent'
 import {useKaisErrorReaction, useKaisWorkspaceReaction} from './useKaisPageReactions'
@@ -23,6 +24,7 @@ import {fetchPublicMarketData, fetchWithTimeout} from './master-trade-request'
 import {marketDataResponseError} from './master-trade-data-error'
 import {parseRequiredMarketQuotes} from './master-market-data'
 import {useMemberAccess} from './premium-access'
+import {GUEST_VIEWS, isGuest, requireLogin} from './guest-mode'
 import MobileMenu from './MobileMenu'
 import './cws.css'
 import './setup-conn.css'
@@ -573,7 +575,6 @@ export default function TestnetFirstApp() {
     return () => media.removeEventListener('change',update)
   },[])
   const initialView = ():View => viewForPath(window.location.pathname)
-  const [walletPicking, setWalletPicking] = useState(false)
   const [view,setView] = useState<View>(initialView)
   const [perfMode,setPerfMode] = useState<'live'|'demo'>('live')
   useEffect(() => {applyPageMetadataForPath(`/${view}`,window.location.pathname)},[view])
@@ -675,14 +676,27 @@ export default function TestnetFirstApp() {
   const navigate = useCallback((target:View) => {
     setMobileMenuOpen(false)
     if (target === 'testnet' as View) target = 'dashboard'
+    if (isGuest() && !GUEST_VIEWS.includes(target)) { requireLogin(); return }
     setView(target)
     const nextPath = VIEW_PATHS[target] ?? '/'
     if (window.location.pathname !== nextPath) window.history.pushState({},'', nextPath)
   },[])
 
-  // Cüzdan / cüzdansız: sanal bakiyeyle mevcut Demo ekranı açılır.
-  const openVirtual = () => { void startVirtual().catch(() => undefined).then(() => { setDemoTab('canli'); navigate('trading') }) }
+  const walletLinked = () => { try { return Boolean(localStorage.getItem('kt_hl_wallet')) } catch { return false } }
+  // Cüzdan: Canlı İşlem ekranı cüzdan seçili olarak açılır; bağlantı orada yapılır.
+  const openWallet = () => { writeExchange('wallet'); navigate('master-trade'); window.history.replaceState({}, '', '/master-trade?tab=canli') }
   const memberAccess = useMemberAccess()
+  // Hesaba ait bir adres doğrudan açılırsa ziyaretçi ana sayfaya alınır ve giriş penceresi gösterilir.
+  useEffect(() => {
+    if (!isGuest() || GUEST_VIEWS.includes(view)) return
+    window.history.replaceState({}, '', '/'); setView('dashboard')
+    window.setTimeout(requireLogin, 0)
+  }, [view])
+  // Ziyaretçiye Master Trade analiz ekranı gösterilmez, Analist açılır. Yalnız Analist'ten istenen Analiz Stüdyosu geçer.
+  useEffect(() => {
+    if (!isGuest() || view !== 'master-trade' || studioRequested()) return
+    window.history.replaceState({}, '', '/analist'); setView('analyst')
+  }, [view])
   // Kaldırılan ya da taşınan sayfaların eski adresleri: Tarama → Analist, Risk → Demo İşlem, Operasyon → ana sayfa.
   useEffect(() => {
     if (view === 'scanner') navigate('analyst')
@@ -723,6 +737,7 @@ export default function TestnetFirstApp() {
     // Ana sayfada erişim önceden sorulur; Master Trade'e geçişte bekleme ekranı çıkmaz.
     if (view !== 'master-trade' && view !== 'dashboard') return
     const token = userSessionToken()
+    if (isGuest()) { setMasterTradeAccess('granted'); return }
     if (!token) {
       if (view === 'master-trade') window.location.assign('/login')
       return
@@ -1067,14 +1082,14 @@ export default function TestnetFirstApp() {
   return <main ref={reactionArea} className={`v26App ${view === 'dashboard' ? 'homeRoute' : 'workspaceRoute'} ${view === 'master-trade' ? 'masterTradeRoute' : view === 'trading' ? 'masterTradeRoute demoMasterRoute' : ''}${connectionState === 'offline' ? ' backendOffline' : ''}${view === 'dashboard' && phoneLayout ? ' mobileHomeRoute' : ''}`} data-demo-tab={view === 'trading' ? demoTab : undefined}>
     <AppReadyPrompt/>
     {tradingDefaults.error && <p className="v26MarketError" role="alert">İşlem tercihleri uygulanamadı: {tradingDefaults.error}</p>}
-    {showConnectionNotice && <section className={`v26OfflineNotice ${connectionState}`} role="status" aria-live="polite" data-i18n-skip><i/><b>{connectionState === 'offline' ? (currentLang() === 'tr' ? 'Bağlantı yok' : 'No connection') : connectionState === 'checking' ? (currentLang() === 'tr' ? 'Bağlanıyor…' : 'Connecting…') : (currentLang() === 'tr' ? 'Bağlandı' : 'Connected')}</b>{connectionState === 'offline' && <button type="button" onClick={() => void refresh()} disabled={loading}>{currentLang() === 'tr' ? 'Yeniden dene' : 'Retry'}</button>}</section>}
+    {showConnectionNotice && !(isGuest() && connectionState !== 'offline') && <section className={`v26OfflineNotice ${connectionState}`} role="status" aria-live="polite" data-i18n-skip><i/><b>{connectionState === 'offline' ? (currentLang() === 'tr' ? 'Bağlantı yok' : 'No connection') : connectionState === 'checking' ? (currentLang() === 'tr' ? 'Bağlanıyor…' : 'Connecting…') : (currentLang() === 'tr' ? 'Bağlandı' : 'Connected')}</b>{connectionState === 'offline' && <button type="button" onClick={() => void refresh()} disabled={loading}>{currentLang() === 'tr' ? 'Yeniden dene' : 'Retry'}</button>}</section>}
     <header className={`v26Header v26HomeHeader${headerHidden ? ' v26HeaderHidden' : ''}`} data-build-commit={BUILD_COMMIT}>
       <div className="v26Brand" role="button" tabIndex={0} aria-label="Ana sayfaya dön" onClick={() => navigate('dashboard')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('dashboard') } }}><span className="v26BrandLogo"><img src="/kaistrade-logo.png" alt="KaisTrade"/></span></div>
       <div className="v26HomeHeaderStatus" aria-label="Sistem durumu"><i className={connectionState === 'online' && health?.status === 'ok' ? 'ok' : connectionState === 'offline' ? 'error' : 'pending'}/>{connectionState === 'offline' ? 'BAĞLANTI BEKLENİYOR' : connectionState === 'checking' ? 'KONTROL EDİLİYOR' : 'ÇEVRİMİÇİ'}</div>
       <div className="v26HeaderActions">
-        <AssistantChat pageContext={view} onNavigate={navigate} launcherTarget={phoneLayout ? navAssistantHost : (view === 'master-trade' || view === 'trading') && desktopHeader ? masterAssistantHost : undefined}/>
+        {isGuest() ? <GuestKais launcherTarget={phoneLayout ? navAssistantHost : undefined}/> : <AssistantChat pageContext={view} onNavigate={navigate} launcherTarget={phoneLayout ? navAssistantHost : (view === 'master-trade' || view === 'trading') && desktopHeader ? masterAssistantHost : undefined}/>}
         <button className="v26Refresh" aria-label="Piyasa verisini yenile" title="Piyasa verisini yenile" onClick={refresh} disabled={loading}><RefreshCw className={loading ? 'spin' : ''}/></button>
-        <div className="v26Notifications" ref={notificationRef}>
+        {!isGuest() && <div className="v26Notifications" ref={notificationRef}>
           <button className={`v26NotificationButton${unreadNotifications ? ' hasUnread' : ''}`} type="button" aria-label={`Bildirimler${unreadNotifications ? `, ${unreadNotifications} okunmamış` : ''}`} aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(open => !open)}><Bell/>{unreadNotifications > 0 && <span className="v26NotificationBadge">{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>}</button>
           {notificationsOpen && <section className="v26NotificationPanel" role="dialog" aria-label="Bildirimler" data-state={notificationState} aria-busy={notificationState === 'loading' || notificationReadBusy}>
             <header><div><h2>Bildirimler</h2></div><div><button type="button" aria-label="Bildirimleri yenile" title="Bildirimleri yenile" disabled={notificationState === 'loading' || notificationReadBusy} onClick={() => void refreshNotifications()}><RefreshCw/></button>{unreadNotifications > 0 && <button type="button" className="v26NotificationReadAll" disabled={notificationReadBusy} onClick={() => void markAllNotificationsRead()}>Tümü okundu</button>}{notifications.length > 0 && <button type="button" className={`v26NotificationClear${notificationClearArmed ? ' armed' : ''}`} aria-label="Bildirimleri temizle" disabled={notificationReadBusy} onClick={() => {if (notificationClearArmed) {setNotificationClearArmed(false);void clearNotifications()} else setNotificationClearArmed(true)}}><Trash2/>{notificationClearArmed ? 'Silinsin mi?' : 'Temizle'}</button>}</div></header>
@@ -1091,8 +1106,8 @@ export default function TestnetFirstApp() {
             })}<p className="v26NotificationHint">Silmek için sola kaydır</p></div> : notificationState === 'empty' && <div className="v26NotificationEmpty"><Bell/><b>Hepsi temiz</b><p>Yeni bir şey olunca burada görünecek.</p></div>}
           <footer className="v26NotificationFoot"><button type="button" onClick={() => {setNotificationsOpen(false);navigate('setup')}}><Settings/><span>Bildirim ayarları</span><ChevronRight/></button></footer>
           </section>}
-        </div>
-        <div className="v26HeaderProfileSlot" />
+        </div>}
+        <div className="v26HeaderProfileSlot">{isGuest() && <GuestAuthButtons/>}</div>
       </div>
     </header>
     {view !== 'billing' && <FoundingResume onBilling={() => navigate('billing')}/>}
@@ -1102,7 +1117,7 @@ export default function TestnetFirstApp() {
       <div>{view !== 'support' && <small>WORKSPACE</small>}<h1>{view === 'risk' ? 'Risk Kasası' : view === 'scanner' ? 'Scanner' : view === 'performance' ? 'Performance' : view === 'ops' ? 'Bulut Operasyon ve Kanıt Merkezi' : view === 'support' ? 'Destek' : view === 'pricing' ? 'Plans & Pricing' : view === 'billing' ? 'Billing & Subscription' : view === 'master-trade' ? 'Master Trade' : 'Ayarlar'}</h1><p>{view === 'risk' ? 'Risk limiti, pozisyon boyutu ve koruma ayarları.' : view === 'scanner' ? 'Piyasadaki uygun adayları ve sinyalleri tara.' : view === 'performance' ? 'İşlem sonuçlarını, PnL ve risk ölçümlerini incele.' : view === 'ops' ? 'Otonom taramanın son kararı, pozisyonlar ve yeniden başlatmaya dayanıklı PostgreSQL kanıt defteri.' : view === 'support' ? '' : view === 'pricing' || view === 'billing' ? 'Planını seç, ödemeni yap, erişimini takip et.' : ''}</p></div>
     </section>}
 
-    {view === 'dashboard' && phoneLayout && <MobileHome onNavigate={target => { if (target === 'demo-connect') { openDemoConnection(); return } navigate(target); if (target === 'master-trade') window.history.replaceState({}, '', '/master-trade?tab=canli') }} onCoin={symbol => { navigate('analyst'); if (symbol) window.history.replaceState({}, '', `${window.location.pathname}?coin=${encodeURIComponent(symbol)}`) }}/>}
+    {view === 'dashboard' && phoneLayout && <MobileHome onNavigate={target => { if (target === 'demo-connect') { if (isGuest()) requireLogin(); else openDemoConnection(); return } navigate(target); if (target === 'master-trade') window.history.replaceState({}, '', isGuest() ? '/master-trade?tab=analiz' : '/master-trade?tab=canli') }} onCoin={symbol => { navigate('analyst'); if (symbol) window.history.replaceState({}, '', `${window.location.pathname}?coin=${encodeURIComponent(symbol)}`) }}/>}
     {view === 'dashboard' && !phoneLayout && <section className="v26Dashboard" aria-labelledby="dashboard-title">
       <header className="v26DashboardHero"><div><h1 id="dashboard-title"><span className="dashboardTitlePlain">İşlem</span>{' '}<span className="dashboardTitleGradient">Terminali</span></h1><p>Bir çalışma alanı seçin.</p></div><Greeting/></header>
       <MarketCalendarStrip onOpen={() => navigate('analyst')}/>
@@ -1195,12 +1210,11 @@ export default function TestnetFirstApp() {
             <span><b>{title}</b><small>{note}</small><em>{!connectionStatus ? 'Okunuyor' : item?.active ? 'Bağlı' : item?.configured ? 'Anahtar kayıtlı, bağlı değil' : 'Bağlı değil'}</em></span>
             <button type="button" aria-label={item?.active ? `${title} bağlantısını aç` : label} onClick={open}>{item?.active ? 'Yönet' : 'Bağla'}<ChevronRight/></button>
           </div>)}
-        <div className="cwsConnRow" data-state={linkedWallet() ? 'ok' : 'off'}>
-          <span><b>Cüzdan</b><small>Demo ekranında sanal bakiye</small><em>{linkedWallet() ? 'Bağlı' : 'Bağlı değil'}</em></span>
-          <button type="button" aria-label={linkedWallet() ? 'Demo ekranını aç' : 'Cüzdan bağla'} onClick={() => { if (linkedWallet()) openVirtual(); else setWalletPicking(true) }}>{linkedWallet() ? 'Aç' : 'Bağla'}<ChevronRight/></button>
+        <div className="cwsConnRow" data-state={walletLinked() ? 'ok' : 'off'}>
+          <span><b>Cüzdan</b><small>Hyperliquid · gerçek para</small><em>{walletLinked() ? 'Bağlı' : 'Bağlı değil'}</em></span>
+          <button type="button" aria-label="Cüzdanla işlem ekranını aç" onClick={openWallet}>{walletLinked() ? 'Aç' : 'Bağla'}<ChevronRight/></button>
         </div>
       </article>
-      {walletPicking && <Suspense fallback={null}><WalletPicker onClose={() => setWalletPicking(false)} onLinked={openVirtual} onTry={openVirtual}/></Suspense>}
       <SettingsFold enabled={phoneLayout} icon={<Bell/>} title="Bildirimler"><div className="cwsEmbed"><NotificationSettings/></div></SettingsFold>
       <SettingsFold enabled={phoneLayout} icon={<LockKeyhole/>} title="Açık oturumlar"><div className="cwsEmbed"><ActiveSessionsCard/></div></SettingsFold>
     </section>}
@@ -1210,6 +1224,7 @@ export default function TestnetFirstApp() {
       {phoneLayout
         ? <button className={view === 'analyst' ? 'active' : ''} type="button" onClick={() => navigate('analyst')}><AnalystIcon/><span>Analist</span></button>
         : <button className={view === 'trading' ? 'active' : ''} type="button" onClick={() => navigate('trading')}><Activity/><span>Demo İşlem</span></button>}
+
       {phoneLayout ? <div className="v26NavAssistantHost" ref={setNavAssistantHost}><span className="v26NavAssistantLabel">Asistan</span></div> : <button className={view === 'analyst' ? 'active' : ''} type="button" onClick={() => navigate('analyst')}><AnalystIcon/><span>Analist</span></button>}
       {phoneLayout
         ? <button className={view === 'performance' ? 'active' : ''} type="button" onClick={() => navigate('performance')}><BarChart3/><span>Performans</span></button>

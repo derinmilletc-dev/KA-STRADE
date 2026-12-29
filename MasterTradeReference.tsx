@@ -1,3 +1,4 @@
+import GuestAuthButtons from './GuestAuthButtons'
 import SmartAlerts from './SmartAlerts'
 import {takeHandoff} from './plan-handoff'
 import TradePlanPanel from './TradePlanPanel'
@@ -54,6 +55,7 @@ import './master-trade-fullscreen.css'
 import './studio-pro.css'
 import './studio-lux.css'
 import BrandLogo from './BrandLogo'
+import {isGuest, requireLogin} from './guest-mode'
 
 type Candle = {time: number; open: number; high: number; low: number; close: number; volume: number}
 type Props = {
@@ -569,7 +571,7 @@ export default function MasterTradeReference(props: Props) {
   // Sunucu yoksa/oturum yoksa yerel kayıt aynen çalışır; hata ekranı çıkmaz.
   const syncPending = useRef(new Map<string, SyncRecord>())
   const syncTimer = useRef<number | undefined>(undefined)
-  const syncOff = useRef(false)
+  const syncOff = useRef(isGuest())
   const flushSync = (keepalive = false) => {
     window.clearTimeout(syncTimer.current)
     const jobs = [...syncPending.current.entries()]
@@ -589,7 +591,7 @@ export default function MasterTradeReference(props: Props) {
     queueSync(symbol, {drawings: next, updatedAt: stamp})
   }
   // Sunucu alarmı: çizgiye kurulan alarm sunucuda da açılır (sayfa kapalıyken izler, telefona bildirim yollar). Sunucu yoksa yerel alarm çalışmaya devam eder.
-  const alarmOff = useRef(false)
+  const alarmOff = useRef(isGuest())
   const openServerAlarms = (symbol: string, lines: ReturnType<typeof alarmDiff>['create']) => {
     for (const line of lines) {
       void createServerAlarm(symbol, line.price).then(serverId => {
@@ -652,12 +654,14 @@ export default function MasterTradeReference(props: Props) {
   const [drawingsHidden, setDrawingsHidden] = useState(false)
   const clearDrawings = () => { if (window.confirm(`${props.symbol} grafiğindeki tüm çizimler silinsin mi?`)) { changeDrawings([]); setDrawMode('none') } }
   // Yeni çizim aracı seçilince gizli çizimler tekrar görünür; kullanıcı çizdiğini görsün.
-  const pickTool = (mode: DrawMode) => { if (prefs.chartType === 'renko') return; setDrawingsHidden(false); setDrawMode(current => current === mode ? 'none' : mode) }
+  const pickTool = (mode: DrawMode) => { if (isGuest()) { requireLogin(); return } if (prefs.chartType === 'renko') return; setDrawingsHidden(false); setDrawMode(current => current === mode ? 'none' : mode) }
   // --- Yatay tam ekran: yalnız görünüm. Emir, TP/SL veya pozisyon durumuna dokunmaz. ---
   const [drawerOpen, setDrawerOpen] = useState(false)
   const fullscreen = useLandscapeFullscreen(() => drawMode !== 'none' || document.querySelector('.masterReferenceAnalysis :is(.refChartSettings, .refIndicators)[open], .masterReferenceAnalysis .kfsCoinPicker, .masterReferenceAnalysis .kfsRail[data-menu-open="true"], .masterReferenceAnalysis .kfsDrawer[data-open="true"], .masterReferenceAnalysis :is(.sqtSheet, .sqtPop, .sqtTray, .sqgPanel, .sqtPickHint)') !== null)
   const terminal = fullscreen.state.open && fullscreen.state.landscape
   const rotating = fullscreen.state.open && !fullscreen.state.landscape
+  // Yatay terminaldeki SAT / AL düğmelerinin canlı alış-satış fiyatı (MT5 gibi). Coinde pozisyon varken düğmeler gizlidir.
+  const quote = useFuturesBook(props.symbol, terminal && !(props.positions ?? []).some(item => item.symbol === props.symbol && Math.abs(Number(item.quantity) || 0) > 0))
   useIsolatedFocus(terminal ? '.refChart[data-fs="on"]' : rotating ? '.kfsOverlay' : null)
   useEffect(() => { if (!terminal) setDrawingsHidden(false) }, [terminal])
   const studioButton = useRef<HTMLButtonElement>(null)
@@ -897,11 +901,11 @@ export default function MasterTradeReference(props: Props) {
   return <section className="masterReferenceAnalysis" data-layout-tab="analiz" data-slim="true">
     <header className="refHeader masterTradeTerminalHeader">
       <a className="refBrand" href="/" aria-label="Kaistrade ana sayfa"><BrandLogo height={31}/></a>
-      <nav role="tablist" aria-label="Master Trade sections">{tabs.map(({id, label, Icon}) => <button key={id} id={`masterTradeTab-${id}`} type="button" role="tab" aria-selected={false} aria-controls={`masterTradePanel-${id}`} onClick={() => props.onNavigate(id)}><Icon/>{label}</button>)}</nav>
+      {!isGuest() && <nav role="tablist" aria-label="Master Trade sections">{tabs.map(({id, label, Icon}) => <button key={id} id={`masterTradeTab-${id}`} type="button" role="tab" aria-selected={false} aria-controls={`masterTradePanel-${id}`} onClick={() => props.onNavigate(id)}><Icon/>{label}</button>)}</nav>}
       {demo
         ? <span className="refConnection" data-connected={props.demoConnected === true}><i/>{props.demoConnected === null || props.demoConnected === undefined ? 'DEMO OKUNUYOR' : props.demoConnected ? 'DEMO BAĞLI' : 'DEMO BAĞLANTI YOK'}</span>
         : <span className="refConnection" data-connected={live?.connected === true}><i/>{live?.connected ? 'BAĞLI' : 'BAĞLANTI YOK'}{locked && <><LockKeyhole/> KİLİTLİ</>}</span>}
-      <div className="masterTradeProfileSlot" aria-label="Profil menüsü"/>{props.assistantSlotRef && <div className="assistantMasterSlot" ref={props.assistantSlotRef}/>}
+      <div className="masterTradeProfileSlot" aria-label="Profil menüsü">{isGuest() && <GuestAuthButtons/>}</div>{props.assistantSlotRef && !isGuest() && <div className="assistantMasterSlot" ref={props.assistantSlotRef}/>}
     </header>
     <main className="refWorkspace masterAnalysis" role="tabpanel" aria-labelledby="masterTradeTab-analiz" id="masterTradePanel-analiz">
       <MasterTradeMarketWatch symbol={props.symbol} query={props.query} onQuery={props.onQuery} onMarket={props.onMarket} scores={props.scores} feed={props.marketFeed}/>
@@ -931,7 +935,7 @@ export default function MasterTradeReference(props: Props) {
               <button type="button" className="refDrawTool" aria-label="Paralel kanal çiz" title="Kanal: iki nokta ana çizgiyi, üçüncü nokta paralel çizgiyi belirler" aria-pressed={drawMode === 'channel'} onClick={() => pickTool('channel')}><ChannelIcon/></button>
               <button type="button" className="refDrawTool" aria-label="Ölçüm aracı" title="Ölçüm: iki noktaya tıkla; fark, yüzde, mum sayısı ve süre görünür" aria-pressed={drawMode === 'measure'} onClick={() => pickTool('measure')}><MeasureIcon/></button>
               <button type="button" className="refDrawTool" aria-label="Metin notu ekle" title="Metin: bir noktaya tıkla ve notunu yaz" aria-pressed={drawMode === 'text'} onClick={() => pickTool('text')}><TextIcon/></button>
-              <button type="button" className="refDrawTool" aria-label="Fiyat alarmı kur" title="Alarm: bir fiyata tıkla; fiyat oraya gelince uyarır (sayfa açıkken)" aria-pressed={drawMode === 'alarm'} onClick={() => {pickTool('alarm'); primeAlarm()}}><Bell/></button>
+              <button type="button" className="refDrawTool" aria-label="Fiyat alarmı kur" title="Alarm: bir fiyata tıkla; fiyat oraya gelince uyarır (sayfa açıkken)" aria-pressed={drawMode === 'alarm'} onClick={() => {pickTool('alarm'); if (!isGuest()) primeAlarm()}}><Bell/></button>
               <button type="button" className="refDrawTool" aria-label="Çizim sil" title="Silgi: silmek istediğin çizgiye tıkla (ya da çizgiye sağ tıkla)" aria-pressed={drawMode === 'erase'} disabled={!symbolDrawings.length} onClick={() => pickTool('erase')}><Eraser/></button>
               <button type="button" className="refDrawTool" aria-label="Tüm çizimleri sil" title="Bu coindeki tüm çizimleri sil" disabled={!symbolDrawings.length} onClick={clearDrawings}><Trash2/></button>
               <span className="refToolDivider" aria-hidden="true"/>
@@ -974,7 +978,7 @@ export default function MasterTradeReference(props: Props) {
             {terminal && <AnalysisDrawer id="kfsAnalysisDrawer" open={drawerOpen} onClose={() => setDrawerOpen(false)}>
               <div className="kfsTiles"><IndicatorTiles analysis={analysis} decision={decision} candles={liveChart.candles} opportunity={false}/></div>
             </AnalysisDrawer>}
-            {terminal && <StudioQuickTrade symbol={props.symbol} price={liveChart.price ?? props.price} book={liveBook} demo={demo} premium={premium} onUpgrade={() => openUpgrade('Manuel emir')} live={live}
+            {terminal && <StudioQuickTrade symbol={props.symbol} price={liveChart.price ?? props.price} book={liveBook} quote={quote} demo={demo} premium={premium} onUpgrade={() => openUpgrade('Manuel emir')} live={live}
               analysis={analysis} decision={{direction: decision.direction, confidenceScore: decision.confidenceScore, mtfScore: decision.mtfScore, mtfConfirmed: decision.mtfConfirmed ?? 0, mtfTotal: decision.mtfTotal, status: decision.status, riskReward: decision.riskReward}} interval={props.interval}
               positions={props.positions ?? []} onSelect={selectOpenPosition} drawerOpen={drawerOpen} candles={liveChart.candles} onGridLines={setGridLines} onChartTools={setChartTools} dataReady={available && liveChart.candles.length >= 2 && !props.dataIssue && !props.refreshing}/>}
           </div>
@@ -1007,9 +1011,9 @@ export default function MasterTradeReference(props: Props) {
           <PremiumBoundary label="Why this decision" compact><ul className="refReasons">{reasons.length ? reasons.map(reason => <li key={reason}>{/not |unavailable|missing|failed/i.test(reason) ? <X className="negative"/> : <Check className="positive"/>}<span>{trLabel(reason)}</span></li>) : <li>—</li>}</ul></PremiumBoundary>
           <div className="refTargets" data-locked={!premium}><h3>OLASI HEDEFLER</h3>{[['TP1', analysis?.tp1], ['TP2', analysis?.tp2], ['TP3', analysis?.tp3], ['Stop Loss', analysis?.stop_loss]].map(([label, value]) => <div key={label} className={label === 'Stop Loss' ? 'refStop' : ''}><span>{label}</span><strong aria-hidden={!premium}>{premium && typeof value === 'number' ? analysisPrice(value) : '—'}</strong></div>)}{!premium && <button type="button" disabled={!ready || !userId} onClick={() => openUpgrade('Giriş / SL / TP seviyeleri')} aria-label="Olası hedefler · Premium"><LockKeyhole/></button>}</div>
         </section>
-        {demo
+        {!isGuest() && (demo
           ? <section className="refCard refAutoTrade" data-enabled="false" data-demo="true"><header><Power/><h2>DEMO İŞLEM</h2><button type="button" className="refAutoSettings" aria-label="Demo İşlem sekmesine git" onClick={props.onAutoTrade}><Settings2/></button></header><p>Demo hesap · gerçek para yok</p><small>Emirler yalnız demo hesaba gider</small><button type="button" className="refAutoLink" onClick={props.onAutoTrade}>Demo İşlem'e git</button></section>
-          : <section className="refCard refAutoTrade" data-enabled={enabled}><header><Power/><h2>AUTO TRADE</h2><button type="button" role="switch" aria-label="Auto Trade" aria-checked={enabled} disabled={!gatesReady} className="refToggle" onClick={props.onAutoTrade}><span/></button>{!gatesReady && <button type="button" className="refLockInfo" aria-label="Auto Trade neden kilitli?" onClick={explainLock}><LockKeyhole/></button>}<button type="button" className="refAutoSettings" aria-label="Auto Trade ayarlarına git" onClick={props.onAutoTrade}><Settings2/></button></header><p>{autoStatus}</p><small>Ayrı güvenlik kapıları gerekir</small><button type="button" className="refAutoLink" onClick={props.onAutoTrade}>{autoTradePresentation('LIVE', live?.live_auto_trade).action}</button></section>}
+          : <section className="refCard refAutoTrade" data-enabled={enabled}><header><Power/><h2>AUTO TRADE</h2><button type="button" role="switch" aria-label="Auto Trade" aria-checked={enabled} disabled={!gatesReady} className="refToggle" onClick={props.onAutoTrade}><span/></button>{!gatesReady && <button type="button" className="refLockInfo" aria-label="Auto Trade neden kilitli?" onClick={explainLock}><LockKeyhole/></button>}<button type="button" className="refAutoSettings" aria-label="Auto Trade ayarlarına git" onClick={props.onAutoTrade}><Settings2/></button></header><p>{autoStatus}</p><small>Ayrı güvenlik kapıları gerekir</small><button type="button" className="refAutoLink" onClick={props.onAutoTrade}>{autoTradePresentation('LIVE', live?.live_auto_trade).action}</button></section>)}
         {notice && <div className="refNotice" role="status">{notice}<button type="button" aria-label="Bilgiyi kapat" onClick={() => setNotice('')}><X/></button></div>}
         <section className="refCard refTrigger" aria-label="Trigger monitor">
           <h2>TETİK İZLEYİCİ <span className="refSnapshotChip">{trigger.available ? 'CANLI GÖRÜNÜM' : '—'}</span></h2>

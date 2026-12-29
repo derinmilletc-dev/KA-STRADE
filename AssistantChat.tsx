@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import {KAIS_ASK_EVENT, KAIS_VOICE_EVENT, kaisAskMessage} from './kais-ask'
 import { createPortal } from 'react-dom'
+import { requireLogin } from './guest-mode'
 import { BarChart3, BellRing, BookOpen, Check, Copy, Gauge, KeyRound, LockKeyhole, MoreHorizontal, Send, ShieldCheck, Sparkles, Trash2, Wallet, X, type LucideIcon } from 'lucide-react'
 import { quickAsks, viewLabel, type QuickAskIcon } from './kais-quick-asks'
 import { textBlocks } from './assistant-text'
@@ -1075,6 +1076,17 @@ function LockedKais({launcherTarget, onNavigate, language}: {launcherTarget?: HT
       <i className="kaisLockedToastBar" aria-hidden="true"/>
     </div>, document.body)}
   </>
+}
+
+/** Ziyaretçi Kais gözünü görür; soru sormak giriş ister. */
+export function GuestKais({launcherTarget}: {launcherTarget?: HTMLElement | null}) {
+  useEffect(() => {
+    window.addEventListener(KAIS_ASK_EVENT, requireLogin)
+    window.addEventListener(KAIS_VOICE_EVENT, requireLogin)
+    return () => { window.removeEventListener(KAIS_ASK_EVENT, requireLogin); window.removeEventListener(KAIS_VOICE_EVENT, requireLogin) }
+  }, [])
+  const launcher = <button type="button" className="assistantLauncher" aria-label="Kais AI" onClick={requireLogin}><KaisEye size={56} state="idle"/></button>
+  return launcherTarget === undefined ? launcher : launcherTarget && createPortal(launcher, launcherTarget)
 }
 
 export default function AssistantChat({pageContext, launcherTarget, onNavigate}: {pageContext: string; launcherTarget?: HTMLElement | null; onNavigate?: (view: AgentView) => void}) {

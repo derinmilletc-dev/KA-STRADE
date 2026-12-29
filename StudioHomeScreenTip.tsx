@@ -32,7 +32,7 @@ export default function StudioHomeScreenTip() {
   }, [])
   if (!shown) return null
   const later = () => { snooze(); setShown(false) }
-  return <div className="ktA2hs" role="dialog" aria-labelledby="kt-a2hs-title" translate="no">
+  return <div className="ktA2hs" data-inert-exempt="" role="dialog" aria-labelledby="kt-a2hs-title" translate="no">
     <div className="ktA2hsHead">
       <span className="ktA2hsIcon" aria-hidden="true">{PLUS}</span>
       <div>

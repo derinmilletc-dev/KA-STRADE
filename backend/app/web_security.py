@@ -170,6 +170,10 @@ def evaluate_access(
     if not required or method.upper() == "OPTIONS" or path in PUBLIC_PATHS:
         return AccessDecision(True)
 
+    # Ziyaretçi piyasa okumaları (public_guest.py): yalnız GET.
+    if method.upper() == "GET" and path.startswith("/api/public/guest/"):
+        return AccessDecision(True)
+
     if any(path.startswith(prefix) for prefix in CUSTOMER_SESSION_PATH_PREFIXES):
         return AccessDecision(True)
 

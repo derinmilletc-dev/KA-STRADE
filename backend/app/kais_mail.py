@@ -17,11 +17,11 @@ SUBJECT = "Your KaisTrade membership certificate"
 CID = "kaistrade-membership-certificate"
 
 
-def content(*, name: str, balance: Decimal, wallet: str, discount: int, link: str, now: datetime) -> tuple[str, str, str]:
+def content(*, account: str, name: str, balance: Decimal, wallet: str, discount: int, link: str, now: datetime) -> tuple[str, str, str]:
     """Gövde belge görselinin kendisidir; düz metin, görsel açmayan posta uygulamaları içindir."""
     text = "\n".join(["KaisTrade", "", "MEMBERSHIP CERTIFICATE", "", name, "is a verified member of KaisTrade.", "",
                       f"KAIS balance: {int(balance):,} KAIS", f"Subscription discount: {discount}%",
-                      f"Member no.: KS-{wallet[:6].upper()}", f"Date: {kais_card.date_text(now)}", "", link])
+                      f"Account ID: {account}", f"Date: {kais_card.date_text(now)}", "", link])
     alt = escape(f"KaisTrade membership certificate: {name} is a verified member of KaisTrade.", quote=True)
     html = (f'<!doctype html><html lang="en"><body style="margin:0;padding:0;background:#050505">'
             f'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#050505"><tr><td align="center">'
@@ -46,8 +46,9 @@ async def send_certificate(request, user: dict, wallet: str, balance: Decimal, d
             mail.validate_action_url(link)
             name = str(user.get("display_name") or email.split("@")[0])
             now = datetime.now(timezone.utc)
-            subject, text, html = content(name=name, balance=balance, wallet=wallet, discount=discount, link=link, now=now)
-            png = await asyncio.to_thread(kais_card.render, name=name, wallet=wallet, balance=balance,
+            account = str(user["id"])[:12]      # ayarlardaki “Hesap kimliği” ile aynı
+            subject, text, html = content(account=account, name=name, balance=balance, wallet=wallet, discount=discount, link=link, now=now)
+            png = await asyncio.to_thread(kais_card.render, account=account, name=name, wallet=wallet, balance=balance,
                                           discount=discount, now=now)
             await asyncio.to_thread(mail.send_email_message, to_email=email, subject=subject, text=text, html=html,
                                     idempotency_key=user["id"], idempotency_prefix="kais-certificate-",

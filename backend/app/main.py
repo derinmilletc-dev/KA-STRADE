@@ -30,6 +30,8 @@ from .assistant_api import router as assistant_router, shutdown_assistant
 from .kais_tts import router as speech_router
 from .chart_ai_api import router as chart_ai_router, shutdown_chart_ai
 from .instagram_showcase import router as instagram_showcase_router
+from .public_guest import PREFIX as GUEST_PREFIX, build_router as build_guest_router
+from . import market_events
 from .public_ticker import router as public_ticker_router
 from .chart_ai_maintenance import chart_ai_maintenance_loop
 from .browser_security import (
@@ -1584,7 +1586,8 @@ async def owner_preview_gate(request, call_next):
         and configured_owner
         and configured_owner == WEB_ACCESS_TOKEN
     )
-    protected_member_request = request.url.path.startswith("/api/") and request.method.upper() != "OPTIONS" and request.url.path not in MEMBER_PUBLIC_PATHS
+    protected_member_request = request.url.path.startswith("/api/") and request.method.upper() != "OPTIONS" and request.url.path not in MEMBER_PUBLIC_PATHS \
+        and not (request.method.upper() == "GET" and request.url.path.startswith(GUEST_PREFIX))
     chart_ai_request = request.url.path.startswith("/api/chart-ai/")
     if protected_member_request:
         try:
@@ -1744,6 +1747,34 @@ async def owner_preview_gate(request, call_next):
     return response
 
 app.include_router(public_ticker_router)
+# Ziyaretçi (üyesiz) salt-okunur piyasa uçları; işlevler çağrı anında çözülür.
+async def _guest_markets(limit: int, full: bool) -> tuple[list[dict], bool]:
+    if not full:
+        return await _markets(limit=limit), False
+    # Tam liste üyeninkiyle aynı: Altın, Gümüş, Nvidia gibi TradFi sözleşmeleri de görünür.
+    cache = getattr(app.state, "market_universe_cache_tradfi", None)
+    if cache is None:
+        cache = app.state.market_universe_cache_tradfi = MarketUniverseCache(include_tradfi=True)
+    return await cache.get(lambda path: market_data_request(app, path, source="guest"))
+
+
+def _guest_analysis(rows: list[dict]) -> dict:
+    if len(rows) < CHART_MIN_ANALYSIS_CANDLES:
+        raise HTTPException(422, "Analiz için yeterli mum verisi yok")
+    result = analyze(rows)
+    result["normalized_signal"] = normalize_analysis_signal(result["direction"])
+    return result
+
+
+app.include_router(build_guest_router(
+    markets=_guest_markets,
+    candles=lambda symbol, interval, limit: fetch_candles(symbol, interval, limit, chart_only=True, source="guest"),
+    analyze=_guest_analysis,
+    universe=lambda interval, limit: analysis_universe(interval, limit),
+    intervals=frozenset(CHART_INTERVAL_SECONDS),
+    scan_intervals=frozenset(ALLOWED_INTERVALS),
+    calendar=lambda days: market_events.calendar(datetime.now(timezone.utc), days=days),
+))
 app.include_router(binance_demo_router)
 app.include_router(v21_demo_router)
 from .cockpit_demo_twin import router as cockpit_demo_twin_router
@@ -2163,7 +2194,7 @@ async def _markets(limit: int, timing: dict[str, float] | None = None, include_t
     return result[:limit]
 
 
-async def fetch_candles(symbol: str, interval: str, limit: int, *, chart_only: bool = False) -> list[dict]:
+async def fetch_candles(symbol: str, interval: str, limit: int, *, chart_only: bool = False, source: str = "analysis") -> list[dict]:
     if interval not in (CHART_INTERVAL_SECONDS if chart_only else ALLOWED_INTERVALS):
         raise HTTPException(400, "Desteklenmeyen zaman dilimi")
     safe_symbol = "".join(char for char in symbol.upper() if char.isalnum())
@@ -2187,7 +2218,7 @@ async def fetch_candles(symbol: str, interval: str, limit: int, *, chart_only: b
                 app,
                 "/fapi/v1/klines",
                 params={"symbol": safe_symbol, "interval": interval, "limit": limit},
-                source="analysis",
+                source=source,
             )
             response.raise_for_status()
         except httpx.HTTPError as exc:
@@ -2207,6 +2238,8 @@ async def fetch_candles(symbol: str, interval: str, limit: int, *, chart_only: b
         ]
         if int(time.time() // interval_seconds) == candle_bucket:
             CANDLE_CACHE[key] = (candle_bucket, result)
+            while len(CANDLE_CACHE) > 1500:  # ziyaretçi ya da üye her pariteyi gezse de bellek sınırlı kalır
+                del CANDLE_CACHE[next(iter(CANDLE_CACHE))]
         return result
 
 

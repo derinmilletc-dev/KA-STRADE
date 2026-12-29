@@ -14,7 +14,7 @@ export function notifyCoinbaseSoon(): void {
 export function readExchange(): Exchange | null {
   try {
     const saved = window.localStorage.getItem(KEY)
-    return saved === 'binance' || saved === 'coinbase' ? saved : null
+    return saved === 'binance' || saved === 'coinbase' || saved === 'wallet' ? saved : null
   } catch { return null }
 }
 

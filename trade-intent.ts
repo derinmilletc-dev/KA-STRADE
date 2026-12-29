@@ -89,6 +89,8 @@ export function consumeStudioRequest(now = Date.now()): boolean {
 
 // Stüdyo kapanınca nereye dönüleceği: Analiz ekranı sekmelerde yok, açık kalmamalı.
 let studioReturn: 'analyst' | 'canli' | null = null
+/** Stüdyo başka ekrandan istendi ve henüz kapanmadı (isteği tüketmez). */
+export const studioRequested = () => studioReturn !== null
 export function takeStudioReturn() {
   const value = studioReturn
   studioReturn = null

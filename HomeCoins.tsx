@@ -8,7 +8,7 @@ import {homeCache} from './home-cache'
 type Coin = {symbol: string; display: string; price: number; change: number; volume: number; high: number | null; low: number | null; line: number[]; direction: string; score: number | null}
 type Market = {symbol: string; display: string; price: number; change: number; volume: number; category?: string}
 
-// Binance'te en çok işlem gören TradFi sözleşmelerinden üçü; listede BTC ve ETH'den hemen sonra durur.
+// Binance'te en çok işlem gören TradFi sözleşmelerinden üçü.
 const TRADFI: Record<string, [string, string]> = {XAUUSDT: ['Altın', 'Gold'], XAGUSDT: ['Gümüş', 'Silver'], NVDAUSDT: ['Nvidia hissesi', 'Nvidia stock']}
 
 const price = (value: number) => value.toLocaleString('tr-TR', {maximumFractionDigits: value >= 100 ? 2 : value >= 1 ? 4 : 8})
@@ -22,13 +22,17 @@ export default function HomeCoins({onOpen, onAll}: {onOpen: (symbol: string) => 
     let alive = true
     const load = async () => {
       if (document.visibilityState !== 'visible') return
-      const [list, found] = await Promise.all([get('/markets?limit=500&tradfi=true'), get('/market-signals')])
+      const [list, found] = await Promise.all([get('/markets?all=true&limit=500&tradfi=true'), get('/market-signals')])
       if (!alive || !Array.isArray(list) || !list.length) return
       const sorted = (list as Market[]).slice().sort((a, b) => b.volume - a.volume)
       const liquid = sorted.filter(item => item.category !== 'TRADFI')
-      const main = liquid.filter(item => item.symbol === 'BTCUSDT' || item.symbol === 'ETHUSDT')
-      const tradfi = Object.keys(TRADFI).map(symbol => sorted.find(item => item.symbol === symbol)).filter((item): item is Market => Boolean(item))
-      const top = [...main, ...tradfi, ...liquid.filter(item => !main.includes(item))].slice(0, 10)
+      const find = (symbol: string) => sorted.find(item => item.symbol === symbol)
+      const listed = (item?: Market): item is Market => Boolean(item)
+      // Sıra: BTC, Altın, Nvidia, ETH; ardından hacme göre diğer coinler, en sonda Gümüş.
+      const head = ['BTCUSDT', 'XAUUSDT', 'NVDAUSDT', 'ETHUSDT'].map(find).filter(listed)
+      const silver = [find('XAGUSDT')].filter(listed)
+      const others = liquid.filter(item => !head.includes(item)).slice(0, 10 - head.length - silver.length)
+      const top = [...head, ...others, ...silver]
       const rising = liquid.slice(0, 100).filter(item => item.change > 0).sort((a, b) => b.change - a.change).slice(0, 3)
       homeCache.gainers = rising
       setGainers(rising)

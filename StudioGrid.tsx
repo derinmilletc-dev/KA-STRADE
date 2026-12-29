@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode} from 'react'
 import {ArrowLeftRight, Check, ChevronDown, Grid3X3, Info, Minus, ShieldAlert, ShieldCheck, Sparkles, Target, TrendingDown, TrendingUp, TriangleAlert, Wallet, X} from 'lucide-react'
 import {API_BASE} from './api'
+import {isGuest, requireLogin} from './guest-mode.ts'
 import {currentLang} from './i18n'
 import {requestPositionsRefresh} from './trade-intent'
 import {HoldButton} from './studio-hold'
@@ -197,7 +198,7 @@ export default function StudioGrid({symbol, price, demo, premium, onUpgrade, ana
   const symbolRef = useRef(symbol)
   symbolRef.current = symbol
 
-  const {status, setStatus, error: statusError, reload} = useGridStatus(demo, open, !hidden)
+  const {status, setStatus, error: statusError, reload} = useGridStatus(demo, open, !hidden && !isGuest())
   const rows = status?.grids ?? (status?.grid ? [status.grid] : [])
   const running = rows.filter(gridActive)
   const finished = rows.filter(row => !gridActive(row))
@@ -384,7 +385,7 @@ export default function StudioGrid({symbol, price, demo, premium, onUpgrade, ana
 
   if (hidden) return null
   return <>
-    {!open && <div className="sqgChipRow"><button type="button" className="sqgChip" data-live={running.length > 0 || undefined} data-warn={hasBlocking || undefined} aria-label={tx('Grid paneli', 'Grid panel')} aria-haspopup="dialog" onClick={() => { setTab(running.length && !here ? 'running' : 'new'); setOpen(true) }}>
+    {!open && <div className="sqgChipRow"><button type="button" className="sqgChip" data-live={running.length > 0 || undefined} data-warn={hasBlocking || undefined} aria-label={tx('Grid paneli', 'Grid panel')} aria-haspopup="dialog" onClick={() => { if (isGuest()) { requireLogin(); return } setTab(running.length && !here ? 'running' : 'new'); setOpen(true) }}>
       <Grid3X3 aria-hidden="true"/><b>GRID</b>
       {running.length > 0 && <><span className="sqgDot" aria-hidden="true"/><span>{running.length}</span><strong data-tone={totalNow >= 0 ? 'up' : 'down'}>{signed(totalNow)}</strong></>}
     </button>{extra}</div>}

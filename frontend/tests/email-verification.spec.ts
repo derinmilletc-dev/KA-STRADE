@@ -44,7 +44,7 @@ async function fillRegistration(page: Page) {
 async function register(page: Page) {
   await fillRegistration(page)
   await page.getByRole('checkbox', {name: /KaisTrade Kullanıcı Sözleşmesi/}).check()
-  await page.getByRole('button', {name: 'HESAP OLUŞTUR', exact: true}).click()
+  await page.getByRole('button', {name: 'Hesap oluştur', exact: true}).click()
 }
 
 test('Complete registration agreement and privacy are public without authentication', async ({page}) => {
@@ -76,7 +76,7 @@ for (const width of [320, 390, 768, 1440]) test(`Separate registration consents 
   await fillRegistration(page)
   await marketing.check()
   await expect(terms).not.toBeChecked()
-  await page.getByRole('button', {name:'HESAP OLUŞTUR', exact:true}).click()
+  await page.getByRole('button', {name: 'Hesap oluştur', exact: true}).click()
   await expect(page.getByRole('alert')).toContainText("Devam etmek için Kullanıcı Sözleşmesi'ni kabul etmelisiniz.")
   expect(registrations).toEqual([])
   await terms.check()
@@ -91,15 +91,15 @@ for (const width of [320, 390, 768, 1440]) test(`Separate registration consents 
     const style = getComputedStyle(input)
     return {background:style.backgroundColor,image:style.backgroundImage,radius:style.borderRadius,outline:style.outlineWidth}
   })
-  expect(checkedStyle.background).toBe('rgb(100, 227, 161)')
-  expect(checkedStyle.image).not.toBe('none')
-  expect(checkedStyle.radius).toBe('5px')
+  expect(checkedStyle.background).toBe('rgba(0, 0, 0, 0)')
+  expect(checkedStyle.image).toContain('rgb(16, 185, 129)')
+  expect(checkedStyle.radius).toBe('50%')
   expect(checkedStyle.outline).toBe('2px')
   await expect(page.getByRole('link', {name:'Kullanıcı Sözleşmesi', exact:true})).toHaveAttribute('href','/terms')
   await expect(page.getByRole('link', {name:'Kullanıcı Sözleşmesi', exact:true})).toHaveAttribute('target','_blank')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({path:test.info().outputPath(`registration-consent-${width}.png`),fullPage:true})
-  await page.getByRole('button', {name:'HESAP OLUŞTUR', exact:true}).click()
+  await page.getByRole('button', {name: 'Hesap oluştur', exact: true}).click()
   await expect(page.getByRole('heading', {name:'E-postanızı kontrol edin'})).toBeVisible()
   expect(registrations).toHaveLength(1)
   expect(registrations[0]).toMatchObject({terms_accepted:true,marketing_accepted:false})

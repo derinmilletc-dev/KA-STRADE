@@ -5,6 +5,7 @@ import {currentLang} from './i18n'
 import {SupportIcon} from './MenuIcons'
 import {useMemberAccess} from './premium-access'
 import './mobile-menu.css'
+import {isGuest} from './guest-mode'
 
 type Target = 'performance' | 'managed' | 'kais' | 'support' | 'billing'
 type Props = {instagramUrl: string; showPerformance: boolean; onNavigate: (target: Target) => void; onClose: () => void}
@@ -39,8 +40,8 @@ export default function MobileMenu({instagramUrl, showPerformance, onNavigate, o
       <button type="button" className="kmClose" aria-label={L('Menüyü kapat', 'Close menu')} onClick={onClose}><X/></button>
     </header>
     <button type="button" className="kmPlan" onClick={() => onNavigate('billing')}>
-      <span><small>{L('Planın', 'Your plan')}</small><b>{planName}</b></span>
-      <em>{premium && !freeTrial ? L('Yönet', 'Manage') : L('Yükselt', 'Upgrade')}<ArrowRight/></em>
+      <span><small>{isGuest() ? L('Paketler', 'Plans') : L('Planın', 'Your plan')}</small><b>{isGuest() ? L('Paketleri gör', 'See plans') : planName}</b></span>
+      <em>{premium && !freeTrial && !isGuest() ? L('Yönet', 'Manage') : L('Yükselt', 'Upgrade')}<ArrowRight/></em>
     </button>
     <nav className="kmDock">
       {showPerformance && <button type="button" onClick={() => onNavigate('performance')}><BarChart3/>{L('Performans', 'Performance')}</button>}

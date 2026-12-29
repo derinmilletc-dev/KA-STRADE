@@ -2,7 +2,7 @@ import {createPortal} from 'react-dom'
 import {useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode} from 'react'
 import {Activity, X} from 'lucide-react'
 import {createLandscapeController, type LandscapeController, type LandscapeSnapshot} from './master-trade-fullscreen'
-import BrandLogo from './BrandLogo'
+import {currentLang} from './i18n'
 
 const SERVER_SNAPSHOT: LandscapeSnapshot = {open: false, landscape: false, fullscreen: false, lock: 'none'}
 
@@ -58,7 +58,7 @@ export function useIsolatedFocus(selector: string | null) {
     const changed: Element[] = []
     for (let node: Element | null = target; node && node !== document.body; node = node.parentElement) {
       for (const sibling of Array.from(node.parentElement?.children ?? [])) {
-        if (sibling === node || sibling.hasAttribute('inert') || ['SCRIPT', 'STYLE', 'LINK'].includes(sibling.tagName)) continue
+        if (sibling === node || sibling.hasAttribute('inert') || sibling.hasAttribute('data-inert-exempt') || ['SCRIPT', 'STYLE', 'LINK'].includes(sibling.tagName)) continue
         sibling.setAttribute('inert', '')
         changed.push(sibling)
       }
@@ -87,14 +87,14 @@ export function useExitTransition(visible: boolean, ms = 220) {
 export function RotateOverlay({onCancel, canAutoRotate, studio = false, leaving = false}: {onCancel: () => void; canAutoRotate: boolean; studio?: boolean; leaving?: boolean}) {
   const cancel = useRef<HTMLButtonElement>(null)
   useEffect(() => { cancel.current?.focus() }, [])
+  const en = currentLang() === 'en'
   const overlay = <div className="kfsOverlay" data-leaving={leaving ? 'true' : undefined} aria-hidden={leaving || undefined} role="dialog" aria-modal="true" aria-labelledby="kfsRotateTitle" aria-describedby="kfsRotateText">
     <div className="kfsOverlayCard">
-      <span className="kfsBrand"><BrandLogo height={24}/></span>
       <div className="kfsPhoneStage" aria-hidden="true"><div className="kfsPhone"><i/></div></div>
-      <h2 id="kfsRotateTitle">Turn your phone sideways</h2>
-      <p id="kfsRotateText">{studio ? 'Rotate your device to open Analysis Studio.' : 'Switch to landscape for a wider trading chart.'}</p>
-      {!canAutoRotate && <p className="kfsOverlayHint">If it does not rotate, turn on auto-rotate or turn your phone by hand.</p>}
-      <button ref={cancel} type="button" className="kfsCancel" onClick={onCancel}>Cancel</button>
+      <h2 id="kfsRotateTitle">{en ? 'Turn your phone sideways' : 'Telefonunu yan çevir'}</h2>
+      <p id="kfsRotateText">{studio ? en ? 'Rotate your device to open Analysis Studio.' : 'Analiz Stüdyosu yatay ekranda açılır.' : en ? 'Switch to landscape for a wider trading chart.' : 'Daha geniş grafik için ekranı yatay tut.'}</p>
+      {!canAutoRotate && <p className="kfsOverlayHint">{en ? 'If it does not rotate, turn on auto-rotate or turn your phone by hand.' : 'Dönmüyorsa otomatik döndürmeyi aç ya da telefonu elle çevir.'}</p>}
+      <button ref={cancel} type="button" className="kfsCancel" onClick={onCancel}>{en ? 'Cancel' : 'Vazgeç'}</button>
     </div>
   </div>
   // Sayfanın dışına (body) çizilir: uzun sayfa, kaydırma ya da üst kutuların etkisi uyarının tam ekranı kaplamasını bozamaz.

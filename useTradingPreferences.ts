@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react'
+import {isGuest} from './guest-mode.ts'
 import {accountRequest, TRADING_TIMEFRAMES, type TradingPreferences} from './account-settings-api'
 
 function readPreferences(value: unknown): Partial<TradingPreferences> {
@@ -33,7 +34,8 @@ function readPreferences(value: unknown): Partial<TradingPreferences> {
   return result
 }
 
-export function useTradingPreferences(enabled = true) {
+export function useTradingPreferences(wanted = true) {
+  const enabled = wanted && !isGuest()   // ziyaretçinin kayıtlı tercihi yoktur
   const [preferences, setPreferences] = useState<Partial<TradingPreferences> | null>(null)
   const [error, setError] = useState('')
   const touched = useRef(false)
