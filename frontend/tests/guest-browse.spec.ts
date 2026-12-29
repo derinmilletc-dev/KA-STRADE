@@ -207,6 +207,7 @@ test('Briefs sırası: BTC, Altın, Nvidia, ETH, sonra diğerleri', async ({page
   const names = page.locator('.hcoins li span b')
   await expect(names).toHaveText(['BTC', 'XAU', 'NVDA', 'ETH', 'SOL', 'XRP', 'XAG'])
   await page.locator('.hcoins').scrollIntoViewIfNeeded()
+  await expect(page.locator('.khBadge')).toHaveCount(0)
   await page.screenshot({path: 'test-results/guest-briefs.png'})
 })
 
@@ -250,4 +251,22 @@ test('menüden KAIS coin ve Manage Me üyelik ister', async ({page}) => {
     await expect(sheet(page)).toHaveCount(0)
     await expect(page.locator('.kaisPage')).toHaveCount(0)
   }
+})
+
+test.describe('iPhone ana ekran bildirimi', () => {
+  test.use({userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', hasTouch: true})
+  test('telefon yan çevrildikten sonra Sonra düğmesi bildirimi kapatır', async ({page}) => {
+    await prepare(page, {width: 390, height: 844})
+    // iPhone Safari'de gerçek tam ekran yok.
+    await page.addInitScript(() => { Object.defineProperty(Element.prototype, 'requestFullscreen', {value: undefined}); Object.defineProperty(Element.prototype, 'webkitRequestFullscreen', {value: undefined}) })
+    await page.goto('/analist?coin=ETHUSDT')
+    await page.locator('.apStudioMini').click()
+    const tip = page.locator('.ktA2hs')
+    await expect(tip).toBeVisible()
+    await page.setViewportSize({width: 844, height: 390})
+    await expect(page.locator('.kfsOverlay')).toHaveCount(0)
+    await page.screenshot({path: 'test-results/a2hs.png'})
+    await tip.getByRole('button', {name: 'Sonra'}).click({timeout: 5000})
+    await expect(tip).toHaveCount(0)
+  })
 })

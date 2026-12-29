@@ -244,7 +244,7 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
   return <section ref={page} className="mobileHome" aria-label={t.home} data-i18n-skip="">
     <div className="khTop">
       <p className="mhHello">{t.greet(new Date().getHours())}{name ? <>, <b>{name}</b></> : null}</p>
-      {settled && <button type="button" className="khBadge" data-on={plan.kind !== 'free' || undefined} aria-label={`${t.subscriptionLabel}: ${plan.title}`} onClick={() => onNavigate('billing')}>
+      {settled && !isGuest() && <button type="button" className="khBadge" data-on={plan.kind !== 'free' || undefined} aria-label={`${t.subscriptionLabel}: ${plan.title}`} onClick={() => onNavigate('billing')}>
         {plan.title}{plan.kind !== 'free' ? <Check aria-hidden="true"/> : <ChevronRight aria-hidden="true"/>}
       </button>}
     </div>
