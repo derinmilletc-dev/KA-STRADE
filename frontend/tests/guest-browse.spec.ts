@@ -78,6 +78,25 @@ for (const width of [320, 375, 390, 430]) test(`Giriş yap ${width} genişlikte 
   expect(memberCalls(api)).toEqual([])
 })
 
+test('alt menü ve menü üyedekiyle aynı; Kais, Performans ve Manage Me giriş ister', async ({page}) => {
+  const api = await prepare(page, {width: 390, height: 844})
+  await page.goto('/')
+  const nav = page.locator('.v26MobileBottomNav')
+  await expect(nav.locator(':scope > button > span, :scope > div > span')).toHaveText(['Ana sayfa', 'Analist', 'Asistan', 'Performans', 'Menü'])
+  await page.screenshot({path: 'test-results/guest-nav.png'})
+  for (const open of [() => nav.locator('.assistantLauncher').click(), () => nav.getByRole('button', {name: 'Performans'}).click()]) {
+    await open()
+    await expect(sheet(page)).toBeVisible()
+    await sheet(page).getByRole('button', {name: 'Gezmeye devam et'}).click()
+  }
+  await nav.getByRole('button', {name: 'Menü'}).click()
+  await page.waitForTimeout(500)
+  await page.screenshot({path: 'test-results/guest-menu.png'})
+  await page.getByRole('button', {name: 'Manage Me'}).click()
+  await expect(sheet(page)).toBeVisible()
+  expect(memberCalls(api)).toEqual([])
+})
+
 test('giriş düğmesi pencereyi açar; giriş sonrası dönülecek ekran saklanır', async ({page}) => {
   const api = await prepare(page, {width: 390, height: 844})
   await page.goto('/')

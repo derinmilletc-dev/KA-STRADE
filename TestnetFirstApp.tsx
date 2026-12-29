@@ -14,7 +14,7 @@ import CoinAnalysisCenter from './CoinAnalysisCenter'
 import MobileHome from './MobileHome'
 import {linkedWallet, startVirtual} from './wallet-account'
 const WalletPicker = lazy(() => import('./WalletPicker'))
-import AssistantChat from './AssistantChat'
+import AssistantChat, {GuestKais} from './AssistantChat'
 import AppReadyPrompt from './AppReadyPrompt'
 import ComplianceContent from './ComplianceContent'
 import {useKaisErrorReaction, useKaisWorkspaceReaction} from './useKaisPageReactions'
@@ -1082,7 +1082,7 @@ export default function TestnetFirstApp() {
       <div className="v26Brand" role="button" tabIndex={0} aria-label="Ana sayfaya dön" onClick={() => navigate('dashboard')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('dashboard') } }}><span className="v26BrandLogo"><img src="/kaistrade-logo.png" alt="KaisTrade"/></span></div>
       <div className="v26HomeHeaderStatus" aria-label="Sistem durumu"><i className={connectionState === 'online' && health?.status === 'ok' ? 'ok' : connectionState === 'offline' ? 'error' : 'pending'}/>{connectionState === 'offline' ? 'BAĞLANTI BEKLENİYOR' : connectionState === 'checking' ? 'KONTROL EDİLİYOR' : 'ÇEVRİMİÇİ'}</div>
       <div className="v26HeaderActions">
-        {!isGuest() && <AssistantChat pageContext={view} onNavigate={navigate} launcherTarget={phoneLayout ? navAssistantHost : (view === 'master-trade' || view === 'trading') && desktopHeader ? masterAssistantHost : undefined}/>}
+        {isGuest() ? <GuestKais launcherTarget={phoneLayout ? navAssistantHost : undefined}/> : <AssistantChat pageContext={view} onNavigate={navigate} launcherTarget={phoneLayout ? navAssistantHost : (view === 'master-trade' || view === 'trading') && desktopHeader ? masterAssistantHost : undefined}/>}
         <button className="v26Refresh" aria-label="Piyasa verisini yenile" title="Piyasa verisini yenile" onClick={refresh} disabled={loading}><RefreshCw className={loading ? 'spin' : ''}/></button>
         {!isGuest() && <div className="v26Notifications" ref={notificationRef}>
           <button className={`v26NotificationButton${unreadNotifications ? ' hasUnread' : ''}`} type="button" aria-label={`Bildirimler${unreadNotifications ? `, ${unreadNotifications} okunmamış` : ''}`} aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(open => !open)}><Bell/>{unreadNotifications > 0 && <span className="v26NotificationBadge">{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>}</button>
@@ -1218,17 +1218,14 @@ export default function TestnetFirstApp() {
 
     <nav className="v26MobileBottomNav" aria-label="Mobil ana navigasyon">
       <button className={view === 'dashboard' ? 'active' : ''} type="button" onClick={() => navigate('dashboard')}><Home/><span>Ana sayfa</span></button>
-      {isGuest() && <button className={view === 'master-trade' ? 'active' : ''} type="button" onClick={() => { navigate('master-trade'); window.history.replaceState({}, '', '/master-trade?tab=analiz'); window.dispatchEvent(new PopStateEvent('popstate')) }}><BarChart3/><span>Analiz</span></button>}
       {phoneLayout
         ? <button className={view === 'analyst' ? 'active' : ''} type="button" onClick={() => navigate('analyst')}><AnalystIcon/><span>Analist</span></button>
         : <button className={view === 'trading' ? 'active' : ''} type="button" onClick={() => navigate('trading')}><Activity/><span>Demo İşlem</span></button>}
-      {isGuest() ? null : <>
 
       {phoneLayout ? <div className="v26NavAssistantHost" ref={setNavAssistantHost}><span className="v26NavAssistantLabel">Asistan</span></div> : <button className={view === 'analyst' ? 'active' : ''} type="button" onClick={() => navigate('analyst')}><AnalystIcon/><span>Analist</span></button>}
       {phoneLayout
         ? <button className={view === 'performance' ? 'active' : ''} type="button" onClick={() => navigate('performance')}><BarChart3/><span>Performans</span></button>
         : <button className={view === 'master-trade' ? 'active' : ''} type="button" onClick={() => navigate('master-trade')}><ShieldCheck/><span>Master</span></button>}
-      </>}
       <button className={mobileMenuOpen ? 'active' : ''} type="button" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(open => !open)}><Menu/><span>Menü</span></button>
     </nav>
     {mobileMenuOpen && <div className="v26MobileMenuBackdrop" role="presentation" onClick={event => {if (event.target === event.currentTarget) setMobileMenuOpen(false)}}>
