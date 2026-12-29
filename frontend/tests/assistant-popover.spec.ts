@@ -55,7 +55,7 @@ for (const width of [1440, 390]) {
       expect(box!.width).toBeCloseTo(390, 0)
       expect(box!.height).toBeCloseTo(820, 0)
       expect(box!.y).toBeCloseTo(10, 0)
-      expect(await dialog.evaluate(element => getComputedStyle(element, '::before').display)).toBe('none')
+      expect(await dialog.evaluate(element => getComputedStyle(element, '::before').width)).toBe('38px')
     }
     const ids = await page.locator('.assistantLauncher clipPath, .assistantHeader clipPath').evaluateAll(elements => elements.map(element => element.id))
     expect(new Set(ids).size).toBe(2)

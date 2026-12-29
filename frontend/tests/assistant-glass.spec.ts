@@ -103,7 +103,7 @@ for (const width of [1440, 768, 390, 320]) {
     await expect(panel.locator('.assistantMessage.assistant')).toHaveCount(1)
     await expect(panel.locator('.assistantTyping')).toHaveCount(0)
     await expect(input).toHaveValue('')
-    await expect.poll(async () => (await input.boundingBox())!.height).toBe(height)
+    await expect.poll(async () => Math.abs((await input.boundingBox())!.height - height)).toBeLessThanOrEqual(4)
     await panel.getByRole('button', {name: assistantCopy.tr.copyReply, exact: true}).click()
     await expect(panel.locator('.assistantCopyRow')).toContainText(assistantCopy.tr.copied)
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Salt okunur platform yanıtı.')

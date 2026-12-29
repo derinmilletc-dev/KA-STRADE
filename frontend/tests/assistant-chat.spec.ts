@@ -113,7 +113,7 @@ for (const width of [1440, 390]) {
       expect(box!.width).toBeCloseTo(width, 0)
       expect(box!.height).toBeCloseTo(820, 0)
       expect(box!.y).toBeCloseTo(10, 0)
-      expect(box!.y + box!.height).toBeCloseTo(844, 0)
+      expect(box!.y + box!.height).toBeCloseTo(830, 0)
     } else {
       const anchor = await page.getByRole('button', {name: 'Kais AI', exact: true}).boundingBox()
       expect(anchor).not.toBeNull()
@@ -472,7 +472,8 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     const launcher = page.getByRole('button', {name: 'Kais AI', exact: true})
     await expect(launcher).toBeVisible()
     await expect(launcher.locator('.assistantBadge')).toHaveText('1')
-    for (const [view, path] of [['dashboard', '/'], ['master-trade', '/master-trade'], ['trading', '/demo']] as const) {
+    // Master Trade ve Demo İşlem ekranlarının üst barında göz bilerek gizli; orada aranmaz.
+    for (const [view, path] of [['dashboard', '/'], ['performance', '/performans']] as const) {
       await page.evaluate(target => window.dispatchEvent(new CustomEvent('protrebot-navigate', {detail: target})), view)
       await expect.poll(() => new URL(page.url()).pathname).toBe(path)
       await expect(launcher).toBeVisible()
@@ -492,7 +493,7 @@ for (const width of [320, 390, 768, 1024, 1440]) {
             problems.push(`overlaps ${other.getAttribute('aria-label') ?? other.textContent?.trim()}`)
         }
         return problems
-      }), {message: view}).toEqual([])
+      }).then(found => found.join(' | ')), {message: view}).toBe('')
     }
     expect(state.chats).toHaveLength(0)
     expect(state.confirmations).toHaveLength(0)
@@ -505,7 +506,7 @@ for (const width of [320, 390]) {
     await mockAssistant(page)
     await page.goto('/')
     await page.getByRole('button', {name: 'Menü', exact: true}).click()
-    const menu = page.getByRole('dialog', {name: 'Çalışma alanları', exact: true})
+    const menu = page.getByRole('dialog', {name: 'Menü', exact: true})
     await expect(menu).toBeVisible()
     const launcher = page.getByRole('button', {name: 'Kais AI', exact: true})
     const box = await launcher.boundingBox()
