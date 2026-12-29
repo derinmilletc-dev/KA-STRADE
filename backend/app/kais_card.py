@@ -22,7 +22,7 @@ def date_text(now: datetime) -> str:
     return f"{now.day} {MONTHS[now.month - 1]} {now.year}"
 
 
-def render(*, name: str, wallet: str, balance: Decimal, discount: int, now: datetime) -> bytes:
+def render(*, account: str, name: str, wallet: str, balance: Decimal, discount: int, now: datetime) -> bytes:
     W, H, X, MID = 1080, 1350, 120, 540
     green, white, grey, line, black = "#1f7a55", "#f4f6f8", "#8b8f8d", "#232323", "#050505"
     img = Image.new("RGB", (W, H), black)
@@ -53,7 +53,7 @@ def render(*, name: str, wallet: str, balance: Decimal, discount: int, now: date
     d.line((X, 630, W - X - 1, 630), fill=line)
     for label, value, y, color in (("KAIS balance", f"{int(balance):,} KAIS", 696, white),
                                    ("Subscription discount", f"{discount}%", 800, green),
-                                   ("Member no.", f"KS-{wallet[:6].upper()}", 904, white),
+                                   ("Account ID", account, 904, white),
                                    ("Date", date_text(now), 1008, white)):
         text(label, X, y, 28, grey, anchor="ls", max_width=380)
         text(value, W - X, y, 32, color, "SemiBold", anchor="rs", max_width=440)
