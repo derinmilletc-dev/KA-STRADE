@@ -1,3 +1,4 @@
+import GuestAuthButtons from './GuestAuthButtons'
 import SmartAlerts from './SmartAlerts'
 import {takeHandoff} from './plan-handoff'
 import TradePlanPanel from './TradePlanPanel'
@@ -653,7 +654,7 @@ export default function MasterTradeReference(props: Props) {
   const [drawingsHidden, setDrawingsHidden] = useState(false)
   const clearDrawings = () => { if (window.confirm(`${props.symbol} grafiğindeki tüm çizimler silinsin mi?`)) { changeDrawings([]); setDrawMode('none') } }
   // Yeni çizim aracı seçilince gizli çizimler tekrar görünür; kullanıcı çizdiğini görsün.
-  const pickTool = (mode: DrawMode) => { if (mode === 'alarm' && isGuest()) { requireLogin(); return } if (prefs.chartType === 'renko') return; setDrawingsHidden(false); setDrawMode(current => current === mode ? 'none' : mode) }
+  const pickTool = (mode: DrawMode) => { if (isGuest()) { requireLogin(); return } if (prefs.chartType === 'renko') return; setDrawingsHidden(false); setDrawMode(current => current === mode ? 'none' : mode) }
   // --- Yatay tam ekran: yalnız görünüm. Emir, TP/SL veya pozisyon durumuna dokunmaz. ---
   const [drawerOpen, setDrawerOpen] = useState(false)
   const fullscreen = useLandscapeFullscreen(() => drawMode !== 'none' || document.querySelector('.masterReferenceAnalysis :is(.refChartSettings, .refIndicators)[open], .masterReferenceAnalysis .kfsCoinPicker, .masterReferenceAnalysis .kfsRail[data-menu-open="true"], .masterReferenceAnalysis .kfsDrawer[data-open="true"], .masterReferenceAnalysis :is(.sqtSheet, .sqtPop, .sqtTray, .sqgPanel, .sqtPickHint)') !== null)
@@ -904,7 +905,7 @@ export default function MasterTradeReference(props: Props) {
       {demo
         ? <span className="refConnection" data-connected={props.demoConnected === true}><i/>{props.demoConnected === null || props.demoConnected === undefined ? 'DEMO OKUNUYOR' : props.demoConnected ? 'DEMO BAĞLI' : 'DEMO BAĞLANTI YOK'}</span>
         : <span className="refConnection" data-connected={live?.connected === true}><i/>{live?.connected ? 'BAĞLI' : 'BAĞLANTI YOK'}{locked && <><LockKeyhole/> KİLİTLİ</>}</span>}
-      <div className="masterTradeProfileSlot" aria-label="Profil menüsü">{isGuest() && <button type="button" className="guestLogin" data-i18n-skip onClick={requireLogin}>{currentLang() === 'en' ? 'Sign in' : 'Giriş yap'}</button>}</div>{props.assistantSlotRef && !isGuest() && <div className="assistantMasterSlot" ref={props.assistantSlotRef}/>}
+      <div className="masterTradeProfileSlot" aria-label="Profil menüsü">{isGuest() && <GuestAuthButtons/>}</div>{props.assistantSlotRef && !isGuest() && <div className="assistantMasterSlot" ref={props.assistantSlotRef}/>}
     </header>
     <main className="refWorkspace masterAnalysis" role="tabpanel" aria-labelledby="masterTradeTab-analiz" id="masterTradePanel-analiz">
       <MasterTradeMarketWatch symbol={props.symbol} query={props.query} onQuery={props.onQuery} onMarket={props.onMarket} scores={props.scores} feed={props.marketFeed}/>

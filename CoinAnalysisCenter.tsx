@@ -18,6 +18,7 @@ import { API_BASE } from './api'
 import AnalystInsight from './frontend/src/AnalystInsight'
 import CoinDetailPhone from './CoinDetailPhone'
 import AnalystPhone from './AnalystPhone'
+import {isGuest} from './guest-mode'
 import CoinDetailPanel from './CoinDetailPanel'
 import { analystCopy, marketCopy } from './ui-copy'
 import { AnalystCreditBadge, AnalystCreditsExhausted, useAnalystCredits } from './analyst-credit-ui'
@@ -189,6 +190,17 @@ const heatClass = (change:number) => !Number.isFinite(change) || Math.abs(change
 const heatLevel = (change:number) => Number.isFinite(change) ? Math.min(1, Math.abs(change) / 12) : 0
 type AnalystView = 'today'|'watch'|'opps'|'tools'
 const ANALYST_VIEWS:Array<[AnalystView,string,LucideIcon]> = [['today','Bugün',CalendarDays],['watch','Takip listem',Star],['opps','Fırsatlar',Radar],['tools','Araçlar',Wrench]]
+
+/** Tarama listesinde olmayan coin: ziyaretçi analiz ucunun cevabı ekranın satır biçimine çevrilir. */
+async function guestRow(symbol: string, interval: string, signal: AbortSignal): Promise<Row> {
+  const response = await fetch(`${API_BASE}/analysis/${encodeURIComponent(symbol)}?interval=${interval}`, {signal})
+  const data = await response.json()
+  if (!response.ok) throw new Error(data?.detail || 'Analiz açılamadı.')
+  const price = Number(data.price ?? data.entry)
+  return {...data, symbol, display: `${symbol.replace('USDT', '')}/USDT`, price, change: 0, volume: 0, ema20: data.ema?.ema20, ema50: data.ema?.ema50, ema200: data.ema?.ema200,
+    smart_score: data.confidence, final_decision_score: data.confidence, opportunity_score: data.confidence, risk_pct: Math.abs(data.entry - data.stop_loss) / data.entry * 100,
+    mtf_direction: 'BEKLE', mtf_alignment: 0, mtf_timeframes: [], anomaly: null, volatility_pct: 0, analyst_v2: null} as unknown as Row
+}
 
 export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOpenTrade}:{interval:string;onIntervalChange:(value:string)=>void;onOpenTrade?:(symbol:string)=>void;chart:(symbol:string,interval:string,showLevels:boolean,showEma:boolean)=>ReactNode}) {
   const {premium, userId, openUpgrade} = useMemberAccess()
@@ -426,6 +438,13 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
     if (analystTimer.current !== null) { window.clearTimeout(analystTimer.current); analystTimer.current = null }
     setPendingAction(null); setPurchasing(true); setAnalystLoading(true); setAnalystError(''); setAnalystAnswer('')
     try {
+      // Ziyaretçi yalnız okur: kredi harcanmaz, herkese açık tarama/analiz sonucu gösterilir.
+      if (isGuest()) {
+        const row = (rowsIntervalRef.current === interval ? rowsRef.current.find(item => item.symbol === symbol) : undefined) ?? await guestRow(symbol, interval, controller.signal)
+        if (controller.signal.aborted) return null
+        setDetail({userId, row, timeframe: interval, expiresAt: Date.now() + 600_000, cached: true})
+        return row
+      }
       const result = await credits.purchase<Row>(symbol, interval, controller.signal)
       if (controller.signal.aborted) return null
       if (result.result.symbol !== symbol) throw new Error('Analiz yanıtındaki sembol istekle eşleşmiyor.')
@@ -458,7 +477,9 @@ export default function CoinAnalysisCenter({interval,onIntervalChange,chart,onOp
     phoneInterval.current = interval
     if (isPhone && document.querySelector('.apDetailHead')) void requestAnalysis(selected)
   }, [interval])
-  const openStudio = (symbol:string) => { if (!premium) { openUpgrade('Analiz Stüdyosu'); return } openStudioFromElsewhere(symbol) }
+  // Bağlantıyla doğrudan coine gelen ziyaretçide analiz kendiliğinden açılır (yukarıdaki sıfırlama ilk isteği kesiyor).
+  useEffect(() => { if (isGuest() && isPhone && document.querySelector('.apDetailHead')) void requestAnalysis(selected) }, [])
+  const openStudio = (symbol:string) => { if (!premium && !isGuest()) { openUpgrade('Analiz Stüdyosu'); return } openStudioFromElsewhere(symbol) }
   const phoneDetail = (symbol:string) => {
     const row = active?.symbol === symbol ? active : undefined
     const v2 = analystV2Of(row)

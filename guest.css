@@ -19,3 +19,9 @@ html body #root:not(#uh1):not(#uh2) > main.v26App.v26App:has(.masterTradeProfile
 html body #root:not(#uh1):not(#uh2) > main.v26App.workspaceRoute .masterReferenceAnalysis .masterTradeProfileSlot:has(.guestLogin){left:0!important}
 /* "Giriş yap" sağ kenara yapışmasın: kartlarla aynı hizada dursun. */
 html body #root:not(#uh1):not(#uh2) > main.v26App.v26App > header.v26Header.v26HomeHeader .v26HeaderActions:has(button.guestLogin){padding-right:10px!important;box-sizing:border-box!important}
+/* Üye ol, Giriş yap'ın yanında: aynı boy, çerçeveli ve daha sakin. Dar telefonda iki düğme de sığar. */
+html body #root main.v26App.v26App :is(.v26HeaderProfileSlot,.masterTradeProfileSlot):has(.guestLogin){display:flex!important;flex-direction:row!important;align-items:center!important;gap:6px!important}
+html body #root main.v26App.v26App .v26Header :is(.v26HeaderProfileSlot,.masterTradeProfileSlot) button.guestLogin.guestRegister,
+html body #root main.v26App.v26App :is(.v26HeaderProfileSlot,.masterTradeProfileSlot) button.guestLogin.guestRegister{background:transparent!important;border:1px solid rgba(255,255,255,.22)!important}
+@media (max-width:360px){html body #root main.v26App.v26App .v26Header :is(.v26HeaderProfileSlot,.masterTradeProfileSlot) button.guestLogin,
+html body #root main.v26App.v26App :is(.v26HeaderProfileSlot,.masterTradeProfileSlot) button.guestLogin{padding:0 9px!important;font-size:12px}}

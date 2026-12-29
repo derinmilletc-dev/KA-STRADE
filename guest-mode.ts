@@ -2,9 +2,9 @@
 export const LOGIN_EVENT = 'kt-guest-login'
 const RETURN_KEY = 'kt-return'
 /** Ziyaretçinin açabildiği ekranlar; diğerleri hesaba aittir ve giriş ister. */
-export const GUEST_VIEWS: readonly string[] = ['dashboard', 'analyst', 'master-trade', 'pricing', 'billing', 'support', 'kais']
+export const GUEST_VIEWS: readonly string[] = ['dashboard', 'analyst', 'master-trade', 'pricing', 'billing', 'support']
 let guest = false
-const APP_PATHS = ['/', '/demo', '/analist', '/tarama', '/performans', '/operasyon', '/support', '/ayarlar', '/risk-kasasi', '/pricing', '/billing', '/master-trade', '/kais-yonetsin', '/kais']
+const APP_PATHS = ['/', '/demo', '/analist', '/tarama', '/performans', '/operasyon', '/support', '/ayarlar', '/risk-kasasi', '/pricing', '/billing', '/master-trade']
 
 export const setGuest = (value: boolean) => { guest = value }
 export const isGuest = () => guest

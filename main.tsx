@@ -8,7 +8,6 @@ import ConnectionBanner from './ConnectionBanner'
 import {applyNotificationExchange} from './frontend/src/notification-link-apply'
 import EmailVerificationRoute from './EmailVerificationRoute'
 import PublicPolicyPage from './PublicPolicyPage'
-import KaisPublic from './KaisPublic'
 import { userSessionToken } from './api'
 import { publicPolicyForPath } from './compliance-content'
 import {applyPageMetadataForPath} from './public-page-metadata'
@@ -58,17 +57,14 @@ if (adminHost) {
   applyPageMetadataForPath(window.location.pathname)
   installErrorMonitoring()
   const publicPolicy = publicPolicyForPath(window.location.pathname)
-  // KAIS al-sat girişsiz de açılır (cüzdanın kendi tarayıcısında tekrar şifre istenmesin). Girişliyse uygulama açılır.
-  const guestKais = /^\/kais\/?$/i.test(window.location.pathname) && !userSessionToken()
   // Üye olmadan da uygulamanın aynısı açılır; hesap isteyen eylemler giriş ister.
   // Test kipi girişsiz oturumu kendisi açar (AuthGate); ziyaretçi ekranı orada yalnız istenince denenir.
   const testAutoAccess = ['test', 'auth-e2e'].includes(import.meta.env.MODE) && localStorage.getItem('kt-e2e-guest') !== '1'
-  const guest = !testAutoAccess && !publicPolicy && !guestKais && !userSessionToken() && guestPath(window.location.pathname, window.location.search)
+  const guest = !testAutoAccess && !publicPolicy && !userSessionToken() && guestPath(window.location.pathname, window.location.search)
   setGuest(guest)
   if (guest) installGuestFetch()
   const application = publicPolicy
     ? <><PublicPolicyPage policy={publicPolicy}/><LanguageToggle/></>
-    : guestKais ? <><KaisPublic/><LanguageToggle/></>
     : guest ? <><CopyProtection/><BackToTop/><Suspense fallback={null}><GuestApp/></Suspense><InstallPrompt/><UpdateBanner/></>
     : <><CopyProtection/><BackToTop/><WebAccessGate><AuthGate><MemberAccessProvider><TestnetFirstApp/></MemberAccessProvider></AuthGate></WebAccessGate><InstallPrompt/><UpdateBanner/></>
   void initI18n().then(() => {

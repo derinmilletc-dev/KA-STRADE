@@ -1,5 +1,0 @@
-/* Girişsiz sayfanın çerçevesi */
-html body #root main.v26App.kaisPublic { display: block; min-height: 100dvh; margin: 0; padding: 0 12px 24px !important; }
-html body #root main.v26App.kaisPublic > header { display: flex; position: static; align-items: center; justify-content: space-between; gap: 12px; max-width: 980px; height: auto; min-height: 0; margin: 0 auto 8px; padding: 14px 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
-html body #root main.v26App.kaisPublic > header img { height: 28px; width: auto; }
-html body #root main.v26App.kaisPublic .kaisPublicLogin { color: #e8edf3; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid rgba(255,255,255,.14); border-radius: 8px; padding: 8px 14px; }
