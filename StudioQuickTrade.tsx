@@ -1,6 +1,8 @@
 import {useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties} from 'react'
 import {ChevronDown, ChevronUp, Check, Layers, Sparkles, TriangleAlert, X} from 'lucide-react'
 import {API_BASE} from './api'
+import {accountRequest} from './account-settings-api'
+import {useTradingPreferences} from './useTradingPreferences'
 import {currentLang} from './i18n'
 import {analysisPrice} from './master-trade-presentation'
 import {requestPositionsRefresh} from './trade-intent'
@@ -31,6 +33,7 @@ export type StudioDecision = {direction: string; confidenceScore: number | null;
 const V25 = `${API_BASE}/v25`
 const DEMO = `${API_BASE}/binance-demo`
 const PREFS_KEY = 'kaistrade-studio-trade-prefs'
+const DEMO_ONE_CLICK_KEY = 'kt-demo-one-click' // normal emir ekranıyla aynı anahtar
 const HOLD_MS = {live: 1200, demo: 700}
 /** Seviyeler dondurulduğunda fiyat bundan fazla oynarsa emir gönderilmez; seviyeler yenilenir. */
 const MAX_DRIFT_PCT = .5
@@ -123,6 +126,14 @@ function LiveMark({state, age, compact = false}: {state: BookState; age: number;
   return <span className="sqtLive" data-state={state} role="status" aria-label={label} title={label}><i aria-hidden="true"/>{state !== 'live' && !compact && <small>{state === 'late' ? `${secs} sn` : tx('eski', 'stale')}</small>}</span>
 }
 
+/** MT5 gibi: fiyat son değişiminde yükseldiyse 'up', düştüyse 'down'; değişmedikçe renk kalır. */
+function useTick(value: number | null, symbol: string): 'up' | 'down' | undefined {
+  const last = useRef({symbol, value, tick: undefined as 'up' | 'down' | undefined})
+  if (last.current.symbol !== symbol) last.current = {symbol, value, tick: undefined}
+  else if (value !== null && value !== last.current.value) last.current = {symbol, value, tick: last.current.value === null ? undefined : value > last.current.value ? 'up' : 'down'}
+  return last.current.tick
+}
+
 type Toast = {kind: 'ok' | 'warn' | 'error'; title: string; detail?: string}
 
 /** Üst çubuktaki (OHLC satırı) açık pozisyon sekmeleri: yalnız açık işlemleri gösterir, dokununca grafik o coine geçer. */
@@ -149,9 +160,10 @@ type Props = {
   candles?: readonly Candle[]; onGridLines?: (lines: GridChartLine[]) => void; onChartTools?: (tools: ChartTools) => void
   /** Gerçek hesapta açık coinin canlı en iyi alış/satış fiyatı; kâr/zarar kapanış fiyatından hesaplanır. */
   book?: FuturesBook | null
+  quote?: FuturesBook | null
 }
 
-export default function StudioQuickTrade({symbol, price, demo, premium, onUpgrade, live, analysis, decision, positions, onSelect, drawerOpen, dataReady, candles, onGridLines, onChartTools, book = null, interval = ''}: Props) {
+export default function StudioQuickTrade({symbol, price, demo, premium, onUpgrade, live, analysis, decision, positions, onSelect, drawerOpen, dataReady, candles, onGridLines, onChartTools, book = null, quote = null, interval = ''}: Props) {
   const [prefs, setPrefs] = useState<Prefs>(readPrefs)
   const [side, setSide] = useState<Side | null>(null)
   const [frozen, setFrozen] = useState<{price: number; levels: Levels} | null>(null)
@@ -183,6 +195,21 @@ export default function StudioQuickTrade({symbol, price, demo, premium, onUpgrad
   const [stopError, setStopError] = useState('')
   const busyRef = useRef(false)
 
+  // "Tek tıkla" normal emir ekranıyla aynı ayardır: demoda cihazda, gerçek hesapta hesap tercihinde.
+  const {preferences} = useTradingPreferences(!demo)
+  const [demoOneTap, setDemoOneTap] = useState(() => { try { return localStorage.getItem(DEMO_ONE_CLICK_KEY) === '1' } catch { return false } })
+  const [savedOneTap, setSavedOneTap] = useState<boolean | null>(null)
+  const oneTap = demo ? demoOneTap : savedOneTap ?? preferences?.one_click === true
+  const [quick, setQuick] = useState(false)
+  const toggleOneTap = async () => {
+    const next = !oneTap
+    if (demo) { try { localStorage.setItem(DEMO_ONE_CLICK_KEY, next ? '1' : '0') } catch { /* tarayıcı kaydı kapalı olabilir */ } setDemoOneTap(next); return }
+    try {
+      await accountRequest('/account/preferences', {method: 'PATCH', body: JSON.stringify({one_click: next})})
+      setSavedOneTap(next)
+      window.dispatchEvent(new Event('protrebot-preferences-refresh'))
+    } catch { setToast({kind: 'error', title: tx('Tek tıkla ayarı kaydedilemedi', 'The one-tap setting could not be saved')}) }
+  }
   const open = useMemo(() => positions.filter(isOpen), [positions])
   const current = open.find(position => position.symbol === symbol) ?? null
   const locked = demo ? false : live?.real_trading_locked !== false
@@ -201,7 +228,7 @@ export default function StudioQuickTrade({symbol, price, demo, premium, onUpgrad
 
   useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(id) }, [])
   // Coin değişince açık pencereler kapanır; yarım kalmış bir onay başka coine gitmesin.
-  useEffect(() => { setSide(null); setFrozen(null); setSettings(false); setAction(null); setActionError(''); setSheetError(''); setTray(false); setKind('MARKET'); setLimitText(''); setStopAsk(null); setStopError(''); setPicking(false) }, [symbol])
+  useEffect(() => { setQuick(false); setSide(null); setFrozen(null); setSettings(false); setAction(null); setActionError(''); setSheetError(''); setTray(false); setKind('MARKET'); setLimitText(''); setStopAsk(null); setStopError(''); setPicking(false) }, [symbol])
   useEffect(() => { if (!side) setPicking(false) }, [side])
   useEffect(() => { if (!current) { setCard(false); setAction(null); setStopAsk(null); setStopError('') } }, [current])
   useEffect(() => { if (!toast) return; const id = window.setTimeout(() => setToast(null), toast.kind === 'ok' ? 4500 : 9000); return () => window.clearTimeout(id) }, [toast])
@@ -326,6 +353,14 @@ export default function StudioQuickTrade({symbol, price, demo, premium, onUpgrad
     }
   }
 
+  // Tek dokunuş: onay kartının kontrolleri ve emri aynen çalışır, kart gösterilmez. Sorun çıkarsa kart hatayla açılır.
+  const tapSide = (next: Side) => { startOrder(next); if (oneTap && (demo || premium) && positive(price)) setQuick(true) }
+  useEffect(() => {
+    if (!quick) return
+    if (!side) { setQuick(false); return }
+    void placeOrder().finally(() => setQuick(false))
+  }, [quick])
+
   // ---- Açık pozisyon: yarısını kapat / tamamen kapat ----
   const plan = !demo && current ? activePlan(live?.plans as Array<Record<string, unknown>> | undefined, current.symbol) : undefined
   const rights = demo ? {id: '', close: true, reduce: true} : planRights(plan)
@@ -425,9 +460,11 @@ export default function StudioQuickTrade({symbol, price, demo, premium, onUpgrad
   }, [onChartTools, picking, canManage, toolsReady])
   useEffect(() => () => onChartTools?.({}), [onChartTools])
 
-  const dockDisabled = !dataReady || sending || lockLeft > 0
-  // İşlem açılmadan önce tek AL düğmesi vardır ve analizin önerdiği yönde açar (net yön yoksa LONG). Ters yön onay ekranından seçilir.
-  const dockSide: Side = decision.direction === 'SHORT' ? 'SHORT' : 'LONG'
+  const dockDisabled = !dataReady || sending || quick || lockLeft > 0
+  // SAT düğmesi en iyi alışı, AL düğmesi en iyi satışı gösterir; yayın yoksa mum fiyatı.
+  const fresh = quote && quote.symbol === symbol && bookState(quote, Math.max(now, quote.at)) !== 'stale' ? quote : null
+  const sellQuote = fresh?.bid ?? price0, buyQuote = fresh?.ask ?? price0
+  const sellTick = useTick(sellQuote, symbol), buyTick = useTick(buyQuote, symbol)
   const aligned = (target: Side) => decision.direction === target ? 'with' : decision.direction === 'LONG' || decision.direction === 'SHORT' ? 'against' : 'none'
   const confidenceText = tx(`${aligned(side ?? 'LONG') === 'with' ? 'Analiz seninle' : 'Analiz ters'} · ${decision.direction}${decision.confidenceScore !== null ? ` · güven %${Math.round(decision.confidenceScore)}` : ''}`, `${aligned(side ?? 'LONG') === 'with' ? 'Analysis agrees' : 'Analysis is opposite'} · ${decision.direction}${decision.confidenceScore !== null ? ` · confidence ${Math.round(decision.confidenceScore)}%` : ''}`)
   // Gerçek hesapta: kapatınca dolacak fiyat (LONG → en iyi alış, SHORT → en iyi satış). Yayın yoksa eski kaynağa düşer.
@@ -463,18 +500,21 @@ export default function StudioQuickTrade({symbol, price, demo, premium, onUpgrad
       extra={<JournalChip count={journal.length} onOpen={() => setJournalOpen(true)}/>}/>
     {journalOpen && !side && <JournalPanel entries={journal} demo={demo} onNote={(id, note) => writeJournal(journal.map(item => item.id === id ? {...item, note: note.slice(0, 280)} : item))} onClear={() => writeJournal([])} onClose={() => setJournalOpen(false)}/>}
 
-    {!current && !side && <div className="sqtDock" data-demo={demo || undefined} role="group" aria-label={tx('Hızlı alım satım', 'Quick buy / sell')}>
+    {!current && (!side || quick) && <div className="sqtDock" data-demo={demo || undefined} role="group" aria-label={tx('Hızlı alım satım', 'Quick buy / sell')}>
+      <button type="button" className="sqtQuote" data-side="sell" data-tick={sellTick} disabled={dockDisabled} onClick={() => tapSide('SHORT')} aria-label={`${symbol} ${tx('SAT', 'SELL')} (SHORT)`}><small>{tx('SAT', 'SELL')}</small><b>{sellQuote ? analysisPrice(sellQuote) : '—'}</b></button>
       <button type="button" className="sqtMid" aria-expanded={settings} aria-label={tx('Teminat ve kaldıraç', 'Margin and leverage')} onClick={() => setSettings(open => !open)}>
         <span className="sqtMode" data-demo={demo || undefined}>{demo ? 'DEMO' : tx('CANLI', 'LIVE')}</span>
         <b>{margin} USDT <em>· {leverage}x</em></b>
       </button>
-      <button type="button" className="sqtSide" data-side={dockSide === 'LONG' ? 'buy' : 'sell'} disabled={dockDisabled} onClick={() => startOrder(dockSide)} aria-label={`${symbol} ${tx('AL', 'BUY')} (${dockSide})`}><span className="sqtTx"><b>{tx('AL', 'BUY')}</b><small>{dockSide}{price0 ? ` · ${analysisPrice(price0)}` : ''}</small></span><span className="sqtIc" aria-hidden="true">{dockSide === 'LONG' ? '▲' : '▼'}</span></button>
+      <button type="button" className="sqtQuote" data-side="buy" data-tick={buyTick} disabled={dockDisabled} onClick={() => tapSide('LONG')} aria-label={`${symbol} ${tx('AL', 'BUY')} (LONG)`}><small>{tx('AL', 'BUY')}</small><b>{buyQuote ? analysisPrice(buyQuote) : '—'}</b></button>
       {posDock}
       {settings && <div className="sqtPop" role="dialog" aria-label={tx('Teminat ve kaldıraç', 'Margin and leverage')}>
+        <button type="button" role="switch" aria-checked={oneTap} className="sqtOneTap" onClick={() => void toggleOneTap()}><span><b>{tx('Tek tıkla işlem', 'One-tap trading')}</b><small>{oneTap ? tx('Açık: AL / SAT sormadan emir gönderir', 'On: BUY / SELL send without asking') : tx('Kapalı: önce onay kartı açılır', 'Off: a confirmation card opens first')}</small></span><i aria-hidden="true"/></button>
         <ParamSlider label={tx('Teminat', 'Margin')} unit="USDT" value={margin} min={MARGIN_MIN} max={MARGIN_UI_MAX} cap={mCap} presets={margins} toPos={marginToSlider} fromPos={marginFromSlider} clamp={clampMargin} onPick={value => update({margin: value})}/>
         <ParamSlider label={tx('Kaldıraç', 'Leverage')} unit="x" value={leverage} min={1} max={LEVERAGE_UI_MAX} cap={lCap} presets={leverages} toPos={value => Math.round((value - 1) / (LEVERAGE_UI_MAX - 1) * SLIDER_STEPS)} fromPos={position => clampLeverage(1 + position / SLIDER_STEPS * (LEVERAGE_UI_MAX - 1))} clamp={clampLeverage} onPick={value => update({leverage: value})}/>
         {liveBlocked && <p className="sqtPopWarn"><TriangleAlert aria-hidden="true"/>{blocker}<ConsentRenew blocker={blocker} onDone={(hours, armed, note) => setToast({kind: armed ? 'ok' : 'warn', title: armed ? tx('Risk izni verildi · ARM açık', 'Permission granted · ARM on') : tx('İzin verildi, ARM açılamadı', 'Permission granted, ARM failed'), detail: armed ? tx(`${hours} saat geçerli.`, `Valid for ${hours} h.`) : note || tx('ARM için hazırlık kapıları bekleniyor.', 'ARM readiness gates are pending.')})}/></p>}
       </div>}
+      {quick && <p className="sqtLockNote" role="status">{tx('Emir gönderiliyor…', 'Sending order…')}</p>}
       {lockLeft > 0 && <p className="sqtLockNote" role="status">{tx(`Sonuç kontrol ediliyor · ${lockLeft} sn`, `Checking the result · ${lockLeft} s`)}</p>}
     </div>}
 
@@ -500,12 +540,12 @@ export default function StudioQuickTrade({symbol, price, demo, premium, onUpgrad
 
     {picking && <div className="sqtPickHint" role="status"><span>{tx('Grafikte limit fiyatı için bir yere dokun', 'Tap the chart where you want the limit price')}</span><button type="button" className="sqtBtn" onClick={() => setPicking(false)}>{tx('Vazgeç', 'Cancel')}</button></div>}
 
-    {side && frozen && risk && !picking && <>
+    {side && frozen && risk && !picking && !quick && <>
       <div className="sqtScrim" onClick={closeSheet} aria-hidden="true"/>
-      <div className="sqtSheet" data-demo={demo || undefined} role="dialog" aria-modal="true" aria-label={tx(`${symbol} ${side === 'LONG' ? 'AL · LONG' : 'AL · SHORT'} onayı`, `${symbol} ${side === 'LONG' ? 'BUY LONG' : 'OPEN SHORT'} confirmation`)} data-side={side}>
+      <div className="sqtSheet" data-demo={demo || undefined} role="dialog" aria-modal="true" aria-label={tx(`${symbol} ${side === 'LONG' ? 'AL · LONG' : 'SAT · SHORT'} onayı`, `${symbol} ${side === 'LONG' ? 'BUY LONG' : 'OPEN SHORT'} confirmation`)} data-side={side}>
         <header className="sqtHead">
-          <span className="sqtTagWrap"><button type="button" className="sqtTag sqtTagBtn" data-side={side} aria-haspopup="menu" aria-expanded={swapOpen} disabled={sending} onClick={() => setSwapOpen(open => !open)}>{side === 'LONG' ? tx('AL · LONG', 'BUY · LONG') : tx('AL · SHORT', 'BUY · SHORT')}<i aria-hidden="true">▾</i></button>
-            {swapOpen && <span className="sqtSwap" role="menu"><button type="button" role="menuitem" data-side={side === 'LONG' ? 'SHORT' : 'LONG'} onClick={() => startOrder(side === 'LONG' ? 'SHORT' : 'LONG')}>{side === 'LONG' ? tx('AL · SHORT', 'BUY · SHORT') : tx('AL · LONG', 'BUY · LONG')}<small>{aligned(side === 'LONG' ? 'SHORT' : 'LONG') === 'against' ? tx('analize ters yön', 'against the analysis') : aligned(side === 'LONG' ? 'SHORT' : 'LONG') === 'with' ? tx('analizin önerdiği yön', 'the analysis direction') : tx('yönü değiştir', 'switch side')}</small></button></span>}</span><b>{symbol}</b>
+          <span className="sqtTagWrap"><button type="button" className="sqtTag sqtTagBtn" data-side={side} aria-haspopup="menu" aria-expanded={swapOpen} disabled={sending} onClick={() => setSwapOpen(open => !open)}>{side === 'LONG' ? tx('AL · LONG', 'BUY · LONG') : tx('SAT · SHORT', 'SELL · SHORT')}<i aria-hidden="true">▾</i></button>
+            {swapOpen && <span className="sqtSwap" role="menu"><button type="button" role="menuitem" data-side={side === 'LONG' ? 'SHORT' : 'LONG'} onClick={() => startOrder(side === 'LONG' ? 'SHORT' : 'LONG')}>{side === 'LONG' ? tx('SAT · SHORT', 'SELL · SHORT') : tx('AL · LONG', 'BUY · LONG')}<small>{aligned(side === 'LONG' ? 'SHORT' : 'LONG') === 'against' ? tx('analize ters yön', 'against the analysis') : aligned(side === 'LONG' ? 'SHORT' : 'LONG') === 'with' ? tx('analizin önerdiği yön', 'the analysis direction') : tx('yönü değiştir', 'switch side')}</small></button></span>}</span><b>{symbol}</b>
           <span className="sqtMkt">{kind === 'LIMIT' ? tx('Limit emri', 'Limit order') : tx('Piyasa emri', 'Market order')} · {analysisPrice(entryPrice)}</span>
           <span className="sqtAcc" data-demo={demo || undefined}><i aria-hidden="true"/>{demo ? 'DEMO' : tx('CANLI', 'LIVE')}</span>
           <button type="button" className="sqtX" aria-label={tx('Vazgeç', 'Cancel')} onClick={closeSheet} disabled={sending}><X/></button>
@@ -519,7 +559,7 @@ export default function StudioQuickTrade({symbol, price, demo, premium, onUpgrad
               {decision.mtfScore !== null && aligned(side) !== 'none' && <span className="sqtMtf" data-tone={aligned(side) === 'with' ? 'ok' : 'bad'}>{tx(`MTF ${decision.mtfConfirmed}/${decision.mtfTotal} ${aligned(side) === 'with' ? 'uyumlu' : 'ters yönde'}`, `MTF ${decision.mtfConfirmed}/${decision.mtfTotal} ${aligned(side) === 'with' ? 'aligned' : 'opposite'}`)}</span>}
               {risk.rewardRisk !== null && <span data-tone={risk.rewardRisk >= 1 ? 'ok' : 'warn'}>{tx('R/Ö', 'R/R')} 1 : {fmt(risk.rewardRisk, 1)}</span>}
             </div>
-            {aligned(side) === 'against' && <p className="sqtWarn"><b>{tx(`Analiz ${decision.direction} diyor.`, `The analysis says ${decision.direction}.`)}</b> {tx(`${side === 'LONG' ? 'LONG AL' : 'SHORT AL'} analizin tersine bir işlemdir.`, `${side === 'LONG' ? 'BUY LONG' : 'OPEN SHORT'} is a trade against the analysis.`)}</p>}
+            {aligned(side) === 'against' && <p className="sqtWarn"><b>{tx(`Analiz ${decision.direction} diyor.`, `The analysis says ${decision.direction}.`)}</b> {tx(`${side === 'LONG' ? 'LONG AL' : 'SHORT SAT'} analizin tersine bir işlemdir.`, `${side === 'LONG' ? 'BUY LONG' : 'OPEN SHORT'} is a trade against the analysis.`)}</p>}
             {levels!.source === 'mirror' && <p className="sqtNote">{tx('Analiz seviyeleri bu yöne ya da fiyata uymadığı için stop ve hedefler analizin mesafeleriyle yeniden hesaplandı.', 'The analysis levels do not fit this direction or price, so stop and targets were recalculated using the analysis distances.')}</p>}
             {levels!.source === 'capped' && <p className="sqtNote">{tx(`Analizin stopu çok uzaktı (%${fmt(levels!.cappedFrom ?? 0, 0)}). Güvenli olması için stop %${MAX_STOP_PCT} mesafeye çekildi; hedefler de aynı oranda yaklaştı.`, `The analysis stop was too far (${fmt(levels!.cappedFrom ?? 0, 0)}%). It was pulled in to ${MAX_STOP_PCT}% for safety; targets moved in by the same ratio.`)}</p>}
             {levels!.source === 'default' && <p className="sqtNote">{tx('Analiz seviyesi bulunamadı; standart mesafeler kullanıldı (stop %1,5).', 'No analysis levels found; standard distances were used (1.5% stop).')}</p>}
@@ -570,8 +610,8 @@ export default function StudioQuickTrade({symbol, price, demo, premium, onUpgrad
             <div className="sqtActions">
             {sheetError && <p className="sqtError" role="alert"><TriangleAlert aria-hidden="true"/>{sheetError}</p>}
             <HoldButton ms={demo ? HOLD_MS.demo : HOLD_MS.live} tone={side === 'LONG' ? 'buy' : 'sell'} disabled={sending || liveBlocked || !risk.stopBeforeLiquidation || Boolean(limitError) || sizingBlock || overLimit}
-              label={sending ? busy ?? '' : kind === 'LIMIT' ? tx(`Basılı tut · ${side === 'LONG' ? 'LONG AL' : 'SHORT AL'} limit`, `Hold · ${side === 'LONG' ? 'BUY LONG' : 'OPEN SHORT'} limit`) : tx(`Basılı tut · ${side === 'LONG' ? 'LONG AL' : 'SHORT AL'}`, `Hold · ${side === 'LONG' ? 'BUY LONG' : 'OPEN SHORT'}`)} onDone={() => void placeOrder()}
-              clickLabel={kind === 'LIMIT' ? tx(`${side === 'LONG' ? 'LONG AL' : 'SHORT AL'} · limit emri ver`, `${side === 'LONG' ? 'BUY LONG' : 'OPEN SHORT'} · place limit`) : tx(`${side === 'LONG' ? 'LONG AL' : 'SHORT AL'} · işlemi aç`, `${side === 'LONG' ? 'BUY LONG' : 'OPEN SHORT'} · open trade`)}
+              label={sending ? busy ?? '' : kind === 'LIMIT' ? tx(`Basılı tut · ${side === 'LONG' ? 'LONG AL' : 'SHORT SAT'} limit`, `Hold · ${side === 'LONG' ? 'BUY LONG' : 'OPEN SHORT'} limit`) : tx(`Basılı tut · ${side === 'LONG' ? 'LONG AL' : 'SHORT SAT'}`, `Hold · ${side === 'LONG' ? 'BUY LONG' : 'OPEN SHORT'}`)} onDone={() => void placeOrder()}
+              clickLabel={kind === 'LIMIT' ? tx(`${side === 'LONG' ? 'LONG AL' : 'SHORT SAT'} · limit emri ver`, `${side === 'LONG' ? 'BUY LONG' : 'OPEN SHORT'} · place limit`) : tx(`${side === 'LONG' ? 'LONG AL' : 'SHORT SAT'} · işlemi aç`, `${side === 'LONG' ? 'BUY LONG' : 'OPEN SHORT'} · open trade`)}
               confirm={{
                 title: tx('Emin misin?', 'Are you sure?'),
                 sub: kind === 'LIMIT' ? tx('Şu şartlarda limit emri verilecek', 'A limit order will be placed on these terms') : tx('Şu şartlarda işlem açılacak', 'A trade will be opened on these terms'),
@@ -587,7 +627,7 @@ export default function StudioQuickTrade({symbol, price, demo, premium, onUpgrad
                 ],
                 note: aligned(side) === 'against' ? tx(`Dikkat: analiz ${decision.direction} diyor; bu işlem analizin tersine.`, `Careful: the analysis says ${decision.direction}; this trade goes against it.`) : kind === 'LIMIT' ? tx('Limit dolunca stop ve 3 hedef kurulur; dolmazsa pozisyon açılmaz.', 'Stop and 3 targets are placed when the limit fills; no position opens if it does not.') : tx('Stop ve 3 hedef emirle birlikte gider.', 'Stop and 3 targets are sent with the order.'),
               }}
-              hint={tx(`${symbol} ${side === 'LONG' ? 'LONG AL' : 'SHORT AL'} emrini göndermek için basılı tut`, `Press and hold to send the ${symbol} ${side === 'LONG' ? 'long' : 'short'} order`)}/>
+              hint={tx(`${symbol} ${side === 'LONG' ? 'LONG AL' : 'SHORT SAT'} emrini göndermek için basılı tut`, `Press and hold to send the ${symbol} ${side === 'LONG' ? 'long' : 'short'} order`)}/>
             <button type="button" className="sqtCancel" onClick={closeSheet} disabled={sending}>{tx('Vazgeç', 'Cancel')}</button>
             </div>
           </div>
