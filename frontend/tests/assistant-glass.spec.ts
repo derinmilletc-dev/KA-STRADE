@@ -38,7 +38,7 @@ for (const width of [1440, 768, 390, 320]) {
     const welcomeBox = await welcome.boundingBox()
     const messagesBox = await panel.locator('.assistantMessages').boundingBox()
     expect(welcomeBox!.y + welcomeBox!.height).toBeLessThanOrEqual(messagesBox!.y + messagesBox!.height)
-    const suggestions = panel.locator('.assistantSuggestions')
+    const suggestions = panel.locator('.assistantAsks')
     await expect(suggestions.getByRole('button')).toHaveText(assistantCopy.tr.questions)
     await expect(suggestions).toHaveCSS('flex-wrap', 'nowrap')
     const rows = await suggestions.getByRole('button').evaluateAll(elements => elements.map(element => element.getBoundingClientRect().y))

@@ -320,15 +320,17 @@ test('Reduced motion uses 150ms opacity only and a static progress line', async 
   await expect(bubble(page)).toHaveCount(0)
 })
 
+// Tarama, Risk ve Operasyon sayfaları kaldırıldı (eski adresler başka ekrana yönlenir); bazı ekranların üst başlığı yok,
+// bu yüzden her görünüm ya adresiyle ya da başlığıyla doğrulanır.
 const greetingViews = {
-  dashboard: '', trading: 'İşlem Masası', analyst: 'Analyst', scanner: 'Scanner',
-  'master-trade': 'Master Trade', live: 'Gerçek Futures Hazırlık Merkezi',
-  risk: 'Risk Kasası', performance: 'Performance', ops: 'Bulut Operasyon ve Kanıt Merkezi',
-  setup: 'Sunucu ve Anahtar Kapıları', pricing: 'Plans & Pricing', billing: 'Billing & Subscription',
+  dashboard: {path: '/', title: ''}, trading: {path: '/demo', title: ''}, analyst: {path: '/analist', title: ''},
+  performance: {path: '/performans', title: ''}, 'master-trade': {path: '/master-trade', title: ''},
+  setup: {path: '/ayarlar', title: 'Ayarlar'}, pricing: {path: '/pricing', title: 'Planlar ve fiyatlar'},
+  billing: {path: '/billing', title: 'Faturalama ve abonelik'},
 }
 
 for (const width of [320, 360, 390, 768, 1440]) {
-  for (const [view, title] of Object.entries(greetingViews)) {
+  for (const [view, {path, title}] of Object.entries(greetingViews)) {
     test(`Greeting follows the actual eye by 10px in ${view} at ${width}px`, async ({page}) => {
       await page.setViewportSize({width, height: 844})
       await installClock(page)
@@ -337,8 +339,12 @@ for (const width of [320, 360, 390, 768, 1440]) {
       await page.goto('/')
       await expect(eye(page)).toBeVisible()
       await page.evaluate(target => window.dispatchEvent(new CustomEvent('protrebot-navigate', {detail: target})), view)
-      if (view === 'dashboard') await expect(page.locator('#dashboard-title')).toBeVisible()
-      else await expect(page.locator('.v26ModeBar h1')).toHaveText(title)
+      // Telefonda ana sayfa MobileHome'dur, eski pano başlığı yalnız geniş ekranda vardır.
+      if (view === 'dashboard') await expect(page.locator(width >= 768 ? '#dashboard-title' : '.mobileHome')).toBeVisible()
+      else {
+        await expect.poll(() => new URL(page.url()).pathname).toBe(path)
+        if (title) await expect(page.locator('.v26ModeBar h1')).toHaveText(title)
+      }
       await expect.poll(async () => { await page.clock.runFor(100); return eye(page).isVisible() }).toBe(true)
       await page.evaluate(() => document.fonts.ready)
       await showAutomatically(page)

@@ -142,7 +142,7 @@ test('Suggested question, typing state, plain text, copy exception and persisten
   const dialog = await openChat(page)
   await dialog.getByRole('button', {name: 'Premium üyelik ne kadar?', exact: true}).click()
   await expect(dialog.locator('.assistantTyping')).toContainText('Yazıyor...')
-  await expect(dialog.locator('.assistantSuggestions')).toHaveCount(0)
+  await expect(dialog.locator('.assistantAsks')).toHaveCount(0)
   release()
   await expect(dialog.locator('.assistantTyping')).toHaveCount(0)
   await expect(dialog.locator('.assistantMessage.assistant strong')).toHaveText('Plan')
@@ -876,7 +876,7 @@ for (const width of [1440, 390]) {
         const user = element.querySelector('.assistantMessage.user')!.getBoundingClientRect()
         const avatar = element.querySelector('.assistantMessage.assistant > .kaisEye')!.getBoundingClientRect()
         const bubble = element.querySelector('.assistantMessage.assistant .assistantBubble')!.getBoundingClientRect()
-        const chips = element.querySelector('.assistantSuggestions')
+        const chips = element.querySelector('.assistantAsks')
         const colors = getComputedStyle(element)
         const values = (color: string) => {
           const parts = color.match(/[\d.]+/g)?.map(Number)

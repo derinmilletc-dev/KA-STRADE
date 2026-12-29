@@ -19,7 +19,7 @@ for (const language of ['tr', 'en'] as const) {
       await page.evaluate(language => { document.documentElement.lang = language }, language)
       await openChatFromHint(page)
       const dialog = page.getByRole('dialog', {name: 'Kais AI', exact: true})
-      const suggestions = dialog.locator('.assistantSuggestions')
+      const suggestions = dialog.locator('.assistantAsks')
       await expect(suggestions).toHaveAttribute('aria-label', language === 'tr' ? 'Hazır sorular' : 'Suggested questions')
       await expect(suggestions.getByRole('button')).toHaveText(questions[language])
       for (const [index, question] of questions[language].entries()) {
