@@ -45,3 +45,26 @@ html[data-kt-guide-open] body #root#root > main.v26App > .v26MobileBottomNav.v26
 .lcDcaPills li{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;font-size:13px;font-weight:600;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:#aab8c8}
 .lcDcaPills li[data-ok]{color:#5eead4;background:rgba(94,234,212,.09);border-color:rgba(94,234,212,.28)}
 .lcDcaPills li i{font-style:normal;font-weight:800}
+/* Sade sihirbaz: 4 grup, az yazı */
+.lcWz .lcWzSeg{display:block;margin:0 0 12px}
+.lcWz .lcWzSeg span{display:block;width:100%;height:4px;border-radius:4px;background:rgba(150,190,215,.16);overflow:hidden}
+.lcWz .lcWzSeg i{display:block;height:100%;background:#2dd4bf}
+.lcWz .lcWzPart{display:grid;gap:10px;min-width:0}
+.lcWz .lcWzPart + .lcWzPart{margin-top:18px;padding-top:16px;border-top:1px solid rgba(150,190,215,.14)}
+.lcWz .lcWzPart h4{margin:0;font-size:15px}
+.lcWz .lcWzPermits{list-style:none;margin:0;padding:0;display:grid}
+.lcWz .lcWzPermits li{display:grid;gap:2px;padding:12px 0;border-bottom:1px solid rgba(150,190,215,.12)}
+.lcWz .lcWzPermits small{color:#93a4ae;line-height:1.4}
+/* Açık pencerenin üstüne "yukarı çık" düğmesi binmesin */
+body:has(.lcBackdrop) .globalBackToTop{display:none!important}
+.lcWz .lcLaunchConfirm{display:block!important;line-height:1.6}
+.lcWz .lcLaunchConfirm input{display:block;width:100%;box-sizing:border-box;margin-top:8px}
+/* Günlük zarar satırı dar ekranda kırılmasın: etiket üstte, tutar altında tek satır */
+html body #root .masterTradePage .lcRoot.lcRoot .lcMLimit>div:first-child{display:flex!important;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
+html body #root .masterTradePage .lcRoot.lcRoot .lcMLimit>div:first-child small{white-space:nowrap}
+html body #root#root .lcWz label.lcLaunchConfirm.lcLaunchConfirm{display:block!important}
+html body #root#root .lcWz label.lcLaunchConfirm b{display:inline!important}
+/* "Kais'e sor" metnin üstüne biniyordu; telefonda alt menüde Asistan zaten var */
+@layer kaisFix { @media (max-width:700px){html body #root .lcRoot .lcGuide .lcGuideHead button.lcAsk:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h){display:none!important}} }
+/* Sihirbaz penceresinin başlığı ve kapatma düğmesi üst barın altında kalmasın */
+@layer kaisFix { @media (max-width:700px){html body .lcSheet:has(.lcWz):not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h){max-height:calc(100dvh - 62px - env(safe-area-inset-top))!important}} }
