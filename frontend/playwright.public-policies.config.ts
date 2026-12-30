@@ -13,7 +13,7 @@ export default defineConfig({
   outputDir: resolve(tmpdir(), `kaistrade-public-policies-${randomUUID()}`),
   workers: 1,
   reporter: 'line',
-  use: {trace: 'retain-on-failure'},
+  use: {locale: 'tr-TR', trace: 'retain-on-failure'},
   webServer: [
     {command: 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort', cwd: frontend, url: 'http://127.0.0.1:4173', reuseExistingServer: false},
     {command: 'npm run preview -- --host 127.0.0.1 --port 4175 --strictPort', cwd: root, url: 'http://127.0.0.1:4175', reuseExistingServer: false},

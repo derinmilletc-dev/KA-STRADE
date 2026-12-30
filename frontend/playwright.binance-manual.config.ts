@@ -13,7 +13,7 @@ export default defineConfig({
   retries: 0,
   timeout: 60000,
   reporter: 'line',
-  use: {baseURL: 'http://127.0.0.1:4174', trace: 'retain-on-failure'},
+  use: {locale: 'tr-TR', baseURL: 'http://127.0.0.1:4174', trace: 'retain-on-failure'},
   webServer: [{
     command: 'npm run dev -- --mode test --host 127.0.0.1 --port 4174 --strictPort',
     cwd: root,

@@ -13,7 +13,7 @@ export default defineConfig({
   outputDir: process.env.MASTER_TEST_RESULTS ?? resolve(tmpdir(), `protrebot-master-analysis-${randomUUID()}`),
   workers: 1,
   reporter: 'line',
-  use: {baseURL: 'http://127.0.0.1:4174', trace: 'off'},
+  use: {locale: 'tr-TR', baseURL: 'http://127.0.0.1:4174', trace: 'off'},
   webServer: {
     command: 'npm run preview -- --host 127.0.0.1 --port 4174 --strictPort',
     cwd: root,
