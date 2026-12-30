@@ -31,6 +31,7 @@ import { type LiveTickerData, type LiveTickerStatus, useLiveTickers } from './us
 import { useTopMovers } from './use-top-movers'
 import '@fontsource-variable/plus-jakarta-sans'
 import './auth.css'
+import './login-clean.css'
 
 // Yönetim panelleri tembel yüklenir: müşteri paketine girmez, yalnızca ilgili yol açılınca indirilir.
 const AdminPanel = lazy(() => import('./AdminPanel'))

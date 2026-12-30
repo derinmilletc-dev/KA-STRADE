@@ -1,0 +1,10 @@
+/* Telefonda giriş ekranının yalnız arka planı: kış görseli ve süsleri yerine düz koyu zemin. Diğer her şey auth.css'teki gibi. */
+@media (max-width:700px){
+html body #root:not(#lc1):not(#lc2) .authRoot:has(.authPageLogin){background:#070a0c!important}
+html body #root:not(#lc1):not(#lc2) :is(.authWinterDeco,.authLantern,canvas.ktSnow){display:none!important}
+html body #root:not(#lc1):not(#lc2) .authRoot > main.authPage.authPageLogin,
+html body #root:not(#lc1):not(#lc2) .authRoot > main.authPage.authPageLogin::before,
+html body #root:not(#lc1):not(#lc2) .authRoot > main.authPage.authPageLogin::after,
+html body #root:not(#lc1):not(#lc2) .authRoot:has(.authPageLogin) > footer.authFooter{background-image:none!important}
+html body #root:not(#lc1):not(#lc2) .authRoot > main.authPage.authPageLogin > header.authMobileIdentity::before{content:none!important}
+}
