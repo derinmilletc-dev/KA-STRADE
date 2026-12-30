@@ -220,7 +220,7 @@ test('status reader waits for vault and retries an empty balance exactly once', 
     reads.push('vault')
     return route.fulfill({json: {vault: {ready: true}, connections: {LIVE: {configured: true, active: true, fingerprint: 'offline'}}}})
   })
-  await page.route('**/api/v25/status', route => {
+  await page.route('**/api/v25/status{,?*}', route => {
     reads.push('balance')
     return route.fulfill({json: {connected: true, credentials: {configured: true, fingerprint: 'offline'}, account: {wallet_balance: ++balanceReads === 1 ? null : 1000}}})
   })

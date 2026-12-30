@@ -73,7 +73,7 @@ async function prepare(page: Page, options: {support?: Support; landscape?: bool
     credentials: {configured: false}, readiness: {ready: false, gates: [{key: 'risk', passed: false}]}, authorization: {valid: false}, consent: {active: false},
     policy_acknowledged: false, account: {positions: [], open_orders: []}, plans: [], events: [],
   }
-  await page.route('**/api/v25/status', route => route.fulfill({json: live}))
+  await page.route('**/api/v25/status{,?*}', route => route.fulfill({json: live}))
   await page.route('**/api/exchange-connections/status', route => route.fulfill({json: {connections: {LIVE: {configured: false, active: false}}}}))
   await page.route('**/api/markets**', route => route.fulfill({json: previewMarkets}))
   await page.route('**/api/analysis-universe**', route => route.fulfill({json: {results: previewMarkets.map((market, index) => ({...market, direction: 'LONG', confidence: 94 - index, final_decision_score: 94 - index, smart_score: 94 - index}))}}))

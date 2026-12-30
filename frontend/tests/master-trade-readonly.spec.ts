@@ -35,7 +35,7 @@ const status = {
   recovery_error: null,
   reconciliation_required: false,
   readiness: {ready: false, gates: [{key: 'risk', label: 'risk', passed: false}, {key: 'protection', label: 'protection', passed: true}]},
-  credentials: {configured: true},
+  credentials: {configured: true, fingerprint: 'fixture'},
   stream: {status: 'CANLI'},
   account: {
     wallet_balance: 1000,
@@ -101,7 +101,7 @@ async function prepareReadOnly(page: Page, legacy = false) {
       return
     }
     if (url.includes('/api/exchange-connections/status')) {
-      await route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({connections: {LIVE: {configured: true, active: true}}, testnet: {configured: true}})})
+      await route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({connections: {LIVE: {configured: true, active: true, fingerprint: 'fixture'}}, testnet: {configured: true}})})
       return
     }
     if (url.includes('/api/v21/journal')) {
@@ -115,13 +115,13 @@ async function prepareReadOnly(page: Page, legacy = false) {
     await route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({})})
   })
 
-  await page.goto(`/master-trade${legacy ? '?masterLayoutV2=0' : ''}`, {waitUntil:'domcontentloaded'})
+  await page.goto(`/master-trade?tab=analiz${legacy ? '&masterLayoutV2=0' : ''}`, {waitUntil:'domcontentloaded'})
   return mutations
 }
 
 test('Master Trade keeps account state read-only and locked', async ({page}) => {
   const mutations = await prepareReadOnly(page)
-  await expect(page.getByRole('tab', {name: 'Analiz', exact: true})).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('#master-panel-analiz')).toHaveJSProperty('hidden', false)
   await expect(page.locator('.masterTradeAccordion[open]')).toHaveCount(0)
   await page.locator('.refWatchlist [data-symbol="ETHUSDT"] .refMarketSelect').click()
   await expect(page.locator('.refReportSymbol strong')).toHaveText('ETHUSDT')
@@ -132,7 +132,8 @@ test('Master Trade keeps account state read-only and locked', async ({page}) => 
   await page.locator('.liveWsStepper button').nth(3).click()
   const marginInput = page.locator('.liveUxManual input[type="number"]').first()
   await marginInput.fill('25')
-  await page.getByRole('tab', {name: 'Analiz', exact: true}).click()
+  await page.evaluate(() => { history.pushState(null, '', '/master-trade?tab=analiz'); dispatchEvent(new PopStateEvent('popstate')) })
+  await expect(page.locator('#master-panel-analiz')).toHaveJSProperty('hidden', false)
   await page.goBack()
   await expect(page.getByRole('tab', {name: 'Canlı İşlem', exact: true})).toHaveAttribute('aria-selected', 'true')
   await expect(marginInput).toHaveValue('25')
@@ -158,7 +159,6 @@ test('Master Trade responsive geometry stays read-only at desktop, tablet and mo
   const mutations = await prepareReadOnly(page, true)
   await page.locator('.watchlistItem').filter({hasText: 'ETHUSDT'}).click()
   await expect(page.locator('.chartPanel h3')).toHaveText('ETHUSDT')
-  await page.getByRole('tab', {name: 'Analiz', exact: true}).click()
   await page.setViewportSize({width: 1440, height: 900})
   await expect(page.locator('.masterTradeMetricTile')).toHaveCount(7)
   await expect(page.locator('.decisionMtfGrid > span')).toHaveCount(5)

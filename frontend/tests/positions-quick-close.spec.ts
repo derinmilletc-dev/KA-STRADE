@@ -13,7 +13,7 @@ test('Pozisyon kartında hızlı Kapat tuşu görünür ve onay penceresini aça
     exchange_protection: {stop: true, tp1: true, tp2: true, tp3: true}, opened_at: new Date(Date.now() - 154000).toISOString()}
   await page.route('**/api/v22/{profile,session}', route => route.fulfill({json: {user, access: {canAccessMasterTrade: true}}}))
   await page.route('**/api/exchange-connections/status', route => route.fulfill({json: {connections: {LIVE: {configured: true, active: true, fingerprint: 'ABCDEF'}}}}))
-  await page.route('**/api/v25/status', route => route.fulfill({json: {
+  await page.route('**/api/v25/status{,?*}', route => route.fulfill({json: {
     connected: true, credentials: {configured: true, fingerprint: 'ABCDEF'}, real_trading_locked: false, armed: true, live_auto_trade: false, execution_state: 'ARMED',
     recovery_ready: true, authorization: {valid: true}, policy_acknowledged: true,
     readiness: {ready: true, gates: [{key: 'risk', passed: true}, {key: 'protection', passed: true}]},
@@ -21,6 +21,7 @@ test('Pozisyon kartında hızlı Kapat tuşu görünür ve onay penceresini aça
   }}))
   await page.addInitScript(() => { try { localStorage.setItem('kais-site-tour:v1:live-ui-owner', `never|${Date.now()}`); for (const id of ['market', 'risk', 'live', 'positions']) localStorage.setItem(`kais-page-tips:v1:live-ui-owner:${id}`, 'seen') } catch { /* yok */ } })
   await page.goto('/master-trade?tab=canli', {waitUntil: 'domcontentloaded'})
+  await page.locator('.lcPosFold').getByRole('button', {name: 'Stop / hedef', exact: true}).click({timeout: 20000})
   const card = page.locator('.pvCard').first()
   await expect(card).toBeVisible({timeout: 20000})
   const quick = card.locator('.pvQuickClose')

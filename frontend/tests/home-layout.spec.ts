@@ -20,7 +20,7 @@ async function prepare(page: Page, connected: boolean) {
   await page.route('**/api/market-breadth', route => route.fulfill({json: {scanned: 524, total: 524, long: 301, short: 128, updated_at: 1798000000, scanning: false, progress: 524, progress_total: 524, interval_minutes: 15}}))
   await page.route(/\/api\/(markets|tickers|market)(\?.*)?$/, route => route.fulfill({json: markets}))
   if (connected) {
-    await page.route('**/api/v25/status', route => route.fulfill({json: {connected: true, credentials: {configured: true}, account: {wallet_balance: 1234.56, unrealized_pnl: 12.34, positions: []}}}))
+    await page.route('**/api/v25/status{,?*}', route => route.fulfill({json: {connected: true, credentials: {configured: true}, account: {wallet_balance: 1234.56, unrealized_pnl: 12.34, positions: []}}}))
     await page.route('**/api/binance-demo/account', route => route.fulfill({json: {configured: true, wallet_balance: 10000, unrealized_pnl: 0, positions: []}}))
   }
 }

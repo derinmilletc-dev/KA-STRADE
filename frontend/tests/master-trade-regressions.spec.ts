@@ -11,7 +11,7 @@ async function setup(page:Page) {
   const fixture = {statusCode:200, statusDetail:'Status unavailable', mutations:[] as string[], requests:mock.requests, liveFields:{} as Record<string,unknown>}
   const user = {id:'master-owner', role:'OWNER', active:true, email_verified:true}
   await page.route('**/api/v22/{profile,session}', route => route.fulfill({json:{user, access:{isPremium:true, canAccessMasterTrade:true}}}))
-  await page.route('**/api/v25/status', route => route.fulfill({status:fixture.statusCode, json:fixture.statusCode !== 200 ? {detail:fixture.statusDetail} : {
+  await page.route('**/api/v25/status{,?*}', route => route.fulfill({status:fixture.statusCode, json:fixture.statusCode !== 200 ? {detail:fixture.statusDetail} : {
     connected:true, credentials:{configured:true,fingerprint:'SHA256:OFFLINE'}, real_trading_locked:false, armed:true, live_auto_trade:false,
     execution_state:'ARMED', recovery_ready:true, authorization:{valid:true}, policy_acknowledged:true,
     readiness:{ready:true,gates:[{key:'risk',passed:true},{key:'protection',passed:true}]},
@@ -334,7 +334,7 @@ for (const failure of ['futures', 'invalid-key', 'ip', 'server', 'network', 'ref
         network: 'Bağlantı servisine ulaşılamadı',
         'reflected-credentials': 'Key veya secret hatalı. [GİZLİ] [GİZLİ]',
       }
-      await page.route('**/api/v25/status', async route => {
+      await page.route('**/api/v25/status{,?*}', async route => {
         if (failed) await new Promise<void>(resolve => {release = resolve})
         await route.fallback()
       })

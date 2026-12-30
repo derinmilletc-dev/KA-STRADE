@@ -27,7 +27,7 @@ async function prep(page: Page, size = {width: 844, height: 390}, opts: {day?: R
   await mockAssistant(page)
   const user = {id: 'studio-member', email: 'member@example.test', display_name: 'Studio Member', role: 'OWNER', active: true, email_verified: true}
   await page.route('**/api/v22/{profile,session}', r => r.fulfill({json: {user, access: {canAccessMasterTrade: true, isPremium: true}}}))
-  await page.route('**/api/v25/status', r => r.fulfill({json: {
+  await page.route('**/api/v25/status{,?*}', r => r.fulfill({json: {
     connected: true, real_trading_locked: false, armed: !expired, execution_state: 'READY', live_auto_trade: false, recovery_ready: true,
     credentials: {configured: true, fingerprint: 'ABCDEF'}, readiness: {ready: true, gates: [{key: 'risk', passed: true}]}, authorization: {valid: !expired}, consent: {active: !expired}, policy_acknowledged: true,
     policy: {max_margin_per_trade: 300, max_leverage: 50, max_loss_per_trade: 200}, account: {wallet_balance: 1000, available_balance: 900, margin_balance: 1000, unrealized_pnl: 0, positions: [], open_orders: []}, plans: [], events: [],
@@ -74,6 +74,7 @@ test('Günlük limit dolunca Yeni sekmesi kilitlenir ve nedeni yazar', async ({p
   await prep(page, {width: 844, height: 390}, {day: {...DAY, realized_usdt: -10.5, used_usdt: 10.5, left_usdt: 0, reached: true}})
   await layer(page).locator('.sqgChip').click()
   const grid = layer(page).locator('.sqgPanel')
+  await grid.locator('.sgwSteps button').nth(2).click()
   await expect(grid.locator('.sqgChecks')).toContainText('Günlük zarar limitine ulaşıldı', {timeout: 10000})
   await expect(grid.locator('.sqgFoot .sqtHold')).toBeDisabled()
   await grid.getByRole('tab', {name: /Çalışan/}).click()
@@ -87,7 +88,10 @@ test('20x üstü kaldıraç: ek onay işaretlenmeden başlat açılmaz; 20x ve a
   const grid = layer(page).locator('.sqgPanel')
   const lev = grid.locator('.sqgLevScroll')
   const hold = grid.locator('.sqgFoot .sqtHold')
-  const pick = async (v: string) => { const radio = lev.getByRole('radio', {name: v}); await radio.scrollIntoViewIfNeeded(); await radio.click() }
+  // Kaldıraç 2. adımda, ek onay ve başlat düğmesi 3. adımda.
+  const step = async (n: 2 | 3) => { await grid.locator('.sgwSteps button').nth(n - 1).click() }
+  const pick = async (v: string) => { await step(2); const radio = lev.getByRole('radio', {name: v}); await radio.scrollIntoViewIfNeeded(); await radio.click(); await step(3) }
+  await step(3)
   await expect(hold).toBeEnabled({timeout: 10000})
   await pick('20x')
   await expect(grid.locator('.sqgAck')).toHaveCount(0)

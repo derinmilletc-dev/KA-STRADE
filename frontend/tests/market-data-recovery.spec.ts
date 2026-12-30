@@ -51,13 +51,13 @@ for (const root of ['http://127.0.0.1:4174','http://127.0.0.1:4176']) {
       const {state,errors} = await prepare(page)
       let repaired = false
       await page.route('**/api/markets**',route => route.fulfill({status:repaired ? 200 : 503,json:repaired ? quotes : {detail:reason}}))
-      await page.goto(`${root}/master-trade?masterLayoutV2=${layout}`)
-      const panel = page.getByRole('tabpanel',{name:'Analiz',exact:true})
-      await expect(panel).toBeVisible()
+      await page.goto(`${root}/master-trade?tab=analiz&masterLayoutV2=${layout}`)
+      const panel = page.locator('#master-panel-analiz')
+      await expect(panel).toHaveJSProperty('hidden', false)
       await expect(panel).toContainText(reason)
       repaired = true
       await page.reload()
-      await expect(panel).toBeVisible()
+      await expect(panel).toHaveJSProperty('hidden', false)
       await expect(panel).not.toContainText(reason)
       expect(state.requests.filter(request => /\/order|\/arm|auto\/start/.test(request))).toEqual([])
       expect(errors).toEqual([])

@@ -35,7 +35,7 @@ async function prepare(page: Page, options: {customer?: boolean; free?: boolean;
   await mockAssistant(page)
   const user = {id: 'chart-owner-fixture', role: options.moderator ? 'MODERATOR' : options.customer ? 'CUSTOMER' : 'OWNER', active: true, email_verified: true}
   await page.route('**/api/v22/{profile,session}', route => route.fulfill({json: {user, access: {canAccessMasterTrade: true, isPremium: true}}}))
-  await page.route('**/api/v25/status', route => route.fulfill({json: {connected: false, account: {wallet_balance: 777777}, plans: [], events: []}}))
+  await page.route('**/api/v25/status{,?*}', route => route.fulfill({json: {connected: false, account: {wallet_balance: 777777}, plans: [], events: []}}))
   await page.route('**/api/v25/risk/preview', route => route.fulfill({json: {ok: false, executable: false, warnings: ['Offline preview']}}))
   await page.route('**/api/exchange-connections/status', route => route.fulfill({json: {connections: {LIVE: {configured: false, active: false}}}}))
   await page.route('**/api/markets**', route => route.fulfill({json: previewMarkets}))

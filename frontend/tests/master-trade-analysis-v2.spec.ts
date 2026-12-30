@@ -34,7 +34,7 @@ async function prepare(page: Page, options: {width?: number; height?: number; un
     authorization: {valid: Boolean(options.ready)}, consent: {active: Boolean(options.ready)}, policy_acknowledged: Boolean(options.ready),
     account: {positions: [], open_orders: []}, plans: [], events: [], ...options.fields,
   }
-  await page.route('**/api/v25/status', route => route.fulfill({json: live}))
+  await page.route('**/api/v25/status{,?*}', route => route.fulfill({json: live}))
   await page.route('**/api/exchange-connections/status', route => route.fulfill({json: {connections: {LIVE: {configured: live.connected, active: live.connected}}}}))
   await page.route('**/api/v25/risk/preview', route => route.fulfill({json: {estimated_stop_loss_usdt: 1, stop_distance_pct: 1}}))
   await page.route('**/api/markets**', route => route.fulfill({json: options.unavailable ? [] : options.universe && new URL(route.request().url()).searchParams.get('all') === 'true' ? previewUniverse() : previewMarkets}))
