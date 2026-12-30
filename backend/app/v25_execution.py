@@ -7262,7 +7262,8 @@ async def execute_live_order(
             observation.emit("candidate", symbol=symbol, spread_bp=current_spread, snapshot=snapshot,
                          cycle_candidates=cycle_candidates)
             observation_stage = _order_mark(order_timer, "ENTRY_GATES")
-            if current_spread > float(entry_policy["max_spread_bps"]):
+            # Manuel emirde makas kapısı uygulanmaz; yeniden okumak için beklemek emri boşuna geciktirirdi.
+            if source != "MANUAL" and current_spread > float(entry_policy["max_spread_bps"]):
                 await asyncio.sleep(0.25)
                 current_spread = await spread_bps(client, symbol)
             guard = evaluate_entry_gates(

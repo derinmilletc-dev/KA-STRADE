@@ -418,13 +418,13 @@ class V203BinanceDemoSafetyTests(unittest.TestCase):
         self.assertIn("async with DEMO_CLOCK_LOCK", SOURCE_TEXT)
         self.assertIn("DEMO_CLOCK_SYNCED_AT > request_started", SOURCE_TEXT)
 
-    def test_account_snapshot_reads_are_sequential_and_algo_orders_optional(self):
+    def test_account_snapshot_reads_are_bounded_and_algo_orders_optional(self):
+        # Havuz baskısı koruması: hesap okuması uygulama genelinde tek sırada (kilit), hesap isteği tek başına
+        # önce gider; yalnız kalan beş okuma birlikte istenir. Davranış testi: test_account_snapshot_parallel.py
+        self.assertIn('await DEMO_SNAPSHOT_LOCK.acquire()', SOURCE_TEXT)
         self.assertIn('await snapshot_request(client, "/fapi/v3/account"', SOURCE_TEXT)
-        self.assertIn('await snapshot_request(client, "/fapi/v3/positionRisk"', SOURCE_TEXT)
-        self.assertIn('await snapshot_request(client, "/fapi/v1/openOrders"', SOURCE_TEXT)
-        self.assertIn('await snapshot_request(client, "/fapi/v1/openAlgoOrders"', SOURCE_TEXT)
-        self.assertIn('await snapshot_request(client, "/fapi/v1/symbolConfig"', SOURCE_TEXT)
-        self.assertNotIn("account, positions, orders, algo_orders, hedge_mode, configurations = await asyncio.gather(", SOURCE_TEXT)
+        for path in ("/fapi/v3/positionRisk", "/fapi/v1/openOrders", "/fapi/v1/openAlgoOrders", "/fapi/v1/symbolConfig"):
+            self.assertIn(f'"{path}"', SOURCE_TEXT)
 
     def test_analysis_universe_uses_fast_analyst_scan_scope(self):
         main_source = (ROOT / "backend" / "app" / "main.py").read_text(encoding="utf-8")

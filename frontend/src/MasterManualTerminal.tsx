@@ -728,7 +728,7 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
   }
 
   const closeOne = useCallback(async (item: OpenPosition, confirmed: boolean) => {
-    setNote(null)
+    setNote({tone: 'ok', text: EN() ? `Closing ${coin(item.symbol)}…` : `${coin(item.symbol)} kapatılıyor…`})
     try { await onClose(item.symbol, item.side, confirmed); setNote({tone: 'ok', text: `${coin(item.symbol)} kapatma emri gönderildi.`}) }
     catch (failure) { setNote({tone: 'bad', text: errorText(failure)}) }
   }, [onClose])
@@ -745,6 +745,7 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
     const {symbol: closeSymbol, side} = group.position
     const id = (ticketId: string) => `${group.planId}/${ticketId}`
     if (closedTickets.current.has(id(ticket.id))) return   // zaten kapandı; liste birazdan yenilenir
+    setNote({tone: 'ok', text: EN() ? `Closing ${coin(closeSymbol)} #${ticket.id.slice(1)}…` : `${coin(closeSymbol)} #${ticket.id.slice(1)} kapatılıyor…`})
     try {
       // Sıra gelene kadar öncekiler kapanmış olabilir: geriye tek işlem kaldıysa pozisyonun tamamı kapatılır.
       const now = groupsNow.current.find(entry => entry.position.symbol === closeSymbol && entry.position.side === side) ?? group
@@ -757,7 +758,7 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
   }, [onClose, onCloseTicket])
 
   const closeAllNow = useCallback(async (confirmed: boolean) => {
-    setBusy(true); setNote(null)
+    setBusy(true); setNote({tone: 'ok', text: EN() ? 'Closing all positions…' : 'Tüm işlemler kapatılıyor…'})
     const failed: string[] = []
     const closeItem = (item: {symbol: string; side: Side}) => closeRef.current(item.symbol, item.side, confirmed).then(() => undefined, failure => { failed.push(`${coin(item.symbol)}: ${errorText(failure)}`) })
     const known = new Set(open.map(item => `${item.symbol}/${item.side}`))
