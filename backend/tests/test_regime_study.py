@@ -161,7 +161,7 @@ class ProtocolTests(unittest.TestCase):
             read.assert_not_called()
 
     def test_archive_path_escape_and_future_month_fail_closed(self):
-        for item in ({"month": "2024-07", "path": "..\\sealed\\poison.zip"},
+        for item in ({"month": "2024-07", "path": "../sealed/poison.zip"},
                      {"month": "2026-10", "path": "future.zip"}):
             with self.subTest(item=item), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)

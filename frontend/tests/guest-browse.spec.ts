@@ -19,6 +19,7 @@ async function prepare(page: Page, size: {width: number; height: number}) {
     if (guest.startsWith('klines/')) return route.fulfill({json: previewCandles(guest.split('/')[1], Date.now())})
     if (guest.startsWith('analysis/')) return route.fulfill({json: previewAnalysis(guest.split('/')[1])})
     if (guest === 'analysis-universe') return route.fulfill({json: {results: []}})
+    if (guest === 'market-signals') return route.fulfill({json: {signals: {BTCUSDT: ['LONG', 80], ETHUSDT: ['SHORT', 70]}, updated_at: Math.floor(Date.now() / 1000), scanning: false, progress: 2, progress_total: 2, interval_minutes: 15}})
     if (guest === 'market-calendar') return route.fulfill({json: {covered: true, items: [{kind: 'fomc', name: 'FOMC', at: new Date(Date.now() + 172_800_000).toISOString(), minutes: 2880}]}})
     if (url.pathname === '/api/health') return route.fulfill({json: {status: 'ok'}})
     return route.fulfill({status: 401, json: {detail: 'Oturum gerekli.'}})
@@ -285,4 +286,12 @@ test.describe('iPhone ana ekran bildirimi', () => {
     await tip.getByRole('button', {name: 'Sonra'}).click({timeout: 5000})
     await expect(tip).toHaveCount(0)
   })
+})
+
+test('ziyaretçi Analist listesinde sinyalleri görür; yükleniyor yazısı takılı kalmaz', async ({page}) => {
+  const api = await prepare(page, {width: 390, height: 844})
+  await page.goto('/analist')
+  await expect(page.locator('.apMood')).toContainText('1 Long')
+  await expect(page.locator('.apMood')).not.toContainText('Sinyaller hazırlanıyor')
+  expect(api).toContain('GET /api/public/guest/market-signals')
 })

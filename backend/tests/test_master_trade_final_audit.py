@@ -10,6 +10,7 @@ import httpx
 import pytest
 from fastapi import HTTPException
 
+from vault_fakes import MemoryVault
 from app import account_settings, exchange_connections as connections
 from app import live_notifications, original_v2_live, v22_commercial
 from app import v25_execution as live
@@ -192,7 +193,7 @@ def test_live_safety_bell_is_owner_scoped_and_read_state_survives_restart(monkey
 
 @pytest.fixture
 def vault_context(monkeypatch):
-    pool = SimpleNamespace(execute=AsyncMock())
+    pool = MemoryVault()
     state = live.initial_state()
     state["lock"] = asyncio.Lock()
     state["live_session_authorization"].update(user_id="owner", session_id="offline-session")
@@ -210,7 +211,15 @@ def vault_context(monkeypatch):
     monkeypatch.setattr(connections, "_require_ready", AsyncMock(return_value=pool))
     monkeypatch.setattr(connections, "ensure_schema", AsyncMock())
     monkeypatch.setattr(connections, "ensure_session_cache", AsyncMock())
-    monkeypatch.setattr(connections, "encrypt_credentials", Mock(return_value=b"encrypted-payload"))
+    sealed: dict[bytes, tuple[str, str]] = {}  # şifreli metin düz anahtarı içermez
+
+    def seal(key, secret, **_):
+        token = f"encrypted-payload-{len(sealed)}".encode()
+        sealed[token] = (key, secret)
+        return token
+
+    monkeypatch.setattr(connections, "encrypt_credentials", Mock(side_effect=seal))
+    monkeypatch.setattr(connections, "decrypt_credentials", lambda payload, **_: sealed[bytes(payload)])
     monkeypatch.setattr(live, "persist_state", Mock())
     monkeypatch.setattr(live, "connect_read_only_for_request", AsyncMock(return_value={"connected":True}))
     monkeypatch.setattr(account_settings, "enabled", AsyncMock(return_value=True))
@@ -260,6 +269,8 @@ def test_live_key_delete_cannot_bypass_verified_open_positions(vault_context):
         "configured":True, "active":False, "user_id":"owner",
     }
     connections.test_binance_credentials.return_value = {"active_positions":1}
+    sealed = connections.encrypt_credentials("offline-key-first", "offline-secret-safe", mode="LIVE")
+    pool.put_live("owner", sealed, connections.key_fingerprint("offline-key-first"), active=False)
     with pytest.raises(HTTPException) as error:
         asyncio.run(connections.exchange_connection_delete(request, connections.ConnectionActionRequest(
             mode="LIVE", confirmation="ANAHTARI KALICI SİL", totp_code="123456")))

@@ -5,6 +5,9 @@ from unittest.mock import AsyncMock, patch
 
 import asyncpg
 import pytest
+
+# tools/verify_chart_ai_postgres.py depoya hiç eklenmedi; dosya gelirse bu testler kendiliğinden çalışır.
+pytest.importorskip("tools.verify_chart_ai_postgres", reason="tools/verify_chart_ai_postgres.py depoda yok")
 from tools.verify_chart_ai_postgres import (
     LocalVerificationError,
     console_password,

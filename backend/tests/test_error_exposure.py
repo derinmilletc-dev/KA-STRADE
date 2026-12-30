@@ -52,3 +52,16 @@ class ErrorExposureTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ChartAiErrorTest(unittest.TestCase):
+    def test_chart_ai_keeps_only_code_message_and_quota(self):
+        body = json.dumps({"error": {"code": "storage_unavailable", "message": "Depo yok.", "trace": "x"},
+                           "quota_consumed": False, "internal": "secret"}).encode()
+        kept = exposure.safe_body(503, body, "/api/chart-ai/usage", "r1")
+        self.assertEqual(kept, {"error": {"code": "storage_unavailable", "message": "Depo yok."}, "quota_consumed": False})
+
+    def test_chart_ai_unknown_shape_gets_the_generic_message(self):
+        kept = exposure.safe_body(500, b'{"detail": "Traceback secret"}', "/api/chart-ai/analyze", "r2")
+        self.assertEqual(kept["code"], "SERVER_ERROR")
+        self.assertNotIn("secret", json.dumps(kept))

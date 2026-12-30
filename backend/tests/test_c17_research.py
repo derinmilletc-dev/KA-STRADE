@@ -3,8 +3,9 @@ import json
 from types import SimpleNamespace
 
 import numpy as np
-import pandas as pd
 import pytest
+
+pd = pytest.importorskip("pandas")  # araştırma aracı; üretim bağımlılığı değil
 
 from app.research import c15_scoring as cs
 from app.research.c16 import structure as st

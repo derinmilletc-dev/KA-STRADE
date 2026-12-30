@@ -21,6 +21,7 @@ from typing import Any
 
 import httpx
 import pytest
+from crlf_lock import crlf_bytes
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
 
@@ -82,7 +83,7 @@ def signal_request(side: str) -> StrategyInput:
 
 def test_v1_source_prefix_and_provenance_are_not_rewritten():
     source = Path(__file__).parents[1] / "app" / "strategies" / "donchian_params.py"
-    assert hashlib.sha256(source.read_bytes()[:2714]).hexdigest() == V1_SOURCE_HASH
+    assert hashlib.sha256(crlf_bytes(source)[:2714]).hexdigest() == V1_SOURCE_HASH
     old = DonchianParams()
     assert old.provenance.strategy_version == "signal-v1"
     assert old.provenance.parameter_hash == V1_HASH

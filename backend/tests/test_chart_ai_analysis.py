@@ -775,12 +775,12 @@ def test_changed_content_same_key_conflicts_without_second_call(api):
 
 def test_quota_exhausted_does_not_even_count_tokens(api):
     client, _, pool, provider = api
-    for _ in range(3):
+    for _ in range(5):  # deneme üyeliğinin günlük hakkı (#590)
         assert post(client, body(pool)).status_code == 200
     response = post(client, body(pool))
     assert response.status_code == 429 and response.json()["error"]["code"] == "quota_exhausted"
-    assert provider.counts == provider.generations == 3
-    assert period(pool)["used"] == 3 and period(pool)["reserved"] == 0
+    assert provider.counts == provider.generations == 5
+    assert period(pool)["used"] == 5 and period(pool)["reserved"] == 0
 
 
 def test_budget_exhausted_blocks_owner_too_and_has_no_provider_calls(api):
@@ -815,7 +815,9 @@ def test_own_cached_result_survives_membership_expiry_not_new_analysis(api):
     trial["trial_end"] = expired
     trial["current_period_end"] = expired
     assert result(client, payload["request_key"]).json() == first.json()
-    assert post(client, payload).status_code == 403
+    # Süresi biten üyeye ücretsiz hak uygulanır: aynı istek anahtarı kayıtlı sonucu döndürür, yeniden üretmez.
+    replay = post(client, payload)
+    assert replay.status_code == 200 and replay.json() == first.json()
     assert provider.generations == 1
 
 

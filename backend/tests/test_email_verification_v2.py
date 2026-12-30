@@ -1,6 +1,7 @@
 """Offline verification lifecycle tests with the real shared SQLite transaction."""
 import asyncio
 import json
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -426,14 +427,15 @@ def test_postgres_transaction_rolls_back_verification_token_and_security_togethe
     assert shared.users[user["id"]]["security"]["email_verified_at"]
 
 
-def test_only_verification_mail_uses_dark_table_template():
+def test_auth_mails_use_the_shared_dark_table_template():
     text, html = email_service.verification_email("https://kaistrade.com/verify-email?token=offline&x=1")
     assert "30 dakika" in text and "tek kullanımlıktır" in text
     assert "#0B0E0C" in html and "<table" in html
     assert "offline&amp;x=1" in html
     assert "backdrop-filter" not in html and "blur(" not in html
     legacy = email_service.auth_email_html("Parolanı yenile", "Ada", "https://example.test/reset", "Yenile", "24 saat")
-    assert "#f4f6f8" in legacy and "#0B0E0C" not in legacy
+    assert "#0B0E0C" in legacy and "<table" in legacy  # #814: tüm e-postalar ortak koyu şablonu kullanır
+    assert "backdrop-filter" not in legacy and "blur(" not in legacy
 
 
 def test_unverified_customer_is_denied_at_real_middleware_before_exchange_billing_or_live(setup):
@@ -500,6 +502,7 @@ def test_concurrent_pending_exchange_has_only_one_session_issuance(setup):
 
 
 def test_local_migration_cli_reads_explicit_snapshot_and_is_idempotent(setup):
+    sys.path.append(str(Path(__file__).resolve().parents[2]))  # araç depo kökünden `backend.` paketiyle çalışır
     from backend.tools.migrate_email_verification_v2 import run_local
     snapshot = setup.path.with_suffix(".json")
     snapshot.write_text(json.dumps({"users": setup.users}), encoding="utf-8")

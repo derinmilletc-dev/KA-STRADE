@@ -24,6 +24,9 @@ if HAS_FASTAPI:
 
 ONE = {"BBBUSDT": {"confidence": 50}, "CCCUSDT": {"confidence": 50}}
 
+# Kâr hedefi, en fazla kayıp ve toplam tavanı kullanıcı kendisi girer; varsayılanı yoktur (farmer_view.USER_CHOICES).
+USER = {"target_usdt": 0.5, "max_loss_usdt": 1.0, "total_margin_cap": 100}
+
 
 def run(coro):
     return asyncio.run(coro)
@@ -132,20 +135,24 @@ class TestApi(unittest.TestCase):
 
     def test_preview_validates(self):
         with self.assertRaises(HTTPException) as cm:
-            run(api.farmer_preview(req(), {"margin_usdt": 61}))
+            run(api.farmer_preview(req(), {**USER, "margin_usdt": 61}))
         self.assertEqual((cm.exception.status_code, cm.exception.detail["field"]), (422, "margin_usdt"))
-        self.assertEqual(run(api.farmer_preview(req(), {}))["preview"]["effective_capacity"], 2)
+        self.assertEqual(run(api.farmer_preview(req(), dict(USER)))["preview"]["effective_capacity"], 2)
+        for key in USER:
+            with self.assertRaises(HTTPException) as missing:
+                run(api.farmer_preview(req(), {k: v for k, v in USER.items() if k != key}))
+            self.assertEqual(missing.exception.detail, {"code": "REQUIRED", "field": key})
 
     def test_settings_locked_while_active(self):
         r = Rig(table=dict(ONE), store=FarmerStore(':memory:', check_same_thread=False))
         r.run()
         with self.assertRaises(HTTPException) as cm:
-            run(api.farmer_settings(req(SimpleNamespace(orchestrator=r.orch, apply_settings=lambda s: None)), {"target_usdt": 2}))
+            run(api.farmer_settings(req(SimpleNamespace(orchestrator=r.orch, apply_settings=lambda s: None)), {**USER, "target_usdt": 2}))
         self.assertEqual(cm.exception.status_code, 409)
 
     def test_settings_applied_when_off(self):
         r, rt, applied = self.runtime()
-        out = run(api.farmer_settings(req(rt), {"target_usdt": 2.0}))
+        out = run(api.farmer_settings(req(rt), {**USER, "target_usdt": 2.0}))
         self.assertTrue(out["ok"])
         self.assertEqual(applied[0].confirm.target_usdt, 2.0)
 

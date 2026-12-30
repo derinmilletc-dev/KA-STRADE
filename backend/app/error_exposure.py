@@ -18,6 +18,9 @@ SAFE_KEYS = ("detail", "message", "code", "retry_after_seconds")
 # yalnızca bu alanlar, tür ve biçim kontrolüyle korunur; başka her alan (iç hata ayrıntısı dahil) düşürülür.
 ASSISTANT_REPLY_PATHS = frozenset({"/api/assistant/chat"})
 SAFE_TOKEN = re.compile(r"[a-z][a-z0-9_]{0,39}")
+# Grafik AI hata metinleri sunucuda sabit yazılıdır ve istemci koda göre davranır: yalnız bu alanlar korunur.
+CHART_AI_PREFIX = "/api/chart-ai/"
+CHART_AI_RESULT_KEYS = ("request_key", "status", "created_at", "completed_at", "result_expires_at")
 
 
 def assistant_reply(body: bytes, request_id: str) -> dict[str, Any] | None:
@@ -39,6 +42,26 @@ def assistant_reply(body: bytes, request_id: str) -> dict[str, Any] | None:
     return kept
 
 
+def chart_ai_error(body: bytes) -> dict[str, Any] | None:
+    try:
+        payload = json.loads(body)
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    for key in ("error", "detail"):
+        error = payload.get(key)
+        if isinstance(error, dict) and isinstance(error.get("code"), str) and SAFE_TOKEN.fullmatch(error["code"]) and isinstance(error.get("message"), str):
+            kept: dict[str, Any] = {key: {"code": error["code"], "message": error["message"][:300]}}  # istek kimliği eklenmez: aynı anahtarın tekrarı aynı yanıtı verir
+            if isinstance(payload.get("quota_consumed"), bool):
+                kept["quota_consumed"] = payload["quota_consumed"]
+            kept.update({name: payload[name] for name in CHART_AI_RESULT_KEYS if isinstance(payload.get(name), str) or (name in payload and payload[name] is None)})
+            if "result_text" in payload:
+                kept["result_text"] = None
+            return kept
+    return None
+
+
 def original_detail(body: bytes) -> str:
     try:
         payload = json.loads(body)
@@ -54,6 +77,10 @@ def safe_body(status: int, body: bytes, path: str, request_id: str) -> dict[str,
         return None
     if path in ASSISTANT_REPLY_PATHS:
         kept = assistant_reply(body, request_id)
+        if kept is not None:
+            return kept
+    if path.startswith(CHART_AI_PREFIX):
+        kept = chart_ai_error(body)
         if kept is not None:
             return kept
     if path.startswith(KEEP_MESSAGE_PREFIXES):

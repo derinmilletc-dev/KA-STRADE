@@ -24,6 +24,9 @@ if HAS_FASTAPI:
 
 TWO = {"BBBUSDT": {"confidence": 50}}      # AAA + CCC onaylı
 
+# Kâr hedefi, en fazla kayıp ve toplam tavanı kullanıcı kendisi girer; varsayılanı yoktur (farmer_view.USER_CHOICES).
+USER = {"target_usdt": 0.5, "max_loss_usdt": 1.0, "total_margin_cap": 100}
+
 
 def stops_and_tps(ex):
     import re
@@ -106,7 +109,7 @@ class TestInterventionFlow(Base):
     def test_intervention_never_goes_straight_to_running(self):
         k = Kit()
         req = SimpleNamespace(app=k.app)
-        asyncio.run(api.farmer_settings(req, {"margin_usdt": 50, "leverage": 3, "max_positions": 2}))
+        asyncio.run(api.farmer_settings(req, {**USER, "margin_usdt": 50, "leverage": 3, "max_positions": 2}))
         asyncio.run(api.farmer_start(req))
         k.orch.tick(k.rig.now)
         protection, placed = live_kf(k.rig.ex), len(k.rig.ex.placed)
@@ -125,7 +128,7 @@ class TestInterventionFlow(Base):
     def test_acknowledge_with_unresolved_problem_stays_in_intervention(self):
         k = Kit()
         req = SimpleNamespace(app=k.app)
-        asyncio.run(api.farmer_settings(req, {"margin_usdt": 50, "leverage": 3, "max_positions": 2}))
+        asyncio.run(api.farmer_settings(req, {**USER, "margin_usdt": 50, "leverage": 3, "max_positions": 2}))
         asyncio.run(api.farmer_start(req))
         k.orch.tick(k.rig.now)
         k.orch._intervene("test")
@@ -155,7 +158,7 @@ class TestApiEndToEnd(Base):
     def test_settings_survive_restart_and_start_runs(self):
         k = Kit()
         req = SimpleNamespace(app=k.app)
-        body = {"margin_usdt": 25, "leverage": 2, "target_usdt": 0.8, "max_loss_usdt": 1.2, "max_positions": 3, "min_score": 93}
+        body = {"margin_usdt": 25, "leverage": 2, "target_usdt": 0.8, "max_loss_usdt": 1.2, "max_positions": 3, "min_score": 93, "total_margin_cap": 100}
         asyncio.run(api.farmer_settings(req, body))
         first = asyncio.run(api.farmer_status(req))
         k.restart()
@@ -170,7 +173,7 @@ class TestApiEndToEnd(Base):
         a = Kit()
         b = Kit()
         self.who = {"id": "uA", "role": "OWNER"}
-        asyncio.run(api.farmer_settings(SimpleNamespace(app=a.app), {"margin_usdt": 25, "leverage": 2, "max_positions": 2}))
+        asyncio.run(api.farmer_settings(SimpleNamespace(app=a.app), {**USER, "margin_usdt": 25, "leverage": 2, "max_positions": 2}))
         asyncio.run(api.farmer_start(SimpleNamespace(app=a.app)))
         a.orch.tick(a.rig.now)
         self.who = {"id": "uB", "role": "OWNER"}

@@ -3,7 +3,8 @@ from datetime import datetime, timedelta, timezone
 
 from app import member_entitlements, subscription_core as core
 
-NOW = datetime(2026, 10, 17, 12, 0, tzinfo=timezone.utc)
+# Haklar gerçek saate göre değerlendirilir; sabit bir tarih süre dolunca testi kendiliğinden kırar.
+NOW = datetime.now(timezone.utc)
 USER = {"id": "customer-1", "role": "CUSTOMER"}
 
 

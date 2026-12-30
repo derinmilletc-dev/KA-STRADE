@@ -51,6 +51,9 @@ def test_invalid_decision_clock_returns_controlled_wait(invalid):
 
 @pytest.fixture
 def pre_hygiene_canonical():
+    if subprocess.run(["git", "rev-parse", "-q", "--verify", "refs/tags/pre-hygiene-fixes"],
+                      cwd=Path(__file__).parents[2], capture_output=True).returncode:
+        pytest.skip("pre-hygiene-fixes etiketi yok (sığ klon): git fetch origin tag pre-hygiene-fixes")
     source = subprocess.check_output(
         ["git", "show", "pre-hygiene-fixes:backend/app/main.py"],
         cwd=Path(__file__).parents[2], text=True, encoding="utf-8")

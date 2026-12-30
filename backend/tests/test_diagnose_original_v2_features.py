@@ -13,8 +13,13 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parents[1]))
 
 import diagnose_original_v2_features as diagnosis
+from crlf_lock import crlf_locked
 import test_offline_strategy_facade as fixtures
 from app.analysis import analyze
+
+@pytest.fixture(autouse=True)
+def frozen_hashes_use_windows_line_endings(monkeypatch):
+    monkeypatch.setattr(diagnosis, "sha256_file", crlf_locked(diagnosis.sha256_file))
 
 
 def context(side="LONG"):

@@ -15,12 +15,13 @@ from fastapi import HTTPException
 sys.path.insert(0, str(Path(__file__).parents[1]))
 from app import exchange_connections as vault
 from app import v25_execution as live
+from vault_fakes import MemoryVault
 
 
 def request_for(state, *, user="alice", token="alice-session", role="OWNER", method="POST"):
     return SimpleNamespace(
         app=SimpleNamespace(state=SimpleNamespace(
-            v25_execution=state, db_pool=SimpleNamespace(execute=AsyncMock()),
+            v25_execution=state, db_pool=MemoryVault(),
             http=None,
             exchange_vault={"ready": True},
             v22_commercial={"state": {}},
@@ -169,7 +170,7 @@ def test_session_recovery_failures_preserve_old_owner_and_records(failure, statu
         if failure == "armed":
             state["armed_until"] = time.time() + 60
         if failure == "open_plan":
-            state["plans"] = {"saved": {"status": "OPEN"}}
+            state["plans"] = {"saved": {"status": "OPEN", "symbol": "BTCUSDT"}}
         if failure == "unknown_execution":
             state["reconciliation_required"] = True
         if failure == "recovery_unavailable":
@@ -361,7 +362,10 @@ def test_activation_revalidates_saved_live_key_and_fails_closed():
     state["auto"]["enabled"] = True
     request = request_for(state)
     key = live_vault_key(request)
-    with patch.dict(vault._SESSION_CACHE, {key: ("api-key-safe", "secret-safe")}, clear=True), \
+    request.app.state.db_pool.put_live("alice", b"ciphertext", vault.key_fingerprint("api-key-safe"))
+    with patch.object(vault, "decrypt_credentials", return_value=("api-key-safe", "secret-safe")), \
+         patch.object(vault, "ensure_schema", new=AsyncMock()), \
+         patch.dict(vault._SESSION_CACHE, {key: ("api-key-safe", "secret-safe")}, clear=True), \
          patch.dict(vault._SESSION_META, {key: {"active": True}}, clear=True), \
          patch.object(vault, "_require_ready", new=AsyncMock(return_value=request.app.state.db_pool)), \
          patch.object(vault, "_require_live_mfa", new=AsyncMock()), \
@@ -685,6 +689,7 @@ def test_save_only_writes_validated_permissions(valid):
          patch.object(vault, "ensure_schema", new=AsyncMock()), \
          patch.object(vault, "test_binance_credentials", side_effect=check), \
          patch.object(vault, "encrypt_credentials", return_value=b"ciphertext"), \
+         patch.object(vault, "decrypt_credentials", return_value=(body.api_key.get_secret_value(), body.secret_key.get_secret_value())), \
          patch.dict(vault._SESSION_CACHE, clear=True), patch.dict(vault._SESSION_META, clear=True):
         if valid:
             asyncio.run(vault.exchange_connection_save(request, body))

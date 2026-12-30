@@ -86,7 +86,7 @@ def test_moderator_can_acknowledge_generate_and_read_result_with_weekly_quota(ch
     usage = client.get("/api/chart-ai/usage", headers=auth)
     assert usage.status_code == 200, usage.text
     assert "quota" in usage.json(), usage.json()
-    assert usage.json()["quota"]["limit"] == 20
+    assert usage.json()["quota"]["limit"] == 15  # SUBSCRIBER_DAILY_LIMIT (#414)
     assert client.post("/api/chart-ai/acknowledgement", headers=auth, json=BODY).status_code == 200
     payload = body(pool)
     response = client.post("/api/chart-ai/analyze", headers=auth, json=payload)

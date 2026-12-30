@@ -1771,6 +1771,7 @@ app.include_router(build_guest_router(
     candles=lambda symbol, interval, limit: fetch_candles(symbol, interval, limit, chart_only=True, source="guest"),
     analyze=_guest_analysis,
     universe=lambda interval, limit: analysis_universe(interval, limit),
+    signals=lambda: market_signals(),
     intervals=frozenset(CHART_INTERVAL_SECONDS),
     scan_intervals=frozenset(ALLOWED_INTERVALS),
     calendar=lambda days: market_events.calendar(datetime.now(timezone.utc), days=days),

@@ -3,9 +3,14 @@ from __future__ import annotations
 from copy import deepcopy
 
 import diagnose_original_components as diagnosis
+from crlf_lock import crlf_locked
 import pytest
 from app.analysis import analyze
 from measure_donchian_counts import MeasurementError, epoch
+
+@pytest.fixture(autouse=True)
+def frozen_hashes_use_windows_line_endings(monkeypatch):
+    monkeypatch.setattr(diagnosis, "sha256_file", crlf_locked(diagnosis.sha256_file))
 
 
 def saved_trade():
@@ -303,3 +308,10 @@ def test_real_frozen_plan_and_new_ledger_are_consistent():
 def test_existing_output_refused_before_any_input_load(tmp_path):
     with pytest.raises(MeasurementError, match="OUTPUT_EXISTS_OR_SCOPE"):
         diagnosis.execute(small_plan(), tmp_path)
+
+
+def test_frozen_research_refuses_to_run_against_changed_sources(monkeypatch):
+    import build_measurement_view
+    monkeypatch.setattr(diagnosis, "sha256_file", crlf_locked(build_measurement_view.sha256_file, frozen_sources=False))
+    with pytest.raises(MeasurementError, match="COMPONENT_ANALYSIS_CHANGED"):
+        diagnosis.locked_plan()

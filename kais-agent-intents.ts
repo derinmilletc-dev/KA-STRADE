@@ -38,6 +38,8 @@ export function parseNavigation(message: string, language: 'tr' | 'en'): {view: 
   // Sözcük sınırı dolgu sözcükleri çıkarılmadan sayılır; fiil kalıpları ("acar misin") özgün metinde aranır.
   const core = text.replace(FILLER, ' ').replace(/\s+/g, ' ').trim()
   if (!text || text.split(' ').length > 12 || !VERB.test(text)) return null
+  // İngilizce soru ("How are my open positions?") komut değildir; buradaki "open" sıfattır.
+  if (language === 'en' && /^(how|what|why|which|when|where|who|is|are|am|do|does|did|have|has)\b/.test(text)) return null
   // Master Trade sekmesi: yalnızca "master" geçiyorsa (ör. "master trade pozisyonlar sekmesini aç").
   if (/\bmaster/.test(text)) {
     const tab = TABS.find(item => item.re.test(text))

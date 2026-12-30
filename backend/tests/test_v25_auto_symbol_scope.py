@@ -317,6 +317,7 @@ class AutoSymbolScopeTests(unittest.TestCase):
     def test_maintenance_skips_live_auto_entry_before_scanning(self):
         application, state = application_for(["BTCUSDT"])
         application.state.maintenance = {"mode": "MAINTENANCE"}
+        state["execution_state"] = "IDLE"  # başlangıç değeri LOCKED; bakımın kilit EKLEMEDİĞİNİ ölçmek için
         armed_until = state["armed_until"]
 
         scan, _candles, submit = self.cycle(application, [{"symbol": "BTCUSDT", "opportunity_score": 99}],
@@ -333,6 +334,7 @@ class AutoSymbolScopeTests(unittest.TestCase):
         from app.maintenance import guard_new_entry
 
         application, state = application_for(["BTCUSDT", "ETHUSDT"])
+        state["execution_state"] = "IDLE"  # başlangıç değeri LOCKED; bakımın kilit EKLEMEDİĞİNİ ölçmek için
         armed_until = state["armed_until"]
 
         async def maintenance_turned_on(*args, **kwargs):

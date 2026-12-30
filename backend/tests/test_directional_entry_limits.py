@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, patch
 sys.path.insert(0, str(Path(__file__).parents[1]))
 
 from app import binance_demo, v25_execution as execution  # noqa: E402
-from app.execution_core import evaluate_entry_gates, policy_digest, sanitize_execution_policy  # noqa: E402
+from app.execution_core import HARD_MAX_TOTAL_EXPOSURE_USDT, evaluate_entry_gates, policy_digest, sanitize_execution_policy  # noqa: E402
 from test_v25_auto_symbol_scope import CREDENTIALS, SNAPSHOT, application_for, order_for, spec_for  # noqa: E402
 
 
@@ -202,7 +202,7 @@ class DirectionalEntryLimitTests(unittest.TestCase):
         self.assertIsNone(defaults["max_direction_exposure_usdt"])
         self.assertNotEqual(policy_digest(defaults), policy_digest({**defaults, "max_same_direction_positions": 1}))
         self.assertNotEqual(policy_digest(defaults), policy_digest({**defaults, "max_direction_exposure_usdt": 20}))
-        for invalid in [0, -1, 351, float("nan"), float("inf"), "bad"]:
+        for invalid in [0, -1, HARD_MAX_TOTAL_EXPOSURE_USDT + 1, float("nan"), float("inf"), "bad"]:
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 sanitize_execution_policy({"max_direction_exposure_usdt": invalid})
 
@@ -395,7 +395,7 @@ class DirectionalLiveIntegrationTests(unittest.TestCase):
         for value in [0, -1, 6]:
             with self.subTest(count=value), self.assertRaises(ValidationError):
                 execution.PolicyUpdate(max_same_direction_positions=value)
-        for value in [0, -1, 351, float("inf"), float("nan")]:
+        for value in [0, -1, HARD_MAX_TOTAL_EXPOSURE_USDT + 1, float("inf"), float("nan")]:
             with self.subTest(cap=value), self.assertRaises(ValidationError):
                 execution.PolicyUpdate(max_direction_exposure_usdt=value)
 

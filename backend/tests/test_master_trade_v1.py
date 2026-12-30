@@ -17,7 +17,9 @@ class MasterTradeSafetyTests(unittest.TestCase):
         self.assertIn("MASTER TRADE", source)
         self.assertIn("LIVE ACCOUNT", source)
         panel = (ROOT / "frontend" / "src" / "LiveTradingPanel.tsx").read_text(encoding="utf-8")
-        self.assertIn("LIVE ORDER", panel)
+        # Gerçek emir V25 zincirinden, açık bir canlı onay metniyle gider.
+        self.assertIn("call(V25, '/order'", panel)
+        self.assertIn("'CANLI EMİR GÖ", panel)
         self.assertIn("<LiveTradingPanel", source)
         self.assertIn("sharedStatus={liveStatus}", source)
         self.assertIn("readLiveStatusResponses", source)
@@ -40,7 +42,9 @@ class MasterTradeSafetyTests(unittest.TestCase):
         self.assertIn("item.verified_realized === true", source)
         self.assertIn("LIVE ACCOUNT SNAPSHOT", source)
         self.assertIn("trade history", source.lower())
-        self.assertIn("/v25/position/close", source)
+        # Kapatma yolu tek kuraldan gelir (tekli ve toplu kapatma aynı yardımcıyı kullanır).
+        self.assertIn("closeRequest(", source)
+        self.assertIn("'/v25/position/close'", (ROOT / "positions-bulk.ts").read_text(encoding="utf-8"))
 
     def test_master_trade_cors_allowlist_is_trusted_production_and_non_wildcard(self):
         from app import main

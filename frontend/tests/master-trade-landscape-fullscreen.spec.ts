@@ -6,9 +6,9 @@ import {previewAnalysis, previewCandles, previewMarkets} from './helpers/master-
 test.use({baseURL: 'http://127.0.0.1:4174', hasTouch: true, isMobile: true, viewport: {width: 390, height: 844}})
 test.setTimeout(60000)
 const root = (page: Page) => page.locator('.masterReferenceAnalysis')
-const entry = (page: Page) => root(page).getByRole('button', {name: 'Analysis Studio', exact: true}) // tek giriş noktası (ayrı tam ekran düğmesi kaldırıldı)
+const entry = (page: Page) => root(page).getByRole('button', {name: 'Analiz Stüdyosu', exact: true}) // tek giriş noktası (ayrı tam ekran düğmesi kaldırıldı)
 const terminal = (page: Page) => root(page).locator('.refChart[data-fs="on"]')
-const overlay = (page: Page) => page.getByRole('dialog', {name: 'Turn your phone sideways'})
+const overlay = (page: Page) => page.getByRole('dialog', {name: 'Telefonunu yan çevir'})
 const drawer = (page: Page) => page.locator('#kfsAnalysisDrawer')
 // Sabit zaman: canlı mum mesajı, fixture'daki son mumla aynı zamana yazılabilsin.
 const FIXED_NOW = Date.now()
@@ -36,6 +36,8 @@ async function prepare(page: Page, options: {support?: Support; landscape?: bool
     Object.defineProperty(document, 'exitFullscreen', {value() { calls.exit += 1; current = null; document.dispatchEvent(new Event('fullscreenchange')); return Promise.resolve() }, configurable: true})
     Object.defineProperty(Screen.prototype, 'orientation', {value: {lock(orientation: string) { calls.lock.push(orientation); return mode === 'hang-lock' ? new Promise(() => {}) : mode === 'reject-lock' ? Promise.reject(new DOMException('Orientation lock is not allowed here', 'NotSupportedError')) : Promise.resolve() }, unlock() { calls.unlock += 1 }}, configurable: true})
   }, support)
+  // İlk ziyaret ipucu pencereleri testin tıklamalarını engellemesin.
+  await page.addInitScript(() => { localStorage.setItem('kais-site-tour:v1:landscape-member', `never|${Date.now()}`); for (const id of ['market', 'risk']) localStorage.setItem(`kais-page-tips:v1:landscape-member:${id}`, 'seen') })
   await page.setViewportSize(options.landscape ? {width: 844, height: 390} : {width: 390, height: 844})
   await page.route('https://**', route => route.abort())
   // routeWebSocket kendi WebSocket sarmalayıcısını kurar ve sahte yayını ezer; canlı yayın testinde kullanılmaz.
@@ -83,14 +85,15 @@ async function prepare(page: Page, options: {support?: Support; landscape?: bool
   // Rapor yüklendi mi: güven yüzdesi görünmeli. Sabit değer (89%) beklenmez; FIXED_NOW dosya yüklenirken alındığından uzun
   // koşularda sonraki testlerde mumlar "eskir" ve güven değişebilir (85%), bu da sıraya bağlı kararsızlık yaratıyordu.
   await expect(root(page).locator('.refReportSymbol')).toContainText(/\d+%/, {timeout: 20000})
-  await expect(root(page).locator('svg[data-chart-ai-capture="reference"]')).toBeVisible()
+  // Analiz sekmesi grafiği artık gizli tutar (grafik Analysis Studio'da açılır); burada yalnız mumların çizildiği doğrulanır.
+  await expect(root(page).locator('svg[data-chart-ai-capture="reference"]')).toBeAttached()
   return {requests}
 }
 
 // Analysis Studio ilk yatay geçişte Analiz panelini otomatik açar; grafik odaklı testler önce paneli kapatır.
 const closeAutoDrawer = async (page: Page) => {
   await expect(drawer(page)).toBeVisible()
-  await drawer(page).getByRole('button', {name: 'Close analysis'}).click()
+  await drawer(page).getByRole('button', {name: 'Analizi kapat'}).click()
   await expect(drawer(page)).toBeHidden()
 }
 const fsCalls = (page: Page) => page.evaluate(() => (window as unknown as {__fs: {request: number; exit: number; lock: string[]; unlock: number}}).__fs)
@@ -103,11 +106,11 @@ const pageIsRestored = async (page: Page) => {
 }
 // Sipariş/pozisyon değiştirebilecek hiçbir istek (GET dışı) gitmemeli.
 // POST /v25/risk/preview yalnızca salt okunur bir tahmin hesabıdır (özellikten bağımsız, sayfa yüklenirken de çağrılır).
-const mutations = (requests: string[], from: number) => requests.slice(from).filter(request => !request.startsWith('GET ') && !request.endsWith('/v25/risk/preview'))
+const mutations = (requests: string[], from: number) => requests.slice(from).filter(request => !request.startsWith('GET ') && !request.endsWith('/v25/risk/preview') && !/\/v22\/studio\/(drawings|prefs)$/.test(request))
 // Analiz ve Çıkış düğmeleri her ekran boyutunda ekranın içinde ve erişilebilir olmalı.
 const controlsReachable = async (page: Page) => {
   const size = page.viewportSize()!
-  for (const name of ['Analysis', 'Exit fullscreen']) {
+  for (const name of ['Analiz', 'Tam ekrandan çık']) {
     const box = await terminal(page).getByRole('button', {name, exact: true}).boundingBox()
     expect(box, name).not.toBeNull()
     expect(box!.x).toBeGreaterThanOrEqual(0)
@@ -131,7 +134,7 @@ const chartMatchesCanvas = async (page: Page) => {
 test('Analysis Studio is the single entry point: the redundant fullscreen button is gone (no trading request)', async ({page}) => {
   const {requests} = await prepare(page)
   const before = requests.length
-  await expect(root(page).getByRole('button', {name: 'Landscape fullscreen'})).toHaveCount(0)
+  await expect(root(page).getByRole('button', {name: 'Yatay tam ekran'})).toHaveCount(0)
   await expect(root(page).locator('.refFullscreenBtn')).toHaveCount(0)
   await expect(entry(page)).toBeVisible()
   await expect(entry(page)).toHaveAttribute('type', 'button')
@@ -146,11 +149,11 @@ test('Portrait users see the rotation overlay and Cancel restores the page compl
   const url = page.url()
   await entry(page).click()
   await expect(overlay(page)).toBeVisible()
-  await expect(overlay(page)).toContainText('Rotate your device to open Analysis Studio.')
+  await expect(overlay(page)).toContainText("Analiz Stüdyosu'nu açmak için cihazını döndür.")
   await expect(terminal(page)).toHaveCount(0)
-  await expect(overlay(page).getByRole('button', {name: 'Cancel'})).toBeFocused()
+  await expect(overlay(page).getByRole('button', {name: 'İptal'})).toBeFocused()
   expect(await page.evaluate(() => document.documentElement.classList.contains('kaisChartFullscreen'))).toBe(true)
-  await overlay(page).getByRole('button', {name: 'Cancel'}).click()
+  await overlay(page).getByRole('button', {name: 'İptal'}).click()
   await pageIsRestored(page)
   await expect(entry(page)).toBeFocused()
   expect(page.url()).toBe(url)
@@ -170,7 +173,7 @@ test('Supported browsers request landscape fullscreen from the tap and release i
   await page.setViewportSize({width: 844, height: 390}) // telefon yan çevrildi
   await expect(terminal(page)).toBeVisible()
   await expect(overlay(page)).toHaveCount(0)
-  await terminal(page).getByRole('button', {name: 'Exit fullscreen'}).click()
+  await terminal(page).getByRole('button', {name: 'Tam ekrandan çık'}).click()
   await pageIsRestored(page)
   const calls = await fsCalls(page)
   expect(calls.exit).toBe(1)
@@ -181,7 +184,7 @@ test('Unsupported fullscreen and orientation lock fall back to manual rotation w
   await prepare(page, {support: 'none'})
   await entry(page).click()
   await expect(overlay(page)).toBeVisible()
-  await expect(overlay(page)).toContainText('turn your phone by hand')
+  await expect(overlay(page)).toContainText('telefonu elle çevir')
   await page.setViewportSize({width: 844, height: 390})
   await expect(terminal(page)).toBeVisible()
   await page.setViewportSize({width: 390, height: 844}) // geri döndü: uyarı yine çıkış sunar
@@ -203,11 +206,11 @@ test('The landscape terminal is chart-first with a compact toolbar and a closed 
   expect(frame).toEqual({x: 0, y: 0, width: 844, height: 390})
   const toolbar = terminal(page).locator('.refToolbar')
   await expect(toolbar.locator('.kfsIdent b')).toHaveText('BTCUSDT')
-  await expect(toolbar.locator('.kfsIdent strong')).toContainText('$')
-  await expect(toolbar.locator('select')).toBeVisible()
+  await expect(toolbar.locator('.kfsIdent strong')).toContainText(/\d/) // üst çubuk fiyatı artık para simgesiz yazılır
+  await expect(toolbar.getByLabel('Zaman dilimi', {exact: true})).toBeVisible()
   await expect(toolbar.locator('.refIndicators summary')).toBeVisible()
-  await expect(toolbar.getByRole('button', {name: 'Analysis', exact: true})).toBeVisible()
-  await expect(toolbar.getByRole('button', {name: 'Exit fullscreen'})).toBeFocused()
+  await expect(toolbar.getByRole('button', {name: 'Analiz', exact: true})).toBeVisible()
+  await expect(toolbar.getByRole('button', {name: 'Tam ekrandan çık'})).toBeFocused()
   await closeAutoDrawer(page)
   // Emirle ilgili kısayollar tam ekranda gösterilmez.
   await expect(toolbar.locator('.refOrderTools')).toBeHidden()
@@ -230,30 +233,30 @@ test('The analysis drawer opens beside the chart, reuses the existing values and
   await closeAutoDrawer(page)
   const url = page.url()
   const closedCanvas = await chartMatchesCanvas(page)
-  await terminal(page).getByRole('button', {name: 'Analysis', exact: true}).click()
+  await terminal(page).getByRole('button', {name: 'Analiz', exact: true}).click()
   await expect(drawer(page)).toBeVisible()
-  await expect(terminal(page).getByRole('button', {name: 'Analysis', exact: true})).toHaveAttribute('aria-expanded', 'true')
-  const gridLabels = await root(page).locator('.refIndicatorGrid .masterTradeMetricTile > small:first-child').allInnerTexts()
-  const labels = await drawer(page).locator('.masterTradeMetricTile > small:first-child').allInnerTexts()
+  await expect(terminal(page).getByRole('button', {name: 'Analiz', exact: true})).toHaveAttribute('aria-expanded', 'true')
+  const gridLabels = await root(page).locator('.refIndicatorGrid .masterTradeMetricTile > small:first-child').allTextContents()
+  const labels = await drawer(page).locator('.masterTradeMetricTile > small:first-child').allTextContents()
   expect(labels).toHaveLength(6) // Trend, Momentum, RSI, MACD, Volume, Confidence
   expect(labels).toEqual(gridLabels.slice(0, 6)) // aynı bileşen, aynı sıra (etiketler çalışma anında çevrilir)
   // Değerler sayfadaki göstergelerle aynı kaynaktan gelir.
   for (let index = 0; index < 6; index += 1) {
-    const fromGrid = await root(page).locator('.refIndicatorGrid .masterTradeMetricTile').nth(index).locator('> strong').innerText()
-    const fromDrawer = await drawer(page).locator('.masterTradeMetricTile').nth(index).locator('> strong').innerText()
+    const fromGrid = await root(page).locator('.refIndicatorGrid .masterTradeMetricTile').nth(index).locator('> strong').textContent()
+    const fromDrawer = await drawer(page).locator('.masterTradeMetricTile').nth(index).locator('> strong').textContent()
     expect(fromDrawer).toBe(fromGrid)
   }
   const openCanvas = await chartMatchesCanvas(page) // grafik yeni genişliği algıladı
   expect(openCanvas.width).toBeLessThan(closedCanvas.width)
   await expect(root(page).locator('svg[data-chart-ai-capture="reference"]')).toBeVisible()
   await expect(terminal(page)).toBeVisible()
-  await drawer(page).getByRole('button', {name: 'Close analysis'}).click()
+  await drawer(page).getByRole('button', {name: 'Analizi kapat'}).click()
   await expect(drawer(page)).toBeHidden()
   const restored = await chartMatchesCanvas(page)
   expect(Math.abs(restored.width - closedCanvas.width)).toBeLessThan(2)
   expect(page.url()).toBe(url)
   // Esc önce paneli kapatır, sonra tam ekranı.
-  await terminal(page).getByRole('button', {name: 'Analysis', exact: true}).click()
+  await terminal(page).getByRole('button', {name: 'Analiz', exact: true}).click()
   await expect(drawer(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(drawer(page)).toBeHidden()
@@ -273,7 +276,7 @@ test('The chart recalculates its size when the device rotates or the viewport ch
   await page.setViewportSize({width: 740, height: 360})
   await expect.poll(async () => Math.round((await root(page).locator('.refChartCanvas').boundingBox())!.width)).toBe(740 - RAIL_WIDTH)
   await chartMatchesCanvas(page)
-  await terminal(page).getByRole('button', {name: 'Analysis', exact: true}).click()
+  await terminal(page).getByRole('button', {name: 'Analiz', exact: true}).click()
   await expect(drawer(page)).toBeVisible()
   await chartMatchesCanvas(page)
   await page.setViewportSize({width: 932, height: 430})
@@ -289,7 +292,7 @@ test('On very small landscape screens the analysis panel is an overlay drawer an
   await closeAutoDrawer(page)
   await controlsReachable(page)
   const before = await chartMatchesCanvas(page)
-  await terminal(page).getByRole('button', {name: 'Analysis', exact: true}).click()
+  await terminal(page).getByRole('button', {name: 'Analiz', exact: true}).click()
   await expect(drawer(page)).toBeVisible()
   const after = await chartMatchesCanvas(page)
   expect(after.width).toBe(before.width)
@@ -306,7 +309,7 @@ test('Live chart keeps working and exit restores normal scrolling and layout', a
   await expect(terminal(page)).toBeVisible()
   await expect(root(page).locator('.refCandle').first()).toBeVisible()
   await expect(root(page).locator('.refZoomTools')).toBeVisible()
-  await terminal(page).getByRole('button', {name: 'Exit fullscreen'}).click()
+  await terminal(page).getByRole('button', {name: 'Tam ekrandan çık'}).click()
   await pageIsRestored(page)
   const after = await root(page).locator('.refChart').boundingBox()
   expect(after!.width).toBe(before!.width)
@@ -325,13 +328,13 @@ test('Browser back closes fullscreen instead of leaving Master Trade', async ({p
   await expect(root(page)).toBeVisible()
 })
 
-test('Desktop layout keeps its toolbar unchanged (no fullscreen button for mouse users)', async ({browser}) => {
+test('Desktop opens the chart through Analysis Studio; the Analysis tab itself keeps the inline chart hidden', async ({browser}) => {
   const context = await browser.newContext({baseURL: 'http://127.0.0.1:4174', viewport: {width: 1440, height: 900}, hasTouch: false, isMobile: false})
   const page = await context.newPage()
   await prepare(page)
   await page.setViewportSize({width: 1440, height: 900})
-  await expect(entry(page)).toBeHidden()
-  await expect(root(page).locator('.refToolbar')).toBeVisible()
+  await expect(entry(page)).toBeVisible()
+  await expect(root(page).locator('.refToolbar')).toBeHidden()
   await context.close()
 })
 
@@ -339,30 +342,38 @@ test('Zoom, drawings and timeframe stay on the same chart instance through enter
   const {requests} = await prepare(page, {landscape: true})
   const before = requests.length
   const svg = root(page).locator('svg[data-chart-ai-capture="reference"]')
-  await root(page).locator('.refZoomTools button').nth(1).click() // yakınlaştır
+  // Grafik yalnız Analysis Studio'da görünür: yakınlaştırma ve çizim stüdyonun içinde yapılır.
+  await entry(page).click()
+  await expect(terminal(page)).toBeVisible()
+  await closeAutoDrawer(page)
+  await svg.hover({position: {x: 200, y: 120}})
+  await page.mouse.wheel(0, -300) // yakınlaştır (stüdyoda fare tekerleği / iki parmak)
   const zoomedCandles = await root(page).locator('.refCandle').count()
-  await root(page).locator('.refDrawingTools button').nth(1).click() // yatay çizgi
+  await terminal(page).getByRole('toolbar', {name: 'Çizim araçları'}).getByRole('button', {name: 'Yatay çizgi', exact: true}).click()
   await svg.click({position: {x: 200, y: 120}})
   await expect(root(page).locator('.refDrawing--hline')).toHaveCount(1)
   await svg.evaluate(element => { (window as unknown as {__chartNode: Element}).__chartNode = element })
   const sameNode = () => page.evaluate(() => document.querySelector('.masterReferenceAnalysis svg[data-chart-ai-capture="reference"]') === (window as unknown as {__chartNode: Element}).__chartNode)
+  await terminal(page).getByRole('button', {name: 'Tam ekrandan çık'}).click()
+  await pageIsRestored(page)
   await entry(page).click()
   await expect(terminal(page)).toBeVisible()
-  await closeAutoDrawer(page)
+  // İkinci girişte panel kendiliğinden açılabilir; açıksa kapatılır.
+  if (await drawer(page).isVisible()) await closeAutoDrawer(page)
   expect(await sameNode()).toBe(true) // aynı DOM düğümü: yeniden kurulmadı
   await expect(root(page).locator('.refDrawing--hline')).toHaveCount(1)
   expect(await root(page).locator('.refCandle').count()).toBeLessThanOrEqual(zoomedCandles + 20) // yakınlaştırma korunur (genişlik artınca biraz fazla mum sığabilir)
   // Zaman dilimi seçici yatay çubukta çalışır ve çıkıştan sonra da seçili kalır.
   const klines = page.waitForRequest(request => request.url().includes('/api/klines/BTCUSDT') && request.url().includes('5m'))
-  await terminal(page).locator('.refToolbar select').selectOption('5m')
+  await terminal(page).locator('.refToolbar').getByLabel('Zaman dilimi', {exact: true}).selectOption('5m')
   await klines
   await expect(svg).toBeVisible()
   await svg.evaluate(element => { (window as unknown as {__chartNode: Element}).__chartNode = element }) // yeniden etiketle: zaman dilimi değişince veri yüklenirken çizim alanı zaten yenilenir (mevcut davranış)
-  await terminal(page).getByRole('button', {name: 'Analysis', exact: true}).click()
+  await terminal(page).getByRole('button', {name: 'Analiz', exact: true}).click()
   await expect(drawer(page)).toBeVisible()
-  await terminal(page).getByRole('button', {name: 'Exit fullscreen'}).click()
+  await terminal(page).getByRole('button', {name: 'Tam ekrandan çık'}).click()
   await pageIsRestored(page)
-  await expect(root(page).locator('.refToolbar select')).toHaveValue('5m')
+  await expect(root(page).locator('.refToolbar').getByLabel('Zaman dilimi', {exact: true})).toHaveValue('5m')
   await expect(root(page).locator('.refDrawing--hline')).toHaveCount(1)
   expect(await sameNode()).toBe(true)
   expect(mutations(requests, before)).toEqual([])
@@ -372,11 +383,11 @@ test('Live candle updates keep flowing into the fullscreen price and chart', asy
   await prepare(page, {landscape: true, liveFeed: true})
   await entry(page).click()
   await expect(terminal(page)).toBeVisible()
-  await expect(terminal(page).locator('.kfsIdent strong')).toHaveText('$85,999.99', {timeout: 8000})
-  await expect(terminal(page).locator('.refOhlc')).toContainText('$85,999.99')
-  await terminal(page).getByRole('button', {name: 'Exit fullscreen'}).click()
+  await expect(terminal(page).locator('.kfsIdent strong')).toHaveText('85.999,99', {timeout: 8000})
+  await expect(terminal(page).locator('.refOhlc')).toContainText('85.999,99')
+  await terminal(page).getByRole('button', {name: 'Tam ekrandan çık'}).click()
   await pageIsRestored(page)
-  await expect(root(page).locator('.refOhlc')).toContainText('$85,999.99')
+  await expect(root(page).locator('.refOhlc')).toContainText('85.999,99')
 })
 
 test('Keyboard focus stays inside the fullscreen layer and the overlay', async ({page}) => {
@@ -387,7 +398,7 @@ test('Keyboard focus stays inside the fullscreen layer and the overlay', async (
     await page.keyboard.press('Tab')
     expect(await page.evaluate(() => Boolean(document.activeElement?.closest('.refChart[data-fs="on"]')) || document.activeElement === document.body)).toBe(true)
   }
-  await terminal(page).getByRole('button', {name: 'Exit fullscreen'}).click()
+  await terminal(page).getByRole('button', {name: 'Tam ekrandan çık'}).click()
   await pageIsRestored(page)
   await page.setViewportSize({width: 390, height: 844})
   await entry(page).click()
@@ -404,6 +415,7 @@ test('Escape closes an open chart menu first and only then leaves fullscreen', a
   await prepare(page, {landscape: true})
   await entry(page).click()
   await expect(terminal(page)).toBeVisible()
+  await closeAutoDrawer(page)
   await terminal(page).locator('.refIndicators summary').click()
   await expect(terminal(page).locator('.refIndicators')).toHaveAttribute('open', '')
   await page.keyboard.press('Escape')
@@ -427,25 +439,18 @@ test('Back from the rotation overlay, and exiting, always leave the page scrolla
   await entry(page).click()
   await page.setViewportSize({width: 844, height: 390})
   await expect(terminal(page)).toBeVisible()
-  await terminal(page).getByRole('button', {name: 'Exit fullscreen'}).click()
+  await terminal(page).getByRole('button', {name: 'Tam ekrandan çık'}).click()
   await pageIsRestored(page)
   await page.setViewportSize({width: 390, height: 844})
   await page.evaluate(() => window.scrollTo(0, 120))
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
 })
 
-test('In normal portrait the drawing-tools row stays on one line without the removed fullscreen button (no gap)', async ({page}) => {
+test('In normal portrait the chart card shows only the Studio entry; the drawing tools stay hidden', async ({page}) => {
   await prepare(page)
-  const row = page.locator('.masterReferenceAnalysis .refToolbar > .refDrawingTools')
-  const rowBox = (await row.boundingBox())!
-  const buttons = await row.locator(':scope > button, :scope > details').evaluateAll(nodes => nodes.map(node => { const r = node.getBoundingClientRect(); return {y: Math.round(r.y), h: Math.round(r.height), w: Math.round(r.width)} }))
-  expect(buttons.length).toBe(8)
-  // Satır boşluksuz: düğmeler satırı kenardan kenara doldurur.
-  const last = await row.locator(':scope > button, :scope > details').last().evaluate(node => node.getBoundingClientRect().right)
-  expect(Math.abs(last - (rowBox.x + rowBox.width))).toBeLessThanOrEqual(2)
-  expect(rowBox.height).toBeLessThanOrEqual(40)
-  expect(new Set(buttons.map(button => button.y)).size).toBe(1)
-  expect(Math.min(...buttons.map(button => button.w))).toBeGreaterThanOrEqual(34)
+  await expect(entry(page)).toBeVisible()
+  await expect(page.locator('.masterReferenceAnalysis .refToolbar')).toBeHidden()
+  await expect(page.locator('.masterReferenceAnalysis .refChartCanvas')).toBeHidden()
 })
 
 // Telefon animasyonu: zaman çizelgesini Web Animations API ile durdurup belirli anlara götürür (uyku/bekleme yok).
@@ -465,6 +470,8 @@ test('Rotation illustration starts upright, turns 90 degrees clockwise, holds, r
   const info = await page.evaluate(() => {
     const phone = document.querySelector('.kfsPhone') as HTMLElement
     const [animation] = phone.getAnimations()
+    // Ölçüm döngünün başında yapılır; yavaş makinede animasyon dönmeye başlamış olabiliyor.
+    animation.pause(); animation.currentTime = 0
     const box = phone.getBoundingClientRect(), stage = phone.parentElement!.getBoundingClientRect()
     const timing = animation.effect!.getComputedTiming()
     return {upright: box.height > box.width, inStage: box.left >= stage.left && box.right <= stage.right, duration: timing.duration, iterations: timing.iterations}
@@ -498,7 +505,7 @@ test('Cancel stops the illustration and reopening restarts it upright', async ({
   await expect(overlay(page)).toBeVisible()
   await page.evaluate(() => { const a = document.querySelector('.kfsPhone')!.getAnimations()[0]; a.pause(); a.currentTime = 1800 })
   expect(await phoneAngleAt(page, 1800)).toBe(90)
-  await page.getByRole('button', {name: 'Cancel'}).click()
+  await page.getByRole('button', {name: 'İptal'}).click()
   await expect(overlay(page)).toHaveCount(0)
   await expect(page.locator('.kfsPhone')).toHaveCount(0) // kapanış kısa bir geçişle olur
   await entry(page).click()
@@ -539,7 +546,7 @@ test('The phone illustration draws its screen detail even under the global backg
 })
 
 // ---------- Sol çizim araç çubuğu (yalnız simge) ----------
-const rail = (page: Page) => terminal(page).getByRole('toolbar', {name: 'Drawing tools'})
+const rail = (page: Page) => terminal(page).getByRole('toolbar', {name: 'Çizim araçları'})
 const railTool = (page: Page, name: string) => rail(page).getByRole('button', {name, exact: true})
 const chartSvg = (page: Page) => root(page).locator('svg[data-chart-ai-capture="reference"]')
 async function enterTerminal(page: Page, options: Parameters<typeof prepare>[1] = {landscape: true}) {
@@ -549,14 +556,14 @@ async function enterTerminal(page: Page, options: Parameters<typeof prepare>[1] 
   await expect(rail(page)).toBeVisible()
   return context
 }
-const openMore = async (page: Page) => { await railTool(page, 'More tools').click(); await expect(terminal(page).getByRole('menu', {name: 'More tools'})).toBeVisible() }
-const drawHorizontal = async (page: Page, y = 120) => { await railTool(page, 'Horizontal line').click(); await chartSvg(page).click({position: {x: 200, y}}) }
+const openMore = async (page: Page) => { await railTool(page, 'Diğer araçlar').click(); await expect(terminal(page).getByRole('menu', {name: 'Diğer araçlar'})).toBeVisible() }
+const drawHorizontal = async (page: Page, y = 120) => { await railTool(page, 'Yatay çizgi').click(); await chartSvg(page).click({position: {x: 200, y}}) }
 
 test('The drawing rail is a compact icon-only vertical toolbar beside the chart', async ({page}) => {
   await enterTerminal(page)
   const info = await page.evaluate(() => {
     const bar = document.querySelector('.kfsRail')!.getBoundingClientRect()
-    const canvas = document.querySelector('.kfsStage > .refChartCanvas')!.getBoundingClientRect()
+    const canvas = document.querySelector('.kfsStage .refChartCanvas')!.getBoundingClientRect()
     const buttons = Array.from(document.querySelectorAll('.kfsRail button')).map(node => {
       const r = node.getBoundingClientRect(), svg = node.querySelector('svg')
       return {name: node.getAttribute('aria-label'), text: (node.textContent ?? '').trim(), w: r.width, h: r.height, top: r.top, bottom: r.bottom, left: r.left, right: r.right, hasIcon: !!svg}
@@ -564,7 +571,7 @@ test('The drawing rail is a compact icon-only vertical toolbar beside the chart'
     return {bar: {left: bar.left, right: bar.right, width: bar.width}, canvasLeft: canvas.left, buttons}
   })
   // Çizim yokken boşta duran silgi/geri al/yinele gizli; çizim yapılınca görünür.
-  expect(info.buttons.filter(button => button.w > 0).map(button => button.name)).toEqual(['Collapse drawing tools', 'Crosshair', 'Trend line', 'Horizontal line', 'More tools'])
+  expect(info.buttons.filter(button => button.w > 0).map(button => button.name)).toEqual(['Çizim araçlarını daralt', 'Artı imleç', 'Trend çizgisi', 'Yatay çizgi', 'Diğer araçlar'])
   info.buttons = info.buttons.filter(button => button.w > 0)
   for (const button of info.buttons) { expect(button.text, button.name!).toBe(''); expect(button.hasIcon, button.name!).toBe(true) }
   for (const button of info.buttons.slice(1)) { expect(button.w, button.name!).toBeGreaterThanOrEqual(36); expect(button.h, button.name!).toBeGreaterThanOrEqual(36) }
@@ -582,7 +589,7 @@ test('The drawing rail is a compact icon-only vertical toolbar beside the chart'
 test('Selecting a tool shows a clear active state, single selection and creates the drawing without orders', async ({page}) => {
   const {requests} = await enterTerminal(page)
   const before = requests.length
-  const trend = railTool(page, 'Trend line'), horizontal = railTool(page, 'Horizontal line')
+  const trend = railTool(page, 'Trend çizgisi'), horizontal = railTool(page, 'Yatay çizgi')
   await expect(trend).toHaveAttribute('aria-pressed', 'false')
   await trend.click()
   await expect(trend).toHaveAttribute('aria-pressed', 'true')
@@ -600,7 +607,7 @@ test('Selecting a tool shows a clear active state, single selection and creates 
   await chartSvg(page).click({position: {x: 300, y: 90}})
   await expect(root(page).locator('.refDrawing--trend:not(.refDrawing--draft)')).toHaveCount(1)
   // Artı imleç düğmesi açılıp kapanır ve durumunu gösterir.
-  const crosshair = railTool(page, 'Crosshair')
+  const crosshair = railTool(page, 'Artı imleç')
   await crosshair.click(); await expect(crosshair).toHaveAttribute('aria-pressed', 'true')
   await crosshair.click(); await expect(crosshair).toHaveAttribute('aria-pressed', 'false')
   expect(mutations(requests, before)).toEqual([])
@@ -609,23 +616,23 @@ test('Selecting a tool shows a clear active state, single selection and creates 
 test('Undo and redo step through drawings; eraser removes a line; undo also restores an erased line', async ({page}) => {
   await enterTerminal(page)
   const lines = root(page).locator('.refDrawing--hline')
-  await expect(railTool(page, 'Undo')).toBeDisabled()
-  await expect(railTool(page, 'Redo')).toBeDisabled()
+  await expect(railTool(page, 'Geri al')).toBeHidden() // çizim yokken geri al düğmesi gösterilmez
+  await expect(railTool(page, 'Yinele')).toBeHidden()
   await drawHorizontal(page, 100)
   await drawHorizontal(page, 180)
   await expect(lines).toHaveCount(2)
-  await railTool(page, 'Undo').click()
+  await railTool(page, 'Geri al').click()
   await expect(lines).toHaveCount(1)
-  await expect(railTool(page, 'Redo')).toBeEnabled()
-  await railTool(page, 'Redo').click()
+  await expect(railTool(page, 'Yinele')).toBeEnabled()
+  await railTool(page, 'Yinele').click()
   await expect(lines).toHaveCount(2)
-  await expect(railTool(page, 'Redo')).toBeDisabled()
+  await expect(railTool(page, 'Yinele')).toBeHidden()
   // Silgi: seçili araç aktif görünür; çizgiye tıklayınca siler.
-  await railTool(page, 'Eraser').click()
-  await expect(railTool(page, 'Eraser')).toHaveAttribute('aria-pressed', 'true')
+  await railTool(page, 'Silgi').click()
+  await expect(railTool(page, 'Silgi')).toHaveAttribute('aria-pressed', 'true')
   await root(page).locator('.refDrawing--hline .refDrawingHit').first().dispatchEvent('click')
   await expect(lines).toHaveCount(1)
-  await railTool(page, 'Undo').click()
+  await railTool(page, 'Geri al').click()
   await expect(lines).toHaveCount(2)
   // Kalıcılık: geri alma sonucu tarayıcı kaydına da yazılır.
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('kaistrade-chart-drawings') ?? '{}').BTCUSDT?.length)).toBe(2)
@@ -637,75 +644,76 @@ test('Hide and show drawings keep them stored; clear all asks for confirmation f
   await drawHorizontal(page)
   await expect(lines).toHaveCount(1)
   await openMore(page)
-  await terminal(page).getByRole('menuitem', {name: 'Hide drawings'}).or(terminal(page).getByRole('button', {name: 'Hide drawings'})).click()
+  await terminal(page).getByRole('menuitem', {name: 'Çizimleri gizle'}).or(terminal(page).getByRole('button', {name: 'Çizimleri gizle'})).click()
   await expect(lines).toHaveCount(0)
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('kaistrade-chart-drawings') ?? '{}').BTCUSDT?.length)).toBe(1) // yalnız gizlendi, silinmedi
   await openMore(page)
-  await terminal(page).getByRole('button', {name: 'Show drawings'}).click()
+  await terminal(page).getByRole('button', {name: 'Çizimleri göster'}).click()
   await expect(lines).toHaveCount(1)
   // Hepsini sil: önce vazgeç → çizim kalır; sonra onayla → silinir.
   const dialogs: string[] = []
   page.once('dialog', dialog => { dialogs.push(dialog.message()); void dialog.dismiss() })
   await openMore(page)
-  await terminal(page).getByRole('button', {name: 'Clear all drawings'}).click()
+  await terminal(page).getByRole('button', {name: 'Tüm çizimleri sil'}).click()
   await expect(lines).toHaveCount(1)
   expect(dialogs.length).toBe(1)
   page.once('dialog', dialog => { dialogs.push(dialog.message()); void dialog.accept() })
   await openMore(page)
-  await terminal(page).getByRole('button', {name: 'Clear all drawings'}).click()
+  await terminal(page).getByRole('button', {name: 'Tüm çizimleri sil'}).click()
   await expect(lines).toHaveCount(0)
   expect(dialogs.length).toBe(2)
-  await expect(railTool(page, 'Undo')).toBeEnabled() // silme de geri alınabilir
-  await railTool(page, 'Undo').click()
+  await expect(railTool(page, 'Geri al')).toBeEnabled() // silme de geri alınabilir
+  await railTool(page, 'Geri al').click()
   await expect(lines).toHaveCount(1)
 })
 
 test('The rail collapses to a thin strip and the chart reclaims the width, then expands again', async ({page}) => {
   await enterTerminal(page)
-  const canvasWidth = () => page.evaluate(() => document.querySelector('.kfsStage > .refChartCanvas')!.getBoundingClientRect().width)
+  const canvasWidth = () => page.evaluate(() => document.querySelector('.kfsStage .refChartCanvas')!.getBoundingClientRect().width)
   const open = await canvasWidth()
-  const toggle = rail(page).getByRole('button', {name: 'Collapse drawing tools'})
+  const toggle = rail(page).getByRole('button', {name: 'Çizim araçlarını daralt'})
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   await toggle.click()
-  const collapsed = rail(page).getByRole('button', {name: 'Expand drawing tools'})
+  const collapsed = rail(page).getByRole('button', {name: 'Çizim araçlarını genişlet'})
   await expect(collapsed).toHaveAttribute('aria-expanded', 'false')
-  await expect(railTool(page, 'Trend line')).toBeHidden()
+  await expect(railTool(page, 'Trend çizgisi')).toBeHidden()
   await expect.poll(canvasWidth).toBeGreaterThan(open + 12)
   const strip = await rail(page).boundingBox()
   expect(strip!.width).toBeLessThanOrEqual(26)
   await collapsed.click()
-  await expect(railTool(page, 'Trend line')).toBeVisible()
+  await expect(railTool(page, 'Trend çizgisi')).toBeVisible()
   await expect.poll(canvasWidth).toBeLessThanOrEqual(open + 1)
 })
 
 test('Tools can be identified without hover: mouse hover, keyboard focus and a touch tap all show the name', async ({page}) => {
   await enterTerminal(page)
   const tip = terminal(page).locator('.kfsTip')
-  const box = (await railTool(page, 'Trend line').boundingBox())!
+  const box = (await railTool(page, 'Trend çizgisi').boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  await expect(tip).toHaveText('Trend line')
+  await expect(tip).toHaveText('Trend çizgisi')
   await page.mouse.move(600, 200)
   await expect(tip).toHaveCount(0)
-  await railTool(page, 'Horizontal line').tap()
-  await expect(tip).toHaveText('Horizontal line') // dokunmatik: hover olmadan görünür
+  await railTool(page, 'Yatay çizgi').tap()
+  await expect(tip).toHaveText('Yatay çizgi') // dokunmatik: hover olmadan görünür
   await expect(tip).toHaveCount(0, {timeout: 4000}) // kısa süre sonra kendiliğinden kapanır
-  await railTool(page, 'Horizontal line').tap() // aracı bırak
-  await railTool(page, 'Crosshair').focus()
+  await railTool(page, 'Yatay çizgi').tap() // aracı bırak
+  await railTool(page, 'Artı imleç').focus()
   await page.keyboard.press('Tab')
-  await expect(tip).toHaveText('Trend line')
+  await expect(tip).toHaveText('Trend çizgisi')
   const named = await rail(page).getByRole('button').evaluateAll(nodes => nodes.every(node => (node.getAttribute('aria-label') ?? '').length > 0))
   expect(named).toBe(true)
 })
 
 test('Escape closes the More menu first, then fullscreen; leaving restores everything and shows drawings again', async ({page}) => {
   await enterTerminal(page)
+  await closeAutoDrawer(page)
   await drawHorizontal(page)
   await openMore(page)
   await page.keyboard.press('Escape')
-  await expect(terminal(page).getByRole('menu', {name: 'More tools'})).toHaveCount(0)
+  await expect(terminal(page).getByRole('menu', {name: 'Diğer araçlar'})).toHaveCount(0)
   await expect(terminal(page)).toBeVisible()
   await openMore(page)
-  await terminal(page).getByRole('button', {name: 'Hide drawings'}).click()
+  await terminal(page).getByRole('button', {name: 'Çizimleri gizle'}).click()
   await expect(root(page).locator('.refDrawing--hline')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await pageIsRestored(page)
@@ -735,13 +743,14 @@ test('Drawings stay at the same price position when the viewport changes while t
 test('Portrait and the normal toolbar keep their drawing buttons; the rail only exists in the landscape terminal', async ({page}) => {
   await prepare(page)
   await expect(root(page).locator('.kfsRail')).toHaveCount(0)
-  await expect(root(page).locator('.refDrawingTools .refDrawTool')).toHaveCount(6)
-  await expect(root(page).locator('.refDrawingTools .refDrawTool:visible')).toHaveCount(6)
+  await expect(root(page).locator('.refDrawingTools .refDrawTool')).toHaveCount(11)
+  // Sade Analiz sekmesinde çizim düğmeleri gizli; yalnız stüdyoda kullanılır.
+  await expect(root(page).locator('.refDrawingTools .refDrawTool:visible')).toHaveCount(0)
 })
 
 // ---------- Analysis Studio: dikeyde döndürme uyarısı, gerçek yatay algılanınca otomatik açılış ----------
-const studioButton = (page: Page) => root(page).getByRole('button', {name: 'Analysis Studio', exact: true})
-const studioText = 'Rotate your device to open Analysis Studio.'
+const studioButton = (page: Page) => root(page).getByRole('button', {name: 'Analiz Stüdyosu', exact: true})
+const studioText = "Analiz Stüdyosu'nu açmak için cihazını döndür."
 const portrait = {width: 390, height: 844}, landscape = {width: 844, height: 390}
 // Pencere/belge üzerindeki etkin dinleyicileri sayar (aynı işleyici tekrar eklenirse bir kez sayılır); sızıntı ve çoğalma denetimi.
 const countListeners = () => {
@@ -792,19 +801,19 @@ test('Analysis Studio is the prominent first row of the chart card, above the to
   })
   expect(placement.inCard).toBe(true)
   expect(placement.topGap).toBeGreaterThanOrEqual(0)
-  expect(placement.topGap).toBeLessThanOrEqual(16) // kartın en üstünde
-  expect(placement.below).toBeGreaterThanOrEqual(0) // araç satırının üstünde, çakışmadan
+  expect(placement.topGap).toBeLessThanOrEqual(24) // kartın en üstünde (sade tasarımda 12 px iç boşluk)
+  // Sade sekmede araç satırı gizli olduğundan düğmenin altında çakışma denetlenecek bir satır yok.
   expect(placement.height).toBeGreaterThanOrEqual(44)
   expect(Math.abs(placement.left - placement.right)).toBeLessThanOrEqual(1) // ortalı, tam genişlik
-  expect(placement.left).toBeLessThanOrEqual(16)
-  expect(placement.background).toBe('rgb(10, 18, 31)') // koyu zemin, gradyan çerçeve (::before) ile belirgin
+  expect(placement.left).toBeLessThanOrEqual(24)
+  expect(placement.background).toBe('rgba(0, 0, 0, 0)') // sade tasarım: saydam zemin, ince çerçeve
   expect(placement.color).toBe('rgb(234, 244, 255)')
   await button.tap()
   await expect(overlay(page)).toBeVisible()
   await expect(overlay(page).getByText(studioText)).toBeVisible()
   await expect(terminal(page)).toHaveCount(0)
   await expect(drawer(page)).toHaveCount(0)
-  await expect(overlay(page).getByRole('button', {name: 'Cancel'})).toBeFocused()
+  await expect(overlay(page).getByRole('button', {name: 'İptal'})).toBeFocused()
   expect(mutations(requests, before)).toEqual([])
 })
 
@@ -830,8 +839,8 @@ test('Real landscape closes the prompt, opens the terminal and the Analysis pane
   await expect(overlay(page)).toHaveCount(0)
   await expect(terminal(page)).toBeVisible()
   await expect(drawer(page)).toBeVisible() // Analysis Studio = terminal + açık Analysis paneli
-  await expect(terminal(page).getByRole('button', {name: 'Analysis', exact: true})).toHaveAttribute('aria-expanded', 'true')
-  await expect(terminal(page).getByRole('button', {name: 'Exit fullscreen'})).toBeFocused()
+  await expect(terminal(page).getByRole('button', {name: 'Analiz', exact: true})).toHaveAttribute('aria-expanded', 'true')
+  await expect(terminal(page).getByRole('button', {name: 'Tam ekrandan çık'})).toBeFocused()
   expect(await page.evaluate(() => document.querySelector('.masterReferenceAnalysis svg[data-chart-ai-capture="reference"]') === (window as unknown as {__chartNode: Element}).__chartNode)).toBe(true)
   await controlsReachable(page)
   expect(mutations(requests, before)).toEqual([])
@@ -842,7 +851,7 @@ test('Manual rotation works when orientation lock and fullscreen are unavailable
   const before = requests.length
   await studioButton(page).click()
   await expect(overlay(page)).toBeVisible()
-  await expect(overlay(page).getByText(/turn on auto-rotate/i)).toBeVisible() // hata değil, sakin bir ipucu
+  await expect(overlay(page).getByText(/otomatik döndürmeyi aç/i)).toBeVisible() // hata değil, sakin bir ipucu
   await expect(page.getByRole('alert')).toHaveCount(0)
   await rotateTo(page, landscape)
   await expect(terminal(page)).toBeVisible()
@@ -856,7 +865,7 @@ test('Cancel returns to Master Trade without touching trading state and restores
   const before = requests.length
   await studioButton(page).click()
   await expect(overlay(page)).toBeVisible()
-  await overlay(page).getByRole('button', {name: 'Cancel'}).click()
+  await overlay(page).getByRole('button', {name: 'İptal'}).click()
   await pageIsRestored(page)
   await expect(studioButton(page)).toBeFocused()
   await expect(root(page).locator('.refMetrics')).toBeVisible()
@@ -887,11 +896,13 @@ test('Repeated rotations never duplicate listeners, overlays or leave the UI stu
   const later = await settledListeners(page)
   // Sızıntı = artış: sayfanın geçici (ör. analiz verisi yükleyen) dinleyicileri düşebilir ama dönüşlerle hiçbiri artmaz.
   for (const key of new Set([...Object.keys(steady), ...Object.keys(later)])) expect(later[key] ?? 0, key).toBeLessThanOrEqual(steady[key] ?? 0)
-  await overlay(page).getByRole('button', {name: 'Cancel'}).click()
+  await overlay(page).getByRole('button', {name: 'İptal'}).click()
   await pageIsRestored(page)
   const after = await settledListeners(page)
   // Denetleyicinin kendi dinleyicileri (her biri bir tane) iptalde tam olarak kalkar; sayfanın kendi dinleyicileri etkilenmez.
-  for (const key of ['window:resize:false', 'window:orientationchange:false', 'window:popstate:false', 'document:keydown:true', 'document:fullscreenchange:false', 'document:webkitfullscreenchange:false']) expect(after[key] ?? 0, key).toBe((later[key] ?? 0) - 1)
+  // Denetleyici iki resize dinleyicisi kurar (yön ölçümü + gerçek ekran boyu ölçümü); diğerlerinden birer tane.
+  for (const key of ['window:resize:false', 'window:orientationchange:false']) expect(after[key] ?? 0, key).toBe((later[key] ?? 0) - 2)
+  for (const key of ['window:popstate:false', 'document:keydown:true', 'document:fullscreenchange:false', 'document:webkitfullscreenchange:false']) expect(after[key] ?? 0, key).toBe((later[key] ?? 0) - 1)
 })
 
 test('Returning to portrait while Analysis Studio is open shows the prompt again and Escape still exits', async ({page}) => {
@@ -908,7 +919,7 @@ test('Returning to portrait while Analysis Studio is open shows the prompt again
   await studioButton(page).click()
   await rotateTo(page, landscape)
   await expect(drawer(page)).toBeVisible()
-  await terminal(page).getByRole('button', {name: 'Close analysis'}).click()
+  await terminal(page).getByRole('button', {name: 'Analizi kapat'}).click()
   await expect(drawer(page)).toBeHidden()
   await rotateTo(page, portrait)
   await expect(overlay(page)).toBeVisible()
@@ -926,7 +937,7 @@ test('Reduced motion: static upright phone and an immediate hand-off; normal mot
   await rotateTo(page, landscape)
   await expect(overlay(page)).toHaveCount(0, {timeout: 8000}) // en az uyarı süresi + oturma
   await expect(terminal(page)).toBeVisible()
-  await terminal(page).getByRole('button', {name: 'Exit fullscreen'}).click()
+  await terminal(page).getByRole('button', {name: 'Tam ekrandan çık'}).click()
   await pageIsRestored(page)
   // Normal hareket: telefon canlı döner ve kapanış kısa bir geçişle olur.
   await rotateTo(page, portrait)
@@ -942,12 +953,12 @@ test('Reduced motion: static upright phone and an immediate hand-off; normal mot
   await expect(terminal(page)).toBeVisible()
 })
 
-test('The Studio button is hidden for desktop mouse users', async ({browser}) => {
+test('The Studio button stays available for desktop mouse users (the only way to the chart)', async ({browser}) => {
   const context = await browser.newContext({baseURL: 'http://127.0.0.1:4174', viewport: {width: 1440, height: 900}, hasTouch: false, isMobile: false})
   const page = await context.newPage()
   await prepare(page)
   await page.setViewportSize({width: 1440, height: 900})
-  await expect(studioButton(page)).toBeHidden()
+  await expect(studioButton(page)).toBeVisible()
   await context.close()
 })
 
@@ -957,7 +968,7 @@ test('Reopening the prompt right after Cancel (during the fade) restarts the pho
   await studioButton(page).click()
   await expect(overlay(page)).toBeVisible()
   await page.evaluate(() => { const a = document.querySelector('.kfsPhone')!.getAnimations()[0]; a.pause(); a.currentTime = 1800 }) // yatay evrede
-  await overlay(page).getByRole('button', {name: 'Cancel'}).click()
+  await overlay(page).getByRole('button', {name: 'İptal'}).click()
   await studioButton(page).click() // geçiş bitmeden yeniden aç
   await expect(page.locator('.kfsOverlay')).toHaveCount(1)
   const state = await page.evaluate(() => { const phone = document.querySelector('.kfsPhone') as HTMLElement, a = phone.getAnimations()[0], box = phone.getBoundingClientRect(); return {time: Number(a.currentTime), upright: box.height > box.width, leaving: document.querySelector('.kfsOverlay')!.getAttribute('data-leaving')} })
@@ -1037,7 +1048,7 @@ test('An involuntary fullscreen exit during the prompt keeps it; after landscape
   await page.evaluate(() => (document as unknown as {documentElement: Element}).documentElement.requestFullscreen()) // tarayıcı tam ekranı yeniden verdi
   await page.evaluate(() => document.exitFullscreen()) // sistem hareketiyle çıkış
   await expect(terminal(page)).toBeVisible() // bu çıkışı biz istemedik ve tam ekranda değildik: terminal kalır, kullanıcı Exit ile çıkar
-  await terminal(page).getByRole('button', {name: 'Exit fullscreen'}).click()
+  await terminal(page).getByRole('button', {name: 'Tam ekrandan çık'}).click()
   await pageIsRestored(page)
 })
 
@@ -1143,7 +1154,7 @@ test('Cancel during the minimum wait (already landscape) never opens the termina
   await studioButton(page).click()
   await rotateTo(page, landscape)
   await page.waitForTimeout(800)
-  await overlay(page).getByRole('button', {name: 'Cancel'}).click()
+  await overlay(page).getByRole('button', {name: 'İptal'}).click()
   await pageIsRestored(page)
   await page.waitForTimeout(MIN_PROMPT)
   await expect(terminal(page)).toHaveCount(0)
@@ -1472,7 +1483,7 @@ test('The Studio button is hidden inside the landscape terminal and visible agai
   await expect(terminal(page)).toBeVisible()
   await expect(root(page).locator('.kfsStudioBtn')).toBeHidden()
   await closeAutoDrawer(page)
-  await terminal(page).getByRole('button', {name: 'Exit fullscreen'}).click()
+  await terminal(page).getByRole('button', {name: 'Tam ekrandan çık'}).click()
   await pageIsRestored(page)
   await expect(studioButton(page)).toBeVisible()
 })
