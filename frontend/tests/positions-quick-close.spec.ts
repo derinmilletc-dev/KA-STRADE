@@ -20,6 +20,7 @@ test('Pozisyon kartında hızlı Kapat tuşu görünür ve onay penceresini aça
     account: {wallet_balance: 100, available_balance: 90, margin_balance: 100, unrealized_pnl: -0.23, positions: [position], open_orders: []}, plans: [plan], events: [], original_v2_live: {available: true, enabled: false, risk_revision: 1},
   }}))
   await page.addInitScript(() => { try { localStorage.setItem('kais-site-tour:v1:live-ui-owner', `never|${Date.now()}`); for (const id of ['market', 'risk', 'live', 'positions']) localStorage.setItem(`kais-page-tips:v1:live-ui-owner:${id}`, 'seen') } catch { /* yok */ } })
+  await page.route('**/positions-pulse*', route => route.fulfill({json: {items: [], events: null}}))
   await page.goto('/master-trade?tab=canli', {waitUntil: 'domcontentloaded'})
   await page.locator('.lcPosFold').getByRole('button', {name: 'Stop / hedef', exact: true}).click({timeout: 20000})
   const card = page.locator('.pvCard').first()

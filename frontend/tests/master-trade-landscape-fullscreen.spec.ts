@@ -6,7 +6,7 @@ import {previewAnalysis, previewCandles, previewMarkets} from './helpers/master-
 test.use({baseURL: 'http://127.0.0.1:4174', hasTouch: true, isMobile: true, viewport: {width: 390, height: 844}})
 test.setTimeout(60000)
 const root = (page: Page) => page.locator('.masterReferenceAnalysis')
-const entry = (page: Page) => root(page).getByRole('button', {name: 'Analiz Stüdyosu', exact: true}) // tek giriş noktası (ayrı tam ekran düğmesi kaldırıldı)
+const entry = (page: Page) => root(page).getByRole('button', {name: 'Analysis Studio', exact: true}) // tek giriş noktası (ayrı tam ekran düğmesi kaldırıldı)
 const terminal = (page: Page) => root(page).locator('.refChart[data-fs="on"]')
 const overlay = (page: Page) => page.getByRole('dialog', {name: 'Telefonunu yan çevir'})
 const drawer = (page: Page) => page.locator('#kfsAnalysisDrawer')
@@ -749,7 +749,7 @@ test('Portrait and the normal toolbar keep their drawing buttons; the rail only 
 })
 
 // ---------- Analysis Studio: dikeyde döndürme uyarısı, gerçek yatay algılanınca otomatik açılış ----------
-const studioButton = (page: Page) => root(page).getByRole('button', {name: 'Analiz Stüdyosu', exact: true})
+const studioButton = (page: Page) => root(page).getByRole('button', {name: 'Analysis Studio', exact: true})
 const studioText = "Analiz Stüdyosu'nu açmak için cihazını döndür."
 const portrait = {width: 390, height: 844}, landscape = {width: 844, height: 390}
 // Pencere/belge üzerindeki etkin dinleyicileri sayar (aynı işleyici tekrar eklenirse bir kez sayılır); sızıntı ve çoğalma denetimi.

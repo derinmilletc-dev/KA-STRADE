@@ -45,7 +45,7 @@ async function prepare(page: Page, options: {width?: number; height?: number; un
   page.on('request', request => {if (new URL(request.url()).pathname.startsWith('/api/')) requests.push(`${request.method()} ${new URL(request.url()).pathname}`)})
   if (options.authenticated) await page.addInitScript(() => localStorage.setItem('protrebot-v25-session', 'cookie-session:analysis-layout-member'))
   await page.goto(`/master-trade?tab=analiz${options.legacy ? '&masterLayoutV2=0' : ''}`, {waitUntil: 'domcontentloaded'})
-  await expect.poll(async () => {if (!options.nativeFrames) await page.clock.runFor(100); return page.getByRole('tab', {name: 'Analiz', exact: true}).isVisible()}).toBe(true)
+  await expect.poll(async () => {if (!options.nativeFrames) await page.clock.runFor(100); return page.locator('#master-panel-analiz:not([hidden])').count().then(count => count > 0)}).toBe(true)
   if (!options.nativeFrames) await page.clock.runFor(1000)
   if (!options.unavailable && !options.legacy) await expect(root(page).locator('.refReportSymbol')).toContainText('89%')
   return {requests, live}

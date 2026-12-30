@@ -116,7 +116,7 @@ async function openStudio(page: Page) {
   const size = page.viewportSize()!
   // Stüdyo yatay ekran ister; dikey telefon görünümünde cihaz yan çevrilmiş gibi boyut değiştirilir.
   if (size.height > size.width) await page.setViewportSize({width: size.height, height: size.width})
-  await page.getByRole('button', {name: 'Analiz Stüdyosu', exact: true}).click()
+  await page.getByRole('button', {name: 'Analysis Studio', exact: true}).click()
   const drawer = page.locator('#kfsAnalysisDrawer')
   await expect(drawer).toBeVisible()
   await drawer.getByRole('button', {name: 'Analizi kapat'}).click()
