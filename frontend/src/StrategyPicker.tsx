@@ -33,9 +33,9 @@ export function SoonDialog({strategy, onClose}: {strategy: LiveStrategy; onClose
   }, [onClose])
   return createPortal(<div className="lcSoonBackdrop" onClick={onClose}>
     <div className="lcSoon" role="dialog" aria-modal="true" aria-labelledby="lc-soon-title" data-testid="soon-dialog" onClick={event => event.stopPropagation()}>
-      <small>{STRATEGY_LABEL[strategy]}</small>
-      <h3 id="lc-soon-title">Geliştirme aşamasındayız</h3>
-      <p>Bu özellik henüz hazır değil. Çok yakında burada olacak.</p>
+      <i aria-hidden="true"/>
+      <h3 id="lc-soon-title">{STRATEGY_LABEL[strategy]}</h3>
+      <p>Geliştirme aşamasındayız.</p>
       <button type="button" autoFocus onClick={onClose}>Tamam</button>
     </div>
   </div>, document.body)
