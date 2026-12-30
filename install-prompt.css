@@ -34,3 +34,6 @@ a.ktInstallGo{text-decoration:none;min-height:46px;border-radius:14px;font-size:
 .ktUpdate button{flex:none;min-height:42px;padding:0 18px;border:0;border-radius:13px;font:inherit;font-size:14.5px;font-weight:700;color:#04141c;background:linear-gradient(90deg,#2fd1a0,#55b9ff);cursor:pointer}
 @keyframes ktUpdateIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.ktUpdate{animation:none}}
+
+/* Alt menü açıkken kart menünün üstüne binip dokunuşları yutmasın (menü donmuş gibi görünüyordu). */
+body:has(.v26MobileMenuBackdrop) .ktInstall { display: none; }
