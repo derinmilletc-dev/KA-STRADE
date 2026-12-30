@@ -1146,7 +1146,7 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
   const stepText = summaryPreview?.qty_step ? summaryPreview.qty_step.toLocaleString(english ? 'en-US' : 'tr-TR', {maximumFractionDigits: 8}) : null
   const leveragePreset = LEVERAGES.some(value => String(value) === leverage)
   const advSummary = [orderType === 'LIMIT' ? 'Limit' : english ? 'Market' : 'Piyasa',
-    orderType === 'MARKET' ? `${english ? 'slippage' : 'kayma'} %${String(slippage).replace('.', ',')}` : null,
+    orderType === 'MARKET' ? english ? `slippage ${slippage}%` : `kayma %${String(slippage).replace('.', ',')}` : null,
   ].filter(Boolean).join(', ')
   const sellWord = english ? 'SELL' : 'SAT'
   const buyWord = english ? 'BUY' : 'AL'
@@ -1459,7 +1459,7 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
             <button type="button" aria-pressed={orderType === 'LIMIT'} onClick={() => switchType('LIMIT')}>Limit</button>
           </div></div>
           {orderType === 'MARKET' && <div className="mmtRow"><span>Kayma</span><div className="mmtChips" style={cols(4)} title="Gönderim anında fiyat bu kadardan fazla aleyhine kaymışsa emir gitmez">
-            {SLIPPAGE_CHOICES.map(value => <button type="button" key={value} aria-pressed={slippage === value} onClick={() => setSlippage(value)}>%{String(value).replace('.', ',')}</button>)}
+            {SLIPPAGE_CHOICES.map(value => <button type="button" key={value} aria-pressed={slippage === value} onClick={() => setSlippage(value)}>{english ? `${value}%` : `%${String(value).replace('.', ',')}`}</button>)}
           </div></div>}
         </div>
       </details>}

@@ -1,3 +1,4 @@
+import {currentLang} from './i18n'
 import {openStudioFromElsewhere} from './trade-intent'
 import SignalScorecard from './SignalScorecard'
 import CoinCompare from './CoinCompare'
@@ -164,6 +165,15 @@ const signalFacts = (row:Row):SignalFact[] => {
   return facts
 }
 const signalVerdict = (row:Row):string => {
+  // Cümle parçalardan kurulur; sözlük yarım çevirdiği için İngilizcesi burada bütün yazılır.
+  if (currentLang() === 'en') {
+    if (row.direction !== 'LONG' && row.direction !== 'SHORT') return 'No clear direction. Waiting is safer.'
+    const trend = row.trend === 'Güçlü yükseliş' ? 'Strong uptrend. ' : row.trend === 'Güçlü düşüş' ? 'Strong downtrend. ' : row.trend === 'Karışık' ? 'Mixed trend. ' : ''
+    const level = row.confidence >= 80 ? 'Strong signal' : row.confidence >= 60 ? 'Moderate signal' : 'Weak signal'
+    const reward = Number.isFinite(row.risk_reward) && (row.risk_reward as number) > 0 ? `, targets are ${(row.risk_reward as number).toLocaleString('en-US',{maximumFractionDigits:2})}x the risk` : ''
+    const volume = Number.isFinite(row.volume_ratio) && row.volume_ratio < 0.9 ? ' Volume is weak, be careful on entry.' : ''
+    return `${trend}${level}${reward}.${volume}`
+  }
   if (row.direction !== 'LONG' && row.direction !== 'SHORT') return 'Net bir yön yok. Beklemek daha güvenli.'
   const conf = row.confidence
   const strength = conf >= 80 ? 'Sinyal güçlü' : conf >= 60 ? 'Sinyal orta düzeyde' : 'Sinyal zayıf'
