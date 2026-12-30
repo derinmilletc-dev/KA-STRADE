@@ -1,3 +1,4 @@
+import {isGuest, requireLogin} from '../../guest-mode'
 import {useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode} from 'react'
 import {CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, LineStyle, type IChartApi, type IPriceLine, type ISeriesApi} from 'lightweight-charts'
 import {ChartToolbar, useChartTools} from './ChartTools'
@@ -854,6 +855,7 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
     })
   }
   const press = (side: Side) => {
+    if (isGuest()) { requireLogin(); return }
     if (!ready) { setNote({tone: 'bad', text: blocker || notReadyText}); return }   // sebep hem üstteki uyarıda hem burada görünür
     unlockAudio()
     const outcome = pressOutcome(side, orderType, hedged ? mine.filter(item => item.side === side) : mine, pendingOnCoin, foreignOrders && !(hedged && mine.length > 0))
@@ -1193,7 +1195,7 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
   const tradeKey = (side: Side) => {
     const sell = side === 'SHORT', limit = orderType === 'LIMIT', word = `${sell ? sellWord : buyWord}${limit ? ` ${limitWord}` : ''}`
     const [head, tail] = splitPrice(padDecimals(formatPx(limit ? entry : sell ? sellPx : buyPx), pxDecimals))
-    return <button type="button" className={`mt5Key ${sell ? 'sell' : 'buy'}`} data-tick={tick} disabled={sell ? sellOff : buyOff} onClick={() => press(side)} aria-label={word}><small>{word}</small><b>{head}<em>{tail}</em></b></button>
+    return <button type="button" className={`mt5Key ${sell ? 'sell' : 'buy'}`} data-tick={tick} disabled={!isGuest() && (sell ? sellOff : buyOff)} onClick={() => press(side)} aria-label={word}><small>{word}</small><b>{head}<em>{tail}</em></b></button>
   }
   const fullBar = <div className="mt5Bar" data-in-full data-i18n-skip data-blocked={!ready || undefined} data-fresh={freshness}>
     {tradeKey('SHORT')}

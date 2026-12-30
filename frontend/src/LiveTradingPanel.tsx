@@ -1,4 +1,5 @@
 // @ts-nocheck
+import {isGuest, requireLogin} from '../../guest-mode'
 import { Fragment, useEffect, useRef, useState , useSyncExternalStore} from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -350,8 +351,8 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
   // Canlı kokpitteki "Manuel emir" bölümü açık mı: coin listesi ve risk önizlemesi bu bölüm açıkken de yüklenir.
   const [manualPanelOpen, setManualPanelOpen] = useState(false)
   // Master > Canlı İşlem üstündeki Manuel | Otomatik anahtarı (tarayıcıda hatırlanır). Manuel: Meta Trade tarzı tek ekran.
-  const [liveMode, setLiveModeState] = useState<'manual' | 'auto'>(() => { try { return window.localStorage.getItem('kt-live-mode') === 'manual' ? 'manual' : 'auto' } catch { return 'auto' } })
-  const setLiveMode = (mode: 'manual' | 'auto') => { setLiveModeState(mode); try { window.localStorage.setItem('kt-live-mode', mode) } catch { /* depolama kapalı */ } }
+  const [liveMode, setLiveModeState] = useState<'manual' | 'auto'>(() => { if (isGuest()) return 'manual'; try { return window.localStorage.getItem('kt-live-mode') === 'manual' ? 'manual' : 'auto' } catch { return 'auto' } })
+  const setLiveMode = (mode: 'manual' | 'auto') => { if (isGuest()) { if (mode === 'auto') requireLogin(); return } setLiveModeState(mode); try { window.localStorage.setItem('kt-live-mode', mode) } catch { /* depolama kapalı */ } }
   const manualTerminalOn = Boolean(masterTrade && (masterTradeTab ?? 'canli') === 'canli' && liveMode === 'manual')
   const [oneClickLocal, setOneClickLocal] = useState<boolean | null>(null)
   // Emir gönderildikten sonra manuel işlem ekranı bir sonraki açılışta en baştan, boş başlar (eski coin/stop/hedef kalmaz).
@@ -2771,7 +2772,7 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
       rows={universe ?? []} initialSymbol={symbol} livePrice={liveMidFor}
       positions={shown.positions} plans={shown.plans} orders={[...(status?.account?.open_orders ?? []), ...((((status?.account as any)?.open_algo_orders as Array<Record<string, unknown>>) ?? []))] as Array<Record<string, unknown>>}
       available={Number.isFinite(available) ? available : null}
-      ready={manualOrderReady} blocker={blocker} autoRunning={runtime?.enabled === true || status?.live_auto_trade === true}
+      ready={isGuest() || manualOrderReady} blocker={isGuest() ? null : blocker} autoRunning={runtime?.enabled === true || status?.live_auto_trade === true}
       oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition} onProtection={changeProtection} onCancelPending={cancelPendingOrder} onCloseTicket={closeManualTicket}
       dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} intro={status?.manual_intro ?? null} onIntroAck={ackManualIntro} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder} onPreview={previewManualOrder} demo={demo}
       hedge={status?.manual_hedge ?? null} onTicketProtection={setTicketProtection}

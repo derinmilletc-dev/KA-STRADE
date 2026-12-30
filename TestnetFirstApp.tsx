@@ -694,7 +694,7 @@ export default function TestnetFirstApp() {
   }, [view])
   // Ziyaretçiye Master Trade analiz ekranı gösterilmez, Analist açılır. Yalnız Analist'ten istenen Analiz Stüdyosu geçer.
   useEffect(() => {
-    if (!isGuest() || view !== 'master-trade' || studioRequested()) return
+    if (!isGuest() || view !== 'master-trade' || studioRequested() || new URLSearchParams(window.location.search).get('tab') === 'canli') return
     window.history.replaceState({}, '', '/analist'); setView('analyst')
   }, [view])
   // Kaldırılan ya da taşınan sayfaların eski adresleri: Tarama → Analist, Risk → Demo İşlem, Operasyon → ana sayfa.
@@ -1117,7 +1117,7 @@ export default function TestnetFirstApp() {
       <div>{view !== 'support' && <small>WORKSPACE</small>}<h1>{view === 'risk' ? 'Risk Kasası' : view === 'scanner' ? 'Scanner' : view === 'performance' ? 'Performance' : view === 'ops' ? 'Bulut Operasyon ve Kanıt Merkezi' : view === 'support' ? 'Destek' : view === 'pricing' ? 'Plans & Pricing' : view === 'billing' ? 'Billing & Subscription' : view === 'master-trade' ? 'Master Trade' : 'Ayarlar'}</h1><p>{view === 'risk' ? 'Risk limiti, pozisyon boyutu ve koruma ayarları.' : view === 'scanner' ? 'Piyasadaki uygun adayları ve sinyalleri tara.' : view === 'performance' ? 'İşlem sonuçlarını, PnL ve risk ölçümlerini incele.' : view === 'ops' ? 'Otonom taramanın son kararı, pozisyonlar ve yeniden başlatmaya dayanıklı PostgreSQL kanıt defteri.' : view === 'support' ? '' : view === 'pricing' || view === 'billing' ? 'Planını seç, ödemeni yap, erişimini takip et.' : ''}</p></div>
     </section>}
 
-    {view === 'dashboard' && phoneLayout && <MobileHome onNavigate={target => { if (target === 'demo-connect') { if (isGuest()) requireLogin(); else openDemoConnection(); return } navigate(target); if (target === 'master-trade') window.history.replaceState({}, '', isGuest() ? '/master-trade?tab=analiz' : '/master-trade?tab=canli') }} onCoin={symbol => { navigate('analyst'); if (symbol) window.history.replaceState({}, '', `${window.location.pathname}?coin=${encodeURIComponent(symbol)}`) }}/>}
+    {view === 'dashboard' && phoneLayout && <MobileHome onNavigate={target => { if (target === 'live-screen') { navigate('master-trade'); window.history.replaceState({}, '', '/master-trade?tab=canli'); return } if (target === 'demo-connect') { if (isGuest()) requireLogin(); else openDemoConnection(); return } navigate(target); if (target === 'master-trade') window.history.replaceState({}, '', isGuest() ? '/master-trade?tab=analiz' : '/master-trade?tab=canli') }} onCoin={symbol => { navigate('analyst'); if (symbol) window.history.replaceState({}, '', `${window.location.pathname}?coin=${encodeURIComponent(symbol)}`) }}/>}
     {view === 'dashboard' && !phoneLayout && <section className="v26Dashboard" aria-labelledby="dashboard-title">
       <header className="v26DashboardHero"><div><h1 id="dashboard-title"><span className="dashboardTitlePlain">İşlem</span>{' '}<span className="dashboardTitleGradient">Terminali</span></h1><p>Bir çalışma alanı seçin.</p></div><Greeting/></header>
       <MarketCalendarStrip onOpen={() => navigate('analyst')}/>
@@ -1141,7 +1141,7 @@ export default function TestnetFirstApp() {
     </section>}
 
     {view === 'trading' && <>
-      <DemoMasterShell tab={demoTab} onTab={setDemoTab} connected={demoConnected} assistantSlotRef={setMasterAssistantHost} lastUpdate={marketsAt ? new Date(marketsAt).toLocaleTimeString('tr-TR') : '--'} dataHealth={marketError ? 'HATA' : marketsAt ? 'CANLI' : 'BEKLENİYOR'}/>
+      <DemoMasterShell tab={demoTab} onTab={tab => { if (isGuest() && tab !== 'canli') requireLogin(); else setDemoTab(tab) }} connected={demoConnected} assistantSlotRef={setMasterAssistantHost} lastUpdate={marketsAt ? new Date(marketsAt).toLocaleTimeString('tr-TR') : '--'} dataHealth={marketError ? 'HATA' : marketsAt ? 'CANLI' : 'BEKLENİYOR'}/>
       <section className="v26MarketBar">
         <div className="v26MarketTitle"><Activity/><span><small>SEÇİLİ TESTNET PAZARI</small><b>{symbol.replace('USDT','/USDT')}</b></span><strong className={analysis?.direction === 'SHORT' ? 'short' : analysis?.direction === 'LONG' ? 'long' : ''}>{analysis?.direction || (analysisProgress < 0 ? 'ANALİZ HATASI' : 'HESAPLANIYOR')} <em>{analysis ? `%${analysis.confidence}` : analysisProgress < 0 ? 'TEKRAR DENEYİN' : analysisProgress > 0 ? `%${analysisProgress}` : 'BAŞLATILIYOR'}</em></strong></div>
         <div className="v26MarketPicker" ref={marketPickerRef}>
@@ -1155,7 +1155,7 @@ export default function TestnetFirstApp() {
         {marketError && <div className="v26MarketError" role="alert"><span>Market verisi yüklenemedi. {marketError}</span><button className="action-button" type="button" aria-label="Market verisini yeniden dene" title="Market verisini yeniden dene" onClick={() => void refresh()} disabled={loading}>{loading ? <RefreshCw className="spin"/> : 'TEKRAR DENE'}</button></div>}
       </section>
       <Suspense fallback={<PageLoader/>}>
-        <BinanceDemo active symbol={symbol} markets={markets} onSymbolChange={setSymbol} analysis={analysis} workspace="trade" masterTab={demoTab} onConnectedChange={setDemoConnected} onMasterTab={setDemoTab} onPositionsChange={setDemoPositions} chart={<TestnetMarketChart symbol={symbol} interval={interval} onAnalysis={setAnalysis} onAnalysisProgress={setAnalysisProgress} demoPresentation/>}/>
+        <BinanceDemo active symbol={symbol} markets={markets} onSymbolChange={setSymbol} analysis={analysis} workspace="trade" masterTab={demoTab} onConnectedChange={setDemoConnected} onMasterTab={tab => { if (isGuest() && tab !== 'canli') requireLogin(); else setDemoTab(tab) }} onPositionsChange={setDemoPositions} chart={<TestnetMarketChart symbol={symbol} interval={interval} onAnalysis={setAnalysis} onAnalysisProgress={setAnalysisProgress} demoPresentation/>}/>
       </Suspense>
     </>}
 

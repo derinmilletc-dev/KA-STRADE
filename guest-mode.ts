@@ -2,7 +2,7 @@
 export const LOGIN_EVENT = 'kt-guest-login'
 const RETURN_KEY = 'kt-return'
 /** Ziyaretçinin açabildiği ekranlar; diğerleri hesaba aittir ve giriş ister. */
-export const GUEST_VIEWS: readonly string[] = ['dashboard', 'analyst', 'master-trade', 'pricing', 'billing', 'support']
+export const GUEST_VIEWS: readonly string[] = ['dashboard', 'analyst', 'master-trade', 'trading', 'pricing', 'billing', 'support']
 let guest = false
 const APP_PATHS = ['/', '/demo', '/analist', '/tarama', '/performans', '/operasyon', '/support', '/ayarlar', '/risk-kasasi', '/pricing', '/billing', '/master-trade']
 
@@ -51,7 +51,8 @@ export function installGuestFetch(): void {
       url.pathname = url.pathname.replace('/api/v22/', '/api/').replace('/api/', '/api/public/guest/')
       return online(url.toString(), init)
     }
-    if (method !== 'GET' && method !== 'HEAD') requireLogin()
+    // Emir önizlemesi ekranın kendiliğinden yaptığı hesaptır: giriş penceresi açmaz, sunucuya da gitmez.
+    if (method !== 'GET' && method !== 'HEAD' && !url.pathname.endsWith('/ticket/preview')) requireLogin()
     return Promise.resolve(new Response(JSON.stringify({detail: 'Bu işlem için giriş yap.'}), {status: 401, headers: {'Content-Type': 'application/json'}}))
   }
 }
