@@ -2866,7 +2866,9 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
         <label>2FA kodu<input data-private="true" type="password" autoComplete="one-time-code" inputMode="numeric" value={keyCode} onChange={event => setKeyCode(event.target.value)} maxLength={32} placeholder="Doğrulama uygulamasındaki 6 haneli kod"/></label>
       </div>
       <label className="liveWsCheck masterTradeLiveCheck"><input type="checkbox" checked={credentials.accepted} onChange={event => setCredentials({...credentials, accepted: event.target.checked})}/><span>Anahtarlarımın şifreli sunucu kasasında saklanmasını kabul ediyorum.</span></label>
-      <div className="liveWsRow"><button type="button" className="liveWsGhost" onClick={testConnection} disabled={Boolean(busy) || !connections?.vault?.ready}>{busy === 'test' ? <RefreshCw className="spin"/> : <ShieldCheck/>} Bağlantıyı test et</button><button type="button" className="liveWsPrimary" onClick={connectAndSave} disabled={Boolean(busy)}>{busy === 'connect-save' ? <RefreshCw className="spin"/> : <LockKeyhole/>} Kaydet ve bağlan</button></div>
+      <div className="liveWsRow"><button type="button" className="liveWsGhost" onClick={testConnection} disabled={Boolean(busy) || globalBanActive || !connections?.vault?.ready}>{busy === 'test' ? <RefreshCw className="spin"/> : <ShieldCheck/>} Bağlantıyı test et</button><button type="button" className="liveWsPrimary" onClick={connectAndSave} disabled={Boolean(busy) || globalBanActive}>{busy === 'connect-save' ? <RefreshCw className="spin"/> : <LockKeyhole/>} Kaydet ve bağlan</button></div>
+      {globalBanActive && <div className="liveNotice error" role="alert" data-testid="binance-global-ban"><TriangleAlert aria-hidden="true"/><span>{globalBanMessage}</span></div>}
+      {connectionNotice && <div className={`liveNotice ${connectionNotice.kind}`} role={connectionNotice.kind === 'error' ? 'alert' : 'status'}>{connectionNotice.kind === 'error' ? <TriangleAlert aria-hidden="true"/> : <CheckCircle2 aria-hidden="true"/>}<span>{connectionNotice.text}</span></div>}
       <p className="liveWsHint">Futures izni olan, para çekme izni olmayan bir anahtar kullan. Bu adım emir açmaz.</p>
       {(connections?.binance_allowlist_ips?.length ?? 0) > 0 && <div className="liveWsIpInfo">
         <b><Info/> Binance'te izinli IP listesi</b>
@@ -2883,6 +2885,7 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
     return <PremiumWorkspace practice={demo && practice}>
       {notice.kind !== 'info' && <div className={`liveNotice masterTradeLiveNotice ${notice.kind}`} {...(noticeTarget ? {onClick: () => openFix(noticeTarget), onKeyDown: (event: {key: string}) => { if (event.key === 'Enter') openFix(noticeTarget) }, tabIndex: 0, style: {cursor: 'pointer'}} : {})} role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.kind === 'error' ? <TriangleAlert/> : <CheckCircle2/>}<span>{notice.text}</span></div>}
       <TrialLiveGate open={demo && practice}><section id="master-trade-live-terminal" className="liveWs" aria-label="Canlı işlem" hidden={masterTradeTab === 'pozisyonlar'}>
+        {statusNotice}
         {masterTradeTab === 'canli' && <>
           <section className="liveWsSection liveWsBand masterTradeLiveAccountHud" aria-label="Hesap özeti">
             <h3>Hesap özeti</h3>

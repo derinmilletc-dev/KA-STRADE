@@ -10,7 +10,7 @@ export default defineConfig({
   testMatch: 'chart-ai.spec.ts',
   outputDir: resolve(tmpdir(), `kaistrade-chart-ai-${randomUUID()}`),
   workers: 1, retries: 0, timeout: 45000, reporter: 'line',
-  use: {baseURL: 'http://127.0.0.1:4184', trace: 'off'},
+  use: {locale: 'tr-TR', baseURL: 'http://127.0.0.1:4184', trace: 'off'},
   webServer: {
     command: 'npm run dev -- --mode test --host 127.0.0.1 --port 4184 --strictPort',
     cwd: root, url: 'http://127.0.0.1:4184', reuseExistingServer: false, timeout: 60000,

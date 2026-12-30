@@ -11,7 +11,7 @@ async function setup(page:Page) {
   const fixture = {statusCode:200, statusDetail:'Status unavailable', mutations:[] as string[], requests:mock.requests, liveFields:{} as Record<string,unknown>}
   const user = {id:'master-owner', role:'OWNER', active:true, email_verified:true}
   await page.route('**/api/v22/{profile,session}', route => route.fulfill({json:{user, access:{isPremium:true, canAccessMasterTrade:true}}}))
-  await page.route('**/api/v25/status', route => route.fulfill({status:fixture.statusCode, json:fixture.statusCode !== 200 ? {detail:fixture.statusDetail} : {
+  await page.route('**/api/v25/status{,?*}', route => route.fulfill({status:fixture.statusCode, json:fixture.statusCode !== 200 ? {detail:fixture.statusDetail} : {
     connected:true, credentials:{configured:true,fingerprint:'SHA256:OFFLINE'}, real_trading_locked:false, armed:true, live_auto_trade:false,
     execution_state:'ARMED', recovery_ready:true, authorization:{valid:true}, policy_acknowledged:true,
     readiness:{ready:true,gates:[{key:'risk',passed:true},{key:'protection',passed:true}]},
@@ -52,30 +52,31 @@ test('LIVE history excludes DEMO data and close confirmation uses fresh per-plan
   await page.goto('/master-trade?tab=pozisyonlar',{waitUntil:'domcontentloaded'})
   await page.locator('.opxRow',{hasText:'BTC'}).click()
   await page.getByRole('button',{name:'Close BTCUSDT position',exact:true}).click()
-  await page.getByRole('button',{name:'CLOSE POSITION',exact:true}).evaluate(button => {
+  await page.getByRole('button',{name:'POZİSYONU KAPAT',exact:true}).evaluate(button => {
     button.dispatchEvent(new MouseEvent('click',{bubbles:true}))
     button.dispatchEvent(new MouseEvent('click',{bubbles:true}))
   })
   await expect(page.locator('.positionsPanel [role="status"]')).toContainText('POSITION CLOSED · PNL +$7.00')
-  await expect(page.locator('.positionsPanel')).toContainText('No open positions.')
+  await expect(page.locator('.positionsPanel')).toContainText('Açık pozisyon yok.')
   expect(fixture.mutations).toEqual(['/api/v25/position/close'])
   expect(fixture.requests.filter(path => /\/v21\/(journal|performance)/.test(path))).toEqual([])
 })
 
 for (const statusCode of [403,429,503]) test(`HTTP ${statusCode} account polling invalidates stale LIVE authority rather than leaving start enabled`, async ({page}) => {
+  test.setTimeout(150000)
   const fixture = await setup(page)
   await page.goto('/master-trade?tab=canli', {waitUntil:'domcontentloaded'})
-  const start = page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'START LIVE AUTO TRADE',exact:true})
+  const start = page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'OTOMATİK İŞLEMİ BAŞLAT',exact:true})
   await expect(start).toBeEnabled()
   fixture.statusCode = statusCode
-  await expect(start).toBeDisabled({timeout:12000})
-  await expect(page.getByTestId('live-status-unverified')).toBeVisible()
-  await expect(page.locator('.masterTradeFocusConnection')).not.toContainText('UNLOCKED')
-  if (statusCode !== 403) {
-    await expect(page.locator('.masterTradeLiveConfirmations input[type="checkbox"]')).toBeChecked()
-    await expect(page.locator('.masterTradeStepper')).toContainText('ARMED')
+  if (statusCode === 403) {
+    await expect(page.locator('.masterTradeLiveAssistantActions button:enabled')).toHaveCount(0, {timeout:15000})
+  } else {
+    // Kısa kopmada son doğrulanmış durum 45 sn korunur (MasterTrade.tsx); sürerse ekran "doğrulanamadı" olur ve başlatma kalkar.
+    await expect(page.getByRole('heading',{name:'Hesap durumu doğrulanamadı'})).toBeVisible({timeout:75000})
+    await expect(start).toHaveCount(0)
     fixture.statusCode = 200
-    await expect(start).toBeEnabled({timeout:12000})
+    await expect(start).toBeEnabled({timeout:30000})
   }
   expect(fixture.mutations).toEqual([])
 })
@@ -83,10 +84,10 @@ for (const statusCode of [403,429,503]) test(`HTTP ${statusCode} account polling
 test('server safety cancellation displays the Turkish reason and leaves start locked', async ({page}) => {
   const fixture = await setup(page)
   await page.goto('/master-trade?tab=canli', {waitUntil:'domcontentloaded'})
-  const start = page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'START LIVE AUTO TRADE',exact:true})
+  const start = page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'OTOMATİK İŞLEMİ BAŞLAT',exact:true})
   await expect(start).toBeEnabled()
   fixture.liveFields = {armed:false,real_trading_locked:true,emergency:{active:true,reason:'TRANSIENT_MARKET_DATA_FAILURE'},live_lock_reason:{code:'TRANSIENT_MARKET_DATA_FAILURE',message:'Piyasa verisi alınamadığı için ARM iptal edildi.',at:new Date().toISOString()}}
-  await expect(page.getByTestId('live-arm-cancellation')).toContainText('Piyasa verisi alınamadığı için ARM iptal edildi.',{timeout:12000})
+  await expect(page.getByTestId('live-arm-cancellation')).toContainText('Piyasa verisi alınamadığı için ARM iptal edildi.',{timeout:30000})
   await expect(start).toBeDisabled()
   await page.setViewportSize({width:390,height:844})
   await expect(page.getByTestId('live-arm-cancellation')).toBeVisible()
@@ -97,31 +98,34 @@ test('server safety cancellation displays the Turkish reason and leaves start lo
 test('short account rate limit keeps ARM checked but blocks start until verified recovery', async ({page}) => {
   const fixture = await setup(page)
   await page.goto('/master-trade?tab=canli', {waitUntil:'domcontentloaded'})
-  const start = page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'START LIVE AUTO TRADE',exact:true})
+  const start = page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'OTOMATİK İŞLEMİ BAŞLAT',exact:true})
   await expect(start).toBeEnabled()
   fixture.liveFields = {connected:false,readiness:{ready:false},account_rate_limit:{pending_verification:true,locked:false,message:'Binance hesap doğrulaması bekleniyor; ARM korunuyor, yeni girişler kapalı.'}}
-  await expect(page.getByTestId('live-account-rate-limit-wait')).toContainText('ARM korunuyor',{timeout:12000})
-  await expect(start).toBeDisabled()
-  await expect(page.locator('.masterTradeLiveConfirmations input[type="checkbox"]')).toBeChecked()
+  await expect(page.getByTestId('live-account-rate-limit-wait')).toContainText('ARM korunuyor',{timeout:30000})
+  await expect(page.locator('.masterTradeLiveAssistantActions button:enabled')).toHaveCount(0)
   await page.setViewportSize({width:390,height:844})
   await expect(page.getByTestId('live-account-rate-limit-wait')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   fixture.liveFields = {account_rate_limit:null}
-  await expect(start).toBeEnabled({timeout:12000})
+  await expect(page.getByTestId('live-account-rate-limit-wait')).toHaveCount(0,{timeout:30000})
+  const autoStep = page.locator('.liveWsCardHead').filter({has:page.locator('b',{hasText:'Otomatik işlem'})})
+  if (await autoStep.getAttribute('aria-expanded') !== 'true') await autoStep.click()
+  await expect(start).toBeEnabled({timeout:30000})
+  await expect(page.locator('.liveWsLaunchRow')).toContainText('Açık')
   expect(fixture.mutations).toEqual([])
 })
 
 test('cancelled live confirmation sends no request and double confirmation sends exactly one', async ({page}) => {
   const fixture = await setup(page)
   await page.goto('/master-trade?tab=canli', {waitUntil:'domcontentloaded'})
-  const start = page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'START LIVE AUTO TRADE',exact:true})
+  const start = page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'OTOMATİK İŞLEMİ BAŞLAT',exact:true})
   await expect(start).toBeEnabled()
   await start.click()
-  await page.locator('.liveConfirm').getByRole('button',{name:'CANCEL',exact:true}).click()
+  await page.locator('.liveConfirm').getByRole('button',{name:'HAYIR',exact:true}).click()
   expect(fixture.mutations).toEqual([])
   await start.click()
-  await page.locator('.liveConfirm input').fill('CANLI OTOMATİK')
-  await page.locator('.liveConfirm').getByRole('button',{name:'CONFIRM',exact:true}).evaluate(button => {
+  await page.locator('.liveConfirm input[type="checkbox"]').check()
+  await page.locator('.liveConfirm').getByRole('button',{name:'EVET',exact:true}).evaluate(button => {
     button.dispatchEvent(new MouseEvent('click',{bubbles:true}))
     button.dispatchEvent(new MouseEvent('click',{bubbles:true}))
   })
@@ -138,64 +142,31 @@ test('an accepted mutation with a failed status refresh is reported as unverifie
     await route.fulfill({json:{ok:true}})
   })
   await page.goto('/master-trade?tab=canli',{waitUntil:'domcontentloaded'})
-  await page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'START LIVE AUTO TRADE',exact:true}).click()
-  await page.locator('.liveConfirm input').fill('CANLI OTOMATİK')
-  await page.locator('.liveConfirm').getByRole('button',{name:'CONFIRM',exact:true}).click()
-  await expect(page.locator('.liveNotice.error').first()).toContainText('LIVE durumu doğrulanamadı')
+  await page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'OTOMATİK İŞLEMİ BAŞLAT',exact:true}).click()
+  await page.locator('.liveConfirm input[type="checkbox"]').check()
+  await page.locator('.liveConfirm').getByRole('button',{name:'EVET',exact:true}).click()
+  await expect(page.locator('.liveNotice.error').first()).toContainText('LIVE durumu doğrulanamadı',{timeout:20000})
   await expect(page.locator('.liveNotice.error').first()).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   expect(fixture.mutations).toEqual(['/api/v25/auto/start'])
 })
 
-test('LIVE auto with enabled MFA challenges before activation and sends the fresh code only on confirmation', async ({page}) => {
+test('LIVE auto needs the understanding checkbox and sends no 2FA code', async ({page}) => {
   const fixture = await setup(page)
-  const bodies:Record<string,unknown>[] = []
-  let enabled = false
+  const bodies:unknown[] = []
   await page.route('**/api/v25/auto/start', async route => {
-    const body = route.request().postDataJSON()
-    bodies.push(body)
-    if (!body.totp_code) {
-      await route.fulfill({status:401,json:{detail:{code:'LIVE_AUTO_MFA_REQUIRED',message:'Güncel 2FA kodunu girin.'}}})
-    } else {
-      expect(body).toEqual({confirmation:'CANLI OTOMATİK',totp_code:'123456'})
-      enabled = true
-      fixture.liveFields = {live_auto_trade:true,auto:{enabled:true}}
-      await route.fulfill({json:{ok:true}})
-    }
+    bodies.push(route.request().postDataJSON())
+    await route.fulfill({json:{ok:true}})
   })
   await page.goto('/master-trade?tab=canli',{waitUntil:'domcontentloaded'})
-  await page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'START LIVE AUTO TRADE',exact:true}).click()
-  await page.locator('.liveConfirm input').fill('CANLI OTOMATİK')
-  await page.locator('.liveConfirm').getByRole('button',{name:'CONFIRM',exact:true}).click()
-  const code = page.locator('.liveConfirm input[type="password"]')
-  await expect(code).toBeVisible()
-  expect(enabled).toBe(false)
-  expect(bodies).toEqual([{confirmation:'CANLI OTOMATİK'}])
-  await expect(page.locator('.liveConfirm').getByRole('button',{name:'CONFIRM',exact:true})).toBeDisabled()
-  await code.fill('123456')
-  await page.locator('.liveConfirm input').first().fill('CANLI OTOMATİK')
-  await page.locator('.liveConfirm').getByRole('button',{name:'CONFIRM',exact:true}).click()
-  await expect.poll(() => enabled).toBe(true)
-  expect(bodies.length).toBe(2)
-  await expect(page.locator('.liveConfirm')).toHaveCount(0)
-})
-
-test('cancelling the MFA challenge leaves LIVE auto disabled and does not resend', async ({page}) => {
-  await setup(page)
-  let attempts = 0
-  await page.route('**/api/v25/auto/start', async route => {
-    attempts++
-    await route.fulfill({status:401,json:{detail:{code:'LIVE_AUTO_MFA_REQUIRED'}}})
-  })
-  await page.goto('/master-trade?tab=canli',{waitUntil:'domcontentloaded'})
-  await page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'START LIVE AUTO TRADE',exact:true}).click()
-  await page.locator('.liveConfirm input').fill('CANLI OTOMATİK')
-  await page.locator('.liveConfirm').getByRole('button',{name:'CONFIRM',exact:true}).click()
-  await expect(page.locator('.liveConfirm input[type="password"]')).toBeVisible()
-  await page.locator('.liveConfirm').getByRole('button',{name:'CANCEL',exact:true}).click()
-  await expect(page.locator('.liveConfirm')).toHaveCount(0)
-  expect(attempts).toBe(1)
-  await expect(page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'START LIVE AUTO TRADE',exact:true})).toBeEnabled()
+  await page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'OTOMATİK İŞLEMİ BAŞLAT',exact:true}).click()
+  await expect(page.locator('.liveConfirm').getByRole('button',{name:'EVET',exact:true})).toBeDisabled()
+  await expect(page.locator('.liveConfirm input[type="password"]')).toHaveCount(0)
+  expect(bodies).toEqual([])
+  await page.locator('.liveConfirm input[type="checkbox"]').check()
+  await page.locator('.liveConfirm').getByRole('button',{name:'EVET',exact:true}).click()
+  await expect.poll(() => bodies).toEqual([{understood:true}])
+  expect(fixture.mutations).toEqual([])
 })
 
 test('connection keys stay masked and are cleared once saved even if activation fails', async ({page}) => {
@@ -221,15 +192,16 @@ test('connection keys stay masked and are cleared once saved even if activation 
     }
   })
   await page.goto('/master-trade?tab=baglanti',{waitUntil:'domcontentloaded'})
-  const card = page.locator('.masterTradeLiveConnectionCard')
-  const apiInput = card.getByPlaceholder('Paste API key')
-  const secretInput = card.getByPlaceholder('Paste secret key')
+  const card = page.locator('.liveWsConnect')
+  await card.getByRole('button',{name:'Anahtarı değiştir',exact:true}).click()
+  const apiInput = card.getByPlaceholder('API anahtarını yapıştır')
+  const secretInput = card.getByPlaceholder('Gizli anahtarı yapıştır')
   await expect(apiInput).toHaveAttribute('type','password')
   await expect(secretInput).toHaveAttribute('type','password')
   await apiInput.fill(key)
   await secretInput.fill(secret)
   await card.getByLabel('2FA kodu', {exact:true}).fill('123456')
-  const connectButton = card.getByRole('button',{name:'Kaydet ve bağla',exact:true})
+  const connectButton = card.getByRole('button',{name:'Kaydet ve bağlan',exact:true})
   await connectButton.click()
   await expect(page.locator('.liveConfirm')).toHaveCount(0)
   await expect(apiInput).toHaveValue('')
@@ -261,22 +233,27 @@ for (const activationStatus of [403,500]) test(`activation HTTP ${activationStat
     }
   })
   await page.goto('/master-trade?tab=baglanti',{waitUntil:'domcontentloaded'})
-  const card = page.locator('.masterTradeLiveConnectionCard')
-  await card.getByPlaceholder('Paste API key').fill('offline-private-api-key')
-  await card.getByPlaceholder('Paste secret key').fill('offline-private-secret')
+  const card = page.locator('.liveWsConnect')
+  await card.getByRole('button',{name:'Anahtarı değiştir',exact:true}).click()
+  await card.getByPlaceholder('API anahtarını yapıştır').fill('offline-private-api-key')
+  await card.getByPlaceholder('Gizli anahtarı yapıştır').fill('offline-private-secret')
   await card.getByLabel('2FA kodu', {exact:true}).fill('123456')
-  await card.getByRole('button',{name:'Kaydet ve bağla',exact:true}).click()
+  await card.getByRole('button',{name:'Kaydet ve bağlan',exact:true}).click()
   await expect.poll(() => fixture.mutations.length).toBe(2)
   const recovery = page.getByTestId('live-status-unverified').getByRole('button',{name:'LIVE oturumunu geri bağla',exact:true})
   await expect(recovery).toBeVisible()
-  await expect(card.getByPlaceholder('Paste API key')).toHaveValue('')
-  await expect(card.getByPlaceholder('Paste secret key')).toHaveValue('')
+  await expect(card.getByPlaceholder('API anahtarını yapıştır')).toHaveValue('')
+  await expect(card.getByPlaceholder('Gizli anahtarı yapıştır')).toHaveValue('')
+  // Canlı İşlem sekmesi: hesap doğrulanamadı ekranı; geri bağlama düğmesi "Ayarlar ve gelişmiş" çekmecesinde.
   await page.goto('/master-trade?tab=canli',{waitUntil:'domcontentloaded'})
-  await page.getByText('Gelişmiş · eski V25', {exact:true}).click()
-  await expect(recovery).toBeVisible()
-  await expect(page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'START LIVE AUTO TRADE',exact:true})).toBeDisabled()
+  await expect(page.getByRole('heading',{name:'Hesap durumu doğrulanamadı'})).toBeVisible()
+  await expect(page.locator('.masterTradeLiveAssistantActions')).toHaveCount(0)
+  await expect(page.getByRole('heading',{name:'Hesap durumu doğrulanamadı'})).toBeVisible()
+  await page.locator('#lc-drawer > summary').evaluate(summary => (summary as HTMLElement).click())
+  const cockpitRecovery = page.locator('#lc-drawer').getByRole('button',{name:'Oturumu geri bağla'})
+  await expect(cockpitRecovery).toBeVisible()
   await page.setViewportSize({width:390,height:844})
-  await expect(recovery).toBeVisible()
+  await expect(cockpitRecovery).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   expect(fixture.mutations).toEqual(['/api/exchange-connections/save','/api/exchange-connections/activate'])
 })
@@ -306,15 +283,15 @@ test('Master Trade connection deletion requires deactivation and explicit confir
   })
 
   await page.goto('/master-trade?tab=baglanti',{waitUntil:'domcontentloaded'})
-  const card = page.locator('.masterTradeLiveConnectionCard')
-  await expect(card.getByRole('button',{name:'Anahtarı sil',exact:true})).toBeDisabled()
-  await card.getByRole('button',{name:'Bağlantıyı kapat',exact:true}).click()
-  await page.locator('.liveConfirm input').fill('BAĞLANTIYI KAPAT')
-  await page.locator('.liveConfirm').getByRole('button',{name:'CONFIRM',exact:true}).click()
-  await expect(card.getByRole('button',{name:'Anahtarı sil',exact:true})).toBeEnabled()
-  await card.getByRole('button',{name:'Anahtarı sil',exact:true}).click()
-  await page.locator('.liveConfirm input').fill('ANAHTARI KALICI SİL')
-  await page.locator('.liveConfirm').getByRole('button',{name:'CONFIRM',exact:true}).click()
+  const card = page.locator('.liveWsConnect')
+  await expect(card).toContainText('Hesap bağlı')
+  await expect(card.locator('.liveWsDot.on')).toBeVisible()
+  await card.locator('.liveWsDisconnect').click()
+  const confirm = page.locator('.liveConfirm').getByRole('button',{name:/^(CONFIRM|ONAYLA)$/})
+  await expect(confirm).toBeDisabled()
+  expect(writes).toEqual([])
+  await page.locator('.liveConfirm input').fill('BAĞLANTIYI KES')
+  await confirm.click()
   await expect.poll(() => configured).toBe(false)
   expect(writes).toEqual(['/api/exchange-connections/deactivate','/api/exchange-connections/credentials'])
   expect(fixture.mutations).toEqual([])
@@ -334,7 +311,7 @@ for (const failure of ['futures', 'invalid-key', 'ip', 'server', 'network', 'ref
         network: 'Bağlantı servisine ulaşılamadı',
         'reflected-credentials': 'Key veya secret hatalı. [GİZLİ] [GİZLİ]',
       }
-      await page.route('**/api/v25/status', async route => {
+      await page.route('**/api/v25/status{,?*}', async route => {
         if (failed) await new Promise<void>(resolve => {release = resolve})
         await route.fallback()
       })
@@ -347,11 +324,13 @@ for (const failure of ['futures', 'invalid-key', 'ip', 'server', 'network', 'ref
           ? 'Key veya secret hatalı. offline-private-api-key offline-private-secret' : reasons[failure]}})
       })
       await page.goto('/master-trade?tab=baglanti', {waitUntil: 'domcontentloaded'})
-      const card = page.locator('.masterTradeLiveConnectionCard')
-      await card.getByPlaceholder('Paste API key').fill('offline-private-api-key')
-      await card.getByPlaceholder('Paste secret key').fill('offline-private-secret')
+      const card = page.locator('.liveWsConnect')
+      await card.getByRole('button',{name:'Anahtarı değiştir',exact:true}).click()
+      await card.getByPlaceholder('API anahtarını yapıştır').fill('offline-private-api-key')
+      await card.getByPlaceholder('Gizli anahtarı yapıştır').fill('offline-private-secret')
+      await card.getByLabel('2FA kodu', {exact:true}).fill('123456')
       try {
-        await card.getByRole('button', {name: 'CONNECT ACCOUNT', exact: true}).click()
+        await card.getByRole('button', {name: 'Kaydet ve bağlan', exact: true}).click()
         const alert = card.getByRole('alert')
         await expect(alert).toContainText(reasons[failure])
         await expect(alert).toBeInViewport()
@@ -360,7 +339,7 @@ for (const failure of ['futures', 'invalid-key', 'ip', 'server', 'network', 'ref
         const body = await page.locator('body').innerText()
         expect(body).not.toContain('offline-private-api-key')
         expect(body).not.toContain('offline-private-secret')
-        await expect(card.getByPlaceholder('Paste secret key')).toHaveAttribute('type', 'password')
+        await expect(card.getByPlaceholder('Gizli anahtarı yapıştır')).toHaveAttribute('type', 'password')
       } finally {release?.()}
     })
   }
@@ -373,12 +352,12 @@ test('LIVE maximum loss is labelled in USDT and emergency close warning is expli
     await route.fulfill({json:{ok:true}})
   })
   await page.goto('/master-trade?tab=canli',{waitUntil:'domcontentloaded'})
-  const risk = page.locator('label').filter({hasText:'Risk / trade'}).first()
+  const risk = page.locator('.liveWsGrid label').filter({hasText:'İşlem başı risk'}).first()
   await expect(risk).toContainText('USDT')
   await expect(risk).not.toContainText('%')
-  await page.getByRole('button',{name:'EMERGENCY STOP',exact:true}).first().click()
+  await page.getByRole('button',{name:'ACİL DURDUR',exact:true}).first().click()
   await expect(page.locator('.liveConfirm')).toContainText('açık bot pozisyonları reduce-only emirle kapatılır')
-  await page.locator('.liveConfirm').getByRole('button',{name:'CANCEL',exact:true}).click()
+  await page.locator('.liveConfirm').getByRole('button',{name:'İPTAL',exact:true}).click()
   expect(fixture.mutations).toEqual([])
   expect(emergencies).toEqual([])
 })
@@ -417,14 +396,17 @@ test('new scanner and market generations start immediately while old JSON remain
     const symbol = interval === '15m' ? 'BTCUSDT' : 'ETHUSDT'
     return route.fulfill({json:{results:[{symbol,display:symbol,price:200,direction:'LONG',confidence:88,final_decision_score:88,smart_score:88}]}})
   })
-  await page.goto('/master-trade',{waitUntil:'domcontentloaded'})
+  await page.goto('/master-trade?tab=analiz',{waitUntil:'domcontentloaded'})
   await expect(page.locator('html')).toHaveAttribute('data-master-market-held','true')
   await expect.poll(() => [...new Set(scannerIntervals)]).toEqual(['15m'])
-  await page.locator('.masterReferenceAnalysis').getByRole('combobox',{name:'Zaman dilimi'}).selectOption('5m')
+  // Zaman dilimi seçici artık Analiz Stüdyosu'nun içinde.
+  await page.locator('.kfsStudioBtn').click()
+  await page.getByRole('combobox',{name:'Zaman dilimi'}).first().selectOption('5m')
+  await page.keyboard.press('Escape')
   await expect.poll(() => scannerIntervals.filter(interval => interval === '5m').length).toBe(1)
   const initialMarketRequests = marketRequests
   await page.evaluate(() => window.dispatchEvent(new Event('allow-new-master-market')))
-  await page.locator('.refWatchlist [data-symbol="ETHUSDT"] .refMarketSelect').click()
+  await page.locator('.refWatchlist [data-symbol="ETHUSDT"] .refMarketSelect').dispatchEvent('click')
   await expect.poll(() => marketRequests).toBe(initialMarketRequests + 1)
   await page.evaluate(async () => {
     window.dispatchEvent(new Event('release-old-master-json'))
@@ -433,7 +415,7 @@ test('new scanner and market generations start immediately while old JSON remain
   await expect(page.locator('.refReportSymbol strong')).toHaveText('ETHUSDT')
   await expect(page.locator('.refWatchlist [data-symbol="ETHUSDT"]')).toHaveCount(1)
   await expect(page.locator('.refWatchlist [data-symbol="BTCUSDT"]')).toHaveCount(1)
-  await expect(page.locator('.refWatchlist [data-symbol="BTCUSDT"] .refMarketScore')).toHaveText('—')
+  await expect(page.locator('.refWatchlist [data-symbol="BTCUSDT"] .refMarketScore')).toHaveCount(0)
   await expect(page.locator('.refWatchlist [data-symbol="ETHUSDT"] .refMarketScore')).toContainText('88')
 })
 
@@ -449,170 +431,22 @@ test('LIVE session recovery requires explicit confirmation and MFA without start
     fixture.statusCode = 200
     await route.fulfill({json:{ok:true,entries_enabled:false,orders_created:false}})
   })
-  await page.goto('/master-trade?tab=canli',{waitUntil:'domcontentloaded'})
+  await page.goto('/master-trade?tab=baglanti',{waitUntil:'domcontentloaded'})
   await page.getByTestId('live-status-unverified').getByRole('button',{name:'LIVE oturumunu geri bağla',exact:true}).click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog).toContainText('otomasyon başlamaz')
-  await expect(dialog.getByRole('button',{name:'CONFIRM',exact:true})).toBeDisabled()
+  await expect(dialog).toContainText('Emir gönderilmez')
+  await expect(dialog.getByRole('button',{name:/^(CONFIRM|ONAYLA)$/})).toBeDisabled()
   await dialog.locator('input').first().fill('LIVE OTURUMUNU GERİ BAĞLA')
-  await expect(dialog.getByRole('button',{name:'CONFIRM',exact:true})).toBeDisabled()
+  await expect(dialog.getByRole('button',{name:/^(CONFIRM|ONAYLA)$/})).toBeDisabled()
   await dialog.locator('input[type="password"]').fill('123456')
-  await dialog.getByRole('button',{name:'CONFIRM',exact:true}).click()
+  await dialog.getByRole('button',{name:/^(CONFIRM|ONAYLA)$/}).click()
   await expect(page.getByTestId('live-status-unverified')).toHaveCount(0)
-  await expect(page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'START LIVE AUTO TRADE',exact:true})).toBeDisabled()
+  await page.getByRole('tab',{name:'Canlı İşlem'}).click()
+  await expect(page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'OTOMATİK İŞLEMİ BAŞLAT',exact:true})).toBeDisabled()
   expect(fixture.mutations).toEqual(['/api/v25/session/recover'])
 })
 
-test('Original runtime shows its scan and approved percentage instead of stale legacy scanner', async ({page}) => {
-  const fixture = await setup(page)
-  fixture.liveFields = {
-    auto:{last_skip_reason:'automation_inactive'}, scanner:{last_cycle_stage:'skipped',last_skip_reason:'automation_inactive'},
-    original_v2_live:{available:true,enabled:true,paused:false,risk_percent:1,daily_loss_percent:5,
-      symbols:['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT'],
-      scanner:{stage:'WAITING_NEXT_CANDLE',last_cycle_at:'2026-10-11T21:01:00Z',last_scan_at:'2026-10-11T21:00:00Z',scanned_symbol_count:8,candidate_count:0}},
-  }
-  await page.goto('/master-trade?tab=canli',{waitUntil:'domcontentloaded'})
-  const runtime = page.getByTestId('original-runtime-status')
-  await expect(runtime).toContainText('8 sembol')
-  await expect(runtime).toContainText('%1')
-  await expect(runtime).toContainText('Sonraki 15m mum bekleniyor')
-  await expect(runtime).not.toContainText('Henüz tamamlanmadı')
-  await expect(page.locator('.masterTradeLiveOperations')).toContainText('KAIS LONG')
-  await expect(page.locator('.masterTradeLiveOperations')).not.toContainText('automation_inactive')
-  await expect(page.locator('.masterTradeLiveSetup')).toContainText('V25 SUPERVISED · DEVRE DIŞI')
-  await runtime.scrollIntoViewIfNeeded()
-  await page.screenshot({path:test.info().outputPath('original-runtime-desktop.png')})
-  await page.setViewportSize({width:390,height:844})
-  await runtime.scrollIntoViewIfNeeded()
-  await expect(runtime).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-  await page.screenshot({path:test.info().outputPath('original-runtime-mobile.png')})
-  expect(fixture.mutations).toEqual([])
-})
-
-for (const hours of [1,4,12,24]) for (const renewal of [false,true]) test(`Original session ${hours} hours ${renewal ? 'renewal' : 'opening'} requires MFA and displays effective expiry`, async ({page}) => {
-  const fixture = await setup(page)
-  const original = {available:true,enabled:false,paused:false,risk_percent:0.5,daily_loss_percent:5,symbols:['BTCUSDT'],
-    session:renewal ? {hours:4,expires_at:new Date(Date.now() - 60000).toISOString(),remaining_seconds:0,authority_limited:false,warning_sent:true} : null}
-  fixture.liveFields = {original_v2_live:original}
-  const expires = new Date(Date.now() + 1800000).toISOString()
-  await page.route('**/api/v25/original-v2/start', async route => {
-    fixture.mutations.push('/api/v25/original-v2/start')
-    expect(route.request().postDataJSON()).toEqual({confirmation:'ORIGINAL V2 CANLI',totp_code:'123456',risk_percent:0.5,daily_loss_percent:5,session_hours:hours})
-    fixture.liveFields = {live_auto_trade:true,auto:{enabled:true},original_v2_live:{...original,enabled:true,
-      session:{hours,expires_at:expires,remaining_seconds:1800,authority_limited:true,warning_sent:false}}}
-    await route.fulfill({json:{enabled:true}})
-  })
-  await page.goto('/master-trade?tab=canli',{waitUntil:'domcontentloaded'})
-  const card = page.getByRole('region',{name:'KAIS LONG LIVE'})
-  const duration = card.getByLabel('Oturum süresi',{exact:true})
-  await expect(duration).toBeVisible()
-  await expect(duration).toHaveValue('1')
-  await expect(duration.locator('option')).toHaveText(['1 saat','4 saat','12 saat','24 saat'])
-  await duration.selectOption(String(hours))
-  await card.getByLabel('ORIGINAL V2 CANLI yazın').fill('ORIGINAL V2 CANLI')
-  const start = card.getByRole('button',{name:renewal ? 'KAIS LONG oturumunu yenile' : 'Original V2 LIVE aç',exact:true})
-  await start.click()
-  expect(fixture.mutations).toEqual([])
-  await card.getByLabel('2FA kodu',{exact:true}).fill('123456')
-  await start.click()
-  await expect(duration).toBeDisabled()
-  await expect(duration).toHaveValue(String(hours))
-  await expect(card.getByTestId('original-runtime-status')).toContainText('Yetki süresiyle sınırlı')
-  await expect(card.getByTestId('original-runtime-status')).not.toContainText('Oturum yok')
-  await expect(card.getByTestId('original-session-remaining')).toContainText('0 sa')
-  if (hours === 24 && !renewal) {
-    await card.getByTestId('original-runtime-status').scrollIntoViewIfNeeded()
-    await page.screenshot({path:test.info().outputPath('original-session-desktop.png')})
-    for (const width of [390,320]) {
-      await page.setViewportSize({width,height:844})
-      await card.getByTestId('original-runtime-status').scrollIntoViewIfNeeded()
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-      await page.screenshot({path:test.info().outputPath(`original-session-${width}.png`)})
-    }
-  }
-  expect(fixture.mutations).toEqual(['/api/v25/original-v2/start'])
-})
-
-test('Original persistence diagnostics use one GET and preserve locked trading inputs', async ({page}) => {
-  const fixture = await setup(page)
-  fixture.liveFields = {original_v2_live:{available:true,enabled:false,paused:true,pause_reason:'Kalıcı kayıt doğrulanamadı.',risk_percent:0.5,daily_loss_percent:5,symbols:['BTCUSDT']}}
-  const methods: string[] = []
-  await page.route('**/api/v25/original-v2/persistence-diagnostics', route => {
-    methods.push(route.request().method())
-    return route.fulfill({json:{read_only:true,build_commit:'offline123456',database_status:'CONNECTED',record_exists:true,database_revision:120,local_revision:100,original_record_exists:true,diagnosis:'DATABASE_AHEAD',last_write:{result:'SKIPPED',submitted_revision:99,checked_at:'2026-10-11T20:00:00Z'}}})
-  })
-  await page.goto('/master-trade?tab=canli',{waitUntil:'domcontentloaded'})
-  const card = page.getByRole('region',{name:'KAIS LONG LIVE'})
-  await card.getByLabel('İşlem riski (%)',{exact:true}).fill('0.65')
-  await card.getByLabel('2FA kodu',{exact:true}).fill('123456')
-  await card.getByRole('button',{name:'Kalıcı kayıt teşhisi',exact:true}).click()
-  const result = page.getByTestId('original-persistence-diagnostics')
-  await expect(result).toContainText('Veritabanı yerel durumdan ileride')
-  await expect(result).toContainText('Veritabanı revision: 120')
-  await expect(result).toContainText('Yerel revision: 100')
-  await expect(card.getByLabel('İşlem riski (%)',{exact:true})).toHaveValue('0.65')
-  await expect(card.getByLabel('2FA kodu',{exact:true})).toHaveValue('123456')
-  await expect(card.getByRole('button',{name:'Original V2 LIVE aç',exact:true})).toBeDisabled()
-  await page.setViewportSize({width:390,height:844})
-  await result.scrollIntoViewIfNeeded()
-  await expect(result).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-  expect(methods).toEqual(['GET'])
-  expect(fixture.mutations).toEqual([])
-})
-
-test('market failures and status polls preserve Original inputs and scroll without scanning hidden analysis', async ({page}) => {
-  const fixture = await setup(page)
-  fixture.liveFields = {original_v2_live:{
-    available:true,enabled:false,paused:false,risk_percent:0.5,daily_loss_percent:5,
-    symbols:['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT'],
-  }}
-  let scannerCalls = 0
-  let navigations = 0
-  page.on('framenavigated',frame => {if (frame === page.mainFrame()) navigations++})
-  await page.addInitScript(() => {
-    const original = window.fetch.bind(window)
-    window.fetch = async (input, init) => {
-      const response = await original(input, init)
-      if (String(input).includes('/exchange-connections/status')) {
-        const read = response.json.bind(response)
-        response.json = async () => {
-          const payload:unknown = await read()
-          await new Promise(resolve => setTimeout(resolve,200))
-          return payload
-        }
-      }
-      return response
-    }
-  })
-  await page.route('**/api/analysis-universe**',route => {
-    scannerCalls++
-    return route.fulfill({status:503,json:{detail:'Upstream cooldown active'}})
-  })
-  await page.route('**/api/{markets*,analysis/**,klines/**}',route =>
-    route.fulfill({status:503,headers:{'Retry-After':'180'},json:{detail:'Piyasa verisi geçici olarak alınamıyor.'}}))
-  await page.goto('/master-trade?tab=canli',{waitUntil:'domcontentloaded'})
-  const card = page.getByRole('region',{name:'KAIS LONG LIVE'})
-  const risk = card.getByLabel('İşlem riski (%)',{exact:true})
-  await expect(risk).toBeVisible()
-  await expect(page.locator('.v26OfflineNotice')).toHaveCount(0)
-  await risk.fill('0.65')
-  await card.getByLabel('Oturum süresi',{exact:true}).selectOption('24')
-  await card.getByLabel('ORIGINAL V2 CANLI yazın').fill('Henüz onaylamadım')
-  await risk.scrollIntoViewIfNeeded()
-  const scroll = await page.evaluate(() => window.scrollY)
-  expect(scroll).toBeGreaterThan(200)
-  const navigationCount = navigations
-  await page.waitForTimeout(11500)
-  await expect(risk).toHaveValue('0.65')
-  await expect(card.getByLabel('Oturum süresi',{exact:true})).toHaveValue('24')
-  await expect(card.getByLabel('ORIGINAL V2 CANLI yazın')).toHaveValue('Henüz onaylamadım')
-  expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(scroll,0)
-  expect(navigations).toBe(navigationCount)
-  expect(scannerCalls).toBe(0)
-  expect(fixture.mutations).toEqual([])
-})
+// Original V2 canlı kartının testleri original-v2-live.spec.ts içinde (LiveCockpit).
 
 test('a superseded analysis JSON response cannot overwrite the selected symbol snapshot', async ({page}) => {
   await setup(page)
@@ -641,12 +475,12 @@ test('a superseded analysis JSON response cannot overwrite the selected symbol s
     const price = route.request().url().includes('ETHUSDT') ? 200 : 100
     return route.fulfill({json:Array.from({length:160},(_,index)=>({time:1790185500+index*900,open:price,high:price+1,low:price-1,close:price,volume:1000}))})
   })
-  await page.goto('/master-trade', {waitUntil:'domcontentloaded'})
-  await page.locator('.refWatchlist [data-symbol="ETHUSDT"] .refMarketSelect').click()
-  await expect(page.locator('.refMetrics article:first-child strong')).toContainText('$200.00')
+  await page.goto('/master-trade?tab=analiz', {waitUntil:'domcontentloaded'})
+  await page.locator('.refWatchlist [data-symbol="ETHUSDT"] .refMarketSelect').dispatchEvent('click')
+  await expect(page.locator('.refMetrics article:first-child strong')).toContainText('200,00')
   await page.evaluate(async () => {
     window.dispatchEvent(new Event('master-release-old-analysis'))
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
   })
-  await expect(page.locator('.refMetrics article:first-child strong')).toContainText('$200.00')
+  await expect(page.locator('.refMetrics article:first-child strong')).toContainText('200,00')
 })

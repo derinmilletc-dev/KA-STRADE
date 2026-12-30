@@ -11,6 +11,9 @@ type LiveStatus = {
   interval?: string
 }
 
+// Gerçek ürün yolu kök uygulamadır (4174); frontend/ kabuğu yalnız geliştirme düzeneği.
+test.use({baseURL: 'http://127.0.0.1:4174'})
+
 const statusFixture = (state: LiveStatus) => ({
   live_auto_trade: state.live_auto_trade,
   real_trading_locked: state.real_trading_locked,
@@ -32,13 +35,20 @@ const statusFixture = (state: LiveStatus) => ({
   account: {positions: [], open_orders: []},
   plans: [],
   stream: {status: 'CANLI'},
-  credentials: {configured: true},
+  credentials: {configured: true, fingerprint: 'fixture'},
   consent: {active: true, expires_at: '2099-01-01T00:00:00Z'},
   authorization: {valid: state.authorizationValid !== false, expires_at: '2099-01-01T00:00:00Z', reason: state.authorizationReason || 'NONE', scope_match: state.authorizationValid !== false},
   policy_acknowledged: state.policyAcknowledged === true,
   policy: {interval: state.interval || '15m'},
   auto: {enabled: state.live_auto_trade},
 })
+
+const pill = (page: Page) => page.locator('.liveWsPill').first()
+const openStep = async (page: Page, title: 'İzinler' | 'Otomatik işlem') => {
+  const button = page.locator('.liveWsCardHead', {has: page.locator('b', {hasText: new RegExp(`^${title}$`)})})
+  if (await button.getAttribute('aria-expanded') !== 'true') await button.click()
+}
+const startButton = (page: Page) => page.locator('.masterTradeLiveAssistantActions').getByRole('button', {name: 'OTOMATİK İŞLEMİ BAŞLAT', exact: true})
 
 const openPanelWithStatus = async (page: Page, state: LiveStatus, mutations: string[] = []) => {
   await page.addInitScript(() => sessionStorage.setItem('protrebot-v25-session', 'live-state-ui-test-session'))
@@ -61,7 +71,7 @@ const openPanelWithStatus = async (page: Page, state: LiveStatus, mutations: str
       return
     }
     if (route.request().url().includes('/exchange-connections/status')) {
-      await route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({connections: {LIVE: {configured: true, active: true}}, testnet: {configured: true}})})
+      await route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({connections: {LIVE: {configured: true, active: true, fingerprint: 'fixture'}}, testnet: {configured: true}})})
       return
     }
     if (path.startsWith('/api/')) {
@@ -71,41 +81,33 @@ const openPanelWithStatus = async (page: Page, state: LiveStatus, mutations: str
     await route.continue()
   })
   await page.goto('/master-trade?tab=canli')
-  await page.locator('.originalAdvanced > summary').click()
-  await page.locator('.masterTradeFlowCard').evaluateAll(cards => {
-    for (const card of cards) (card as HTMLDetailsElement).open = true
-  })
-  await expect(page.getByRole('heading', {name: 'LIVE AUTO TRADE'})).toBeVisible()
+  await expect(page.locator('.liveWsHero')).toBeVisible({timeout: 15000})
 }
 
-test('shows SCANNING ONLY while Auto Trade is enabled but execution is locked', async ({page}) => {
+test('shows scanning-only while Auto Trade is enabled but execution is locked', async ({page}) => {
   await openPanelWithStatus(page, {live_auto_trade: true, real_trading_locked: true, armed: false, readinessReady: true})
 
-  await expect(page.getByText('SCANNING ONLY', {exact: true}).first()).toBeVisible()
-  await expect(page.getByText('SCANNER ACTIVE · LIVE ORDERS LOCKED', {exact: true})).toBeVisible()
+  await expect(pill(page)).toHaveText('Sadece tarıyor')
 })
 
-test('shows RUNNING only when Auto Trade is enabled and execution is unlocked', async ({page}) => {
+test('shows running only when Auto Trade is enabled and execution is unlocked', async ({page}) => {
   await openPanelWithStatus(page, {live_auto_trade: true, real_trading_locked: false, armed: true, readinessReady: true})
 
-  await expect(page.getByText('RUNNING', {exact: true}).first()).toBeVisible()
-  await expect(page.getByText('AUTO TRADE IS RUNNING', {exact: true})).toBeVisible()
+  await expect(pill(page)).toHaveText('Çalışıyor')
 })
 
 test('shows ARMED before Auto Trade starts when the live lock is released', async ({page}) => {
   await openPanelWithStatus(page, {live_auto_trade: false, real_trading_locked: false, armed: true, readinessReady: true})
 
-  await expect(page.locator('header.masterTradeLiveHeader strong').getByText('ARMED', {exact: true})).toBeVisible()
-  await expect(page.getByText('AUTO TRADE IS OFF', {exact: true})).toBeVisible()
+  await expect(pill(page)).toHaveText('Hazır (ARM açık)')
 })
 
-test('shows OFF when Auto Trade is disabled and the live lock is closed', async ({page}) => {
+test('shows locked when Auto Trade is disabled and the live lock is closed', async ({page}) => {
   await openPanelWithStatus(page, {live_auto_trade: false, real_trading_locked: true, armed: false, readinessReady: false})
 
-  const headline = page.locator('header.masterTradeLiveHeader')
-  await expect(headline.getByText('AUTO TRADE IS OFF', {exact: true})).toBeVisible()
-  await expect(headline.locator('.masterTradeLiveHeadline > strong')).toHaveText('LOCKED')
-  await expect(page.getByLabel('Auto Trade controls').getByRole('button', {name: 'START LIVE AUTO TRADE', exact: true})).toBeDisabled()
+  await expect(pill(page)).toHaveText('Kilitli')
+  await openStep(page, 'Otomatik işlem')
+  await expect(startButton(page)).toBeDisabled()
 })
 
 test('uses the shared exposure ceiling and configurable liquidation buffer without implicit mutations', async ({page}) => {
@@ -113,12 +115,12 @@ test('uses the shared exposure ceiling and configurable liquidation buffer witho
   await openPanelWithStatus(page, {
     live_auto_trade: false, real_trading_locked: true, armed: false, readinessReady: false,
   }, mutations)
-  const setup = page.locator('.masterTradeLiveSetup')
-  const exposure = setup.getByRole('spinbutton', {name: /^Max exposure/})
+  await openStep(page, 'Otomatik işlem')
+  const exposure = page.getByRole('spinbutton', {name: /^En fazla maruziyet/})
   await expect(exposure).toHaveValue('350')
-  await expect(exposure).toHaveAttribute('max', '350')
-  await page.getByRole('button', {name: /ADVANCED SETTINGS/}).click()
-  const buffer = page.getByRole('spinbutton', {name: /Liquidation buffer/})
+  await expect(exposure).toHaveAttribute('max', '1000')
+  await page.getByRole('button', {name: 'Gelişmiş ayarlar', exact: true}).click()
+  const buffer = page.getByRole('spinbutton', {name: /Tasfiye tamponu/})
   await expect(buffer).toHaveValue('0.5')
   await expect(buffer).toHaveAttribute('min', '0.05')
   await expect(buffer).toHaveAttribute('max', '5')
@@ -126,8 +128,8 @@ test('uses the shared exposure ceiling and configurable liquidation buffer witho
   await expect(buffer).toHaveValue('0.75')
   expect(mutations).toEqual([])
   const saving = page.waitForRequest(request => request.method() === 'PUT' && new URL(request.url()).pathname.endsWith('/v25/policy'))
-  await setup.getByRole('button', {name: 'SAVE SETUP', exact: true}).click()
-  await page.getByRole('dialog').getByLabel('Gerçek işlem ve kayıp riskini anladım').check()
+  await page.getByRole('button', {name: 'Ayarları kaydet', exact: true}).click()
+  await page.getByRole('dialog').getByLabel(/Riski anladım/).check()
   await page.getByRole('dialog').getByRole('button', {name: 'EVET', exact: true}).click()
   const request = await saving
   expect(request.postDataJSON().liquidation_buffer_pct).toBe(0.75)
@@ -139,31 +141,36 @@ test('uses the shared exposure ceiling and configurable liquidation buffer witho
 test('keeps the consent action inactive while scoped authorization is valid', async ({page}) => {
   await openPanelWithStatus(page, {live_auto_trade: false, real_trading_locked: true, armed: false, readinessReady: false, authorizationValid: true})
 
-  await expect(page.getByRole('button', {name: '24 HOUR CONSENT ACTIVE'})).toBeDisabled()
+  await openStep(page, 'İzinler')
+  await expect(page.getByRole('button', {name: 'İzin verildi', exact: true})).toBeDisabled()
 })
 
-test('shows the expiry reason when scoped authorization is invalid', async ({page}) => {
+test('offers the consent action again when scoped authorization is invalid', async ({page}) => {
   await openPanelWithStatus(page, {live_auto_trade: false, real_trading_locked: true, armed: false, readinessReady: false, authorizationValid: false, authorizationReason: 'EXPIRED'})
 
-  await expect(page.getByText('24 saatlik izin sona erdi.', {exact: true}).first()).toBeVisible()
-  await expect(page.getByRole('button', {name: '24 SAAT İZİN VER'})).toBeEnabled()
+  await openStep(page, 'İzinler')
+  await expect(page.getByRole('button', {name: '24 SAAT İZİN VER', exact: true})).toBeEnabled()
+  await expect(page.getByRole('button', {name: 'İzin verildi', exact: true})).toHaveCount(0)
 })
 
 test('shows policy acknowledgement unchecked until backend state is true', async ({page}) => {
   await openPanelWithStatus(page, {live_auto_trade: false, real_trading_locked: true, armed: false, readinessReady: false, policyAcknowledged: false})
 
-  await expect(page.getByRole('checkbox', {name: 'Acknowledge current risk policy'})).toBeVisible()
-  await expect(page.getByRole('checkbox', {name: 'Acknowledge current risk policy'})).not.toBeChecked()
-  await expect(page.getByText('POLICY ACKNOWLEDGEMENT', {exact: true})).toBeVisible()
+  await openStep(page, 'İzinler')
+  const checkbox = page.getByRole('checkbox', {name: 'Mevcut risk limitlerini onaylıyorum'})
+  await expect(checkbox).not.toBeChecked()
+  await expect(page.getByRole('button', {name: 'LİMİTLERİ ONAYLA', exact: true})).toBeEnabled()
 })
 
 test('shows backend-acknowledged policy checked and prevents acknowledging it again', async ({page}) => {
   await openPanelWithStatus(page, {live_auto_trade: false, real_trading_locked: true, armed: false, readinessReady: false, policyAcknowledged: true})
-  const checkbox = page.getByRole('checkbox', {name: 'Acknowledge current risk policy'})
+  await openStep(page, 'İzinler')
+  const checkbox = page.getByRole('checkbox', {name: 'Mevcut risk limitlerini onaylıyorum'})
   await expect(checkbox).toBeChecked()
   await expect(checkbox).toBeDisabled()
-  await expect(page.getByRole('button', {name: 'POLICY ACKNOWLEDGED', exact: true})).toBeDisabled()
-  await expect(page.getByLabel('Auto Trade controls').getByRole('button', {name: 'START LIVE AUTO TRADE', exact: true})).toBeDisabled()
+  await expect(page.getByRole('button', {name: 'Onaylandı', exact: true})).toBeDisabled()
+  await openStep(page, 'Otomatik işlem')
+  await expect(startButton(page)).toBeDisabled()
 })
 
 for (const interval of ['1m', '5m', '1h', '4h']) {
@@ -173,14 +180,13 @@ for (const interval of ['1m', '5m', '1h', '4h']) {
       live_auto_trade: false, real_trading_locked: false, armed: true,
       readinessReady: true, policyAcknowledged: true, interval,
     }, mutations)
-    const warning = page.getByTestId('live-auto-timeframe-warning')
+    const warning = page.getByTestId('live-auto-timeframe-warning').first()
     await expect(warning).toBeVisible()
     await expect(warning).toHaveAttribute('role', 'alert')
     await expect(warning).toContainText('yalnızca 15m')
-    await expect(warning).toContainText(`Timeframe: ${interval}.`)
-    const startButtons = page.getByRole('button', {name: 'START LIVE AUTO TRADE', exact: true})
-    await expect(startButtons).toHaveCount(2)
-    for (const button of await startButtons.all()) await expect(button).toBeDisabled()
+    await expect(warning).toContainText(`Zaman dilimi: ${interval}.`)
+    await openStep(page, 'Otomatik işlem')
+    await expect(startButton(page)).toBeDisabled()
     expect(mutations.filter(path => path.endsWith('/auto/start'))).toEqual([])
   })
 }
@@ -192,12 +198,11 @@ test('15m legacy Auto Trade uses an understanding checkbox without another MFA p
     readinessReady: true, policyAcknowledged: true, interval: '15m',
   }, mutations)
   await expect(page.getByTestId('live-auto-timeframe-warning')).toHaveCount(0)
-  const start = page.getByLabel('Auto Trade controls').getByRole('button', {name: 'START LIVE AUTO TRADE', exact: true})
-  await expect(start).toBeEnabled()
-  await start.click()
-  await expect(page.getByRole('dialog')).toContainText('REAL MONEY WILL BE USED')
-  await expect(page.getByPlaceholder('CANLI OTOMATİK')).toHaveCount(0)
-  await expect(page.getByRole('dialog').getByLabel('Gerçek işlem ve kayıp riskini anladım')).not.toBeChecked()
+  await openStep(page, 'Otomatik işlem')
+  await expect(startButton(page)).toBeEnabled()
+  await startButton(page).click()
+  await expect(page.getByRole('dialog').getByPlaceholder('CANLI OTOMATİK')).toHaveCount(0)
+  await expect(page.getByRole('dialog').getByLabel(/Riski anladım/)).not.toBeChecked()
   await expect(page.getByRole('dialog').getByRole('button', {name: 'EVET', exact: true})).toBeDisabled()
   expect(mutations.filter(path => path.endsWith('/auto/start'))).toEqual([])
 })
@@ -208,18 +213,14 @@ test('unsaved timeframe changes warn without mutating the saved policy', async (
     live_auto_trade: false, real_trading_locked: false, armed: true,
     readinessReady: true, policyAcknowledged: true, interval: '15m',
   }, mutations)
-  const setup = page.locator('.masterTradeLiveSetup')
-  await setup.evaluate(element => {
-    const details = element.closest('details')
-    if (details) details.open = true
-  })
-  const timeframe = setup.getByRole('combobox', {name: 'Timeframe', exact: true})
+  await openStep(page, 'Otomatik işlem')
+  const timeframe = page.getByRole('combobox', {name: /^Zaman dilimi/})
   await timeframe.selectOption('1h')
-  await expect(page.getByTestId('live-auto-timeframe-warning')).toBeVisible()
-  await expect(page.getByLabel('Auto Trade controls').getByRole('button', {name: 'START LIVE AUTO TRADE', exact: true})).toBeDisabled()
+  await expect(page.getByTestId('live-auto-timeframe-warning').first()).toBeVisible()
+  await expect(startButton(page)).toBeDisabled()
   await timeframe.selectOption('15m')
   await expect(page.getByTestId('live-auto-timeframe-warning')).toHaveCount(0)
-  await expect(page.getByLabel('Auto Trade controls').getByRole('button', {name: 'START LIVE AUTO TRADE', exact: true})).toBeEnabled()
+  await expect(startButton(page)).toBeEnabled()
   expect(mutations.filter(path => path.endsWith('/policy') || path.endsWith('/auto/start'))).toEqual([])
 })
 
@@ -228,14 +229,10 @@ test('selecting 15m does not hide a saved unsupported timeframe before policy sa
     live_auto_trade: false, real_trading_locked: false, armed: true,
     readinessReady: true, policyAcknowledged: true, interval: '1h',
   })
-  const setup = page.locator('.masterTradeLiveSetup')
-  await setup.evaluate(element => {
-    const details = element.closest('details')
-    if (details) details.open = true
-  })
-  await setup.getByRole('combobox', {name: 'Timeframe', exact: true}).selectOption('15m')
-  await expect(page.getByTestId('live-auto-timeframe-warning')).toContainText('Timeframe: 1h.')
-  await expect(page.getByLabel('Auto Trade controls').getByRole('button', {name: 'START LIVE AUTO TRADE', exact: true})).toBeDisabled()
+  await openStep(page, 'Otomatik işlem')
+  await page.getByRole('combobox', {name: /^Zaman dilimi/}).selectOption('15m')
+  await expect(page.getByTestId('live-auto-timeframe-warning').first()).toContainText('Zaman dilimi: 1h.')
+  await expect(startButton(page)).toBeDisabled()
 })
 
 test('unsupported timeframe does not disable stopping an existing Auto Trade session', async ({page}) => {
@@ -243,8 +240,7 @@ test('unsupported timeframe does not disable stopping an existing Auto Trade ses
     live_auto_trade: true, real_trading_locked: false, armed: true,
     readinessReady: true, policyAcknowledged: true, interval: '1h',
   })
-  await expect(page.getByTestId('live-auto-timeframe-warning')).toBeVisible()
-  const stopButtons = page.getByRole('button', {name: 'STOP AUTO TRADE', exact: true})
-  await expect(stopButtons).toHaveCount(2)
-  for (const button of await stopButtons.all()) await expect(button).toBeEnabled()
+  await expect(page.getByTestId('live-auto-timeframe-warning').first()).toBeVisible()
+  await openStep(page, 'Otomatik işlem')
+  await expect(page.locator('.masterTradeLiveAssistantActions').getByRole('button', {name: 'OTOMATİK İŞLEMİ DURDUR', exact: true})).toBeEnabled()
 })

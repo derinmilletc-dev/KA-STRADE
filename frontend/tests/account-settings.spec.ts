@@ -584,7 +584,7 @@ async function prepareAdmin(page: Page) {
 test('Admin users filters and details use same records; closed users remain visible and no secrets appear', async ({page}) => {
   const {data, queries} = await prepareAdmin(page)
   await page.goto(`${base}/admin`)
-  await page.getByRole('button', {name: 'Users', exact: true}).click()
+  await page.getByRole('button', {name: 'Kullanıcılar', exact: true}).click()
   const users = page.getByRole('region', {name: 'Kullanıcı hesapları'})
   await expect(users).toContainText('ada@example.test')
   await expect(users).toContainText('Premium erişimi yok')
@@ -614,7 +614,7 @@ test('Admin mutations require confirmation, retain user records and explicitly r
   })
   await page.route('**/api/v22/admin/accounts/account-test-user/password-reset', route => route.fulfill({status: 503, json: {detail: 'E-posta sağlayıcısı kullanılamıyor.'}}))
   await page.goto(`${base}/admin`)
-  await page.getByRole('button', {name: 'Users', exact: true}).click()
+  await page.getByRole('button', {name: 'Kullanıcılar', exact: true}).click()
   await page.getByRole('button', {name: 'Ada Yılmaz detayları'}).click()
   await page.getByRole('button', {name: 'Hesabı yeniden aç'}).click()
   expect(calls).toEqual([])
@@ -630,7 +630,7 @@ test('Admin mutations require confirmation, retain user records and explicitly r
 
 async function openDetail(page: Page) {
   await page.goto(`${base}/admin`)
-  await page.getByRole('button', {name: 'Users', exact: true}).click()
+  await page.getByRole('button', {name: 'Kullanıcılar', exact: true}).click()
   await page.getByRole('button', {name: 'Ada Yılmaz detayları'}).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('ada@example.test')
@@ -842,7 +842,7 @@ test('Admin Subscriptions rows open the same new detail drawer instead of the le
   const customer = {...closed.user, last_activity: closed.user.last_login, subscription: null, license: null}
   await page.route('**/api/v22/admin/overview', route => route.fulfill({json: {total_users: 1, active_users: 1, verified_users: 1, admins: 0, new_users: 0, pro_users: 0, free_users: 1, active_subscriptions: 0, expired_subscriptions: 0, customers: [customer], audit: [], billing_live: false}}))
   await page.goto(`${base}/admin`)
-  await page.getByRole('button', {name: 'Subscriptions', exact: true}).click()
+  await page.getByRole('button', {name: 'Abonelikler', exact: true}).click()
   await page.getByRole('button', {name: /Ada Yılmaz/}).first().click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('ada@example.test')
@@ -884,7 +884,7 @@ test('Admin detail drawer: Accounts tab links and unlinks ownership mappings wit
 test('Admin Users list requests 50 accounts per page so every member is listed', async ({page}) => {
   const {queries} = await prepareAdmin(page)
   await page.goto(`${base}/admin`)
-  await page.getByRole('button', {name: 'Users', exact: true}).click()
+  await page.getByRole('button', {name: 'Kullanıcılar', exact: true}).click()
   await expect.poll(() => queries.at(-1)?.searchParams.get('page_size')).toBe('50')
 })
 
@@ -909,7 +909,7 @@ test('Admin Subscriptions: expired status uses the amber tone while active stays
   ]
   await page.route('**/api/v22/admin/overview', route => route.fulfill({json: {total_users: 2, active_users: 2, verified_users: 2, admins: 0, new_users: 0, pro_users: 0, free_users: 1, active_subscriptions: 1, expired_subscriptions: 1, customers, audit: [], billing_live: false}}))
   await page.goto(`${base}/admin`)
-  await page.getByRole('button', {name: 'Subscriptions', exact: true}).click()
+  await page.getByRole('button', {name: 'Abonelikler', exact: true}).click()
   await expect(page.locator('.subscriptionRow', {hasText: 'Süresi Dolmuş'}).locator('.adminStatus')).toHaveClass(/expired/)
   await expect(page.locator('.subscriptionRow', {hasText: 'Aktif Üye'}).locator('.adminStatus')).toHaveClass(/active/)
 })

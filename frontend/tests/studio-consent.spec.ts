@@ -26,7 +26,7 @@ async function prep(page: Page, size = {width: 844, height: 390}) {
   await mockAssistant(page)
   const user = {id: 'studio-member', email: 'member@example.test', display_name: 'Studio Member', role: 'OWNER', active: true, email_verified: true}
   await page.route('**/api/v22/{profile,session}', r => r.fulfill({json: {user, access: {canAccessMasterTrade: true, isPremium: true}}}))
-  await page.route('**/api/v25/status', r => r.fulfill({json: {
+  await page.route('**/api/v25/status{,?*}', r => r.fulfill({json: {
     connected: true, real_trading_locked: false, armed: !expired, execution_state: 'READY', live_auto_trade: false, recovery_ready: true,
     credentials: {configured: true, fingerprint: 'ABCDEF'}, readiness: {ready: true, gates: [{key: 'risk', passed: true}]}, authorization: {valid: !expired}, consent: {active: !expired}, policy_acknowledged: true,
     policy: {max_margin_per_trade: 300, max_leverage: 50, max_loss_per_trade: 200}, account: {wallet_balance: 1000, available_balance: 900, margin_balance: 1000, unrealized_pnl: 0, positions: [], open_orders: []}, plans: [], events: [],
@@ -55,17 +55,22 @@ for (const size of [{width: 844, height: 390}, {width: 667, height: 375}, {width
     await layer(page).locator('.sqgChip').click()
     const grid = layer(page).locator('.sqgPanel')
     await expect(grid).toBeVisible()
+    // Grid paneli üç adımlıdır: izin uyarısı 3. adımda, kaldıraç 2. adımda.
+    const step = async (n: 1 | 2 | 3) => { await grid.locator('.sgwSteps button').nth(n - 1).click() }
+    await step(3)
     const open = grid.locator('.sqcOpen')
     await expect(open).toBeVisible({timeout: 10000})
     await open.scrollIntoViewIfNeeded()
     await page.screenshot({path: `test-results/consent-warn-${size.width}.png`})
     // 50x kaydırma
+    await step(2)
     const lev = grid.locator('.sqgLevScroll')
     await expect(lev.getByRole('radio', {name: '50x'})).toHaveCount(1)
     await lev.getByRole('radio', {name: '50x'}).scrollIntoViewIfNeeded()
     await lev.getByRole('radio', {name: '50x'}).click()
     await expect(lev.getByRole('radio', {name: '50x'})).toHaveAttribute('aria-checked', 'true')
     await page.screenshot({path: `test-results/lev50-${size.width}.png`})
+    await step(3)
     await open.click()
     const panel = layer(page).locator('.sqcPanel')
     await expect(panel).toBeVisible()

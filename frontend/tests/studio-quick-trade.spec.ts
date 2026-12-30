@@ -49,7 +49,7 @@ async function prepare(page: Page, seed: Partial<Mock> = {}, size = {width: 844,
   await mockAssistant(page)
   const user = {id: 'studio-member', email: 'member@example.test', display_name: 'Studio Member', role: 'OWNER', active: true, email_verified: true}
   await page.route('**/api/v22/{profile,session}', route => route.fulfill({json: {user, access: {canAccessMasterTrade: true, isPremium: true}}}))
-  await page.route('**/api/v25/status', route => route.fulfill({json: statusJson(mock)}))
+  await page.route('**/api/v25/status{,?*}', route => route.fulfill({json: statusJson(mock)}))
   await page.route('**/api/exchange-connections/status', route => route.fulfill({json: {connections: {LIVE: {configured: true, active: true, fingerprint: 'ABCDEF'}}}}))
   await page.route('**/api/markets**', route => route.fulfill({json: previewMarkets}))
   await page.route('**/api/analysis-universe**', route => route.fulfill({json: {results: previewMarkets.map((market, index) => ({...market, direction: 'LONG', confidence: 94 - index, final_decision_score: 94 - index}))}}))
@@ -241,7 +241,7 @@ test('Açık işlemler: sekmeler yalnız açık işlem varken görünür, dokunu
   const card = layer(page).locator('.sqtCard')
   await expect(card).toBeVisible()
   await page.screenshot({path: 'test-results/studio-card.png'})
-  await card.getByRole('button', {name: 'Yarısını kapat'}).click()
+  await card.getByRole('button', {name: 'Kısmi kapat'}).click()
   await card.getByRole('button', {name: 'Evet, kapat'}).click()
   await expect.poll(() => mock.reduces.length).toBe(1)
   expect(mock.reduces[0]).toMatchObject({plan_id: 'plan-BTCUSDT-1', percent: 50, confirmation: 'KISMİ KAPAT'})
@@ -645,7 +645,7 @@ for (const size of [{width: 750, height: 342}, {width: 844, height: 390}]) {
   test(`Engelli kart ${size.width}×${size.height}: eski yüksek teminat limite iner, uyarılar taşmaz`, async ({page}) => {
     await page.addInitScript(() => localStorage.setItem('kaistrade-studio-trade-prefs', JSON.stringify({margin: 10000, leverage: 50, sizing: 'fixed', riskPct: 1})))
     const mock = await prepare(page, {}, size, async page => {
-      await page.route('**/api/v25/status', route => route.fulfill({json: {connected: true, real_trading_locked: false, armed: true, execution_state: 'READY', live_auto_trade: false, recovery_ready: true,
+      await page.route('**/api/v25/status{,?*}', route => route.fulfill({json: {connected: true, real_trading_locked: false, armed: true, execution_state: 'READY', live_auto_trade: false, recovery_ready: true,
         credentials: {configured: true, fingerprint: 'ABCDEF'}, readiness: {ready: true, gates: []}, authorization: {valid: false, reason: 'EXPIRED'}, consent: {active: false}, policy_acknowledged: true,
         policy: {max_margin_per_trade: 100, max_leverage: 50}, account: {wallet_balance: 1000, available_balance: 900, positions: [], open_orders: []}, plans: [], events: []}}))
     })

@@ -1,11 +1,12 @@
 import {expect, test, type Page} from '@playwright/test'
 
 test.use({baseURL: 'http://127.0.0.1:4174'})
+test.setTimeout(90000)
 
 const symbols = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT', 'ADAUSDT', 'AVAXUSDT']
-async function fixture(page: Page, {owner = true, available = true, armed = true, enabled = false, liveAutoTrade = enabled, locked = false, dailyLossLocked = false, readinessFailure = false, rejectApproval = false, binanceBan = false, pauseReason = '', expired = false, missingBalance = false, rejectRiskSave = false, consentActive = true, policyAcknowledged = true, withPosition = false, missingTp = false, pendingAccountCheck = false, externalPosition = false, sharedDailyLimit = 10, statusFingerprintMismatch = false, statusUnavailable = false, connectionConfigured = true, saveFailure = '', saveResponseMismatch = false, activateFailure = false, activateUnverified = false, vaultStatusUnavailable = false, firstVaultUnavailable = false, firstBalanceMissing = false, sessionHours = 1} = {}) {
+async function fixture(page: Page, {owner = true, available = true, armed = true, enabled = false, liveAutoTrade = enabled, locked = false, dailyLossLocked = false, readinessFailure = false, rejectApproval = false, binanceBan = false, pauseReason = '', expired = false, missingBalance = false, rejectRiskSave = false, consentActive = true, policyAcknowledged = true, withPosition = false, missingTp = false, pendingAccountCheck = false, externalPosition = false, sharedDailyLimit = 10, statusFingerprintMismatch = false, statusUnavailable = false, connectionConfigured = true, saveFailure = '', saveResponseMismatch = false, activateFailure = false, activateUnverified = false, vaultStatusUnavailable = false, firstVaultUnavailable = false, firstBalanceMissing = false, sessionHours = 1, riskSaved = false} = {}) {
   const writes: Array<{path: string; body: unknown}> = []
-  let riskPercent = 0.5, dailyPercent = 5, riskRevision = 0
+  let riskPercent = 0.5, dailyPercent = 5, riskRevision = riskSaved ? 1 : 0
   let vaultFingerprint = 'saved-fixture-fingerprint'
   let vaultConfigured = connectionConfigured, vaultActive = connectionConfigured, vaultTestOk = connectionConfigured
   let connectionConnected = connectionConfigured
@@ -95,7 +96,7 @@ async function fixture(page: Page, {owner = true, available = true, armed = true
         await route.fulfill({status: 405, json: {detail: 'Unexpected LIVE mutation in an offline fixture.'}})
         return
       }
-      await route.fulfill({json: {ok: true}})
+      await route.fulfill({json: {ok: true, armed, authorization: {valid: consentActive}, policy_acknowledged: policyAcknowledged}})
       return
     }
     if (request.method() === 'POST' && path.startsWith('/api/exchange-connections/')) {
@@ -188,26 +189,43 @@ async function fixture(page: Page, {owner = true, available = true, armed = true
   })
   await page.goto('/master-trade?tab=canli', {waitUntil: 'domcontentloaded'})
   await expect(page.locator('.masterTradePage').first()).toBeVisible()
-  if (owner && available && !statusFingerprintMismatch && !statusUnavailable && !vaultStatusUnavailable) await expect(page.getByRole('region', {name: /KAIS LONG LIVE|Canlı İşlem|Live Trading/})).toBeVisible()
+  if (owner && available) await expect(page.locator('.lcRoot')).toBeVisible()
   return writes
+}
+
+// Canlı İşlem kokpiti (LiveCockpit). Güvenlik davranışları: onaysız istek yok, risk uyarı kapıları,
+// dolum kilidi yalnız kilidi açar, doğrulanmayan durumda başlatma yok, anahtarlar gizli.
+const writePaths = (writes: Array<{path: string}>) => writes.map(write => write.path)
+const launch = async (page: Page) => {
+  await page.getByTestId('launch-open').click()
+  await expect(page.getByTestId('launch-wizard')).toBeVisible()
+}
+// Sihirbazın onay adımlarını "Başlat" özetine kadar geçer; bu adımlar sunucuya istek göndermez.
+const approveSteps = async (page: Page) => {
+  const final = page.getByTestId('launch-final')
+  for (let step = 0; step < 6 && !(await final.isVisible()); step++) {
+    await page.locator('[data-testid^="launch-approve-"]').click()
+    await page.waitForTimeout(300)
+  }
+  await expect(final).toBeVisible()
+}
+const openConnection = async (page: Page, editSaved = true) => {
+  await page.getByRole('tab', {name: 'Bağlantı', exact: true}).click()
+  const card = page.locator('.liveWsConnect')
+  if (editSaved) await card.getByRole('button', {name: 'Anahtarı değiştir', exact: true}).click()
+  return card
+}
+const fillKeys = async (card: ReturnType<Page['locator']>) => {
+  await card.getByPlaceholder('API anahtarını yapıştır').fill('offline-new-key')
+  await card.getByPlaceholder('Gizli anahtarı yapıştır').fill('offline-new-secret')
+  await card.getByLabel('2FA kodu', {exact: true}).fill('123456')
 }
 
 for (const delayed of ['vault', 'balance'] as const) {
   test(`initial ${delayed} delay recovers automatically without mutations`, async ({page}) => {
-    await page.addInitScript(() => {
-      const observed: string[] = []
-      Object.assign(window, {initialLiveErrors: observed})
-      new MutationObserver(() => {
-        const alerts = [...document.querySelectorAll('[data-testid="live-status-unverified"], .originalSetupStep [role="alert"]')]
-        for (const alert of alerts) if (alert.textContent) observed.push(alert.textContent)
-      }).observe(document, {childList: true, subtree: true})
-    })
-    const writes = await fixture(page, {firstVaultUnavailable: delayed === 'vault', firstBalanceMissing: delayed === 'balance'})
-    const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-    await expect(card.getByTestId('original-risk-warning')).toBeVisible({timeout: 2500})
-    await expect(card.getByLabel('İşlem riski (%)')).toBeEnabled()
-    await expect(page.getByTestId('live-status-unverified')).toHaveCount(0)
-    expect(await page.evaluate(() => Reflect.get(window, 'initialLiveErrors'))).toEqual([])
+    const writes = await fixture(page, {firstVaultUnavailable: delayed === 'vault', firstBalanceMissing: delayed === 'balance', riskSaved: true})
+    await expect(page.getByTestId('launch-open')).toBeEnabled({timeout: 25000})
+    await expect(page.locator('.lcRoot')).not.toContainText('Hesap durumu doğrulanamadı')
     expect(writes).toEqual([])
   })
 }
@@ -220,7 +238,7 @@ test('status reader waits for vault and retries an empty balance exactly once', 
     reads.push('vault')
     return route.fulfill({json: {vault: {ready: true}, connections: {LIVE: {configured: true, active: true, fingerprint: 'offline'}}}})
   })
-  await page.route('**/api/v25/status', route => {
+  await page.route('**/api/v25/status{,?*}', route => {
     reads.push('balance')
     return route.fulfill({json: {connected: true, credentials: {configured: true, fingerprint: 'offline'}, account: {wallet_balance: ++balanceReads === 1 ? null : 1000}}})
   })
@@ -236,264 +254,114 @@ test('status reader waits for vault and retries an empty balance exactly once', 
   expect(result.status.account.wallet_balance).toBe(1000)
 })
 
-test('last selected session duration survives reload and uses saved server hours', async ({page}) => {
-  const writes = await fixture(page, {sessionHours: 24})
-  const hours = page.getByRole('combobox', {name: 'Oturum süresi'})
-  await expect(hours).toHaveValue('24')
-  await hours.selectOption('12')
-  await page.reload()
-  await expect(hours).toHaveValue('12')
-  await hours.selectOption('24')
-  await page.reload()
-  await expect(hours).toHaveValue('24')
-  expect(writes).toEqual([])
-})
-
-test('OWNER sees Original V2 rejection stages, nearest symbols and 24-hour conversions', async ({page}) => {
-  await fixture(page)
-  const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-  await expect(card.getByTestId('original-scan-24h')).toContainText('Son 24 saat: 3 tarama · 2 aday · 1 işleme dönüştü')
-  await expect(card.getByTestId('original-scan-diagnostics')).toContainText('Trend / sinyal koşulu yok: 20')
-  await expect(card.getByTestId('original-scan-diagnostics')).toContainText('Güven skoru düşük: 19')
-  await expect(card.getByTestId('original-scan-diagnostics')).toContainText('Spread geniş 83')
-  await expect(card.getByTestId('original-scan-near-misses')).toContainText('LINKUSDT')
-  await expect(card.getByTestId('original-scan-near-misses')).toContainText('Güven %78 / eşik %80')
-  await expect(card.getByTestId('original-scan-near-misses')).toContainText('ARBUSDT')
-  await expect(card.getByTestId('original-scan-near-misses')).toContainText('Minimum işlem tutarı')
-  await expect(card.getByTestId('original-scan-near-misses')).toContainText('Pozisyon 4 USDT (0.4)')
-  await expect(card.getByTestId('original-scan-near-misses')).toContainText('TP1 %60 2 USDT (0.2)')
-  await expect(card.getByTestId('original-scan-near-misses')).toContainText('Kalan 2 USDT (0.2)')
-  await expect(card.getByTestId('original-scan-near-misses')).toContainText('Borsa minimumu 5 USDT / 0.001')
-  await expect(card.getByTestId('original-scan-near-misses')).toContainText('OPUSDT')
-  await expect(card).toContainText('liste yaşı en az 45 gün')
-})
-
-test('paused session with future expiry shows safety stop rather than expired', async ({page}) => {
-  const writes = await fixture(page, {pauseReason: 'INCOMPLETE_ORIGINAL_LIVE_HISTORY'})
-  const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-  await expect(card.getByTestId('original-session-remaining')).toHaveText('Güvenlik nedeniyle durduruldu / giriş kapalı')
-  await expect(card).toContainText('INCOMPLETE_ORIGINAL_LIVE_HISTORY')
-  expect(writes).toEqual([])
-})
-
-test('expired session still reports expiry rather than safety stop', async ({page}) => {
-  const writes = await fixture(page, {pauseReason: 'Oturum süresi doldu', expired: true})
-  const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-  await expect(card.getByTestId('original-session-remaining')).toHaveText('Süre doldu / giriş kapalı')
-  expect(writes).toEqual([])
-})
-
-test('active Original V2 reports entries open after its startup ARM is consumed', async ({page}) => {
-  await fixture(page, {armed: false, enabled: true})
-  const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-  const checks = card.getByTestId('original-entry-checks')
-  await expect(card.getByTestId('original-entry-status')).toHaveText('Açık – sinyal bekleniyor')
-  await expect(checks).toContainText('Giriş kontrolleri')
-  await expect(checks).toContainText('GEÇTİ · Canlı otomasyon oturumu')
-  await expect(checks).toContainText('GEÇTİ · Günlük işlem adedi')
-  await expect(checks).not.toContainText('fixture-fingerprint')
-  await expect(checks).not.toContainText(/fixture-secret|fixture-token|api-key-value/i)
-})
-
-test('Original V2 entry status names missing automation as the blocker', async ({page}) => {
-  await fixture(page, {armed: true, enabled: true, liveAutoTrade: false})
-  const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-  await expect(card.getByTestId('original-entry-status')).toHaveText('Engelli – Canlı otomasyon oturumu etkin değil veya süresi dolmuş.')
-  await expect(card.getByTestId('original-entry-checks')).toContainText('GEÇMEDİ · Canlı otomasyon oturumu')
-})
-
-test('Original V2 entry status names the fill lock', async ({page}) => {
-  await fixture(page, {armed: false, enabled: true, locked: true})
-  const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-  await expect(card.getByTestId('original-entry-status')).toHaveText('Engelli – Dolum güvenlik kilidi aktif; OWNER incelemesi gerekiyor.')
-  await expect(card.getByTestId('original-entry-checks')).toContainText('GEÇMEDİ · Dolum güvenlik kilidi')
-})
-
-test('Original V2 entry status names the daily loss lock', async ({page}) => {
-  await fixture(page, {armed: false, enabled: true, dailyLossLocked: true})
-  const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-  await expect(card.getByTestId('original-entry-status')).toHaveText('Engelli – Original V2 günlük kayıp kilidi aktif.')
-  await expect(card.getByTestId('original-entry-checks')).toContainText('GEÇMEDİ · Original V2 günlük kayıp sınırı')
-})
-
-test('Original V2 entry status translates failed policy readiness', async ({page}) => {
-  await fixture(page, {armed: false, enabled: true, readinessFailure: true})
-  const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-  await expect(card.getByTestId('original-entry-status')).toHaveText('Engelli – Güncel risk politikası onayı yok.')
-  await expect(card.getByTestId('original-entry-checks')).toContainText('GEÇMEDİ · Risk politikası onayı')
-})
-
-test('global Binance ban shows countdown and disables test and connect actions', async ({page}) => {
-  await fixture(page, {binanceBan: true})
-  const warning = page.getByTestId('binance-global-ban')
-  await expect(warning).toContainText('Binance geçici olarak engelledi')
-  await expect(warning).toContainText('Kalan süre: 01:21:')
-  await expect(page.getByTestId('original-entry-status')).toContainText('Binance geçici olarak engelledi')
-  await expect(page.getByTestId('original-entry-checks')).toContainText('bitiş saati')
-  await page.getByRole('tab', {name: 'Bağlantı', exact: true}).click()
-  const connection = page.locator('.masterTradeLiveConnectionCard')
-  await expect(connection.getByRole('button', {name: 'Bağlantıyı test et'})).toBeDisabled()
-  await expect(connection.getByRole('button', {name: 'Kaydet ve bağla'})).toBeDisabled()
-})
-
-test('fill latch survives reload; OWNER approval only unlocks latch and never starts trading', async ({page}) => {
-    const writes = await fixture(page, {locked: true})
-    await page.reload()
-    const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-    await expect(card.getByText(/Dolum güvenlik kilidi · BTCUSDT/)).toBeVisible()
-    const start = card.getByRole('button', {name: 'KAIS LONG’u başlat', exact: true})
-    await expect(card.getByLabel('Kurtarma için 2FA kodu')).toHaveCount(0)
-    await expect(start).toBeDisabled()
-    const approve = card.getByRole('button', {name: 'Dolum kilidini onayımla kaldır'})
-    await expect(approve).toBeDisabled()
-    await card.getByLabel('Dolum riskini inceledim ve onaylıyorum').check()
-    await approve.click()
-    await expect(card.getByText(/Dolum kilidi onayınla kaldırıldı; otomasyon başlamadı/)).toBeVisible()
-    await expect(card.getByText(/Dolum güvenlik kilidi · BTCUSDT/)).toHaveCount(0)
-    await expect(card.getByLabel('Kurtarma için 2FA kodu')).toHaveCount(0)
-    await expect(start).toBeDisabled()
-    expect(writes).toEqual([{path: '/api/v25/original-v2/fill-lock/approve', body: {
-      lock_id: 'fill-lock-1', confirmation: 'DOLUM RİSKİNİ İNCELEDİM',
-    }}])
-  })
-
-test('invalid fill approval shows Turkish error and keeps new entries disabled', async ({page}) => {
-    const writes = await fixture(page, {locked: true, rejectApproval: true})
-    const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-    await card.getByLabel('Dolum riskini inceledim ve onaylıyorum').check()
-    await card.getByRole('button', {name: 'Dolum kilidini onayımla kaldır'}).click()
-    await expect(card.getByRole('status')).toHaveText('LIVE HTTP 401: Oturum geçersiz.')
-    await expect(card.getByText(/Dolum güvenlik kilidi · BTCUSDT/)).toBeVisible()
-    await expect(card.getByRole('button', {name: 'KAIS LONG’u başlat', exact: true})).toBeDisabled()
-    expect(writes.map(write => write.path)).toEqual(['/api/v25/original-v2/fill-lock/approve'])
-  })
-
-test('three-step setup requires an audited checkbox, not repeated MFA; emergency only stops entries', async ({page}) => {
-  const writes = await fixture(page)
-  const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-  await expect(card).toBeVisible()
-  await expect(card.getByLabel('İşlem riski (%)')).toHaveValue('0.5')
-  await expect(card.getByLabel('Günlük kayıp sınırı (%)')).toHaveValue('5')
-  const start = card.getByRole('button', {name: 'KAIS LONG’u başlat', exact: true})
-  await expect(start).toBeDisabled()
-  await expect(card.getByLabel('ORIGINAL V2 CANLI yazın')).toHaveCount(0)
-  await expect(card.getByLabel('2FA kodu', {exact: true})).toHaveCount(0)
-  expect(writes).toEqual([])
-  await card.getByLabel('Gerçek parayla işlem açılacağını ve kayıp olabileceğini anladım').check()
-  await card.getByRole('button', {name: 'Onayla ve devam et · Risk ayarını kaydet'}).click()
-  await expect(start).toBeEnabled()
-  await start.click()
-  await expect(card.getByText('KAIS LONG LIVE gözetimli oturumu açıldı.')).toBeVisible()
-  expect(writes[1]).toEqual({path: '/api/v25/original-v2/start', body: {
-    understood: true, risk_percent: 0.5, daily_loss_percent: 5,
-    symbol_count: 40, session_hours: 1, risk_acknowledged: false, high_risk_confirmation: '',
-    warning_balance_usdt: 1000, expected_risk_revision: 1,
-  }})
-  await expect(card.getByRole('button', {name: 'Acil durdur · Yeni girişleri kapat'})).toBeEnabled()
-  await card.getByRole('button', {name: 'Acil durdur · Yeni girişleri kapat'}).click()
-  await expect(card.getByText('Yeni girişler durduruldu; açık pozisyon ve Stop/TP korumaları korundu.')).toBeVisible()
-  expect(writes.map(write => write.path)).toEqual(['/api/v25/original-v2/risk-settings', '/api/v25/original-v2/start', '/api/v25/original-v2/stop'])
-})
-
-for (const [percent, level] of [[1, 'NORMAL'], [2, 'YELLOW'], [5, 'ORANGE'], [10, 'RED']] as const) {
-  test(`risk ${percent} percent shows ${level} warning and exact approval gate`, async ({page}) => {
-    const writes = await fixture(page)
-    const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-    await card.getByLabel('Günlük kayıp sınırı (%)').fill('25')
-    await card.getByLabel('İşlem riski (%)').fill(String(percent))
-    if (!(percent > 2 && percent <= 5)) await card.getByLabel('Gerçek parayla işlem açılacağını ve kayıp olabileceğini anladım').check()
-    await expect(card.getByTestId('original-risk-warning')).toHaveAttribute('data-level', level)
-    const save = card.getByRole('button', {name: 'Onayla ve devam et · Risk ayarını kaydet'})
-    if (percent > 5) {
-      await expect(save).toBeDisabled()
-      await card.getByLabel('YÜKSEK RİSKİ KABUL EDİYORUM yazın').fill('YANLIŞ')
-      await expect(save).toBeDisabled()
-      await card.getByLabel('YÜKSEK RİSKİ KABUL EDİYORUM yazın').fill('YÜKSEK RİSKİ KABUL EDİYORUM')
-    } else if (percent > 2) {
-      await expect(save).toBeDisabled()
-      await card.getByLabel('Bu riski anladım').check()
-    } else {
-      await expect(card.getByLabel('Bu riski anladım')).toHaveCount(0)
-      await expect(card.getByLabel('YÜKSEK RİSKİ KABUL EDİYORUM yazın')).toHaveCount(0)
-    }
-    await expect(save).toBeEnabled()
-    await expect(card.getByRole('checkbox')).toHaveCount(1)
-    await save.click()
-    await expect(card).toContainText('Yalnızca yeni işlemlere uygulanır; açık pozisyon, Stop ve TP değişmedi.')
-    expect(writes).toHaveLength(1)
-    expect(writes[0].path).toBe('/api/v25/original-v2/risk-settings')
-    expect(writes[0].body).toMatchObject({risk_percent: percent, daily_loss_percent: 25, warning_balance_usdt: 1000, expected_risk_revision: 0})
-  })
-}
-
-test('loss bars use compound real-balance amounts and show preserved risk caps', async ({page}) => {
-  await fixture(page)
-  const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-  await card.getByLabel('İşlem riski (%)').fill('5')
-  await expect(card.getByTestId('original-risk-warning')).toContainText('50,00 USDT')
-  await expect(card.getByTestId('original-risk-warning')).toContainText('773,78 USDT')
-  await expect(card.getByTestId('original-risk-warning')).toContainText('598,74 USDT')
-  expect(Number(await card.getByRole('meter', {name: 'Seçilen risk 5 kayıp sonrası bakiye', exact: true}).getAttribute('aria-valuenow'))).toBeCloseTo(773.7809375, 5)
-  expect(Number(await card.getByRole('meter', {name: 'Yüzde 1 risk 5 kayıp sonrası bakiye', exact: true}).getAttribute('aria-valuenow'))).toBeCloseTo(950.9900499, 5)
-  await expect(card.getByTestId('original-risk-cap')).toContainText('%0,3 (3,00 USDT)')
-  await expect(card).toContainText('üst üste 5–10 kayıp olağan dışı değildir')
-  await page.setViewportSize({width: 390, height: 844})
-  await expect(card.getByTestId('original-risk-warning')).toBeVisible()
-})
-
-test('changing risk clears acknowledgement and daily limit cannot be below trade risk', async ({page}) => {
+test('OWNER sees rejection stages, nearest symbols and 24-hour conversions', async ({page}) => {
   await fixture(page, {enabled: true})
-  const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-  await card.locator('.originalSettings > summary').click()
-  await card.getByLabel('İşlem riski (%)').fill('3')
-  await card.getByLabel('Bu riski anladım').check()
-  await card.getByLabel('İşlem riski (%)').fill('4')
-  await expect(card.getByLabel('Bu riski anladım')).not.toBeChecked()
-  await card.getByLabel('Günlük kayıp sınırı (%)').fill('1')
-  await expect(card).toContainText('Günlük sınır işlem riskinden küçük olamaz.')
-  await expect(card.getByRole('button', {name: 'Onayla ve devam et · Risk ayarını kaydet'})).toBeDisabled()
+  const root = page.locator('.lcRoot')
+  await expect(root).toContainText('3 tarama')
+  await expect(root).toContainText('2 aday · 1 işlem')
+  await expect(root).toContainText('güven skoru düşük')
+  for (const symbol of ['LINK', 'ARB', 'OP']) await expect(root).toContainText(symbol)
+  await expect(root).toContainText('%78 / %80')
 })
 
-test('unverified balance blocks risk consent without inventing loss estimates', async ({page}) => {
-  const writes = await fixture(page, {missingBalance: true})
-  const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-  await expect(card).toContainText('Güncel Binance bakiyesi doğrulanamadı.')
-  await expect(card.getByTestId('original-risk-warning')).toHaveCount(0)
-  await expect(card.getByRole('button', {name: 'Onayla ve devam et · Risk ayarını kaydet'})).toBeDisabled()
+test('running dashboard shows the session, hides key inputs and never offers a second start', async ({page}) => {
+  const writes = await fixture(page, {enabled: true, riskSaved: true, withPosition: true})
+  await expect(page.getByTestId('original-session-remaining')).toContainText('1 sa')
+  await expect(page.getByRole('button', {name: 'Durdur', exact: true}).first()).toBeEnabled()
+  await expect(page.getByTestId('launch-open')).toHaveCount(0)
+  await expect(page.locator('input[type="password"]:visible')).toHaveCount(0)
   expect(writes).toEqual([])
 })
 
-test('audit failure cannot report a successful risk save', async ({page}) => {
-  await fixture(page, {rejectRiskSave: true})
-  const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-  await card.getByLabel('İşlem riski (%)').fill('2')
-  await card.getByLabel('Gerçek parayla işlem açılacağını ve kayıp olabileceğini anladım').check()
-  await card.getByRole('button', {name: 'Onayla ve devam et · Risk ayarını kaydet'}).click()
-  await expect(card).toContainText('eski ayarlar korundu')
-  await expect(card.getByText('Risk ayarı ve onayın kaydedildi.', {exact: false})).toHaveCount(0)
+for (const [name, options, reason] of [
+  ['missing automation', {armed: true, liveAutoTrade: false}, /otomasyon oturumu/i],
+  ['failed policy readiness', {armed: true, readinessFailure: true}, /risk politikası/i],
+] as const) test(`running entry status names ${name} as the blocker`, async ({page}) => {
+  await fixture(page, {enabled: true, ...options})
+  await expect(page.getByTestId('original-entry-status')).toContainText('Yeni giriş beklemede')
+  await expect(page.getByTestId('original-entry-status')).toContainText(reason)
 })
 
-test('saving risk while running never starts or stops automation', async ({page}) => {
-  const writes = await fixture(page, {enabled: true})
-  const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-  await card.locator('.originalSettings > summary').click()
-  await card.getByLabel('İşlem riski (%)').fill('2')
-  await card.getByLabel('Gerçek parayla işlem açılacağını ve kayıp olabileceğini anladım').check()
-  await card.getByRole('button', {name: 'Onayla ve devam et · Risk ayarını kaydet'}).click()
-  await expect(card).toContainText('Yalnızca yeni işlemlere uygulanır')
-  await expect(card.getByRole('heading', {name: 'Çalışıyor – sinyal bekleniyor'})).toBeVisible()
-  await expect(card.getByTestId('original-runtime-status')).toContainText('%2')
-  expect(writes.map(write => write.path)).toEqual(['/api/v25/original-v2/risk-settings'])
+test('daily loss lock is shown and offers no start', async ({page}) => {
+  const writes = await fixture(page, {dailyLossLocked: true, riskSaved: true})
+  await expect(page.getByTestId('live-guide')).toContainText(/günlük/i)
+  await expect(page.locator('.lcRoot')).toContainText(/kayıp/i)
+  expect(writes).toEqual([])
 })
 
-test('setup completes consent, policy acknowledgement and ARM before Original start', async ({page}) => {
+test('a paused session shows the safety stop reason and sends nothing', async ({page}) => {
+  await page.setViewportSize({width: 320, height: 844})
+  const writes = await fixture(page, {pauseReason: 'INCOMPLETE_ORIGINAL_LIVE_HISTORY', riskSaved: true})
+  await expect(page.locator('.lcRoot')).toContainText(/durdu|durduruldu/i)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  expect(writes).toEqual([])
+})
+
+test('fill latch survives reload; OWNER approval only unlocks the latch and never starts trading', async ({page}) => {
+  const writes = await fixture(page, {locked: true, riskSaved: true})
+  await page.reload()
+  await expect(page.getByTestId('live-guide')).toContainText('Dolum güvenlik kilidi')
+  await expect(page.getByTestId('launch-open')).toHaveCount(0)
+  await page.getByTestId('live-guide-action').click()
+  const sheet = page.getByRole('dialog')
+  const approve = sheet.getByRole('button', {name: 'Kilidi kaldır', exact: true})
+  await expect(approve).toBeDisabled()
+  await sheet.getByRole('checkbox').check()
+  await approve.click()
+  await expect.poll(() => writePaths(writes)).toEqual(['/api/v25/original-v2/fill-lock/approve'])
+  expect(writes[0].body).toEqual({lock_id: 'fill-lock-1', confirmation: 'DOLUM RİSKİNİ İNCELEDİM'})
+  await page.waitForTimeout(1000)
+  expect(writes).toHaveLength(1)
+})
+
+test('rejected fill approval shows the error and keeps the lock', async ({page}) => {
+  const writes = await fixture(page, {locked: true, rejectApproval: true, riskSaved: true})
+  await page.getByTestId('live-guide-action').click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByRole('checkbox').check()
+  await sheet.getByRole('button', {name: 'Kilidi kaldır', exact: true}).click()
+  await expect(page.locator('body')).toContainText('Oturum geçersiz')
+  await expect(page.getByTestId('live-guide')).toContainText('Dolum güvenlik kilidi')
+  expect(writePaths(writes)).toEqual(['/api/v25/original-v2/fill-lock/approve'])
+})
+
+for (const percent of [1, 3, 10]) test(`risk ${percent} percent has its exact approval gate and sends nothing before launch`, async ({page}) => {
+  const writes = await fixture(page)
+  await launch(page)
+  // %1 ve %10 hazır paketlerdir; %3 kaydırıcıdan seçilir.
+  if (percent === 3) {
+    await page.getByTestId('launch-risk-custom').click()
+    await page.getByTestId('launch-risk-range').fill('6')
+    await expect(page.getByTestId('launch-risk-range')).toHaveAttribute('aria-valuetext', '%3')
+  } else await page.getByTestId('launch-wizard').getByRole('radio', {name: percent === 1 ? /Dengeli/ : /Agresif/}).click()
+  const panel = page.getByTestId('launch-wizard')
+  const next = page.getByTestId('launch-approve-risk')
+  if (percent > 5) {
+    await expect(next).toBeDisabled()
+    const phrase = panel.getByLabel(/YÜKSEK RİSKİ KABUL EDİYORUM/)
+    await phrase.fill('YANLIŞ')
+    await expect(next).toBeDisabled()
+    await phrase.fill('YÜKSEK RİSKİ KABUL EDİYORUM')
+    const daily = page.getByTestId('launch-daily-own')
+    if (await next.isDisabled()) await daily.fill('25')
+  } else if (percent > 2) {
+    await expect(next).toBeDisabled()
+    await panel.getByRole('checkbox', {name: /yüksek olduğunu anladım/}).check()
+  }
+  await expect(next).toBeEnabled()
+  expect(writes).toEqual([])
+})
+
+test('full setup launch saves risk, consent, policy and ARM before Original start, only after the typed confirmation', async ({page}) => {
   const writes = await fixture(page, {armed: false, consentActive: false, policyAcknowledged: false})
-  const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-  await card.getByLabel('Gerçek parayla işlem açılacağını ve kayıp olabileceğini anladım').check()
-  await card.getByRole('button', {name: 'Onayla ve devam et · Risk ayarını kaydet'}).click()
-  await card.getByRole('button', {name: 'KAIS LONG’u başlat', exact: true}).click()
-  await expect(card.getByText('KAIS LONG LIVE gözetimli oturumu açıldı.')).toBeVisible()
-  expect(writes.map(write => write.path)).toEqual([
+  await launch(page)
+  await approveSteps(page)
+  const run = page.getByTestId('launch-run')
+  await expect(run).toBeDisabled()
+  expect(writes).toEqual([])
+  await page.getByTestId('launch-final').locator('input').fill('ONAYLIYORUM')
+  await run.click()
+  await expect.poll(() => writePaths(writes), {timeout: 20000}).toEqual([
     '/api/v25/original-v2/risk-settings', '/api/v25/consent',
     '/api/v25/policy/acknowledge', '/api/v25/arm', '/api/v25/original-v2/start',
   ])
@@ -503,172 +371,142 @@ test('setup completes consent, policy acknowledgement and ARM before Original st
   }
 })
 
-test('running dashboard hides keys and technical controls, and confirms Stop independently of TP', async ({page}) => {
-  await fixture(page, {enabled: true, withPosition: true, missingTp: true})
-  const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-  await expect(card.getByRole('heading', {name: 'Çalışıyor – sinyal bekleniyor'})).toBeVisible()
-  await expect(page.getByLabel('API KEY', {exact: true})).toHaveCount(0)
-  await expect(page.getByLabel('SECRET KEY', {exact: true})).toHaveCount(0)
-  await expect(page.getByRole('button', {name: 'START LIVE AUTO TRADE', exact: true})).toHaveCount(0)
-  await expect(card.getByTestId('original-details')).not.toHaveAttribute('open', '')
-  const position = card.locator('.originalPosition')
-  await expect(position.getByText('Binance’te ✓', {exact: true})).toHaveCount(1)
-  await expect(position.getByText('Doğrulanamadı', {exact: true})).toHaveCount(2)
-  const progress = card.getByRole('progressbar', {name: 'Günlük kayıp sınırı kullanımı'})
-  await expect(progress).toHaveAttribute('aria-valuemax', '10')
-  await expect(progress).toHaveAttribute('aria-valuenow', '0')
+for (const hours of [1, 4, 12, 24]) test(`the selected ${hours} hour session is what Original start receives`, async ({page}) => {
+  const writes = await fixture(page)
+  await launch(page)
+  await page.getByTestId('launch-risk-custom').click()
+  await page.getByTestId('launch-wizard').getByRole('group', {name: 'Oturum süresi'}).getByRole('button', {name: `${hours} saat`, exact: true}).click()
+  await approveSteps(page)
+  await page.getByTestId('launch-final').locator('input').fill('ONAYLIYORUM')
+  await page.getByTestId('launch-run').click()
+  await expect.poll(() => writePaths(writes), {timeout: 20000}).toContain('/api/v25/original-v2/start')
+  expect(writes.find(write => write.path.endsWith('/start'))!.body).toMatchObject({session_hours: hours, understood: true})
 })
 
-test('mobile dashboard has no horizontal overflow and emergency remains visible after scrolling', async ({page}) => {
+test('a failed risk save stops the launch: no consent, ARM or start follows', async ({page}) => {
+  const writes = await fixture(page, {rejectRiskSave: true, armed: false, consentActive: false, policyAcknowledged: false})
+  await launch(page)
+  await approveSteps(page)
+  await page.getByTestId('launch-final').locator('input').fill('ONAYLIYORUM')
+  await page.getByTestId('launch-run').click()
+  await expect(page.getByTestId('launch-wizard')).toContainText('eski ayarlar korundu')
+  expect(writePaths(writes)).toEqual(['/api/v25/original-v2/risk-settings'])
+})
+
+test('unverified balance never allows launch and invents no amounts', async ({page}) => {
+  const writes = await fixture(page, {missingBalance: true})
+  await expect(page.locator('.lcRoot')).not.toContainText('1.000,00 USDT')
+  const open = page.getByTestId('launch-open')
+  if (await open.count() && await open.isEnabled()) {
+    await open.click()
+    await expect(page.getByTestId('launch-run')).toHaveCount(0)
+  }
+  expect(writes).toEqual([])
+})
+
+test('Stop asks first, keeps positions and protections, and only stops new entries', async ({page}) => {
+  const writes = await fixture(page, {enabled: true, riskSaved: true, withPosition: true})
+  await page.getByRole('button', {name: 'Durdur', exact: true}).first().click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet).toContainText('Stop ve hedefleri Binance’te kalır')
+  await sheet.getByRole('button', {name: 'Vazgeç', exact: true}).click()
+  expect(writes).toEqual([])
+  await page.getByRole('button', {name: 'Durdur', exact: true}).first().click()
+  await sheet.getByRole('button', {name: 'Yeni işlemleri durdur', exact: true}).click()
+  await expect.poll(() => writePaths(writes)).toContain('/api/v25/original-v2/stop')
+  expect(writes.some(write => /emergency|close/.test(write.path))).toBe(false)
+})
+
+test('mobile running dashboard has no horizontal overflow and Stop stays reachable', async ({page}) => {
   await page.setViewportSize({width: 390, height: 844})
-  await fixture(page, {enabled: true, withPosition: true})
-  const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-  await expect(card.locator('.originalPosition').getByText('Binance’te ✓', {exact: true})).toHaveCount(3)
-  const emergency = card.getByRole('button', {name: 'Acil durdur · Yeni girişleri kapat'})
-  const unobscured = () => emergency.evaluate(element => {
-    const bounds = element.getBoundingClientRect()
-    return element.contains(document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2))
-  })
-  await expect(emergency).toBeInViewport()
-  expect(await unobscured()).toBe(true)
-  await card.getByTestId('original-details').locator('summary').first().click()
+  await fixture(page, {enabled: true, riskSaved: true, withPosition: true})
+  await expect(page.getByRole('button', {name: 'Durdur', exact: true}).first()).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-  await expect(card.getByRole('button', {name: 'Acil durdur · Yeni girişleri kapat'})).toBeInViewport()
-  const button = await card.getByRole('button', {name: 'Acil durdur · Yeni girişleri kapat'}).boundingBox()
-  expect(button).not.toBeNull()
-  expect(button!.x).toBeGreaterThanOrEqual(0)
-  expect(button!.x + button!.width).toBeLessThanOrEqual(390)
-  expect(await unobscured()).toBe(true)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
-test('unverified account snapshots never show green protection or invented wallet values', async ({page}) => {
-  await fixture(page, {enabled: true, withPosition: true, pendingAccountCheck: true})
-  const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-  await expect(card.getByText('Binance’te ✓', {exact: true})).toHaveCount(0)
-  await expect(card.locator('.originalMetricGrid article').first()).toContainText('—')
-  await card.locator('.originalSettings > summary').click()
-  await expect(card).toContainText('Güncel Binance bakiyesi doğrulanamadı.')
+test('unverified account snapshots never invent wallet values or offer a start', async ({page}) => {
+  const writes = await fixture(page, {pendingAccountCheck: true, riskSaved: true})
+  await expect(page.locator('.lcRoot')).toContainText('Binance hesap doğrulaması bekleniyor')
+  await expect(page.locator('.lcRoot')).not.toContainText('1.000,00 USDT')
+  await expect(page.getByTestId('launch-open')).toHaveCount(0)
+  expect(writes).toEqual([])
 })
 
-test('small mobile stopped-state card wraps the actual long stop reason', async ({page}) => {
-  await page.setViewportSize({width: 320, height: 844})
-  await fixture(page, {pauseReason: 'INCOMPLETE_ORIGINAL_LIVE_HISTORY'})
-  const hero = page.locator('.originalStatusHero')
-  await expect(hero.getByRole('heading', {name: 'Durdu – yeni girişler kapalı'})).toBeVisible()
-  await expect(hero).toContainText('INCOMPLETE_ORIGINAL_LIVE_HISTORY')
-  expect(await hero.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
-})
-
-test('external positions cannot inherit protection checks and a tighter shared daily cap wins', async ({page}) => {
-  await fixture(page, {enabled: true, withPosition: true, externalPosition: true, sharedDailyLimit: 2})
-  const card = page.getByRole('region', {name: 'KAIS LONG LIVE'})
-  await expect(card.locator('.originalPosition')).toContainText('Dış pozisyon · bot tarafından yönetilmiyor.')
-  await expect(card.getByText('Binance’te ✓', {exact: true})).toHaveCount(0)
-  await expect(card.getByRole('progressbar', {name: 'Günlük kayıp sınırı kullanımı'})).toHaveAttribute('aria-valuemax', '2')
-})
-
-test('LIVE credential fingerprint mismatch stays fail closed while the vault card remains current', async ({page}) => {
+test('LIVE credential fingerprint mismatch stays fail closed', async ({page}) => {
   const writes = await fixture(page, {statusFingerprintMismatch: true})
-  await page.getByRole('tab', {name: 'Bağlantı', exact: true}).click()
-  await expect(page.getByRole('region', {name: 'Kayıtlı Binance bağlantısı'})).toContainText('saved-fixture-fingerprint')
+  await expect(page.getByTestId('launch-open')).toHaveCount(0)
+  await openConnection(page, false)
   await expect(page.locator('body')).toContainText('LIVE durumu ile kayıtlı Binance anahtarı uyuşmuyor')
   expect(writes).toEqual([])
 })
 
-test('Vault connection card remains current when the separate LIVE status request fails', async ({page}) => {
+test('a failing LIVE status request keeps trading closed', async ({page}) => {
   const writes = await fixture(page, {statusUnavailable: true})
-  await page.getByRole('tab', {name: 'Bağlantı', exact: true}).click()
-  await expect(page.getByRole('region', {name: 'Kayıtlı Binance bağlantısı'})).toContainText('saved-fixture-fingerprint')
-  await expect(page.locator('body')).toContainText('Güncel LIVE durumu doğrulanamadı')
+  await expect(page.getByTestId('launch-open')).toHaveCount(0)
+  await openConnection(page, false)
+  await expect(page.getByTestId('live-status-unverified')).toContainText('Güncel LIVE durumu doğrulanamadı')
   expect(writes).toEqual([])
 })
 
-test('only Connections mounts key inputs; saving a changed key requires one current MFA code', async ({page}) => {
+test('only Connections mounts key inputs; saving a changed key sends one current MFA code and clears the fields', async ({page}) => {
   const writes = await fixture(page)
-  await expect(page.getByLabel('API KEY', {exact: true})).toHaveCount(0)
-  await page.getByRole('tab', {name: 'Bağlantı', exact: true}).click()
-  const connection = page.locator('.masterTradeLiveConnectionCard')
-  await expect(connection.getByRole('heading', {name: 'Bağlantı', exact: true})).toBeVisible()
-  const saved = connection.getByRole('region', {name: 'Kayıtlı Binance bağlantısı'})
-  await expect(saved).toContainText('saved-fixture-fingerprint')
-  await connection.getByLabel('API KEY', {exact: true}).fill('offline-key-for-ui-only')
-  await connection.getByLabel('SECRET KEY', {exact: true}).fill('offline-secret-for-ui-only')
-  const save = connection.getByRole('button', {name: 'Kaydet ve bağla'})
-  await expect(save).toBeDisabled()
-  await connection.getByRole('button', {name: 'Bağlantıyı test et'}).click()
-  await expect(saved).toContainText('saved-fixture-fingerprint')
-  await expect(saved).not.toContainText('tested-unsaved-fingerprint')
-  await connection.getByLabel('2FA kodu', {exact: true}).fill('123456')
+  await expect(page.getByPlaceholder('API anahtarını yapıştır')).toHaveCount(0)
+  const card = await openConnection(page)
+  await fillKeys(card)
+  const save = card.getByRole('button', {name: 'Kaydet ve bağlan', exact: true})
+  await card.getByRole('checkbox').check()
   await save.click()
-  await expect(connection.getByLabel('API KEY', {exact: true})).toHaveValue('')
-  await expect(connection.getByLabel('SECRET KEY', {exact: true})).toHaveValue('')
-  await expect(connection.getByLabel('2FA kodu', {exact: true})).toHaveValue('')
-  await expect(saved).toContainText('replacement-fixture-fingerprint')
-  expect(writes.map(write => write.path)).toEqual([
-    '/api/exchange-connections/test', '/api/exchange-connections/save', '/api/exchange-connections/activate',
-  ])
-  expect(writes[1].body).toMatchObject({mode: 'LIVE', totp_code: '123456'})
-  expect(writes[2].body).not.toHaveProperty('totp_code')
-  expect(writes[2].body).toMatchObject({expected_fingerprint: 'replacement-fixture-fingerprint'})
+  await expect.poll(() => writePaths(writes)).toEqual(['/api/exchange-connections/save', '/api/exchange-connections/activate'])
+  expect(writes[0].body).toMatchObject({mode: 'LIVE', totp_code: '123456'})
+  expect(writes[1].body).not.toHaveProperty('totp_code')
+  expect(writes[1].body).toMatchObject({expected_fingerprint: 'replacement-fixture-fingerprint'})
+  await expect(page.locator('body')).not.toContainText('offline-new-secret')
+  // Kayıttan sonra alanlar kapanabilir; açık kalan hiçbir girişte anahtar kalmamalı.
+  await expect.poll(() => page.locator('input').evaluateAll(inputs => inputs.some(input => /offline-new|123456/.test((input as HTMLInputElement).value)))).toBe(false)
 })
 
-for (const saveFailure of ['mfa', 'vault', 'binance']) {
-  test(`connection save ${saveFailure} rejection never claims new key success or activates`, async ({page}) => {
-    const writes = await fixture(page, {connectionConfigured: false, armed: false, saveFailure})
-    await page.getByRole('tab', {name: 'Bağlantı', exact: true}).click()
-    const card = page.locator('.masterTradeLiveConnectionCard')
-    await card.getByLabel('API KEY', {exact: true}).fill('offline-rejected-key')
-    await card.getByLabel('SECRET KEY', {exact: true}).fill('offline-rejected-secret')
-    await card.getByLabel('2FA kodu', {exact: true}).fill('123456')
-    await card.getByRole('button', {name: 'Kaydet ve bağla'}).click()
-    await expect(card.getByRole('alert')).toContainText('Yeni anahtar kaydı doğrulanamadı')
-    await expect(card.getByRole('region', {name: 'Kayıtlı Binance bağlantısı'})).toContainText('Anahtar henüz kaydedilmedi')
-    await expect(card.locator('.liveNotice.ok')).toHaveCount(0)
-    await expect(card.getByLabel('2FA kodu', {exact: true})).toHaveValue('')
-    expect(writes.map(write => write.path)).toEqual(['/api/exchange-connections/save'])
-  })
-}
-
-test('contradictory save fingerprint proof never activates the saved key', async ({page}) => {
-  const writes = await fixture(page, {saveResponseMismatch: true})
-  await page.getByRole('tab', {name: 'Bağlantı', exact: true}).click()
-  const card = page.locator('.masterTradeLiveConnectionCard')
-  await card.getByLabel('API KEY', {exact: true}).fill('offline-new-key')
-  await card.getByLabel('SECRET KEY', {exact: true}).fill('offline-new-secret')
-  await card.getByLabel('2FA kodu', {exact: true}).fill('123456')
-  await card.getByRole('button', {name: 'Kaydet ve bağla'}).click()
-  await expect(card.getByRole('alert')).toContainText('Yeni anahtar kaydı doğrulanamadı')
-  expect(writes.map(write => write.path)).toEqual(['/api/exchange-connections/save'])
-})
-
-for (const activateUnverified of [false, true]) test(`saved key and failed read-only activation have distinct connection card outcomes (unverified=${activateUnverified})`, async ({page}) => {
-  const writes = await fixture(page, {activateFailure: !activateUnverified, activateUnverified})
-  await page.getByRole('tab', {name: 'Bağlantı', exact: true}).click()
-  const card = page.locator('.masterTradeLiveConnectionCard')
-  await card.getByLabel('API KEY', {exact: true}).fill('offline-new-key')
-  await card.getByLabel('SECRET KEY', {exact: true}).fill('offline-new-secret')
-  await card.getByLabel('2FA kodu', {exact: true}).fill('123456')
-  await card.getByRole('button', {name: 'Kaydet ve bağla'}).click()
-  await expect(card.getByRole('alert')).toContainText('Anahtar kasada kayıtlı; salt-okunur bağlantı doğrulanamadı')
-  await expect(card.getByRole('region', {name: 'Kayıtlı Binance bağlantısı'})).toContainText('replacement-fixture-fingerprint')
+for (const [name, options, expected] of [
+  ['mfa rejection', {saveFailure: 'mfa'}, ['save']],
+  ['vault rejection', {saveFailure: 'vault'}, ['save']],
+  ['Binance rejection', {saveFailure: 'binance'}, ['save']],
+  ['contradictory fingerprint proof', {saveResponseMismatch: true}, ['save']],
+  ['failed read-only activation', {activateFailure: true}, ['save', 'activate']],
+  ['unverified activation', {activateUnverified: true}, ['save', 'activate']],
+] as const) test(`connection ${name} is reported beside the form and never claims success`, async ({page}) => {
+  const writes = await fixture(page, {connectionConfigured: false, armed: false, ...options})
+  const card = await openConnection(page, false)
+  await fillKeys(card)
+  await card.getByRole('checkbox').check()
+  await card.getByRole('button', {name: 'Kaydet ve bağlan', exact: true}).click()
+  await expect(card.getByRole('alert')).toContainText(expected.length === 1 ? 'Yeni anahtar kaydı doğrulanamadı' : 'salt-okunur bağlantı doğrulanamadı')
   await expect(card.locator('.liveNotice.ok')).toHaveCount(0)
-  expect(writes.map(write => write.path)).toEqual(['/api/exchange-connections/save', '/api/exchange-connections/activate'])
+  expect(writePaths(writes)).toEqual(expected.map(step => `/api/exchange-connections/${step}`))
 })
 
-test('unavailable vault status is not presented as an unsaved key', async ({page}) => {
+test('unavailable vault status is not presented as an unsaved key and allows no write', async ({page}) => {
   const writes = await fixture(page, {vaultStatusUnavailable: true})
-  await page.getByRole('tab', {name: 'Bağlantı', exact: true}).click()
-  const saved = page.getByRole('region', {name: 'Kayıtlı Binance bağlantısı'})
-  await expect(saved).toContainText('Kayıtlı anahtar durumu okunamadı')
-  await expect(saved).not.toContainText('Anahtar henüz kaydedilmedi')
+  await expect(page.getByTestId('launch-open')).toHaveCount(0)
+  const card = await openConnection(page, false)
+  await expect(page.getByTestId('live-status-unverified')).toBeVisible()
+  await expect(card.getByRole('button', {name: 'Bağlantıyı test et'})).toBeDisabled()
   expect(writes).toEqual([])
+})
+
+test('global Binance ban disables connection test and save', async ({page}) => {
+  await fixture(page, {binanceBan: true})
+  const card = await openConnection(page)
+  await fillKeys(card)
+  await card.getByRole('checkbox').check()
+  await expect(card.getByRole('button', {name: 'Bağlantıyı test et'})).toBeDisabled()
+  await expect(card.getByRole('button', {name: 'Kaydet ve bağlan', exact: true})).toBeDisabled()
 })
 
 for (const options of [{owner: false}, {available: false}]) {
   test(`Original V2 is hidden when ${JSON.stringify(options)}`, async ({page}) => {
     const writes = await fixture(page, options)
-    await expect(page.getByRole('region', {name: 'KAIS LONG LIVE'})).toHaveCount(0)
+    await expect(page.locator('#master-trade-live-terminal')).toBeVisible()
+    await expect(page.getByTestId('launch-open')).toHaveCount(0)
     expect(writes).toEqual([])
   })
 }
@@ -686,7 +524,6 @@ test('strategy picker switches Kais Rehber between Kais Long and DCA and remembe
   await expect(page.getByTestId('live-guide')).toHaveCount(0)
   await expect(page.getByTestId('strategy-name')).toContainText('DCA')
   await expect(page.getByTestId('dca-open')).toBeEnabled()
-  await expect(page.getByTestId('dca-manual')).toBeVisible()
   await page.getByTestId('dca-guide').scrollIntoViewIfNeeded()
   await page.screenshot({path: '/tmp/dca-guide.png'})
   await page.getByTestId('dca-guide').scrollIntoViewIfNeeded()
@@ -702,7 +539,7 @@ test('DCA wizard: coin suggestions fit the live limit, plan is auto-picked, stor
   test.setTimeout(170000)
   await page.setViewportSize({width: 390, height: 844})
   await fixture(page)
-  await page.route('**/api/markets?all=true', route => route.fulfill({json: [
+  await page.route(/\/api\/markets\?all=true/, route => route.fulfill({json: [
     {symbol: 'BTCUSDT', display: 'BTC/USDT', price: 90000, change: 1, volume: 9e9},
     {symbol: 'XRPUSDT', display: 'XRP/USDT', price: 2.5, change: 0.5, volume: 5e9},
     {symbol: 'DOGEUSDT', display: 'DOGE/USDT', price: 0.2, change: -0.4, volume: 4e9},

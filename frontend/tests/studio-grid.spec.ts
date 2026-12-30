@@ -40,7 +40,7 @@ async function prepare(page: Page, seed: Partial<Mock> = {}, size = {width: 844,
   await mockAssistant(page)
   const user = {id: 'studio-member', email: 'member@example.test', display_name: 'Studio Member', role: 'OWNER', active: true, email_verified: true}
   await page.route('**/api/v22/{profile,session}', route => route.fulfill({json: {user, access: {canAccessMasterTrade: true, isPremium: true}}}))
-  await page.route('**/api/v25/status', route => route.fulfill({json: {
+  await page.route('**/api/v25/status{,?*}', route => route.fulfill({json: {
     connected: true, real_trading_locked: false, armed: true, execution_state: 'READY', live_auto_trade: false, recovery_ready: true,
     credentials: {configured: true, fingerprint: 'ABCDEF'}, readiness: {ready: true, gates: [{key: 'risk', passed: true}]}, authorization: {valid: true}, consent: {active: true}, policy_acknowledged: true,
     policy: {max_margin_per_trade: 300, max_leverage: 10, max_loss_per_trade: 200}, account: {wallet_balance: 1000, available_balance: 900, margin_balance: 1000, unrealized_pnl: 0, positions: mock.positions, open_orders: []}, plans: [], events: [],
@@ -92,11 +92,20 @@ const inside = (box: {x: number; y: number; width: number; height: number}, size
   expect(box.x + box.width).toBeLessThanOrEqual(size.width + 0.5); expect(box.y + box.height).toBeLessThanOrEqual(size.height + 0.5)
 }
 const num = async (locator: Locator) => Number((await locator.inputValue()).replace(',', '.'))
+// Grid paneli üç adımlıdır: 1 yön ve aralık, 2 para ve risk, 3 onay (başlat düğmesi yalnız 3. adımda).
+const step = async (page: Page, n: 1 | 2 | 3) => { await panel(page).locator('.sgwSteps button').nth(n - 1).click() }
+// Kâr ve zarar koruması 2. adımda, "Gelişmiş koruma" altında kapalı durur.
+const openProtection = async (page: Page) => { await step(page, 2); await panel(page).locator('.sgwAdv summary').click() }
+const startButton = (page: Page) => panel(page).locator('.sqgFoot .sqtHold')
+// Testteki başsız tarayıcı fare/hover bildirmez; bu yüzden düğme "basılı tut" biçimindedir.
+const confirmStart = async (page: Page) => { await hold(page, startButton(page), 2000) }
 const ready = async (page: Page) => {
   await layer(page).locator('.sqgChip').click()
   await expect(panel(page)).toBeVisible()
   await expect(panel(page).locator('#sqg-upper')).toBeVisible()
-  await expect(panel(page).locator('.sqgFoot .sqtHold')).toBeEnabled({timeout: 10000})
+  await step(page, 3)
+  await expect(startButton(page)).toBeEnabled({timeout: 10000})
+  await step(page, 1)
 }
 
 test('Çip: sol altta, AL çubuğu ve araç çubuklarıyla çakışmaz; panel ekran içinde açılır ve Esc kapatır', async ({page}) => {
@@ -125,12 +134,12 @@ test('Nötr öneri: fiyat aralığın içinde, stoplar dışında; kısa basış
   const upper = await num(panel(page).locator('#sqg-upper')), lower = await num(panel(page).locator('#sqg-lower'))
   const stopUp = await num(panel(page).locator('#sqg-stop-up')), stop = await num(panel(page).locator('#sqg-stop'))
   expect(lower).toBeLessThan(p); expect(upper).toBeGreaterThan(p); expect(stop).toBeLessThan(lower); expect(stopUp).toBeGreaterThan(upper)
+  await step(page, 3)
   await expect(panel(page).locator('.sqgStats').first()).toContainText('USDT')
-  const start = panel(page).locator('.sqgFoot .sqtHold')
-  await hold(page, start, 300)
+  await hold(page, startButton(page), 300)
   await page.waitForTimeout(300)
   expect(mock.starts).toHaveLength(0)
-  await hold(page, start, 2000)
+  await confirmStart(page)
   await expect.poll(() => mock.starts.length, {timeout: 8000}).toBe(1)
   expect(mock.starts[0]).toMatchObject({symbol: 'BTCUSDT', direction: 'NEUTRAL', confirmation: 'CANLI GRID BAŞLAT', recycle: true, stop_upper: stopUp, stop, lower, upper})
   await expect(panel(page).locator('.sqgCard')).toHaveCount(1)
@@ -162,17 +171,22 @@ test('Haritadaki tutamak sürüklenir ve klavyeyle oynar; değer alanı güncell
 test('Geçersiz giriş engellenir: alt > üst, fiyat dışı aralık ve çok küçük kademe; başlat kapalı kalır', async ({page}) => {
   const mock = await prepare(page)
   await ready(page)
-  const start = panel(page).locator('.sqgFoot .sqtHold')
+  const start = startButton(page)
   await panel(page).locator('#sqg-lower').fill(String(price('BTCUSDT') * 2)); await panel(page).locator('#sqg-lower').blur()
+  await step(page, 3)
   await expect(panel(page).locator('.sqgChecks li[data-ok="false"]').first()).toBeVisible()
   await expect(start).toBeDisabled()
+  await step(page, 1)
   await panel(page).locator('.sqgPresets button').first().click() // öneri geri gelir
+  await step(page, 3)
   await expect(start).toBeEnabled()
-  await panel(page).locator('.sqgSeg button[data-mode="LONG"]').click()
+  await step(page, 1)
+  await panel(page).locator('.sgwModes button[data-mode="LONG"]').click()
   const stop = await num(panel(page).locator('#sqg-stop')), lower = await num(panel(page).locator('#sqg-lower')), upper = await num(panel(page).locator('#sqg-upper'))
   expect(stop).toBeLessThan(lower); expect(upper).toBeLessThan(price('BTCUSDT'))
   await expect(panel(page).locator('#sqg-stop-up')).toHaveCount(0)
   await panel(page).locator('#sqg-stop').fill(String(lower + 5)); await panel(page).locator('#sqg-stop').blur()
+  await step(page, 3)
   await expect(start).toBeDisabled()
   expect(mock.starts).toHaveLength(0)
 })
@@ -180,7 +194,8 @@ test('Geçersiz giriş engellenir: alt > üst, fiyat dışı aralık ve çok kü
 test('Sunucu reddederse hata görünür, grid oluşmaz; sonra düzelince başlar', async ({page}) => {
   const mock = await prepare(page, {startStatus: 409, startBody: {detail: 'En kötü zarar 9.00 USDT, tek işlem sınırı 3 USDT.'}})
   await ready(page)
-  await hold(page, panel(page).locator('.sqgFoot .sqtHold'), 2000)
+  await step(page, 3)
+  await confirmStart(page)
   await expect(panel(page).locator('.sqgError')).toContainText('tek işlem sınırı')
   await expect(panel(page).locator('.sqgTabs')).toContainText('Çalışan')
   expect(mock.grids).toHaveLength(0)
@@ -208,6 +223,7 @@ test('Açık pozisyon varsa o coinde grid başlatılamaz ve neden yazar', async 
   const entry = price('BTCUSDT')
   await prepare(page, {positions: [{symbol: 'BTCUSDT', direction: 'LONG', quantity: 0.01, entry_price: entry, mark_price: entry, unrealized_pnl: 0, leverage: 2, position_side: 'BOTH'}]})
   await layer(page).locator('.sqgChip').click()
+  await step(page, 3)
   await expect(panel(page).locator('.sqgChecks')).toContainText('açık pozisyon')
   await expect(panel(page).locator('.sqgFoot .sqtHold')).toBeDisabled()
 })
@@ -215,6 +231,7 @@ test('Açık pozisyon varsa o coinde grid başlatılamaz ve neden yazar', async 
 test('Canlı grid kapalıysa (bayrak) panel nedenini yazar ve başlatmaz', async ({page}) => {
   const mock = await prepare(page, {enabled: false})
   await layer(page).locator('.sqgChip').click()
+  await step(page, 3)
   await expect(panel(page).locator('.sqgChecks')).toContainText('henüz açılmadı')
   await expect(panel(page).locator('.sqgFoot .sqtHold')).toBeDisabled()
   expect(mock.starts).toHaveLength(0)
@@ -223,15 +240,17 @@ test('Canlı grid kapalıysa (bayrak) panel nedenini yazar ve başlatmaz', async
 test('Geçmişe göre deneme: kart görünür, tur ve net sonuç yazar; Oynaklık önayarı aralığı değiştirir', async ({page}) => {
   await prepare(page)
   await ready(page)
+  await step(page, 3)
   const back = panel(page).locator('.sqgBack')
   await back.scrollIntoViewIfNeeded()
   await expect(back).toContainText('Geçmişte nasıl çalışırdı')
   await expect(back).toContainText('Tamamlanan tur')
   await expect(back).toContainText('En büyük düşüş')
+  await step(page, 1)
   const before = await num(panel(page).locator('#sqg-upper'))
   await panel(page).locator('.sqgPresets button', {hasText: 'Oynaklık'}).click()
   await expect(panel(page).locator('.sqgPresets button', {hasText: 'Oynaklık'})).toHaveAttribute('aria-checked', 'true')
-  await expect(panel(page).locator('.sqgNote')).toContainText(/ATR|yeterli mum/)
+  await expect(panel(page).locator('.sgwSmartHead')).toContainText(/ATR|yeterli mum/)
   await expect.poll(() => num(panel(page).locator('#sqg-upper'))).not.toBe(before)
 })
 
@@ -295,13 +314,15 @@ for (const [width, height] of [[667, 375], [740, 360], [844, 390], [1180, 700]] 
     await ready(page)
     const size = {width, height}
     inside(await boxOf(panel(page)), size)
-    inside(await boxOf(panel(page).locator('.sqgFoot .sqtHold')), size)
     const body = await boxOf(panel(page).locator('.sqgBody'))
     const map = await boxOf(panel(page).locator('.sqgMap'))
     expect(map.x).toBeGreaterThanOrEqual(body.x - 1); expect(map.x + map.width).toBeLessThanOrEqual(body.x + body.width + 1)
     const overflow = await panel(page).locator('.sqgBody').evaluate(el => ({x: el.scrollWidth - el.clientWidth, canScroll: el.scrollHeight >= el.clientHeight}))
     expect(overflow.x).toBeLessThanOrEqual(1)
     expect(overflow.canScroll).toBe(true)
+    await step(page, 3)
+    inside(await boxOf(startButton(page)), size)
+    await step(page, 1)
     for (const button of await panel(page).locator('.sqgPanel button, button').all()) { if (await button.isVisible()) { const b = await button.boundingBox(); if (b) expect(b.width).toBeGreaterThan(0) } }
     await page.screenshot({path: `test-results/grid-layout-${width}.png`})
   })
@@ -312,14 +333,17 @@ test('Sunucu planı doğrular; kesin ret başlatmayı kapatır, koruma alanları
   const mock = await prepare(page, {previewStatus: 409, previewBody: {detail: 'Kullanılabilir bakiye grid marjininden düşük.'}})
   await layer(page).locator('.sqgChip').click()
   await expect(panel(page)).toBeVisible()
+  await step(page, 3)
   await expect(panel(page).locator('.sqgChecks')).toContainText('Kullanılabilir bakiye grid marjininden düşük.', {timeout: 10000})
   await expect(panel(page).locator('.sqgFoot .sqtHold')).toBeDisabled()
   expect(mock.starts).toHaveLength(0)
   expect(mock.previews.length).toBeGreaterThan(0)
   mock.previewStatus = 200
+  await openProtection(page)
   await panel(page).locator('#sqg-tp').fill('5')
   await panel(page).locator('#sqg-sl').fill('8')
   await panel(page).locator('#sqg-sl').blur()
+  await step(page, 3)
   await expect(panel(page).locator('.sqgChecks')).toContainText('Sunucu planı doğruladı', {timeout: 10000})
   await expect(panel(page).locator('.sqgFoot .sqtHold')).toBeEnabled()
   const last = mock.previews[mock.previews.length - 1]
@@ -356,12 +380,15 @@ test('Çalışan grid: likidasyon mesafesi ve kâr kilidi kartta görünür; gra
 test('Başlatma: kâr kilidi ve hedefte kapat gövdeye girer; hedef kâr yokken anahtar kapalıdır', async ({page}) => {
   const mock = await prepare(page)
   await ready(page)
+  await openProtection(page)
   const closeSwitch = panel(page).locator('.sqgProtSwitch input')
   await expect(closeSwitch).toBeDisabled()
   await panel(page).locator('#sqg-tp').fill('5'); await panel(page).locator('#sqg-tp').blur()
   await panel(page).locator('#sqg-lock').fill('8'); await panel(page).locator('#sqg-lock').blur()
   await expect(closeSwitch).toBeEnabled()
-  await closeSwitch.check()
+  await panel(page).locator('.sqgProtSwitch').click()
+  await expect(closeSwitch).toBeChecked()
+  await step(page, 3)
   await hold(page, panel(page).locator('.sqgFoot .sqtHold'), 2000)
   await expect.poll(() => mock.starts.length, {timeout: 8000}).toBe(1)
   expect(mock.starts[0]).toMatchObject({take_profit_usdt: 5, profit_lock_usdt: 8, close_on_target: true})

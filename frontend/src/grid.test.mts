@@ -47,7 +47,10 @@ const id=g.gridClientOrderId;assert.strictEqual(id('abc-123-XYZ','LONG',3,'E'),'
 r=g.computeGrid({...base,lower:97.95,upper:98,filters:{...F,tickSize:1}},lim);assert(!r.checks.find((c:any)=>c.id==='exchange_filters').ok);
 assert(!g.computeGrid({...base,filters:undefined},lim).checks.find((c:any)=>c.id==='exchange_filters').ok);
 r=g.computeGrid({...base,leverage:10,stop:80},lim);assert(!r.checks.find((c:any)=>c.id==='liquidation').ok);
-assert(!g.computeGrid({...base,count:6},lim).valid,'6 kademe geçersiz');
+assert.strictEqual(g.GRID_MAX_COUNT,20,'sunucudaki grid motoruyla aynı tavan');
+assert(g.computeGrid({...base,count:g.GRID_MAX_COUNT},lim).valid,'tavan kademe geçerli');
+assert(!g.computeGrid({...base,count:g.GRID_MAX_COUNT+1},lim).valid,'tavanın üstü geçersiz');
+assert(!g.computeGrid({...base,count:g.GRID_MIN_COUNT-1},lim).valid,'tabanın altı geçersiz');
 console.log('OK');
 // ---- çok küçük emir: ideal değerler gösterilir (sıfır değil), kontrol başarısız
 {

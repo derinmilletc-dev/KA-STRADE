@@ -27,6 +27,7 @@ for (const mobile of [false, true]) test(`local design screenshots (${mobile ? '
 })
 
 async function prepare(page: Page, options: {customer?: boolean; free?: boolean; moderator?: boolean; noEntitlement?: boolean; quotaExhausted?: boolean; disabled?: boolean; unavailable?: boolean; processing?: boolean; failed?: boolean; legacy?: boolean; mobile?: boolean; getFailures?: number; unconfirmed?: boolean; deferUsage?: boolean; missingApi?: boolean} = {}) {
+  await page.addInitScript(() => { localStorage.setItem('kais-site-tour:v1:chart-owner-fixture', `never|${Date.now()}`); for (const id of ['market', 'risk']) localStorage.setItem(`kais-page-tips:v1:chart-owner-fixture:${id}`, 'seen') })
   await page.setViewportSize({width: options.mobile ? 390 : 1440, height: 900})
   await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort())
   await page.routeWebSocket(/^wss?:\/\//, socket => socket.close())
@@ -34,7 +35,7 @@ async function prepare(page: Page, options: {customer?: boolean; free?: boolean;
   await mockAssistant(page)
   const user = {id: 'chart-owner-fixture', role: options.moderator ? 'MODERATOR' : options.customer ? 'CUSTOMER' : 'OWNER', active: true, email_verified: true}
   await page.route('**/api/v22/{profile,session}', route => route.fulfill({json: {user, access: {canAccessMasterTrade: true, isPremium: true}}}))
-  await page.route('**/api/v25/status', route => route.fulfill({json: {connected: false, account: {wallet_balance: 777777}, plans: [], events: []}}))
+  await page.route('**/api/v25/status{,?*}', route => route.fulfill({json: {connected: false, account: {wallet_balance: 777777}, plans: [], events: []}}))
   await page.route('**/api/v25/risk/preview', route => route.fulfill({json: {ok: false, executable: false, warnings: ['Offline preview']}}))
   await page.route('**/api/exchange-connections/status', route => route.fulfill({json: {connections: {LIVE: {configured: false, active: false}}}}))
   await page.route('**/api/markets**', route => route.fulfill({json: previewMarkets}))
@@ -103,10 +104,23 @@ async function prepare(page: Page, options: {customer?: boolean; free?: boolean;
     if (request.method() !== 'GET' && path.startsWith('/api/')) writes.push(path)
   })
   await page.goto(`/master-trade?tab=analiz${options.legacy ? '&masterLayoutV2=0' : ''}`)
+  // Analiz sekmesi grafiği gizler (sade görünüm); grafik ve "Kais AI'a Sor" yalnız Analysis Studio içinde.
+  if (!options.legacy) await openStudio(page)
   await expect(page.locator(`svg[data-chart-ai-capture="${options.legacy ? 'legacy' : 'reference'}"]`)).toBeVisible({timeout: 15000})
   return {generations, writes, usageCalls: () => usageCalls, usageReplies: () => usageReplies,
     releaseUsage: () => {if (!releaseUsage) throw new Error('Usage response was not deferred'); releaseUsage()},
     gets: () => gets, finish: () => {complete = true}}
+}
+
+async function openStudio(page: Page) {
+  const size = page.viewportSize()!
+  // Stüdyo yatay ekran ister; dikey telefon görünümünde cihaz yan çevrilmiş gibi boyut değiştirilir.
+  if (size.height > size.width) await page.setViewportSize({width: size.height, height: size.width})
+  await page.getByRole('button', {name: 'Analysis Studio', exact: true}).click()
+  const drawer = page.locator('#kfsAnalysisDrawer')
+  await expect(drawer).toBeVisible()
+  await drawer.getByRole('button', {name: 'Analizi kapat'}).click()
+  await expect(drawer).toBeHidden()
 }
 
 async function openAndCapture(page: Page) {
@@ -115,7 +129,7 @@ async function openAndCapture(page: Page) {
   await expect(dialog).toBeVisible()
   await dialog.getByRole('button', {name: 'Grafiği yakala', exact: true}).click()
   await expect(dialog.getByAltText('Gönderilecek grafik önizlemesi')).toBeVisible({timeout: 15000})
-  await dialog.getByRole('checkbox').check()
+  await dialog.getByRole('checkbox', {name: 'Kullanım uyarısını okudum, anladım.'}).check()
   return dialog
 }
 
@@ -130,7 +144,7 @@ test('feature off hides the OWNER control without producing an analysis', async 
 for (const customer of [false, true]) test(`old backend without chart API never exposes the control (${customer ? 'CUSTOMER' : 'OWNER'})`, async ({page}) => {
   const response = page.waitForResponse(reply => new URL(reply.url()).pathname.endsWith('/chart-ai/usage'))
   const state = await prepare(page, {customer, missingApi: true})
-  await (await response).finished()
+  await response
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
   await expect.poll(state.usageReplies).toBeGreaterThan(0)
   await expect(page.getByRole('button', {name: "Kais AI'a Sor", exact: true})).toHaveCount(0)
@@ -141,7 +155,8 @@ for (const account of ['CUSTOMER', 'MODERATOR'] as const) test(`${account} can a
   const state = await prepare(page, {customer: account === 'CUSTOMER', moderator: account === 'MODERATOR'})
   const dialog = await openAndCapture(page)
   await expect(dialog.getByText(account === 'CUSTOMER' ? 'Kalan hak: 7' : 'Kalan hak: 35')).toBeVisible()
-  await expect(dialog.getByText('Bu analiz yatırım tavsiyesi değildir.')).toBeVisible()
+  // Aynı uyarı hem sabit metinde hem sunucu onay metninde geçer.
+  await expect(dialog.getByText('Bu analiz yatırım tavsiyesi değildir.').first()).toBeVisible()
   await dialog.getByRole('button', {name: 'Grafiği analiz et', exact: true}).click()
   await expect(dialog.getByRole('region', {name: 'Kais AI sonucu'})).toContainText(FINAL)
   expect(state.generations).toHaveLength(1)
@@ -155,7 +170,8 @@ test('account without trial or MASTER TRADE sees access guidance and pricing lin
   await expect(dialog.getByRole('status')).toContainText('Ücretsiz hakkınız bitmiştir')
   await expect(dialog.getByRole('link', {name: "MASTER TRADE'e geç"})).toHaveAttribute('href', '/pricing')
   await expect(dialog.getByRole('button', {name: 'Grafiği yakala', exact: true})).toHaveCount(0)
-  await expect(dialog.getByText('Bu analiz yatırım tavsiyesi değildir.')).toBeVisible()
+  // Aynı uyarı hem sabit metinde hem sunucu onay metninde geçer.
+  await expect(dialog.getByText('Bu analiz yatırım tavsiyesi değildir.').first()).toBeVisible()
   expect(state.generations).toHaveLength(0)
 })
 
@@ -227,7 +243,8 @@ for (const legacy of [false, true]) test(`preview, consent, exact context and si
   expect(state.generations).toHaveLength(1)
   const payload = state.generations[0]
   expect(Object.keys(payload).sort()).toEqual(['context', 'image', 'question', 'request_key', 'symbol', 'timeframe'])
-  expect(payload.question).toBe('Riskler neler?')
+  // Akıllı yorum motorunun özeti (varsayılan açık) sorunun arkasına eklenir.
+  expect(String(payload.question).startsWith('Riskler neler?')).toBe(true)
   expect(payload.context).toMatchObject({symbol: payload.symbol, timeframe: payload.timeframe, price: previewMarkets[0].price,
     indicators: {rsi: 58}, levels: {entry: previewMarkets[0].price}})
   expect(payload.image).toMatchObject({source: 'screenshot', media_type: 'image/png'})
@@ -371,7 +388,7 @@ test('mobile panel and upload validation preserve isolation', async ({page}) => 
   })
   await dialog.locator('input[type=file]').setInputFiles({name: 'synthetic.png', mimeType: 'image/png', buffer: Buffer.from(base64, 'base64')})
   await expect(dialog.getByAltText('Gönderilecek grafik önizlemesi')).toBeVisible()
-  await dialog.getByRole('checkbox').check()
+  await dialog.getByRole('checkbox', {name: 'Kullanım uyarısını okudum, anladım.'}).check()
   await dialog.getByRole('button', {name: 'Grafiği analiz et', exact: true}).click()
   await expect(dialog.getByRole('region', {name: 'Kais AI sonucu'})).toBeVisible()
   expect(state.generations[0].image).toMatchObject({source: 'upload', media_type: 'image/png'})
