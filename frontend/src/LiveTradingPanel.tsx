@@ -2774,7 +2774,7 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
       available={Number.isFinite(available) ? available : null}
       ready={isGuest() || manualOrderReady} blocker={isGuest() ? null : blocker} autoRunning={runtime?.enabled === true || status?.live_auto_trade === true}
       oneClick={oneClick} onOneClick={setOneClick} onOrder={placeManualOrder} onClose={closeManualPosition} onProtection={changeProtection} onCancelPending={cancelPendingOrder} onCloseTicket={closeManualTicket}
-      dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} intro={status?.manual_intro ?? null} onIntroAck={ackManualIntro} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder} onPreview={previewManualOrder} demo={demo}
+      dailyLimit={status?.manual_daily_limit ?? null} onDailyLimit={setManualDailyLimit} intro={status?.manual_intro ?? null} onIntroAck={ackManualIntro} onReduce={reduceManualPosition} onTrail={trailManualPosition} onReprice={repricePendingOrder} onPreview={isGuest() ? undefined : previewManualOrder} demo={demo}
       hedge={status?.manual_hedge ?? null} onTicketProtection={setTicketProtection}
       onShowPositions={onShowPositions ?? (demo ? undefined : () => {
         const url = new URL(window.location.href); url.searchParams.set('tab', 'pozisyonlar')
