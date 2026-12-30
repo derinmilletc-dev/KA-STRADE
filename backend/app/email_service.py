@@ -34,7 +34,9 @@ AUTH_WORDS = {
         "info": "Giriş sayfasını kullanabilirsin. Parolanı unuttuysan aynı sayfadan sıfırlayabilirsin.",
         "action": "KaisTrade hesabındaki işlemi tamamlamak için aşağıdaki düğmeyi kullan.",
         "expiry_html": "Güvenlik bağlantısı veya kodu {expiry} içinde geçerliliğini yitirir.",
-        "copy": "Düğme açılmıyorsa bu bağlantıyı tarayıcına kopyala:",
+        "copy": "Düğme açılmıyor mu?",
+        "open_link": "Bağlantıyı tarayıcıda aç",
+        "auto": "Bu e-posta KaisTrade tarafından otomatik gönderildi.",
         "ignore": "Bu işlemi sen yapmadıysan bu maili yok sayabilirsin.",
         "never": "KaisTrade parolanı veya borsa API anahtarını e-posta ile istemez.",
         "complete": "KaisTrade hesabındaki işlemi tamamla: {label}",
@@ -55,7 +57,9 @@ AUTH_WORDS = {
         "info": "You can use the sign-in page. If you forgot your password, you can reset it from the same page.",
         "action": "Use the button below to complete the action on your KaisTrade account.",
         "expiry_html": "This security link or code expires in {expiry}.",
-        "copy": "If the button does not open, copy this link into your browser:",
+        "copy": "Button not opening?",
+        "open_link": "Open the link in your browser",
+        "auto": "This email was sent automatically by KaisTrade.",
         "ignore": "If you did not request this, you can ignore this email.",
         "never": "KaisTrade never asks for your password or exchange API key by email.",
         "complete": "Complete the action on your KaisTrade account: {label}",
@@ -239,11 +243,29 @@ def auth_email_html(title: str, display_name: str, action_url: str, action_label
         escape(str(value), quote=True) for value in (title, display_name, action_url, action_label, expiry)
     )
     instruction = w["info"] if information_only else w["action"]
-    expiry_notice = "" if information_only else L.para(w["expiry_html"].format(expiry=expiry), muted=True, size=13)
-    body = (L.heading(title) + L.para(f"{w['hello']} {display_name or w['user']},") + L.para(instruction)
-            + L.button(action_url, action_label) + L.para(w["copy"], muted=True, size=13) + L.link_line(action_url, action_url)
-            + expiry_notice + L.para(w["ignore"], muted=True, size=13) + L.para(w["never"], muted=True, size=13))
-    return L.shell(lang=language, title=title, body=body)
+    text = "font-size:15px;line-height:1.65;color:#3f4a45"
+    small = "font-size:13px;line-height:1.6;color:#6b7771"
+    expiry_row = "" if information_only else f'<p style="margin:0 0 6px;text-align:center;{small}">{w["expiry_html"].format(expiry=expiry)}</p>'
+    lang = "en" if language == "en" else "tr"
+    # Açık zeminli, görselsiz tasarım: telefon posta uygulamalarının karanlık kipi renkleri çevirse de her yazı (logo dahil) okunur.
+    return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>{title}</title></head>
+<body style="margin:0;padding:0;background:#f4f6f8;font-family:{L.FONT}">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#f4f6f8"><tr><td align="center" style="padding:32px 14px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#ffffff" style="max-width:480px;background:#ffffff;border:1px solid #e6eae8;border-radius:20px">
+<tr><td style="padding:30px 28px 0;font-size:22px;font-weight:800;letter-spacing:-.5px;color:#101613">kais<span style="color:#0b8f63">trade</span></td></tr>
+<tr><td style="padding:26px 28px 0">
+<h1 style="margin:0 0 14px;font-size:24px;line-height:1.3;letter-spacing:-.4px;color:#101613">{title}</h1>
+<p style="margin:0 0 4px;{text}">{w['hello']} {display_name or w['user']},</p>
+<p style="margin:0;{text}">{instruction}</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:26px 0 14px"><tr><td align="center" bgcolor="#0b8f63" style="border-radius:12px">
+<a href="{action_url}" style="display:block;padding:16px 20px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:12px">{action_label}</a></td></tr></table>
+{expiry_row}
+<p style="margin:0 0 26px;text-align:center;{small}">{w['copy']} <a href="{action_url}" style="color:#0b8f63;font-weight:600">{w['open_link']}</a></p>
+</td></tr>
+<tr><td style="padding:18px 28px 24px;border-top:1px solid #eef1ef;{small}">{w['ignore']}<br>{w['never']}</td></tr>
+</table>
+<p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#8a958f">{w['auto']}<br>{L.SITE}</p>
+</td></tr></table></body></html>"""
 
 
 def verification_email(action_url: str, language: str = "tr") -> tuple[str, str]:
