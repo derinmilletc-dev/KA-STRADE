@@ -345,7 +345,12 @@ const META_TITLE = 'KaisTrade | Crypto Analysis and Trading Platform'
 const META_DESC = 'Follow crypto markets with KaisTrade, review AI analyses and evaluate your strategies with demo trades.'
 
 function fixHead() {
-  document.title = translateText(document.title) === document.title && /Kripto Analiz/.test(document.title) ? META_TITLE : translateText(document.title)
+  // Başlık yalnız gerçekten değişiyorsa yazılır: aynı değeri yeniden yazmak <head> gözlemcisini
+  // tekrar tetikler; sözlükte olmayan Türkçe bir başlıkta bu sonsuz döngüye ve donmaya yol açıyordu.
+  const current = document.title
+  const translated = translateText(current)
+  const next = translated === current && /Kripto Analiz/.test(current) ? META_TITLE : translated
+  if (next !== current) document.title = next
   document.querySelectorAll('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]').forEach(m => m.setAttribute('content', META_DESC))
   document.querySelectorAll('meta[property="og:title"],meta[name="twitter:title"]').forEach(m => m.setAttribute('content', META_TITLE))
   document.querySelector('meta[property="og:locale"]')?.setAttribute('content', 'en_US')
