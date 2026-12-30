@@ -4,7 +4,7 @@ import rootDeployment from '../../vercel.json' with {type:'json'}
 import frontendDeployment from '../vercel.json' with {type:'json'}
 import {PUBLIC_POLICIES,publicPolicyForPath} from '../../compliance-content'
 
-const expectedUrls = ['https://kaistrade.com/','https://kaistrade.com/privacy','https://kaistrade.com/terms','https://kaistrade.com/risk']
+const expectedUrls = ['','analist','pricing','support','privacy','terms','risk','hesap-silme'].map(path => `https://kaistrade.com/${path}`)
 const publicDirectory = new URL('../public/',import.meta.url)
 const sitemapSource = readFileSync(new URL('sitemap.xml',publicDirectory),'utf8')
 const robotsSource = readFileSync(new URL('robots.txt',publicDirectory),'utf8')
@@ -47,13 +47,13 @@ test('general crawling is allowed while private routes and sensitive query URLs 
 })
 
 test('Vercel serves SEO files outside the SPA fallback without changing API or OAuth routing',() => {
-  expect(rootDeployment.rewrites[0]).toEqual({
+  expect(rootDeployment.rewrites.find(rule => rule.source === '/api/:path*')).toEqual({
     source:'/api/:path*',destination:'https://api.kaistrade.com/api/:path*',
   })
   expect(rootDeployment.env).toEqual({VITE_API_BASE:'/api'})
   expect(frontendDeployment.env).toEqual({VITE_API_URL:'https://api.kaistrade.com'})
   expect(rootDeployment.headers.find(rule => rule.source === '/(.*)')?.headers).toEqual([
-    {key:'Content-Security-Policy',value:"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.cdninstagram.com https://*.fbcdn.net https://res.cloudinary.com; media-src 'self' https://*.cdninstagram.com https://*.fbcdn.net https://res.cloudinary.com; font-src 'self'; connect-src 'self' https://api.binance.com wss://stream.binance.com:9443 wss://fstream.binance.com wss://advanced-trade-ws.coinbase.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests"},
+    {key:'Content-Security-Policy',value:"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.cdninstagram.com https://*.fbcdn.net https://res.cloudinary.com; media-src 'self' https://*.cdninstagram.com https://*.fbcdn.net https://res.cloudinary.com; font-src 'self'; connect-src 'self' https://api.binance.com wss://stream.binance.com:9443 wss://fstream.binance.com wss://advanced-trade-ws.coinbase.com https://api.jup.ag https://api.geckoterminal.com https://api.hyperliquid.xyz wss://relay.walletconnect.org https://verify.walletconnect.org https://rpc.walletconnect.org; frame-src https://verify.walletconnect.org; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests"},
     {key:'Strict-Transport-Security',value:'max-age=31536000; includeSubDomains'},
     {key:'X-Content-Type-Options',value:'nosniff'},
     {key:'X-Frame-Options',value:'DENY'},
@@ -83,12 +83,14 @@ test('Vercel serves SEO files outside the SPA fallback without changing API or O
         {key:'Cache-Control',value:'no-store, max-age=0'},
         {key:'Vercel-CDN-Cache-Control',value:'no-store'},
       ])
-    for (const rule of deployment.headers.filter(rule => rule.source !== '/robots.txt')) {
+    // sw.js güncel kalmalı, yönetim alanı ise hiç saklanmamalı: ikisinin önbellek başlığı bilerek var.
+    for (const rule of deployment.headers.filter(rule => rule.source !== '/robots.txt' && rule.source !== '/sw.js' && !('has' in rule))) {
       expect(rule.headers.some(header => /^(Cache-Control|Vercel-CDN-Cache-Control)$/i.test(header.key))).toBe(false)
     }
   }
   const resolveRootRoute = (pathname:string) => {
     for (const rule of rootDeployment.rewrites) {
+      if ('has' in rule) continue // yalnız admin.kaistrade.com için
       if (rule.source === '/api/:path*') {
         if (pathname.startsWith('/api/')) return rule.destination.replace(':path*',pathname.slice('/api/'.length))
       } else if (rule.source.startsWith('/:path(')) {
@@ -146,6 +148,12 @@ for (const base of ['http://127.0.0.1:4173','http://127.0.0.1:4175','http://127.
         const home = await request.get(base+'/')
         expect(home.status()).toBe(200)
         expect(await home.text()).toContain('<title>KaisTrade | Kripto Analiz ve İşlem Platformu</title>')
+        continue
+      }
+      if (['/analist','/pricing','/support'].includes(pathname)) {
+        const raw = await request.get(base+pathname)
+        expect(raw.status()).toBe(200)
+        expect(await raw.text()).toContain(`<link rel="canonical" href="${url}"/>`)
         continue
       }
       const policy = publicPolicyForPath(pathname)

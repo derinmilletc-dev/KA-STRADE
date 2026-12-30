@@ -30,6 +30,12 @@
   ],
   "rewrites": [
     {"source": "/announcements/unsubscribe", "destination": "https://api.kaistrade.com/announcements/unsubscribe"},
+    {"source": "/analist", "destination": "/analist.html"},
+    {"source": "/analist/", "destination": "/analist.html"},
+    {"source": "/pricing", "destination": "/pricing.html"},
+    {"source": "/pricing/", "destination": "/pricing.html"},
+    {"source": "/support", "destination": "/support.html"},
+    {"source": "/support/", "destination": "/support.html"},
     {"source": "/privacy", "destination": "/privacy.html"},
     {"source": "/terms", "destination": "/terms.html"},
     {"source": "/risk", "destination": "/risk.html"},

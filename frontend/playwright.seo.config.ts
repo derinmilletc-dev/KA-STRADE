@@ -20,5 +20,5 @@ export default defineConfig({
     {command: 'npm run preview -- --host 127.0.0.1 --port 4176 --strictPort', cwd: root, url: 'http://127.0.0.1:4176', reuseExistingServer: false},
     {command: 'npm run preview -- --host 127.0.0.1 --port 4177 --strictPort', cwd: frontend, url: 'http://127.0.0.1:4177', reuseExistingServer: false},
   ],
-  projects: [{name: 'chromium-seo', use: {...devices['Desktop Chrome']}}],
+  projects: [{name: 'chromium-seo', use: {...devices['Desktop Chrome'], locale: 'tr-TR'}}],
 })

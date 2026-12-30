@@ -75,7 +75,7 @@
       "forgot",
       "reset"
     ],
-    "content": "Complete registration on the sign-in screen and accept the terms/privacy notice. Verify your email using the code or link sent to your address, then sign in. Verified membership is required; there is no guest access. If you forgot your password, submit your email using the password-reset option, set a new password from the reset link and sign in again. If the email does not arrive, check your spam folder and try again in a few minutes.",
+    "content": "Complete registration on the sign-in screen and accept the terms/privacy notice. Verify your email using the code or link sent to your address, then sign in. Without an account you can browse the market summary, analysis screens, pricing and support pages; trading, connecting an exchange and personal features require a verified membership. If you forgot your password, submit your email using the password-reset option, set a new password from the reset link and sign in again. If the email does not arrive, check your spam folder and try again in a few minutes.",
     "code_sources": [
       "main.tsx",
       "AuthGate.tsx",

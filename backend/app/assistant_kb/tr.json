@@ -77,7 +77,7 @@
       "unuttum",
       "sıfırlama"
     ],
-    "content": "Giriş ekranında kayıt formunu doldur ve kullanım koşulları/gizlilik onayını ver. Kayıttan sonra e-postadaki doğrulama kodu veya bağlantısıyla adresini doğrula; ardından giriş yap. Üyelik doğrulaması gereklidir, misafir erişimi yoktur. Parolanı unuttuysan giriş ekranındaki parola sıfırlama seçeneğiyle e-postanı gönder, gelen sıfırlama bağlantısında yeni parolanı belirle ve yeniden giriş yap. E-posta gelmediyse gereksiz (spam) klasörünü kontrol et ve birkaç dakika sonra yeniden dene.",
+    "content": "Giriş ekranında kayıt formunu doldur ve kullanım koşulları/gizlilik onayını ver. Kayıttan sonra e-postadaki doğrulama kodu veya bağlantısıyla adresini doğrula; ardından giriş yap. Üye olmadan piyasa özeti, analiz ekranları, fiyatlar ve destek sayfaları gezilebilir; işlem açmak, borsa bağlamak ve kişisel özellikler için doğrulanmış üyelik gerekir. Parolanı unuttuysan giriş ekranındaki parola sıfırlama seçeneğiyle e-postanı gönder, gelen sıfırlama bağlantısında yeni parolanı belirle ve yeniden giriş yap. E-posta gelmediyse gereksiz (spam) klasörünü kontrol et ve birkaç dakika sonra yeniden dene.",
     "code_sources": [
       "main.tsx",
       "AuthGate.tsx",

@@ -578,7 +578,7 @@ export default function TestnetFirstApp() {
   const initialView = ():View => viewForPath(window.location.pathname)
   const [view,setView] = useState<View>(initialView)
   const [perfMode,setPerfMode] = useState<'live'|'demo'>('live')
-  useEffect(() => {applyPageMetadataForPath(`/${view}`,window.location.pathname)},[view])
+  useEffect(() => {applyPageMetadataForPath(view === 'analyst' ? '/analist' : `/${view}`,window.location.pathname)},[view])
   // Master Trade kodu ilk girişte indiriliyordu; o sırada araya genel üst çubuk ve "Ana sayfa" butonu giriyordu.
   // Uygulama açılınca boşta kaldığı ilk anda önceden indirilir; geçiş anında bekleme olmaz.
   // Veri tasarrufu açıksa ya da bağlantı yavaşsa (2G/3G) önceden indirme yapılmaz; ekran yine de ilk açıldığında iner.
