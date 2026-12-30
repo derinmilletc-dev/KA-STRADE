@@ -55,14 +55,11 @@ def test_store_has_no_schema_installation_sqlite_api_or_provider_side_effects():
     assert "async with conn.transaction()" in source
 
 
-def test_stage_nine_checklist_records_approved_privacy_sentence():
-    readme = (ROOT.parent / "README.md").read_text(encoding="utf-8")
-    privacy = (ROOT.parent / "compliance-content.ts").read_text(encoding="utf-8")
-    assert "Adim 9 yayin kontrol listesi - gizlilik" in readme
-    assert "Resmin sitemizde saklanmaz; analiz için yapay zeka sağlayıcımıza gönderilir." in readme
-    assert "Ayni cumle sitenin gizlilik metnine eklenmistir;" in readme
-    assert "Resmin sitemizde saklanmaz; analiz için yapay zeka sağlayıcımıza gönderilir." in privacy
-    assert "ZDR dogrulamasi\n  canli kullanim onkosulu degildir" in readme
+def test_user_is_told_images_are_not_stored_and_go_to_the_ai_provider():
+    sentence = "Resmin sitemizde saklanmaz; analiz için yapay zeka sağlayıcımıza gönderilir."
+    assert sentence in (ROOT / "app" / "chart_ai_store.py").read_text(encoding="utf-8")
+    assert sentence in (ROOT.parent / "chart-ai-client.ts").read_text(encoding="utf-8")
+    assert "<p>{CHART_AI_PRIVACY}</p>" in (ROOT.parent / "ChartAiPanel.tsx").read_text(encoding="utf-8")
 
 
 def test_retry_migration_is_manual_repeatable_and_preserves_old_state_contracts():

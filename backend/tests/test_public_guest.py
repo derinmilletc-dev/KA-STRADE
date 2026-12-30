@@ -92,3 +92,19 @@ def test_visitor_gets_the_public_calendar():
     body = web.get("/api/public/guest/market-calendar?days=21").json()
     assert set(body) >= {"items", "covered"}
     assert web.get("/api/public/guest/market-calendar?days=999").status_code == 422
+
+
+def test_visitor_reads_the_shared_signal_list(monkeypatch):
+    listing = {"signals": {"BTCUSDT": ["LONG", 80]}, "updated_at": "x", "scanning": False}
+
+    async def signals():
+        return listing
+
+    async def unused(*args):
+        return [], False
+
+    app = FastAPI()
+    app.include_router(public_guest.build_router(unused, unused, dict, unused, frozenset(), frozenset(), signals=signals))
+    web = TestClient(app)
+    assert web.get("/api/public/guest/market-signals").json() == listing
+    assert web.post("/api/public/guest/market-signals").status_code == 405

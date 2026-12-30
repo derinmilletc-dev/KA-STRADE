@@ -125,6 +125,21 @@ def context(failure=None):
     return request, state, conn
 
 
+@pytest.fixture(autouse=True)
+def _live_member_uses_patched_identity(monkeypatch):
+    """Uç noktalar live_access.require_live_member çağırır; bu testler kimliği
+    `original.authenticated_user` üzerinden taklit eder. OWNER geçer, diğer roller 403 alır."""
+    from app import live_access
+
+    def require(request):
+        user = original.authenticated_user(request)
+        if user.get("role") == "OWNER":
+            return user
+        raise HTTPException(403, "OWNER required")
+
+    monkeypatch.setattr(live_access, "require_live_member", require)
+
+
 def high_choice(**fields):
     return risk.RiskChoice(
         **{"risk_percent": 10, "daily_loss_percent": 25, "high_risk_confirmation": risk.HIGH_RISK_CONFIRMATION,

@@ -222,18 +222,15 @@ class TestRecoveryOpen(unittest.TestCase):
         self.assertEqual(r2.store.holds(ACC, active_only=False)[0]["state"], "RELEASED")
         self.assertEqual(live_orders(r2.ex), [])
 
-    def test_open_ledger_externally_closed_flat_finalized(self):
+    def test_open_ledger_externally_closed_flat_is_not_released_on_first_look(self):
         r = one()
         r.ex.set_position("AAAUSDT", 0.0)                                      # kullanıcı elle kapattı; STOP/TP borsada kaldı
-        self.assertEqual(len(live_orders(r.ex)), 2)
         r2 = restart(r)
         r2.orch.recover()
-        res = r2.store.results(ACC)[0]
-        self.assertEqual(res["close_reason"], "MARKET_CLOSE")
-        self.assertEqual(res["pnl_state"], "UNVERIFIED")
-        self.assertEqual(live_orders(r2.ex), [])                               # ledger'da kimliği kanıtlı Farmer emirleri temizlendi
-        self.assertEqual(r2.orch.guard.slots().used, 0)
-        self.assertTrue(r2.orch.recovered)
+        self.assertEqual(r2.orch.state, o.INTERVENTION)                        # tek bakış yetmez (3 tur teyit: test_farmer_runtime)
+        self.assertEqual(r2.orch.guard.slots().used, 1)
+        self.assertEqual(r2.store.results(ACC)[0]["close_reason"], "OPEN")
+        self.assertEqual(len(live_orders(r2.ex)), 2)
 
     def test_open_ledger_position_mismatch_not_flat_is_intervention(self):
         r = one()

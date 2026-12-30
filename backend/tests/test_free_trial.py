@@ -363,7 +363,10 @@ def test_demo_new_entry_allowed_until_expiry_but_protection_and_close_continue()
     client._request = AsyncMock(return_value={"orderId":1})
     async def run():
         await free_trial.start(conn,USER)
-        with patch("app.v22_commercial.validate_authoritative_session",new=AsyncMock()):
+        # Hesap silme fence'i gerçek Postgres ister ve kendi testleri var; burada yalnız deneme süresi sınanıyor.
+        with patch("app.v22_commercial.validate_authoritative_session",new=AsyncMock()), \
+             patch("app.account_fence.begin_entry",new=AsyncMock(return_value="fence-token")), \
+             patch("app.account_fence.end_entry",new=AsyncMock()):
             await client.signed("POST","/fapi/v1/order",{"symbol":"BTCUSDT","type":"MARKET"})
             assert client._request.await_count == 1
             conn.now += timedelta(days=7)

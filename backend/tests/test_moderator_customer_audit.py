@@ -18,6 +18,13 @@ DETAILS = [
 ]
 
 
+def assert_generic_error(response):
+    """5xx yanıtı yalnız genel mesaj, kod ve istek numarası taşır; müşteri verisi taşımaz."""
+    body = response.json()
+    assert set(body) == {"detail", "code", "request_id"} and body["code"] == "SERVER_ERROR"
+    assert "@" not in response.text
+
+
 @pytest.mark.parametrize("path,action", DETAILS)
 @pytest.mark.parametrize("actor,role", [("moderator", "MODERATOR"), ("owner", "OWNER")])
 def test_each_detail_read_records_only_target_identity_without_customer_data(reads, path, action, actor, role):
@@ -50,7 +57,7 @@ def test_audit_or_commit_failure_returns_503_and_no_data(reads, path, action, fa
     pool.commit_fail = failure == "commit"
     response = client.get(path, headers=headers("moderator", "MODERATOR"))
     assert response.status_code == 503
-    assert set(response.json()) == {"detail"}
+    assert_generic_error(response)
     assert not any(key in response.text for key in ("email_masked", "plan", "payment_status", "created_at"))
     assert pool.audits == []
     assert pool.transaction_depth == 0
@@ -95,7 +102,7 @@ def test_rate_store_failure_cannot_return_customer_data(reads, caplog):
     pool.rate_fail = True
     response = client.get("/api/mod/customers/customer", headers=headers("moderator", "MODERATOR"))
     assert response.status_code == 503
-    assert set(response.json()) == {"detail"}
+    assert_generic_error(response)
     assert pool.audits == []
     assert "Moderator customer read failed (RuntimeError)" in caplog.text
     assert "private rate storage failure" not in caplog.text

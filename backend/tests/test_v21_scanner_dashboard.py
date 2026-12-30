@@ -502,6 +502,12 @@ class V21ScannerDashboardTests(unittest.TestCase):
         from app import original_v2_demo_execution as original_demo
         from app.maintenance import guard_new_entry
 
+        # İki tur yolu da (sabit profil ve Kais Long) bakım reddinde turu sessizce bitirmelidir.
+        for like in (False, True):
+            with self.subTest(kais_like=like):
+                self._assert_maintenance_stops_round(original_demo, guard_new_entry, like)
+
+    def _assert_maintenance_stops_round(self, original_demo, guard_new_entry, like):
         state, app, _ = self._automation_app(dict(self.MAINTENANCE_CANDIDATE))
         analysis = {"direction": "LONG", "entry": 100.0, "stop_loss": 99.0, "tp1": 101.0, "tp2": 102.0, "tp3": 103.0}
         decision = SimpleNamespace(legacy={"analysis": analysis},
@@ -512,9 +518,17 @@ class V21ScannerDashboardTests(unittest.TestCase):
             guard_new_entry({"mode": "MAINTENANCE"})
 
         order = AsyncMock(side_effect=maintenance_turned_on)
+        scan = AsyncMock(return_value=(eligible, {}))
         with patch.object(original_demo.demo, "_validate_execution_context"), \
+                patch.object(original_demo.kais_like, "enabled", return_value=like), \
+                patch.object(original_demo.kais_like, "resolve_universe", new=AsyncMock(return_value=["STGUSDT", "USUALUSDT"])), \
+                patch.object(original_demo.kais_like, "execution_policy", return_value=dict.fromkeys(
+                    ("max_loss_per_trade", "max_margin_per_trade", "fee_bps_per_side", "slippage_bps_per_side"), 1)), \
+                patch.object(original_demo, "live_candidates", new=scan), \
+                patch.object(original_demo.demo, "client_for_state", return_value=object()), \
+                patch.object(original_demo.demo, "account_snapshot", new=AsyncMock(return_value={})), \
                 patch.object(original_demo.demo, "armed", return_value=True), \
-                patch.object(original_demo, "candidates", new=AsyncMock(return_value=(eligible, {}))), \
+                patch.object(original_demo, "candidates", new=scan), \
                 patch.object(original_demo.strategy, "risk_preview", return_value={"margin_usdt": 10.0}), \
                 patch.object(original_demo.demo, "execute_demo_order", new=order), \
                 patch.object(v21_demo, "market_client_for", return_value=object()), \
@@ -657,7 +671,7 @@ class V21ScannerDashboardTests(unittest.TestCase):
         release = asyncio.Event()
         scan_calls = 0
 
-        async def scan(_client, _occupied, _settings, *, timeframe="15m", symbols=None):
+        async def scan(_client, _occupied, _settings, *, timeframe="15m", symbols=None, **_options):
             nonlocal scan_calls
             scan_calls += 1
             started.set()

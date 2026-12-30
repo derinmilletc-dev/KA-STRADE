@@ -93,9 +93,10 @@ class SimulatorTests(unittest.TestCase):
         ordered = sorted(res["trades"], key=lambda p: p["entry_ts"])
         for left, right in itertools.pairwise(ordered):
             self.assertGreater(right["entry_ts"] - left["exit_ts"], 0)
-        self.assertEqual(self.run_sim(margin=150.0)["capacity"], 0)              # 150 > 100 USDT hard cap: Farmer never opens
-        self.assertEqual(self.run_sim(margin=150.0)["trades"], [])
-        self.assertEqual(self.run_sim(margin=150.0, total_cap=150.0)["capacity"], 1)   # research-only lifted cap
+        over = bf.HARD_CAP_USDT + 50
+        self.assertEqual(self.run_sim(margin=over)["capacity"], 0)              # margin above the hard cap: Farmer never opens
+        self.assertEqual(self.run_sim(margin=over)["trades"], [])
+        self.assertEqual(self.run_sim(margin=over, total_cap=over)["capacity"], 1)   # research-only lifted cap
 
     def test_zero_cooldown_never_reduces_trades(self):
         self.assertGreaterEqual(len(self.run_sim(cooldown_s=0)["trades"]), len(self.run_sim(cooldown_s=900)["trades"]))

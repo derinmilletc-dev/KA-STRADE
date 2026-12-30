@@ -145,6 +145,7 @@ def _client(conn):
     client = BinanceLiveClient.__new__(BinanceLiveClient)
     client.application = app_with(conn)
     client.background_session = False
+    client.position_side = None  # tek yön akışı
     client.diagnostic_state = {"live_session_authorization": {"user_id": "user-a"}}
     client._require_global_ban_clear = lambda *a, **k: None
     client.sync_clock = mock.AsyncMock()

@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).parents[1]))
 
 import measure_original_f2_counts as driver
 import prescreen_original_f2 as screen
+from crlf_lock import crlf_locked
 import test_measure_original_counts as fixtures
 import test_offline_strategy_facade as native_tests
 from app.backtest_data import Dataset, Series
@@ -26,6 +27,10 @@ from app.strategies.original_offline_risk import OfflineRiskError
 from diagnose_original_v2_trades import DiagnosisEngine
 
 offline_only = native_tests.offline_only
+
+@pytest.fixture(autouse=True)
+def frozen_hashes_use_windows_line_endings(monkeypatch):
+    monkeypatch.setattr(screen, "sha256_file", crlf_locked(screen.sha256_file))
 
 
 def signal(value=2.0, direction="LONG"):
@@ -232,10 +237,10 @@ def archive(month="2024-07", path=None):
 
 @pytest.mark.parametrize("record", [
     archive("2023-11"), archive("2024-06"), archive("2026-10"),
-    archive(path="..\\outside\\BTCUSDT-15m-2024-07.zip"),
-    archive(path="sealed\\BTCUSDT-15m-2024-07.zip"),
-    archive(path="registry\\BTCUSDT-15m-2024-07.zip"),
-    archive(path="klines\\BTCUSDT\\15m\\BTCUSDT-15m-2023-11.zip"),
+    archive(path="../outside/BTCUSDT-15m-2024-07.zip"),
+    archive(path="sealed/BTCUSDT-15m-2024-07.zip"),
+    archive(path="registry/BTCUSDT-15m-2024-07.zip"),
+    archive(path="klines/BTCUSDT/15m/BTCUSDT-15m-2023-11.zip"),
 ])
 def test_preopen_scope_guard_rejects_test_registry_escape_and_mislabelled_date(record, tmp_path):
     with pytest.raises(screen.MeasurementError):
@@ -346,3 +351,10 @@ def test_synthetic_startup_failure_does_not_retry_or_start_second_phase(offline_
     assert json.loads(capsys.readouterr().out) == {"status": "run_started", "run": "BASELINE"}
     assert not (tmp_path / "report-BASELINE.json").exists()
     assert not (tmp_path / "report-F2.json").exists()
+
+
+def test_frozen_research_refuses_to_run_against_changed_sources(monkeypatch):
+    import build_measurement_view
+    monkeypatch.setattr(screen, "sha256_file", crlf_locked(build_measurement_view.sha256_file, frozen_sources=False))
+    with pytest.raises(screen.MeasurementError, match="INHERITED_SOURCE_CHANGED"):
+        screen.locked_plan()

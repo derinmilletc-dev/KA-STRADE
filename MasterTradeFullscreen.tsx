@@ -104,13 +104,16 @@ export function RotateOverlay({onCancel, canAutoRotate, studio = false, leaving 
 /** Sağdan açılan analiz paneli. Hep monte kalır (geçiş animasyonu için); kapalıyken `inert` olur. */
 export function AnalysisDrawer({open, onClose, id, children}: {open: boolean; onClose: () => void; id: string; children: ReactNode}) {
   const close = useRef<HTMLButtonElement>(null)
+  // onClose her çizimde yeni bir işlevdir. Dinleyici ona bağlı kurulursa Esc işlenirken yeniden kurulur ve ilk basış kaçar.
+  const latestClose = useRef(onClose)
+  latestClose.current = onClose
   useEffect(() => {
     if (!open) return
     // Panel açıkken Esc yalnız paneli kapatır; tam ekranı kapatmamak için üst bileşendeki escapeGuard true döner.
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') latestClose.current() }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+  }, [open])
   return <aside id={id} className="kfsDrawer" data-open={open} aria-label="Analysis" aria-hidden={!open} inert={!open}>
     <div className="kfsDrawerInner">
       <header><h3>Analysis</h3><button ref={close} type="button" aria-label="Close analysis" title="Close analysis" onClick={onClose}><X aria-hidden="true"/></button></header>

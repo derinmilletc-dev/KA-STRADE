@@ -36,7 +36,7 @@ export function takeReturn(currentPath: string): string | null {
   } catch { return null }
 }
 
-const PUBLIC_MARKET = /^\/api\/(markets$|klines\/|analysis\/|analysis-universe$|v22\/market-calendar$)/
+const PUBLIC_MARKET = /^\/api\/(markets$|klines\/|analysis\/|analysis-universe$|market-signals$|v22\/market-calendar$)/
 
 /** Ziyaretçi üyenin uygulamasının aynısını görür. Ağ katında: piyasa verisi ziyaretçi ucundan gelir,
  *  üye/hesap istekleri sunucuya hiç gitmez, bir şey değiştirmek isteyen istek giriş penceresini açar. */

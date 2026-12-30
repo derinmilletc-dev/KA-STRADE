@@ -9,9 +9,14 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parents[1]))
 
 import prescreen_original_f2_run2 as launch
+from crlf_lock import crlf_locked
 import test_offline_strategy_facade as native_tests
 
 offline_only = native_tests.offline_only
+
+@pytest.fixture(autouse=True)
+def frozen_hashes_use_windows_line_endings(monkeypatch):
+    monkeypatch.setattr(launch.original, "sha256_file", crlf_locked(launch.original.sha256_file))
 
 
 def test_only_original_empty_progress_is_accepted_and_preserved(tmp_path):

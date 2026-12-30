@@ -146,6 +146,21 @@ def test_recovery_audits_final_settled_quantity_not_pending_partial_fill(state, 
     assert client.algos[1]["quantity"] == "0.00018"
 
 
+@pytest.fixture(autouse=True)
+def _live_member_uses_patched_identity(monkeypatch):
+    """Uç noktalar live_access.require_live_member çağırır; bu testler kimliği
+    `original.authenticated_user` üzerinden taklit eder. OWNER geçer, diğer roller 403 alır."""
+    from app import live_access
+
+    def require(request):
+        user = original.authenticated_user(request)
+        if user.get("role") == "OWNER":
+            return user
+        raise HTTPException(403, "OWNER required")
+
+    monkeypatch.setattr(live_access, "require_live_member", require)
+
+
 @pytest.fixture
 def locked_context(state, monkeypatch):
     plan = native_plan(original_risk_budget=5)

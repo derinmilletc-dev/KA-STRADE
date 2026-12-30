@@ -18,7 +18,7 @@ ROOT = Path(__file__).parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
 
 from app.binance_rate_limit import BinanceRateLimiter
-from app.public_market_data import PublicMarketData, PUBLIC_PATHS
+from app.public_market_data import PROTECTED_LANE, PublicMarketData, PUBLIC_PATHS
 
 
 def load_http_helpers():
@@ -44,6 +44,7 @@ def load_http_helpers():
         "logger": logging.getLogger("app.main"),
         "BINANCE_RATE_LIMITER": BinanceRateLimiter(),
         "PublicMarketData": PublicMarketData, "PUBLIC_MARKET_PATHS": PUBLIC_PATHS,
+        "PROTECTED_LANE": PROTECTED_LANE,
         "FUTURES_MARKET_DATA_API": "https://primary.test",
         "FUTURES_MARKET_DATA_APIS": ("https://primary.test", "https://fallback.test"),
         "MARKET_DATA_REQUEST_TIMEOUT_SECONDS": 8,

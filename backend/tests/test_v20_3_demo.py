@@ -31,7 +31,7 @@ def load_core():
         "response_rows", "validate_levels", "verify_leverage_response", "verify_symbol_configuration",
         "set_isolated_margin", "apply_verified_leverage", "position_mode", "ensure_one_way_position_mode",
         "update_position_lifecycle", "position_amount", "position_risk_summary", "reconcile_demo_plans", "_within_plan_reconciliation_grace", "mark_cancelled_protection", "duplicate_entry_reason",
-        "close_symbol_position",
+        "close_symbol_position", "_position_slot",
     }
     nodes = [node for node in TREE.body if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in wanted]
     future = ast.ImportFrom(module="__future__", names=[ast.alias(name="annotations")], level=0)
@@ -502,7 +502,7 @@ class V203BinanceDemoSafetyTests(unittest.TestCase):
         self.assertIn('traced_stage("ensure_one_way_position_mode"', SOURCE_TEXT)
         self.assertIn("await ensure_one_way_position_mode(client)", ROOT_SOURCE_TEXT)
         self.assertIn(".demoPositionMap", STYLE_TEXT)
-        self.assertIn(".appShell.view-v20-demo>.binanceDemoDeck", STYLE_TEXT)
+        self.assertIn(".appShell.view-v20-demo>.binanceDemoDeck", (ROOT / "binance-demo.css").read_text(encoding="utf-8"))  # yayınlanan stil
 
 
 class V203BinanceDemoAsyncSafetyTests(unittest.IsolatedAsyncioTestCase):
