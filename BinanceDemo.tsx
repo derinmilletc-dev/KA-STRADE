@@ -1301,7 +1301,7 @@ export default function BinanceDemo({active,symbol,analysis,chart,markets,onSymb
     </section>}
 
     {/* Canlıdaki gibi: sekmelerde yalnız sonuç ya da hata bildirimi görünür, bekleme metni görünmez. */}
-    {(!isolatedRisk || readError) && !(masterTab && masterTab !== 'analiz' && !readError && messageKind === 'info') && <div className={`demoMessage demoMessage-${readError ? 'error' : messageKind}`} role={readError ? 'alert' : undefined}>{readError || messageKind === 'error' ? <TriangleAlert/> : messageKind === 'ok' ? <ShieldCheck/> : <Activity/>}<span>{readError || message}</span>{readError && <button type="button" onClick={() => void retryDemoReads()}>Demo verilerini yeniden getir</button>}</div>}
+    {!isGuest() && (!isolatedRisk || readError) && !(masterTab && masterTab !== 'analiz' && !readError && messageKind === 'info') && <div className={`demoMessage demoMessage-${readError ? 'error' : messageKind}`} role={readError ? 'alert' : undefined}>{readError || messageKind === 'error' ? <TriangleAlert/> : messageKind === 'ok' ? <ShieldCheck/> : <Activity/>}<span>{readError || message}</span>{readError && <button type="button" onClick={() => void retryDemoReads()}>Demo verilerini yeniden getir</button>}</div>}
     </div>
 
     {!isolatedRisk && lastOrder && <section className="demoOrderConfirmation" aria-live="polite">

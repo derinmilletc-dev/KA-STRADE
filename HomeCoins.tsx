@@ -107,8 +107,8 @@ export default function HomeCoins({onOpen, onAll}: {onOpen: (symbol: string) => 
     const low = Math.min(...line), span = Math.max(...line) - low || 1
     return line.map((value, index) => `${index ? 'L' : 'M'}${(index / (line.length - 1) * 100).toFixed(1)} ${(30 - (value - low) / span * 28).toFixed(1)}`).join('')
   }
-  return <><section className="hcoins" aria-label="Briefs">
-    <header><b data-i18n-skip>Briefs</b>
+  return <><section className="hcoins" aria-label={en ? 'Briefs' : 'Özet'}>
+    <header><b data-i18n-skip>{en ? 'Briefs' : 'Özet'}</b>
       <button type="button" onClick={onAll}>{en ? 'All' : 'Tümü'}<ChevronRight aria-hidden="true"/></button>
     </header>
     {coins.length ? <ol>{coins.map(item => {

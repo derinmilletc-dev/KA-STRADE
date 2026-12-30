@@ -1,3 +1,4 @@
+import {currentLang} from './i18n'
 import {useEffect, useState, type ReactNode} from 'react'
 import {isGuest, requireLogin} from './guest-mode'
 import {createPortal} from 'react-dom'
@@ -50,7 +51,8 @@ export default function CoinDetailPhone({symbol, display, price, interval, row, 
   // Grafik sade kalsın: yalnız giriş, stop ve ilk hedef. Diğer hedefler aşağıdaki planda.
   const lines: PlanLine[] = plan ? [{label: english ? 'Entry' : 'Giriş', price: plan.entry, tone: 'entry'}, {label: 'Stop', price: plan.stop, tone: 'stop'},
     {label: english ? 'Target' : 'Hedef 1', price: plan.targets[0], tone: 'target'}] : []
-  const away = (value: number) => plan ? signedPct((value - plan.entry) / plan.entry * 100) : ''
+  // İngilizcede yüzde işareti sayının sonuna gelir.
+  const away = (value: number) => { if (!plan) return ''; const text = signedPct((value - plan.entry) / plan.entry * 100); return currentLang() === 'en' ? text.replace(/%([\d.,]+)/, (_, n: string) => `${n.replace(',', '.')}%`) : text }
   const event = data ? topEvent(data.events) : null
   const notes = data ? personalNotes(insights, symbol, data.summary.lean, new Date()) : []
   const current = data?.timeframes.find(item => item.tf === tf) ?? data?.timeframes[0]
@@ -73,7 +75,7 @@ export default function CoinDetailPhone({symbol, display, price, interval, row, 
         </dl></> : <p className="cdMuted">{side === 'BEKLE' ? 'Yön netleşince giriş, stop ve hedef burada görünür.' : 'Bu yönde hazır bir plan henüz yok.'}</p>}
       <div className="cdActions">
         <button type="button" className="cdButton" onClick={() => { if (isGuest()) { requireLogin(); return } setAlarm(true) }}><Bell aria-hidden="true"/>Alarm kur</button>
-        {onPaper && <button type="button" className="cdButton cdPrimary" onClick={onPaper}>Paper işlem aç</button>}
+        {onPaper && <button type="button" className="cdButton cdPrimary" onClick={onPaper}>Deneme işlemi aç</button>}
       </div>
       <small className="cdMuted">Hesaplanmış bir öneri değildir; emir göndermez.</small>
     </section>
