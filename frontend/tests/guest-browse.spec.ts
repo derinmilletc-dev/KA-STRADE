@@ -73,7 +73,7 @@ for (const width of [320, 375, 390, 430]) test(`Giriş yap ${width} genişlikte 
     await page.goto(path)
     await expectLoginFits(page)
   }
-  for (const path of ['/performans', '/ayarlar', '/demo']) {
+  for (const path of ['/performans', '/ayarlar']) {
     await page.goto(path)
     await expect(sheet(page)).toBeVisible()
     await expect.poll(() => new URL(page.url()).pathname).toBe('/')
@@ -109,15 +109,26 @@ test('ana sayfa üyedekiyle aynı: takvim görünür, platform bağlama ve demo 
   await expect(home).not.toContainText(/alınamıyor|üyelikle açılır|okunamadı/)
   await page.screenshot({path: 'test-results/guest-home.png'})
   await expect(home).not.toContainText('Platform bağla')
-  await home.getByRole('button', {name: 'Demo işlem'}).first().click()
-  await expect(sheet(page)).toBeVisible()
-  await sheet(page).getByRole('button', {name: 'Gezmeye devam et'}).click()
-  for (const name of ['Binance', 'Cüzdan']) {
-    await home.getByRole('button', {name: 'Canlı işlem'}).click()
-    await page.locator('.pcSheet').getByRole('button', {name}).click()
-    await expect(sheet(page), name).toBeVisible()
+  expect(memberCalls(api)).toEqual([])
+})
+
+for (const width of [320, 390]) for (const screen of ['Canlı işlem', 'Demo işlem']) test(`ziyaretçi ${screen} ekranını görür, işlem ve seçim giriş ister (${width})`, async ({page}) => {
+  const api = await prepare(page, {width, height: 844})
+  await page.goto('/')
+  await page.locator('.mobileHome .khActions').getByRole('button', {name: screen}).click()
+  const terminal = page.locator('.mmt')
+  await expect(terminal).toBeVisible()
+  await page.waitForTimeout(4000)
+  await page.screenshot({path: `test-results/guest-${screen === 'Canlı işlem' ? 'live' : 'demo'}-${width}.png`})
+  await expect(sheet(page)).toHaveCount(0)
+  const gated = [terminal.locator('.mt5Bar .mt5Key.buy').first(), terminal.locator('.mt5Bar .mt5Key.sell').first(), page.locator('.mmtTopRow .mmtMode button').last()]
+  if (screen === 'Canlı işlem') gated.push(page.locator('.mmtTopRow .exPickGuest'))
+  for (const button of gated) {
+    await button.click()
+    await expect(sheet(page)).toBeVisible()
     await sheet(page).getByRole('button', {name: 'Gezmeye devam et'}).click()
   }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   expect(memberCalls(api)).toEqual([])
 })
 

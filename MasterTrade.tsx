@@ -169,7 +169,7 @@ const subscribeTab = (notify: () => void) => {
 }
 const readTab = (): MasterTradeTab => {
   const requested = new URLSearchParams(window.location.search).get('tab')
-  if (isGuest()) return 'analiz'   // ziyaretçide hesap sekmeleri yok
+  if (isGuest()) return requested === 'canli' ? 'canli' : 'analiz'   // ziyaretçi canlı ekranı görür; hesap sekmeleri giriş ister
   return MASTER_TRADE_TABS.find(tab => tab.id === requested)?.id ?? 'canli'
 }
 const subscribePresentation = (notify: () => void) => {
@@ -187,7 +187,7 @@ const degradeLiveStatus = (current: SharedLiveStatus | null): SharedLiveStatus |
   ? {...current, connected: false, armed: false, real_trading_locked: true, authorization: {...(current.authorization ?? {}), valid: false}, readiness: {...(current.readiness ?? {}), ready: false}} as SharedLiveStatus
   : null
 const navigateTab = (tab: MasterTradeTab) => {
-  if (isGuest() && tab !== 'analiz') { requireLogin(); return }
+  if (isGuest() && tab !== 'analiz' && tab !== 'canli') { requireLogin(); return }
   const url = new URL(window.location.href)
   url.searchParams.set('tab', tab)
   window.history.pushState(window.history.state, '', url)
@@ -1029,7 +1029,7 @@ export default function MasterTrade({ onBack, assistantSlotRef, embedDemo = fals
           {masterTradeOffline && <p className="masterTradeFocusNotice">Market bağlantısı bekleniyor. İşlem kararı ve canlı metrikler veri gelene kadar pasif tutuluyor.</p>}
         </section>
 
-        {!embedDemo && !isGuest() && <nav className="masterTradeTabs" aria-label="Master Trade" role="tablist"><img className="masterTradeBrandLogo" src="/kaistrade-logo-trim.png" alt="KaisTrade" width={896} height={216}/>{MASTER_TRADE_TABS.filter(tab => tab.id !== 'analiz').map(({id,label,icon:Icon}) => <button key={id} type="button" id={`master-tab-${id}`} role="tab" aria-selected={layoutTab === id} aria-controls={`master-panel-${id}`} onClick={() => navigateTab(id)}><Icon aria-hidden="true"/><span>{label}</span></button>)}</nav>}
+        {!embedDemo && (!isGuest() || layoutTab === 'canli') && <nav className="masterTradeTabs" aria-label="Master Trade" role="tablist"><img className="masterTradeBrandLogo" src="/kaistrade-logo-trim.png" alt="KaisTrade" width={896} height={216}/>{MASTER_TRADE_TABS.filter(tab => tab.id !== 'analiz').map(({id,label,icon:Icon}) => <button key={id} type="button" id={`master-tab-${id}`} role="tab" aria-selected={layoutTab === id} aria-controls={`master-panel-${id}`} onClick={() => navigateTab(id)}><Icon aria-hidden="true"/><span>{label}</span></button>)}</nav>}
         </div>
 
         <div className="masterTradeWorkspace" id="master-panel-analiz" role="tabpanel" aria-labelledby="master-tab-analiz" hidden={layoutTab !== 'analiz'}>

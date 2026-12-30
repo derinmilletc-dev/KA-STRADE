@@ -239,6 +239,7 @@ export default function MobileHome({onNavigate, onCoin}: {onNavigate: (target: T
   const nothingConnected = !liveReady && !demoReady && !coinbaseReady
   const walletLinked = () => { try { return Boolean(localStorage.getItem('kt_hl_wallet')) } catch { return false } }
   const goLive = () => {
+    if (isGuest()) { onNavigate('live-screen'); return }
     if (liveReady || coinbaseReady) onNavigate('master-trade')
     else if (walletLinked()) { writeExchange('wallet'); onNavigate('master-trade') }
     else setChoosing('live')
