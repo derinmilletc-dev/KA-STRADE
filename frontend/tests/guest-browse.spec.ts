@@ -121,6 +121,7 @@ for (const width of [320, 390]) for (const screen of ['Canlı işlem', 'Demo iş
   await page.waitForTimeout(4000)
   await page.screenshot({path: `test-results/guest-${screen === 'Canlı işlem' ? 'live' : 'demo'}-${width}.png`})
   await expect(sheet(page)).toHaveCount(0)
+  await expect(terminal).not.toContainText(/Sunucu hesabı|Server estimate|güncelleniyor/)
   const gated = [terminal.locator('.mt5Bar .mt5Key.buy').first(), terminal.locator('.mt5Bar .mt5Key.sell').first(), page.locator('.mmtTopRow .mmtMode button').last()]
   if (screen === 'Canlı işlem') gated.push(page.locator('.mmtTopRow .exPickGuest'))
   for (const button of gated) {

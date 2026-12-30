@@ -1423,7 +1423,7 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
           {infoOpen && <dl className="mmtSumList" data-i18n-skip>
             <div><dt>{english ? 'Position size' : 'Pozisyon büyüklüğü'}</dt><dd>{mark}{money(L.notional_usdt)} USDT</dd></div>
             {!adding && <div><dt>{english ? 'Liquidation (Buy / Sell)' : 'Tasfiye (Al / Sat)'}</dt><dd>{L.liquidation_price !== null && S.liquidation_price !== null
-              ? `${formatPx(L.liquidation_price)} / ${formatPx(S.liquidation_price)}` : approx && !serverFailed ? '…' : '—'}</dd></div>}
+              ? `${formatPx(L.liquidation_price)} / ${formatPx(S.liquidation_price)}` : approx && onPreview && !serverFailed ? '…' : '—'}</dd></div>}
             {!adding && <div><dt>{english ? 'Risk / Reward' : 'Risk / Ödül'}</dt><dd>{ratio !== null ? `1 : ${ratio.toLocaleString(english ? 'en-US' : 'tr-TR', {maximumFractionDigits: 2})}` : '—'}</dd></div>}
             <div><dt>{english ? 'Trading fees' : 'İşlem ücreti'}</dt><dd>{L.fees_usdt !== null ? `${mark}${money(L.fees_usdt)} USDT` : '—'}</dd></div>
             <div><dt>{english ? 'Margin used' : 'Kullanılan teminat'}</dt><dd>{mark}{money(L.margin_usdt)} USDT, Isolated</dd></div>
