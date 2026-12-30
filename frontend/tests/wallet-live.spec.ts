@@ -72,7 +72,7 @@ test('same live screen trades through a wallet', async ({page}, testInfo) => {
   await expect(bar.getByRole('button', {name: /İşlem izni ver|Allow trading/})).toHaveCount(0)
   await expect(page.locator('.mmt .mmtCoin')).toContainText('BTC')
   await expect(page.locator('.mmt .mmtCoin small')).toHaveText('/USDC')
-  await expect(page.getByRole('radio', {name: /Binance/})).toBeVisible()
+  await expect(page.getByRole('combobox', {name: 'Borsa seçimi'})).toHaveValue('wallet')
   await expect(page.locator('.mmt .mmtLiveDot')).toHaveAttribute('data-state', 'live')
   await page.waitForTimeout(6000)
   await page.screenshot({path: testInfo.outputPath('connected.png')})

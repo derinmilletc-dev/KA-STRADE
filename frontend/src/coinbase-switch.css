@@ -11,9 +11,9 @@
 .exSwitch button[aria-checked="true"] i{border-color:#22d3c5;background:#22d3c5;box-shadow:0 0 0 4px rgba(34,211,197,.2)}
 @media (max-width:420px){.exSwitch button{padding:8px 10px;gap:8px}.exSwitch button small{font-size:.68rem}}
 
-/* Kompakt: Canlı İşlem sekmesinde Manuel/Otomatik ile aynı satırda, tek satırlık seçici */
-.exSwitch.exSwitchCompact{margin:0;padding:3px;gap:2px;border-radius:12px;display:inline-grid;grid-template-columns:auto auto}
-.exSwitch.exSwitchCompact button{min-height:0;height:36px;padding:0 12px;gap:7px;border-radius:9px}
-.exSwitch.exSwitchCompact button b{font-size:.86rem;font-weight:700}
-.exSwitch.exSwitchCompact button i{width:8px;height:8px;border-width:2px}
-.exSwitch.exSwitchCompact button[aria-checked="true"] i{box-shadow:none}
+/* Kompakt: Canlı İşlem'de Manuel/Otomatik ile aynı satırda duran tek açılır seçim */
+.exPick{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;margin:0;cursor:pointer}
+.exPick i{position:absolute;z-index:1;left:14px;width:8px;height:8px;border-radius:50%;background:#22d3c5;pointer-events:none}
+.exPick::after{content:'';position:absolute;right:14px;width:7px;height:7px;margin-top:-4px;border-right:2px solid #8a949c;border-bottom:2px solid #8a949c;transform:rotate(45deg);pointer-events:none}
+html body #root#root .exPick.exPick select{-webkit-appearance:none!important;appearance:none!important;width:auto!important;min-width:0!important;min-height:0!important;height:40px!important;margin:0!important;padding:0 36px 0 30px!important;border:1px solid rgba(151,174,181,.18)!important;border-radius:12px!important;background:#111619!important;color:#f2f5f4!important;font-family:inherit;font-size:16px!important;font-weight:700!important;line-height:1.2!important;cursor:pointer}
+.exPick select:focus-visible{outline:2px solid #22d3c5;outline-offset:2px}
