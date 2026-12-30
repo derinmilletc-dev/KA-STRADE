@@ -6,7 +6,7 @@ import {PAGE_METADATA,PUBLIC_PAGE_METADATA,publicPageSchema} from '../../public-
 
 test('home page publishes complete KaisTrade metadata before JavaScript in both entrypoints and builds', async ({request,page}) => {
   const title = 'KaisTrade | Kripto Analiz ve İşlem Platformu'
-  const description = 'KaisTrade ile kripto piyasalarını izleyin, yapay zekâ analizlerini inceleyin ve demo işlemlerle stratejilerinizi değerlendirin.'
+  const description = 'Kripto analizi, otomatik ve manuel işlem tek platformda. KaisTrade paranı tutmaz: güvendiğin cüzdanı veya borsayı bağla, işlemini yap.'
   for (const base of ['http://127.0.0.1:4173', 'http://127.0.0.1:4175', 'http://127.0.0.1:4176', 'http://127.0.0.1:4177']) {
     const response = await request.get(base)
     expect(response.status()).toBe(200)
@@ -123,7 +123,7 @@ for (const policy of ['privacy', 'terms', 'risk'] as const) {
           await expect(page.locator(selector)).toHaveAttribute('content',metadata.description)
         }
         await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content',metadata.url)
-        await expect(page.locator('link[rel="icon"][href="/icon-512.png"]')).toHaveCount(1)
+        await expect(page.locator('link[rel="icon"][href="/favicon-192x192.png?v=kaistrade-mark-3"]')).toHaveCount(1)
       }
     }
     expect(requests).toEqual([])
@@ -180,8 +180,7 @@ test('every workspace and account page has its own short Turkish metadata', asyn
     if (key in PUBLIC_PAGE_METADATA) continue
     await page.getByRole('button',{name:key,exact:true}).click()
     await expect(page).toHaveTitle(metadata.title)
-    if (key !== 'pricing') await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content','noindex, nofollow')
-    else await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content','noindex, nofollow')
     for (const selector of ['meta[name="description"]','meta[property="og:description"]','meta[name="twitter:description"]']) {
       await expect(page.locator(selector)).toHaveAttribute('content',metadata.description)
     }
@@ -196,7 +195,7 @@ test('ordinary login remains protected and badges do not claim encryption streng
   const state = await mockAssistant(page)
   state.sessionStatus = 401
   state.profileStatus = 401
-  await page.goto('http://127.0.0.1:4175/')
+  await page.goto('http://127.0.0.1:4175/login')
   await expect(page.getByRole('button', {name:'Google ile devam et', exact:true})).toBeEnabled()
   await expect(page.locator('.authCard input[autocomplete="current-password"]')).toBeVisible()
   await expect(page.locator('.authWordmark')).toHaveText('KaisTrade')

@@ -15,7 +15,7 @@ for (const entry of ['../index.html', '../frontend/index.html']) {
     for (const [attribute, value] of [['name', 'application-name'], ['property', 'og:site_name']]) {
       assert.equal(metas.find(meta => meta[attribute] === value)?.content, 'KaisTrade')
     }
-    const description = 'KaisTrade ile kripto piyasalarını izleyin, yapay zekâ analizlerini inceleyin ve demo işlemlerle stratejilerinizi değerlendirin.'
+    const description = 'Kripto analizi, otomatik ve manuel işlem tek platformda. KaisTrade paranı tutmaz: güvendiğin cüzdanı veya borsayı bağla, işlemini yap.'
     const expected = [
       ['name', 'description', description],
       ['property', 'og:title', title],

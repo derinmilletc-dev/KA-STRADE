@@ -1,18 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://kaistrade.com/</loc>
-  </url>
-  <url>
-    <loc>https://kaistrade.com/privacy</loc>
-  </url>
-  <url>
-    <loc>https://kaistrade.com/terms</loc>
-  </url>
-  <url>
-    <loc>https://kaistrade.com/risk</loc>
-  </url>
-  <url>
-    <loc>https://kaistrade.com/hesap-silme</loc>
-  </url>
+  <url><loc>https://kaistrade.com/</loc></url>
+  <url><loc>https://kaistrade.com/analist</loc></url>
+  <url><loc>https://kaistrade.com/pricing</loc></url>
+  <url><loc>https://kaistrade.com/support</loc></url>
+  <url><loc>https://kaistrade.com/privacy</loc></url>
+  <url><loc>https://kaistrade.com/terms</loc></url>
+  <url><loc>https://kaistrade.com/risk</loc></url>
+  <url><loc>https://kaistrade.com/hesap-silme</loc></url>
 </urlset>

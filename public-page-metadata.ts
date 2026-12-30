@@ -1,8 +1,23 @@
 export const PUBLIC_PAGE_METADATA = {
   home: {
     title: 'KaisTrade | Kripto Analiz ve İşlem Platformu',
-    description: 'KaisTrade ile kripto piyasalarını izleyin, yapay zekâ analizlerini inceleyin ve demo işlemlerle stratejilerinizi değerlendirin.',
+    description: 'Kripto analizi, otomatik ve manuel işlem tek platformda. KaisTrade paranı tutmaz: güvendiğin cüzdanı veya borsayı bağla, işlemini yap.',
     url: 'https://kaistrade.com/',
+  },
+  analist: {
+    title: 'Kripto Sinyalleri ve AI Analist | KaisTrade',
+    description: 'Coinler için Long, Short ve Bekle sinyallerini ve yapay zekâ analiz ekranını üye olmadan inceleyin. Yatırım tavsiyesi değildir.',
+    url: 'https://kaistrade.com/analist',
+  },
+  pricing: {
+    title: 'Abonelik Planları ve Fiyatlar | KaisTrade',
+    description: '7 günlük ücretsiz deneme, SMART TRADE ve MASTER TRADE planlarını karşılaştırın; özellikleri ve güncel fiyatları inceleyin.',
+    url: 'https://kaistrade.com/pricing',
+  },
+  support: {
+    title: 'Destek Rehberi ve Sık Sorulan Sorular | KaisTrade',
+    description: 'Üyelik, ücretler, demo ve canlı işlem, borsa bağlantısı, güvenlik ve uygulama hakkında sık sorulan soruların cevapları.',
+    url: 'https://kaistrade.com/support',
   },
   privacy: {
     title: 'Gizlilik Politikası | KaisTrade',
@@ -39,7 +54,6 @@ export const PAGE_METADATA = {
   ops: {title:'Operasyon Durumu | KaisTrade',description:'KaisTrade bağlantılarını, çalışma alanı durumunu ve operasyon kontrollerini görüntüleyin.'},
   live: {title:'Canlı İşlem | KaisTrade',description:'Yetkilendirilmiş canlı işlem hesabınızın bağlantı, emir ve güvenlik kontrol durumlarını takip edin.'},
   setup: {title:'Borsa Bağlantısı | KaisTrade',description:'KaisTrade borsa bağlantılarınızı yapılandırın ve demo ile canlı hesap bağlantı durumlarını inceleyin.'},
-  pricing: {title:'Abonelik Planları | KaisTrade',description:'KaisTrade deneme ve MASTER TRADE planlarını karşılaştırın; özellikleri ve güncel abonelik fiyatını inceleyin.'},
   billing: {title:'Abonelik ve Ödemeler | KaisTrade',description:'KaisTrade abonelik durumunuzu, erişim sürenizi ve kullanılabilir ödeme seçeneklerini görüntüleyin.'},
   'master-trade': {title:'Master Trade Analiz | KaisTrade',description:'Kripto grafiklerini, analiz sonuçlarını ve pozisyon yönetimi araçlarını Master Trade çalışma alanında inceleyin.'},
   login: {title:'Giriş Yap | KaisTrade',description:'Piyasa analizlerinize ve işlem çalışma alanınıza ulaşmak için KaisTrade hesabınıza güvenli giriş yapın.'},
@@ -55,7 +69,7 @@ export const PAGE_METADATA = {
 } as const
 
 export function applyPageMetadataForPath(pathname:string, indexingPath = pathname):void {
-  const privatePage = /^\/(?:admin|moderator|profile|settings|dashboard|master-trade|billing|login|register|forgot-password|reset-password|verify-email|local-owner-setup|trading|analyst|scanner|performance|testnet|ops|live|setup|demo|analist|tarama|performans|operasyon|ayarlar|risk-kasasi)(?:\/|$)/.test(indexingPath.split('?')[0])
+  const privatePage = /^\/(?:admin|moderator|profile|settings|dashboard|master-trade|billing|login|register|forgot-password|reset-password|verify-email|local-owner-setup|trading|analyst|scanner|performance|testnet|ops|live|setup|demo|tarama|performans|operasyon|ayarlar|risk-kasasi)(?:\/|$)/.test(indexingPath.split('?')[0])
   const robots = document.head.querySelector('meta[name="robots"][data-kaistrade-private]')
   if (privatePage) {
     const element = robots ?? document.createElement('meta')
@@ -66,7 +80,8 @@ export function applyPageMetadataForPath(pathname:string, indexingPath = pathnam
   } else {
     robots?.remove()
   }
-  const path = pathname.split('?')[0].replace(/\/$/, '')
+  // Ana adres açıldığında uygulama içi görünüm adı (dashboard) ana sayfa başlığını ezmesin.
+  const path = (indexingPath === '/' ? '/' : pathname).split('?')[0].replace(/\/$/, '')
   const page = path === '' ? 'home' : path.split('/')[1]
   if (!(page in PAGE_METADATA)) return
   const key = page as keyof typeof PAGE_METADATA
@@ -75,6 +90,9 @@ export function applyPageMetadataForPath(pathname:string, indexingPath = pathnam
     return
   }
   const metadata = PAGE_METADATA[key]
+  // Kendi adresi olmayan sayfa, az önce gezilen açık sayfanın canonical adresini taşımasın.
+  document.head.querySelector('link[rel="canonical"]')?.setAttribute('href',PUBLIC_PAGE_METADATA.home.url)
+  document.head.querySelector('meta[property="og:url"]')?.setAttribute('content',PUBLIC_PAGE_METADATA.home.url)
   document.title = metadata.title
   for (const [selector, value] of [
     ['meta[name="description"]',metadata.description],
@@ -92,8 +110,8 @@ export function applyPageMetadataForPath(pathname:string, indexingPath = pathnam
 export function publicPageForPath(pathname: string): PublicPage | null {
   const path = pathname.split('?')[0].replace(/\/$/, '')
   if (path === '') return 'home'
-  if (path === '/privacy' || path === '/terms' || path === '/risk' || path === '/hesap-silme') return path.slice(1) as Exclude<PublicPage, 'home'>
-  return null
+  const name = path.slice(1)
+  return path.startsWith('/') && Object.prototype.hasOwnProperty.call(PUBLIC_PAGE_METADATA, name) && name !== 'home' ? name as PublicPage : null
 }
 
 export function publicPageSchema(page: PublicPage) {
