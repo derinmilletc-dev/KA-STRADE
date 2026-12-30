@@ -54,12 +54,8 @@ def is_renewal(period_start: datetime, now: datetime | None = None) -> bool:
     return period_start > (now or datetime.now(timezone.utc)) + timedelta(minutes=5)
 
 
-def rows(items: list[tuple[str, str]]) -> str:
-    cells = "".join(
-        f'<tr><td style="padding:9px 0;border-bottom:1px solid {L.LINE};color:{L.MUTE};font-size:13px">{escape(label)}</td>'
-        f'<td align="right" style="padding:9px 0;border-bottom:1px solid {L.LINE};color:{L.HEAD};font-size:14px;font-weight:700">{escape(value)}</td></tr>'
-        for label, value in items)
-    return f'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 6px">{cells}</table>'
+def rows(details: list[tuple[str, str]]) -> str:
+    return L.rows([(escape(label), escape(value), None) for label, value in details])
 
 
 def email_content(*, language: str, plan: str, amount, period_start: datetime, period_end: datetime, link: str,

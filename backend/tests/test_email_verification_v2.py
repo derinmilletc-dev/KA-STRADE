@@ -430,11 +430,11 @@ def test_postgres_transaction_rolls_back_verification_token_and_security_togethe
 def test_auth_mails_use_the_shared_dark_table_template():
     text, html = email_service.verification_email("https://kaistrade.com/verify-email?token=offline&x=1")
     assert "30 dakika" in text and "tek kullanımlıktır" in text
-    assert "#0B0E0C" in html and "<table" in html
+    assert "#f4f6f8" in html and "<table" in html
     assert "offline&amp;x=1" in html
     assert "backdrop-filter" not in html and "blur(" not in html
     legacy = email_service.auth_email_html("Parolanı yenile", "Ada", "https://example.test/reset", "Yenile", "24 saat")
-    assert "#0B0E0C" in legacy and "<table" in legacy  # #814: tüm e-postalar ortak koyu şablonu kullanır
+    assert "#f4f6f8" in legacy and "<table" in legacy  # tüm e-postalar ortak açık şablonu kullanır
     assert "backdrop-filter" not in legacy and "blur(" not in legacy
 
 
