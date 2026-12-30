@@ -275,10 +275,7 @@ def verification_email(action_url: str, language: str = "tr") -> tuple[str, str]
         f"KaisTrade\n\n{w['verify_title']}\n\n{w['verify_body']}\n\n"
         f"{action_url}\n\n{w['verify_ignore']}"
     )
-    icon = ('<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 16px"><tr>'
-            '<td width="52" height="52" align="center" style="width:52px;height:52px;border-radius:26px;background:#16301F;'
-            'color:#5FCB8E;font-size:24px;line-height:52px" aria-hidden="true">&#9993;</td></tr></table>')
-    body = (icon + L.heading(w["verify_title"]) + L.para(w["verify_btn_body"]) + L.button(link, w["verify_cta"])
+    body = (L.heading(w["verify_title"]) + L.para(w["verify_btn_body"]) + L.button(link, w["verify_cta"])
             + L.para(w["verify_copy"], muted=True, size=13) + L.link_line(link, link)
             + f'<p style="margin:22px 0 0;font-size:12px;line-height:1.7;color:{L.DIM}">{w["verify_ignore"]}</p>')
     html = L.shell(lang=language, title=w["verify_title"], body=body)

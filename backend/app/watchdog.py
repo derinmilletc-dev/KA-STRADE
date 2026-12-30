@@ -13,6 +13,8 @@ import sys
 import time
 import urllib.request
 from html import escape
+
+from . import email_layout as L
 from pathlib import Path
 
 logger = logging.getLogger("kaistrade.watchdog")
@@ -75,6 +77,12 @@ def decide(state: dict, failed: list[str], now: float) -> tuple[dict, str | None
     return state, None
 
 
+def alert_html(subject: str, text: str, color: str) -> str:
+    body = (f'<h2 style="margin:0 0 14px;font-size:21px;line-height:1.3;color:{color}">{escape(subject)}</h2>'
+            + L.para(escape(text)))
+    return L.shell(lang="tr", title=escape(subject), body=body)
+
+
 def message(kind: str, failed: list[str], down_since: float | None, now: float) -> tuple[str, str, str]:
     names = ", ".join(failed) if failed else "—"
     if kind == "recovered":
@@ -84,9 +92,8 @@ def message(kind: str, failed: list[str], down_since: float | None, now: float) 
     else:
         subject = "KaisTrade DÜŞTÜ: " + names if kind == "down" else "KaisTrade hâlâ çalışmıyor: " + names
         text = f"Şu kontroller başarısız: {names}. Sunucuya bağlanıp 'systemctl status kaistrade' ve 'journalctl -u kaistrade -n 50' ile bak."
-    color = "#16a34a" if kind == "recovered" else "#dc2626"
-    html = (f'<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #e5e7eb;border-radius:12px">'
-            f'<h2 style="margin:0 0 12px;color:{color}">{escape(subject)}</h2><p style="font-size:15px;line-height:1.5">{escape(text)}</p></div>')
+    color = "#0b8f63" if kind == "recovered" else "#c0293d"
+    html = alert_html(subject, text, color)
     return subject, text, html
 
 
@@ -138,8 +145,7 @@ def notify(subject: str, text: str) -> int:
     if not to_email:
         return 1
     from .email_service import send_email_message
-    html = (f'<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #e5e7eb;border-radius:12px">'
-            f'<h2 style="margin:0 0 12px;color:#dc2626">{escape(subject)}</h2><p style="font-size:15px;line-height:1.5">{escape(text)}</p></div>')
+    html = alert_html(subject, text, "#dc2626")
     try:
         send_email_message(to_email=to_email, subject=subject, text=text, html=html)
     except Exception as exc:  # noqa: BLE001
