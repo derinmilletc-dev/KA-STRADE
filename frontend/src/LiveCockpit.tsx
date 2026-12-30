@@ -13,7 +13,7 @@ import {DayLimitCard} from './ManualTerminalParts'
 import {FOLLOW_SYMBOL_EVENT, MANUAL_CLOSE_EVENT, MANUAL_CLOSED_EVENT, MANUAL_INTENT_EVENT, MANUAL_OPENED_EVENT, OPEN_LIVE_SHEET_EVENT, clearOrderPending, pendingOrderSymbol, requestManualMode, takeIntentForOpen} from '../../trade-intent'
 import SpotHint from '../../SpotHint'
 import LcMoreSheet from './LcMoreSheet'
-import {DcaGuideCard, StrategyPicker, readStrategy, writeStrategy, type LiveStrategy} from './StrategyPicker'
+import {DcaGuideCard, StrategyPicker, SoonDialog, botsLocked, readStrategy, writeStrategy, type LiveStrategy} from './StrategyPicker'
 import FarmerPanel from './FarmerPanel'
 import {MasterOnlyGate} from '../../premium-access'
 import DemoDcaSheet from './DemoDcaSheet'
@@ -150,6 +150,12 @@ const ALL_LAUNCH_STEPS = [
   {id: 'arm', title: 'Canlı emir izni (ARM)', op: 'arm'},
 ] as const
 type LaunchStepId = typeof ALL_LAUNCH_STEPS[number]['id']
+const LAUNCH_GROUPS: ReadonlyArray<{id: string; title: string; steps: readonly LaunchStepId[]}> = [
+  {id: 'conn', title: 'Binance bağlantısı', steps: ['conn']},
+  {id: 'risk', title: 'Risk', steps: ['risk', 'daily']},
+  {id: 'guard', title: 'Koruma', steps: ['mode', 'smart']},
+  {id: 'permit', title: 'İzinler', steps: ['consent', 'policy', 'arm']},
+]
 // Demo motorunda teminat modu, akıllı koruma, 24 saatlik izin ve risk onayı yok; emir izni (ARM) başlatırken sunucuda açılır.
 const DEMO_STEP_IDS: readonly LaunchStepId[] = ['conn', 'risk', 'daily', 'arm']
 const DEMO_TEXT: ReadonlyArray<readonly [RegExp, string]> = [
@@ -815,8 +821,23 @@ export default function LiveCockpit(props: Props) {
   const previousStep = useRef<{phase: string; step: number} | null>(null)
   const [advanced, setAdvanced] = useState(0)
   // Strateji seçici (yalnız Canlı): Kais Long ya da DCA. Demo ikizinde seçici yok, her zaman Kais Long.
-  const [strategy, setStrategyState] = useState<LiveStrategy>(() => readStrategy())
-  const pickStrategy = (next: LiveStrategy) => { setStrategyState(next); writeStrategy(next) }
+  const [strategy, setStrategyState] = useState<LiveStrategy>(() => botsLocked() ? 'long' : readStrategy())
+  const [soon, setSoon] = useState<LiveStrategy | null>(null)
+  // Geliştirme aşamasındaki botlar kapalı; çalışan botu ya da açık pozisyonu olan, durdurabilsin diye girebilir.
+  const hasRunningBot = async (id: LiveStrategy) => {
+    try {
+      const data = await props.get?.(id === 'dca' ? '/dca/live/status' : '/farmer/status') as {active_count?: number; state?: string; positions?: unknown[]} | undefined
+      return id === 'dca' ? Number(data?.active_count) > 0 : Boolean(data?.state && (data.state !== 'OFF' || data.positions?.length))
+    } catch { return false }
+  }
+  const pickStrategy = async (next: LiveStrategy) => {
+    if (next !== 'long' && botsLocked() && !await hasRunningBot(next)) { setSoon(next); return }
+    setStrategyState(next); writeStrategy(next)
+  }
+  useEffect(() => {
+    const saved = readStrategy()
+    if (saved !== 'long' && botsLocked()) void hasRunningBot(saved).then(running => { if (running) setStrategyState(saved) })
+  }, [])
   const showDca = strategy === 'dca'
   const [demoDcaOpen, setDemoDcaOpen] = useState(false)
   const [farmerCoach, setFarmerCoach] = useState(false)
@@ -1333,13 +1354,7 @@ export default function LiveCockpit(props: Props) {
     </div>}
     {wizStep === 3 && <div className="lcWizList">
       {smartSettings === undefined ? <p className="lcHint">Akıllı koruma bilgisi şu an alınamadı; bu adımı atlayabilirsin, Ayarlar’dan sonra da açabilirsin.</p> : <>
-        <ol className="lcFlow" aria-label="Akıllı koruma nasıl çalışır">
-          <li><i>1</i><b>Puan düşer</b><small>Eşiğin altına iner</small></li>
-          <li><i>2</i><b>Sayaç</b><small>{smartWizWait} dk bekler</small></li>
-          <li><i>3</i><b>Yeni mum</b><small>Hâlâ düşükse devam</small></li>
-          <li><i>4</i><b>Kârdaysa çık</b><small>Zarardaysa bekler</small></li>
-        </ol>
-        <p className="lcHint">Güven puanı eşiğin altına düşünce pozisyonu hemen satmaz: bekler, sonraki kapanmış 15 dakikalık mumda da puan düşükse ve ücretler düşüldükten sonra kârdaysa kapatır. <b>Zarardaysa asla kapatmaz.</b> Orijinal Stop ve TP aynen çalışır.</p>
+          <p className="lcHint">Güven puanı eşiğin altına düşünce pozisyonu hemen satmaz: bekler, sonraki kapanmış 15 dakikalık mumda da puan düşükse ve ücretler düşüldükten sonra kârdaysa kapatır. <b>Zarardaysa asla kapatmaz.</b> Orijinal Stop ve TP aynen çalışır.</p>
         <div className="lcWizList" role="radiogroup" aria-label="Akıllı koruma">
           {([['keep', smartCurrentlyOn ? 'Şu an AÇIK, böyle kalsın' : 'Şu an KAPALI, böyle kalsın', smartCurrentlyOn ? 'Mevcut ayarlar korunur.' : 'Hiçbir akıllı emir gönderilmez.'],
              ...(smartCurrentlyOn ? [['off', 'Kapat', 'Geçici stoplar kaldırılır; orijinal Stop/TP durur.']] : [['on', 'Aç', 'Açıkken gerçek Binance emri (geçici stop ve kapatma) gönderebilir.']])] as string[][]).map(([id, title, note]) =>
@@ -1529,8 +1544,25 @@ export default function LiveCockpit(props: Props) {
     </span>
   }
   const ringR = 26, ringC = 2 * Math.PI * ringR
-  const activeMeta = launchActive === 'final' ? null : LAUNCH_STEPS.find(item => item.id === launchActive)!
-  const activeIndex = launchActive === 'final' ? launchTotal : LAUNCH_STEPS.findIndex(item => item.id === launchActive) + 1
+  const opRows: Array<{key: string; title: string; note: string}> = [
+    {key: 'risk', title: 'Ayarları kaydet', note: 'Risk + günlük sınır, sunucudan geri okunur'},
+    {key: 'mode', title: 'Teminat modunu kaydet', note: 'Sunucudan geri okunur'},
+    {key: 'smart', title: 'Akıllı koruma ayarı', note: 'Sunucudan geri okunur'},
+    {key: 'consent', title: 'Risk iznini ver', note: `${draft.hours} saat`},
+    {key: 'policy', title: 'Risk limitleri onayı', note: 'Sunucudan geri okunur'},
+    {key: 'arm', title: 'ARM: canlı emir izni', note: 'Botu başlatmaz'},
+    {key: 'start', title: 'Botu başlat', note: 'ARM yoksa başlamaz'},
+  ]
+  // Ekranda adımlar gruplanır (Risk · Koruma · İzinler · Başlat); onay kayıtları yine tek tek tutulur.
+  const launchGroups = LAUNCH_GROUPS.map(group => ({...group, steps: group.steps.filter(id => LAUNCH_STEPS.some(item => item.id === id))}))
+    .filter(group => group.steps.length > 0 && !(group.id === 'conn' && launchConnected))
+  const activeGroup = launchActive === 'final' ? null : launchGroups.find(group => group.steps.includes(launchActive)) ?? null
+  const groupTotal = launchGroups.length + 1
+  const groupIndex = activeGroup ? launchGroups.indexOf(activeGroup) + 1 : groupTotal
+  const groupDone = groupIndex - 1 + (launchOpOf('start')?.state === 'done' ? 1 : 0)
+  const groupApproved = (group: {steps: readonly LaunchStepId[]}) => group.steps.every(launchApproved)
+  const groupValid = activeGroup?.steps.every(id => launchValid[id]) ?? false
+  const hasOps = opRows.some(row => launchOpOf(row.key))
   // ---- Risk paketi adımı: hazır paketler + "Kendim ayarlarım". Yalnız taslağı (draft) değiştirir; kaydetme en sonda mevcut akışla olur.
   const rkPreset = RISK_PRESETS.find(item => item.risk_percent === draft.risk && item.symbol_count === draft.coins && item.session_hours === draft.hours)
   const rkCustom = wizCustom || !rkPreset
@@ -1602,20 +1634,6 @@ export default function LiveCockpit(props: Props) {
       {rkBetween && <p className="lcRkNear">{rkBetween}</p>}
       {running && <p className="lcHint">Çalışırken coin sayısı ve süre bir sonraki başlatmada geçerli olur.</p>}
     </div>}
-    {!rkCustom && rkPreset?.id === rkRec.id && <div className="lcRkWhy">
-      <b>{`Neden ${rkRec.label}?`}</b>
-      <ul>
-        <li>{(() => { const nums = rkNums(rkRec.risk_percent, rkRec.daily_loss_percent); return nums ? `Bir kayıpta en çok ${money(nums.perTrade)} USDT gider; bakiyeni hızlı eritmez.` : `İşlem başı ${pct(rkRec.risk_percent)} risk bakiyeni hızlı eritmez.` })()}</li>
-        <li>{`Günlük sınır ${pct(rkRec.daily_loss_percent)}: üst üste ${Math.round(rkRec.daily_loss_percent / rkRec.risk_percent)} kayıpta bot o gün durur.`}</li>
-      </ul>
-    </div>}
-    {rkSimRows.length > 0 && <div className="lcRkSim" data-tone={riskToneOf(draft.risk)} data-testid="launch-risk-streak">
-      <div className="lcRkSimHead"><b>Kötü seri örneği</b><small>üst üste 5 kayıp</small></div>
-      {rkSimRows.map(row => { const loss = streakLoss(rkEffective(row.risk)); return <div className="lcRkSimRow" key={row.label} data-tone={riskToneOf(row.risk)}>
-        <span>{row.label}</span><i aria-hidden="true"><s style={{width: `${Math.max(3, loss * 100)}%`}}/></i><b>{`−%${Math.round(loss * 100)}`}</b>
-      </div> })}
-      {wallet !== null && <p>{`5 kötü işlemde ${money(wallet)} USDT → yaklaşık ${money(wallet * (1 - rkSimLoss))} USDT.`}</p>}
-    </div>}
     {draft.risk > 2 && draft.risk <= 5 && <label className="lcCheck lcRkAck"><input type="checkbox" checked={riskAck} onChange={event => setRiskAck(event.target.checked)}/><span>%{draft.risk} işlem riskinin yüksek olduğunu anladım.</span></label>}
     {draft.risk > 5 && <label className="lcField lcRkPhrase">Onay için <b className="selectablePhrase" translate="no">{HIGH_RISK_PHRASE}</b> yaz<input value={phrase} autoComplete="off" onChange={event => setPhrase(event.target.value)}/>
       <small className="lcRkCount" aria-live="polite">{phrase === HIGH_RISK_PHRASE ? '✓' : `${[...phrase].filter((char, index) => char === [...HIGH_RISK_PHRASE][index]).length}/${[...HIGH_RISK_PHRASE].length}`}</small></label>}
@@ -1642,7 +1660,6 @@ export default function LiveCockpit(props: Props) {
           {numbers && <span className="lcWizModeFacts"><span>Pozisyon en çok <b>{usdt(numbers.position)}</b></span><span>Stop %1'de risk ≈ <b>{pct(numbers.riskPercent)}</b></span></span>}
         </button>
       })}</div>
-      {wallet !== null && <p className="lcHint">Rakamlar tahmindir: {modeLeverage}x kaldıraç ve stop fiyattan %1 uzakta varsayılır. Stop uzaklaştıkça risk seçtiğin %{draft.risk}'e yaklaşır, asla geçmez.</p>}
       {chosenMode !== savedMode && chosenMode !== 'guvenli' && <label className="lcCheck"><input type="checkbox" checked={modeAck} onChange={event => setModeAck(event.target.checked)}/><span>Bu modda her işleme daha çok teminat ayrılacağını ve zararın büyüyebileceğini anladım.</span></label>}
       {chosenMode !== savedMode && chosenMode === 'agresif' && <label className="lcField">Onay için şunu yaz: <code translate="no">{AGGRESSIVE_PHRASE}</code><input type="text" value={modePhrase} autoComplete="off" onChange={event => setModePhrase(event.target.value)}/></label>}
     </>}
@@ -1674,7 +1691,7 @@ export default function LiveCockpit(props: Props) {
   </>
   const adviceView = (id: LaunchStepId | 'final') => {
     const items = launchAdvice(id)
-    const dayCard = id === 'daily' && dayData && dayUsedPct !== null && dayLimitNew !== null
+    const dayCard = id === 'daily' && dayData && dayUsedPct !== null && dayLimitNew !== null && (dayData.locked || dayUsedPct >= 50)
     return <>
       {dayCard && <div className="lcWzGauge" data-tone={dayData?.locked || dayUsedPct >= 100 ? 'bad' : dayUsedPct >= 50 ? 'warn' : 'ok'} data-testid="launch-day-gauge">
         <b>%{dayUsedPct.toLocaleString('tr-TR', {maximumFractionDigits: 1})}</b>
@@ -1691,78 +1708,63 @@ export default function LiveCockpit(props: Props) {
     </>
   }
   const finalRows: Array<[string, string]> = [
-    ['İşlem başı risk', wizRiskNums ? `${usdt(wizRiskNums.perTrade)} (%${draft.risk})` : `%${draft.risk}`],
-    ['Günlük en çok kayıp', wizRiskNums ? `${usdt(wizRiskNums.perDay)} (%${draft.daily})` : `%${draft.daily}`],
+    ['İşlem başı risk', wizRiskNums ? `${usdt(wizRiskNums.perTrade)} (${pct(draft.risk)})` : pct(draft.risk)],
+    ['Günlük en çok kayıp', wizRiskNums ? `${usdt(wizRiskNums.perDay)} (${pct(draft.daily)})` : pct(draft.daily)],
     ['Teminat modu', `${chosenRow?.label ?? '—'} (%${chosenRow?.per_trade_percent ?? '—'})`],
     ['Akıllı koruma', smartPick === 'on' ? 'AÇILACAK' : smartPick === 'off' ? 'KAPATILACAK' : smartCurrentlyOn ? 'Açık' : 'Kapalı'],
     ['Süre · coin', `${draft.hours} saat · ${draft.coins} coin`],
   ]
-  const opRows: Array<{key: string; title: string; note: string}> = [
-    {key: 'risk', title: 'Ayarları kaydet', note: 'Risk + günlük sınır, sunucudan geri okunur'},
-    {key: 'mode', title: 'Teminat modunu kaydet', note: 'Sunucudan geri okunur'},
-    {key: 'smart', title: 'Akıllı koruma ayarı', note: 'Sunucudan geri okunur'},
-    {key: 'consent', title: 'Risk iznini ver', note: `${draft.hours} saat`},
-    {key: 'policy', title: 'Risk limitleri onayı', note: 'Sunucudan geri okunur'},
-    {key: 'arm', title: 'ARM: canlı emir izni', note: 'Botu başlatmaz'},
-    {key: 'start', title: 'Botu başlat', note: 'ARM yoksa başlamaz'},
-  ]
   const launchView = <div className="lcWz" data-testid="launch-wizard">
     <header className="lcWzHead">
-      <div className="lcWzRing" role="img" aria-label={`İlerleme: ${launchDoneCount} / ${launchTotal}`}>
-        <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r={ringR} className="lcWzRingBg"/><circle cx="32" cy="32" r={ringR} className="lcWzRingFg" style={{strokeDasharray: ringC, strokeDashoffset: ringC * (1 - launchDoneCount / launchTotal)}}/></svg>
-        <b>{launchDoneCount}/{launchTotal}</b>
-      </div>
       <div>
         <h2 id="lc-sheet-title">{dt('Canlıya hazırlık')}</h2>
-        <p className="lcSheetLead">{launchActive === 'final' ? 'Son adım: güvenlik onayı' : `Adım ${activeIndex} / ${launchTotal} · ${activeMeta?.title}`}</p>
-        <p className="lcStrat lcStratSheet">Çalışan strateji: Kais Long</p>
+        <p className="lcSheetLead">{`Adım ${groupIndex} / ${groupTotal} · ${activeGroup?.title ?? 'Başlat'}`}</p>
       </div>
     </header>
-    <div className="lcMobileOnly lcWzSeg" aria-hidden="true"><span><i style={{width: `${Math.round(launchDoneCount / launchTotal * 100)}%`}}/></span><small>{`${Math.min(activeIndex, launchTotal)} / ${launchTotal}`}</small></div>
+    <div className="lcWzSeg" aria-hidden="true"><span><i style={{width: `${Math.round(groupDone / groupTotal * 100)}%`}}/></span></div>
     <div className="lcWzBody">
       <ol className="lcWzRail" aria-label="Adımlar">
-        {LAUNCH_STEPS.map((item, index) => {
-          const approved = launchApproved(item.id), active = launchActive === item.id
-          const op = item.op ? launchOpOf(item.op) : undefined
-          const state = op?.state === 'error' ? 'error' : approved ? 'done' : active ? 'active' : 'locked'
-          return <li key={item.id} data-state={state}>
-            <i className="lcWzDot" aria-hidden="true">{state === 'done' ? <Check/> : state === 'error' ? '!' : index + 1}</i>
-            <span><b>{dt(item.title)}</b>{approved && <small>{launchNote(item.id)}</small>}</span>
-            {approved && item.id !== 'conn' && !launchRunning && <button type="button" className="lcLink" onClick={() => launchUndo(item.id)} aria-label={`${item.title} onayını geri al`}>Geri al</button>}
+        {launchGroups.map((group, index) => {
+          const done = groupApproved(group)
+          return <li key={group.id} data-state={done ? 'done' : activeGroup === group ? 'active' : 'locked'}>
+            <i className="lcWzDot" aria-hidden="true">{done ? <Check/> : index + 1}</i>
+            <span><b>{group.title}</b></span>
+            {done && group.id !== 'conn' && !launchRunning && <button type="button" className="lcLink" onClick={() => launchUndo(group.steps[0])}>Geri al</button>}
           </li>
         })}
-        <li data-state={launchActive === 'final' ? 'active' : 'locked'}><i className="lcWzDot" aria-hidden="true">{LAUNCH_STEPS.length + 1}</i><span><b>Güvenlik onayı</b></span></li>
+        <li data-state={launchActive === 'final' ? 'active' : 'locked'}><i className="lcWzDot" aria-hidden="true">{groupTotal}</i><span><b>Başlat</b></span></li>
       </ol>
       <div className="lcWzMain">
-        {activeMeta ? <section className="lcWzCard" key={activeMeta.id} data-testid={`launch-step-${activeMeta.id}`}>
-          <small className="lcWzKicker">ADIM {activeIndex}</small>
-          <h3>{activeMeta.title}</h3>
-          {activeMeta.id === 'conn'
-            ? <p className="lcWzWhy">{launchWhy.conn} {launchConnected ? 'Bağlı, bakiye doğrulandı.' : 'Bağlantı yok; önce Bağlantı sekmesinden Binance anahtarını kaydet.'}</p>
-            : <>
-              {activeMeta.id !== 'risk' && <details className="lcWzWhyD"><summary>Neden bu öneri?</summary><p className="lcWzWhy">{launchWhy[activeMeta.id]}</p></details>}
-              {editorOf(activeMeta.id)}
-              {launchRec(activeMeta.id) && <p className="lcWzRec">Önerilen: <b>{launchRec(activeMeta.id)}</b></p>}
-              {adviceView(activeMeta.id)}
-              {stateChips(activeMeta.id)}
-            </>}
-          {activeMeta.id === 'conn'
+        {activeGroup ? <section className="lcWzCard" key={activeGroup.id} data-testid={`launch-step-${activeGroup.id}`}>
+          <h3>{activeGroup.title}</h3>
+          {activeGroup.id === 'conn' ? <p className="lcWzWhy">Bağlantı yok; önce Bağlantı sekmesinden Binance anahtarını kaydet.</p>
+            : activeGroup.id === 'permit' ? <>
+              <ul className="lcWzPermits">
+                {activeGroup.steps.includes('consent') && <li><b>{`${draft.hours} saatlik işlem izni`}</b><small>Süre bitince yeni işlem açılmaz.</small></li>}
+                {activeGroup.steps.includes('policy') && <li><b>Risk limitleri</b><small>Pozisyon ve günlük işlem sınırlarını kabul edersin.</small></li>}
+                {activeGroup.steps.includes('arm') && <li><b>{dt('Canlı emir izni (ARM)')}</b><small>Botu başlatmaz; son adımda ayrıca onaylarsın.</small></li>}
+              </ul>
+              {adviceView('consent')}
+            </> : activeGroup.steps.filter(id => id === 'mode' ? modeRows.length > 0 : id === 'smart' ? smartSettings !== undefined : true).map(id => <div className="lcWzPart" key={id} data-testid={`launch-part-${id}`}>
+              {id !== 'risk' && <h4>{LAUNCH_STEPS.find(item => item.id === id)!.title}</h4>}
+              {editorOf(id)}
+              {adviceView(id)}
+              {!launchValid[id] && id === 'daily' && <p className="lcHint stop">Sınır %1–%25 arası ve işlem riskinden küçük olmamalı.</p>}
+              {!launchValid[id] && id === 'mode' && <p className="lcHint">Onay kutusunu işaretleyince devam edebilirsin.</p>}
+              {!launchValid[id] && id === 'smart' && <p className="lcHint">Açmak için onay kutusunu işaretle.</p>}
+              {!launchValid[id] && id === 'risk' && launchRiskValid && <p className="lcHint lcRkWait">{draft.risk > 5 ? 'Yazıyı tamamlayınca açılır.' : 'Onay kutusunu işaretleyince açılır.'}</p>}
+            </div>)}
+          {activeGroup.id === 'conn'
             ? <button type="button" className="lcBtn lcPrimary lcWzGo" onClick={() => { closeSheet(); goTab('baglanti') }}>Bağlantı'ya git</button>
-            : <>
-              {!launchValid[activeMeta.id] && activeMeta.id !== 'risk' && <p className="lcHint stop">{activeMeta.id === 'smart' ? 'Açmak için onay kutusunu işaretle.' : activeMeta.id === 'daily' ? 'Sınır %1–%25 arası ve işlem riskinden küçük olmamalı.' : 'Önce gerekli onay kutusunu / yazıyı tamamla.'}</p>}
-              {activeMeta.id === 'risk' && !launchValid.risk && launchRiskValid && <p className="lcHint lcRkWait">{draft.risk > 5 ? 'Yazıyı tamamlayınca açılır.' : 'Onay kutusunu işaretleyince açılır.'}</p>}
-              {activeMeta.id === 'risk' && rkCustom && <p className="lcHint lcRkWait">Günlük kayıp sınırını bir sonraki adımda seçeceksin.</p>}
-              <div className="lcWzFoot">
-                {activeIndex > 2 && !launchRunning && <button type="button" className="lcMobileOnly lcWzBack" onClick={() => launchUndo(LAUNCH_STEPS[activeIndex - 2].id)}><ChevronLeft aria-hidden="true"/>Geri</button>}
-                <button type="button" className="lcBtn lcPrimary lcWzGo" data-testid={`launch-approve-${activeMeta.id}`} disabled={!launchValid[activeMeta.id] || busy} onClick={() => launchApprove(activeMeta.id)}>{activeMeta.id !== 'risk' ? 'Onaylıyorum ✓' : rkCustom ? 'Ayarımı onayla ✓' : PRESET_APPROVE[rkPreset?.id ?? ''] ?? 'Onaylıyorum ✓'}</button>
-              </div>
-            </>}
+            : <div className="lcWzFoot">
+                {launchGroups.indexOf(activeGroup) > 0 && launchGroups[launchGroups.indexOf(activeGroup) - 1].id !== 'conn' && !launchRunning && <button type="button" className="lcMobileOnly lcWzBack" onClick={() => launchUndo(launchGroups[launchGroups.indexOf(activeGroup) - 1].steps[0])}><ChevronLeft aria-hidden="true"/>Geri</button>}
+                <button type="button" className="lcBtn lcPrimary lcWzGo" data-testid={`launch-approve-${activeGroup.id}`} disabled={!groupValid || busy} onClick={() => activeGroup.steps.forEach(launchApprove)}>{activeGroup.id === 'permit' ? 'İzin veriyorum' : 'Devam'}</button>
+              </div>}
         </section> : <section className="lcWzCard lcWzFinal" data-testid="launch-final">
-          <small className="lcWzKicker">SON ADIM · GÜVENLİK PANELİ</small>
-          <h3>Her şey senin onayınla hazır</h3>
+          <h3>Kontrol et ve başlat</h3>
           <dl className="lcWzSum">{finalRows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
           {adviceView('final')}
-          <ol className="lcWzOps" aria-label="İşlem sonuçları">
+          {hasOps && <ol className="lcWzOps" aria-label="İşlem sonuçları">
             {opRows.map(row => {
               const op = launchOpOf(row.key)
               const state = op?.state ?? 'idle'
@@ -1771,11 +1773,11 @@ export default function LiveCockpit(props: Props) {
                 <span><b>{row.title}</b><small>{op?.state === 'error' ? op.error : state === 'done' ? 'Tamamlandı ve doğrulandı' : state === 'working' ? 'Çalışıyor…' : row.note}</small></span>
               </li>
             })}
-          </ol>
-          <label className="lcField lcLaunchConfirm">Onay için <b className="selectablePhrase" translate="no">ONAYLIYORUM</b> yaz
+          </ol>}
+          <label className="lcField lcLaunchConfirm">Onay için şunu yaz: <b className="selectablePhrase" translate="no">ONAYLIYORUM</b>
             <input value={launchPhrase} autoComplete="off" autoCapitalize="characters" spellCheck={false} disabled={busy} data-ok={launchPhraseOk || undefined} onChange={event => setLaunchPhrase(event.target.value)} placeholder="ONAYLIYORUM"/>
           </label>
-          <p className="lcHint">Yazınca işlemler sırayla çalışır. Biri başarısız olursa orada durur, bot başlamaz; tamamlananlar tekrar edilmez. Açık pozisyonlar ve orijinal Stop/TP değişmez. Gerçek parayla işlem açılabilir.</p>
+          <p className="lcHint">Gerçek parayla işlem açılabilir. Açık pozisyonların değişmez.</p>
           <button type="button" className="lcBtn lcPrimary lcWzGo" data-testid="launch-run" disabled={!launchCanRun} onClick={() => void runLaunch()}>{launchRunning ? 'Çalışıyor…' : launchFailed ? 'Tekrar dene' : 'Onayla ve başlat'}</button>
           {!launchRunning && <button type="button" className="lcLink" onClick={() => launchUndo('arm')}>Son onayı geri al</button>}
         </section>}
@@ -2138,6 +2140,7 @@ export default function LiveCockpit(props: Props) {
       <div className="lcMain">
         {live && verified && guideInput.connected && !guideInput.emergency && <AutoWatch positions={positions as unknown as RawRecord[]} findPlan={findPlanRaw} running={running}/>}
         <StrategyPicker value={strategy} onChange={pickStrategy}/>
+        {soon && <SoonDialog strategy={soon} onClose={() => setSoon(null)}/>}
         {props.onOpenManual && <button type="button" className="lcDemoManual" data-testid="open-manual-demo" onClick={props.onOpenManual}><Zap aria-hidden="true"/><span>Manuel işlem aç</span><ChevronRight aria-hidden="true"/></button>}
         {demo && demoDcaOpen && <DemoDcaSheet onClose={() => setDemoDcaOpen(false)}/>}
         {showDca && <DcaGuideCard input={guideInput} stale={stale} onOpen={openDca} onAsk={() => askKais('DCA botunu nasıl kurmalıyım? Önce Demo’da denemek için adımları kısaca anlat.')} onConnect={() => goTab('baglanti')} onClearEmergency={() => act('clear-emergency')}/>}

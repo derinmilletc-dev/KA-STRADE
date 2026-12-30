@@ -1,5 +1,14 @@
 {
  "e": {
+  "Geliştirme aşamasındayız": "In development",
+  "Bu özellik henüz hazır değil. Çok yakında burada olacak.": "This feature isn't ready yet. It will be here very soon.",
+  "Koruma": "Protection",
+  "İzin veriyorum": "I give permission",
+  "Kontrol et ve başlat": "Check and start",
+  "Süre bitince yeni işlem açılmaz.": "No new trades open after the time ends.",
+  "Pozisyon ve günlük işlem sınırlarını kabul edersin.": "You accept the position and daily trade limits.",
+  "Botu başlatmaz; son adımda ayrıca onaylarsın.": "It does not start the bot; you confirm separately in the last step.",
+  "Gerçek parayla işlem açılabilir. Açık pozisyonların değişmez.": "Trades may open with real money. Your open positions do not change.",
   "Önce açık işlem ve emirleri kapat.": "Close your open trades and orders first.",
   "10.000 USDT sanal bakiyeyle işlem": "Trade with a 10,000 USDT virtual balance",
   "Gerçek para kullanılmaz; fiyatlar canlı piyasadan gelir. İşlem, Pozisyonlar ve geçmiş bu bakiyeyle çalışır.": "No real money is used; prices come from the live market. Trading, Positions and history use this balance.",
@@ -12565,6 +12574,14 @@
   "Olası bir kayıpta emanet ettiğinden fazla paran riske girmesin diye. Hesap bakiyen emanet tutarını en çok %20 aşabilir. Aşarsa ekip yeni işlem açmaz; fazlasını çekebilirsin.": "So that no more of your money than you entrusted is exposed if there is a loss. Your account balance may exceed the entrusted amount by at most 20%. If it does, the team opens no new trades; you can withdraw the excess."
  },
  "p": [
+    ["{} USDT (%{#})", "{} USDT ({}%)"],
+    ["{} saatlik işlem izni", "{}-hour trading permission"],
+    ["%{} teminat / işlem", "{}% margin / trade"],
+    ["Güvenli (%{})", "Safe ({}%)"],
+    ["Orta (%{})", "Medium ({}%)"],
+    ["Agresif (%{})", "Aggressive ({}%)"],
+    ["%{#} · {#} USDT", "{}% · {} USDT"],
+    ["%{#}", "{}%"],
     ["Bakiye hâlâ yetersiz: {} USDT (en az {} gerekli).", "Balance is still too low: {} USDT (minimum {} required)."],
     ["Futures hesabında en az {} USDT olmalı; şu an {} USDT var. Parayı Futures cüzdanına aktar, sonra aşağıdan yeniden kontrol et.", "Your Futures account needs at least {} USDT; it currently has {} USDT. Move funds to your Futures wallet, then re-check below."],
     ["Şartlarını doldurabilmek için Futures cüzdanında en az {} USDT olmalı. Parayı aktardıktan sonra bu bölüm açılır.", "To fill in your terms, your Futures wallet needs at least {} USDT. This section opens once you have moved the funds."],

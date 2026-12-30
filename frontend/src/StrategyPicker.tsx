@@ -1,6 +1,9 @@
+import {useEffect} from 'react'
+import {createPortal} from 'react-dom'
 import {Check, MessageCircle, Zap} from 'lucide-react'
 import {GUIDE_STEPS, type GuideInput} from './live-guide'
 import './farmer.css'
+import './lc-soon.css'
 
 export type LiveStrategy = 'long' | 'dca' | 'farmer'
 export const STRATEGY_LABEL: Record<LiveStrategy, string> = {long: 'Kais Long', dca: 'DCA', farmer: 'KAIS FARMER'}
@@ -16,6 +19,28 @@ export function writeStrategy(value: LiveStrategy) {
   try { window.localStorage.setItem(STORAGE_KEY, value) } catch { /* depolama kapalıysa seçim yalnız bu oturumda kalır */ }
 }
 
+/** DCA ve KAIS FARMER geliştirme aşamasında. Testlerde kapalıdır; `kt-e2e-bots-lock=1` ile açılır. */
+export function botsLocked(): boolean {
+  const testMode = ['test', 'auth-e2e'].includes(import.meta.env.MODE)
+  try { return !testMode || window.localStorage.getItem('kt-e2e-bots-lock') === '1' } catch { return true }
+}
+
+export function SoonDialog({strategy, onClose}: {strategy: LiveStrategy; onClose: () => void}) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return createPortal(<div className="lcSoonBackdrop" onClick={onClose}>
+    <div className="lcSoon" role="dialog" aria-modal="true" aria-labelledby="lc-soon-title" data-testid="soon-dialog" onClick={event => event.stopPropagation()}>
+      <small>{STRATEGY_LABEL[strategy]}</small>
+      <h3 id="lc-soon-title">Geliştirme aşamasındayız</h3>
+      <p>Bu özellik henüz hazır değil. Çok yakında burada olacak.</p>
+      <button type="button" autoFocus onClick={onClose}>Tamam</button>
+    </div>
+  </div>, document.body)
+}
+
 /** Kais Rehber'in üstündeki iki seçenekli strateji seçici. Seçim yalnız rehberin hangi adımları göstereceğini belirler; emir göndermez. */
 export function StrategyPicker({value, onChange, hideFarmer = false}: {value: LiveStrategy; onChange: (next: LiveStrategy) => void; hideFarmer?: boolean}) {
   const all: Array<{id: LiveStrategy; label: string; sub: string}> = [
@@ -23,7 +48,8 @@ export function StrategyPicker({value, onChange, hideFarmer = false}: {value: Li
     {id: 'dca', label: 'DCA', sub: 'Kademeli alım botu'},
     {id: 'farmer', label: 'KAIS FARMER', sub: 'Küçük, kontrollü işlemler'},
   ]
-  const items = hideFarmer ? all.filter(item => item.id !== 'farmer') : all
+  const locked = botsLocked()
+  const items = (hideFarmer ? all.filter(item => item.id !== 'farmer') : all).map(item => locked && item.id !== 'long' ? {...item, sub: 'Yakında'} : item)
   return <div className="lcPicker" role="radiogroup" aria-label="Strateji seç" data-testid="strategy-picker" data-count={items.length}>
     {items.map(item => <button key={item.id} type="button" role="radio" aria-checked={value === item.id} data-on={value === item.id || undefined} data-testid={`strategy-${item.id}`} onClick={() => onChange(item.id)}>
       <b>{item.label}</b><small>{item.sub}</small>
