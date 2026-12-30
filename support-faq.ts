@@ -115,7 +115,7 @@ export const FAQS: Faq[] = [
     "id": "f26",
     "category": "binance",
     "q": "Hangi borsaları bağlayabilirim?",
-    "a": "Gerçek işlem için şu an Binance Futures destekleniyor; Coinbase çok yakında eklenecek. Cüzdan bağlamak yalnız sanal bakiyeli hesabı açar, cüzdanındaki parayla işlem yapılmaz."
+    "a": "Gerçek işlem için Binance Futures hesabını ya da kripto cüzdanınla Hyperliquid’i bağlayabilirsin; cüzdanla işlem gerçek parayladır ve Hyperliquid hesabında USDC gerekir. Coinbase çok yakında. Demodaki sanal hesapta gerçek para kullanılmaz."
   },
   {
     "id": "f13",

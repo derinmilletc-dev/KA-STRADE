@@ -35,6 +35,7 @@ import MarketCalendarStrip from './MarketCalendarStrip'
 import {readCoinParam, stripCoinParam} from './deeplink'
 import ActiveSessionsCard from './ActiveSessionsCard'
 import SupportCenter from './SupportCenter'
+import GuestSupport from './GuestSupport'
 import LivePerformance from './LivePerformance'
 import DemoMasterShell, {type DemoMasterTab} from './DemoMasterShell'
 import './performance-live.css'
@@ -1189,7 +1190,7 @@ export default function TestnetFirstApp() {
 
     {(view === 'pricing' || view === 'billing') && <Suspense fallback={<PageLoader/>}><SubscriptionCenter mode={view} onNavigate={target => navigate(target as View)}/></Suspense>}
 
-    {view === 'support' && <SupportCenter/>}
+    {view === 'support' && (isGuest() ? <GuestSupport/> : <SupportCenter/>)}
 
 
     {view === 'setup' && <section id="connection-ws" className="cws">
