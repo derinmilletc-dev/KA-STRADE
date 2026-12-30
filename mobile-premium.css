@@ -3647,8 +3647,8 @@
     display: flex;
     align-items: flex-end;
     padding-bottom: calc(62px + env(safe-area-inset-bottom, 0px));
-    background: rgba(3,9,16,.58);
-    backdrop-filter: blur(3px);
+    /* blur yok: telefonda alttaki canlı ekranı her karede bulanıklaştırmak menüyü takıltabiliyor */
+    background: rgba(3,9,16,.72);
   }
 
   .v26MobileMenuSheet {
