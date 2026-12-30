@@ -14,7 +14,6 @@ from . import email_layout, email_service
 
 Kind = Literal["received", "review", "approved", "waitlist", "rejected", "invite", "reminder", "invite_expired",
                "account_created", "payment_pending", "active"]
-GREEN = "#2ee59d"
 
 
 def status_key(secret: str, reference: str) -> str:
@@ -119,26 +118,17 @@ def render(kind: Kind, *, name: str, reference: str, lang: str, action_url: str 
         text_lines += ["", f"{copy['cta']}: {action_url}"]
     text_lines += ["", words["foot"], words["risk"], "", "— KaisTrade"]
     e = html.escape
-    button = (f"<tr><td style='padding:8px 0 4px'><a href='{e(action_url)}' style='display:inline-block;background:{GREEN};color:#04130c;"
-              f"text-decoration:none;font-weight:700;font-size:15px;padding:13px 24px;border-radius:12px'>{e(copy['cta'])}</a></td></tr>"
-              if action_url else "")
-    rows = "".join(
-        f"<tr><td style='padding:9px 0;color:#93a1b0;font-size:13px;border-top:1px solid #1d2a35'>{e(label)}</td>"
-        f"<td align='right' style='padding:9px 0;font-size:13px;font-weight:700;color:{color};border-top:1px solid #1d2a35'>{e(value)}</td></tr>"
-        for label, value, color in ((words["ref"], reference, "#e8eef4"), (words["program"], "Founding 30", "#e8eef4"),
-                                    (words["state"], copy["status"], GREEN if kind in ("approved", "invite", "reminder", "account_created", "active") else "#ff8d9a" if kind in ("rejected", "invite_expired") else "#ffd36b"))
+    good = kind in ("approved", "invite", "reminder", "account_created", "active")
+    state_color = email_layout.GREEN if good else "#c0293d" if kind in ("rejected", "invite_expired") else "#9a6700"
+    body = (
+        email_layout.para(e(words["hello"].format(name=first)), muted=True, size=14)
+        + email_layout.heading(e(copy["title"]), level=2) + email_layout.para(e(copy["body"]))
+        + email_layout.rows([(e(words["ref"]), e(reference), None), (e(words["program"]), "Founding 30", None),
+                             (e(words["state"]), e(copy["status"]), state_color)])
+        + (email_layout.button(e(action_url), e(copy["cta"])) if action_url else "")
+        + email_layout.para(f"{e(words['foot'])}<br>{e(words['risk'])}", muted=True, size=12)
     )
-    body_html = f"""<!doctype html><html><body style="margin:0;padding:0;background:#05090d">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#05090d;padding:28px 12px"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#0b1218;border:1px solid #1f4a3a;border-radius:20px;font-family:Arial,Helvetica,sans-serif;color:#e8eef4">
-<tr><td style="padding:24px 26px 6px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td>{email_layout.logo()}</td><td align="right"><span style="border:1px solid {GREEN};color:{GREEN};border-radius:99px;padding:4px 10px;font-size:11px;font-weight:700;letter-spacing:.14em">FOUNDING 30</span></td></tr></table></td></tr>
-<tr><td style="padding:14px 26px 0"><p style="margin:0 0 6px;color:#93a1b0;font-size:14px">{e(words['hello'].format(name=first))}</p>
-<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#ffffff">{e(copy['title'])}</h1>
-<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#c3ced9">{e(copy['body'])}</p></td></tr>
-<tr><td style="padding:0 26px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">{rows}</table></td></tr>
-<tr><td style="padding:14px 26px 6px"><table role="presentation" cellpadding="0" cellspacing="0">{button}</table></td></tr>
-<tr><td style="padding:14px 26px 24px;color:#6f7f90;font-size:12px;line-height:1.5">{e(words['foot'])}<br>{e(words['risk'])}</td></tr>
-</table></td></tr></table></body></html>"""
+    body_html = email_layout.shell(lang=lang, title=e(subject), body=body, badge="FOUNDING 30")
     return subject, "\n".join(text_lines), body_html
 
 
@@ -157,14 +147,9 @@ APP_PATHS = {"account_created": "/giris", "payment_pending": "/billing", "active
 def owner_alert(*, to_email: str, subject: str, lines: list[tuple[str, str]], intro: str, action_url: str, idempotency: str) -> None:
     """Sahibe kısa bildirim (yeni başvuru / boşalan koltuk)."""
     e = html.escape
-    rows = "".join(f"<tr><td style='padding:7px 0;color:#93a1b0;font-size:13px;border-top:1px solid #1d2a35;width:38%'>{e(k)}</td>"
-                   f"<td style='padding:7px 0;font-size:13px;color:#e8eef4;border-top:1px solid #1d2a35'>{e(v)}</td></tr>" for k, v in lines)
-    body_html = f"""<!doctype html><html><body style="margin:0;background:#05090d"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px">
-<tr><td align="center"><table role="presentation" width="100%" style="max-width:520px;background:#0b1218;border:1px solid #1f4a3a;border-radius:18px;font-family:Arial,Helvetica,sans-serif;color:#e8eef4">
-<tr><td style="padding:22px 24px 4px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td>{email_layout.logo(30)}</td><td style="padding-left:10px;color:#93a1b0;font-size:12px">· yönetim</td></tr></table></td></tr>
-<tr><td style="padding:10px 24px 4px"><p style="margin:0 0 12px;font-size:15px;line-height:1.5">{e(intro)}</p><table role="presentation" width="100%">{rows}</table></td></tr>
-<tr><td style="padding:16px 24px 24px"><a href="{e(action_url)}" style="display:inline-block;background:{GREEN};color:#04130c;text-decoration:none;font-weight:700;padding:11px 20px;border-radius:10px">Admin'de aç</a></td></tr>
-</table></td></tr></table></body></html>"""
+    body = (email_layout.para(e(intro)) + email_layout.rows([(e(k), e(v), None) for k, v in lines])
+            + email_layout.button(e(action_url), "Admin'de aç"))
+    body_html = email_layout.shell(lang="tr", title=e(subject), body=body, badge="YÖNETİM")
     text = intro + "\n\n" + "\n".join(f"{k}: {v}" for k, v in lines) + f"\n\n{action_url}"
     email_service.send_email_message(to_email=to_email, subject=subject, text=text, html=body_html,
                                      idempotency_key=idempotency, idempotency_prefix="founding-owner-")

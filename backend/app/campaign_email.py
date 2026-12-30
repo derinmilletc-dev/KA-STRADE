@@ -26,8 +26,8 @@ def send_campaign(*, to_email: str, campaign: dict, token: str, dedupe_key: str,
     body = {"from": f"KaisTrade <{parseaddr(os.environ['EMAIL_FROM'])[1]}>", "to": [to_email],
             "subject": ("[TEST] " if test else "") + campaign["subject"], "text": text,
             "html": mail.L.shell(lang="tr", title=escape(campaign["subject"]), body=(
-                '<div style="white-space:pre-wrap;font-size:15px;line-height:1.7;color:#E6ECE8">' +
-                escape(text).replace(escape(link), '<a href="' + escape(link, quote=True) + '" style="color:#7FD8A6">' + escape(link) + "</a>") + "</div>")),
+                '<div style="white-space:pre-wrap;font-size:15px;line-height:1.7;color:#3f4a45">' +
+                escape(text).replace(escape(link), '<a href="' + escape(link, quote=True) + '" style="color:#0b8f63">' + escape(link) + "</a>") + "</div>")),
             "headers": {"List-Unsubscribe": "<" + link + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}
     reply = os.getenv("EMAIL_REPLY_TO", "").strip()
     if reply:

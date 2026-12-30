@@ -23,10 +23,10 @@ def content(*, account: str, name: str, balance: Decimal, wallet: str, discount:
                       f"KAIS balance: {int(balance):,} KAIS", f"Subscription discount: {discount}%",
                       f"Account ID: {account}", f"Date: {kais_card.date_text(now)}", "", link])
     alt = escape(f"KaisTrade membership certificate: {name} is a verified member of KaisTrade.", quote=True)
-    html = (f'<!doctype html><html lang="en"><body style="margin:0;padding:0;background:#050505">'
-            f'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#050505"><tr><td align="center">'
+    html = (f'<!doctype html><html lang="en"><body style="margin:0;padding:0;background:#f4f6f8">'
+            f'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f4f6f8"><tr><td align="center">'
             f'<a href="{escape(link, quote=True)}"><img src="cid:{CID}" width="540" alt="{alt}" '
-            f'style="display:block;width:100%;max-width:540px;height:auto;border:0;color:#f4f6f8"></a>'
+            f'style="display:block;width:100%;max-width:540px;height:auto;border:0;color:#101613"></a>'
             f'</td></tr></table></body></html>')
     return SUBJECT, text, html
 
