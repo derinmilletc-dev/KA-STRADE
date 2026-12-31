@@ -10,7 +10,8 @@ declare global {
 
 const titles = ['Bakiye','Kullanılabilir','Gerçekleşmemiş K/Z','Açık Pozisyon','Akış','Otomasyon','Günlük Demo','Risk Bütçesi','Demo Kanıt']
 
-for (const root of ['http://127.0.0.1:4173','http://127.0.0.1:4176']) {
+// Güncel kök uygulamada bu eski Demo ekranı yok (yenisi demo-cockpit.spec.ts'te); yalnız eski frontend/ uygulaması sınanır.
+for (const root of ['http://127.0.0.1:4173']) {
   for (const [width,columns] of [[1440,5],[1000,3],[390,2]]) {
     test(`${root} Demo summary ${width}px has nine equal single-layer cards`,async ({page},testInfo) => {
       await page.setViewportSize({width,height:900})
@@ -19,6 +20,7 @@ for (const root of ['http://127.0.0.1:4173','http://127.0.0.1:4176']) {
       await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.fallback() : route.abort())
       await page.routeWebSocket('**/*',socket => socket.close())
       const state = await mockAssistant(page)
+      await page.addInitScript(() => sessionStorage.setItem('protrebot-v25-session','cookie-session:assistant-member'))
       const mutations:string[] = []
       page.on('request',request => {
         if (request.url().includes('/api/') && !['GET','OPTIONS'].includes(request.method())) mutations.push(request.url())
@@ -34,7 +36,7 @@ for (const root of ['http://127.0.0.1:4173','http://127.0.0.1:4176']) {
       }}))
       await page.goto(root)
       if (root.endsWith(':4173')) await page.getByRole('button',{name:/TESTNET KOMUTA/}).click()
-      else await page.locator('.v26DashboardChoices button').filter({has:page.locator('b',{hasText:/^İŞLEM$/})}).click()
+      else await page.locator('.v26DashboardChoices button').filter({has:page.locator('b',{hasText:/^DEMO İŞLEM$/})}).click()
       const grid = page.getByRole('region',{name:'Demo hesap ve durum özeti'})
       const cards = grid.locator(':scope > article')
       await expect(cards).toHaveCount(9)
@@ -81,11 +83,13 @@ for (const root of ['http://127.0.0.1:4173','http://127.0.0.1:4176']) {
 }
 
 for (const root of ['http://127.0.0.1:4173','http://127.0.0.1:4176']) {
-  test(`${root} Demo chart keeps EMA curves but only entry, stop and resistance axis labels`,async ({page},testInfo) => {
+  // Eski demo grafiği kök uygulamada gösterilmiyor.
+  if (root.endsWith(':4173')) test(`${root} Demo chart keeps EMA curves but only entry, stop and resistance axis labels`,async ({page},testInfo) => {
     await page.setViewportSize({width:1440,height:1000})
     await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.fallback() : route.abort())
     await page.routeWebSocket('**/*',socket => socket.close())
     const state = await mockAssistant(page)
+    await page.addInitScript(() => sessionStorage.setItem('protrebot-v25-session','cookie-session:assistant-member'))
     await page.addInitScript(() => {
       const observed = {text:[] as string[],colors:[] as string[]}
       window.demoCanvasObservation = observed
@@ -119,7 +123,7 @@ for (const root of ['http://127.0.0.1:4173','http://127.0.0.1:4176']) {
     }}))
     await page.goto(root)
     if (root.endsWith(':4173')) await page.getByRole('button',{name:/TESTNET KOMUTA/}).click()
-    else await page.locator('.v26DashboardChoices button').filter({has:page.locator('b',{hasText:/^İŞLEM$/})}).click()
+    else await page.locator('.v26DashboardChoices button').filter({has:page.locator('b',{hasText:/^DEMO İŞLEM$/})}).click()
     const observe = () => page.evaluate(() => window.demoCanvasObservation)
     await expect.poll(async () => (await observe()).text).toEqual(expect.arrayContaining(['LONG GİRİŞ','STOP','DİRENÇ']))
     const observed = await observe()
@@ -137,11 +141,12 @@ for (const root of ['http://127.0.0.1:4173','http://127.0.0.1:4176']) {
     await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.fallback() : route.abort())
     await page.routeWebSocket('**/*',socket => socket.close())
     await mockAssistant(page)
+    await page.addInitScript(() => sessionStorage.setItem('protrebot-v25-session','cookie-session:assistant-member'))
     await page.route('**/api/binance-demo/account',route => route.fulfill({status:503,json:{detail:'Synthetic account outage'}}))
     await page.route('**/api/v21/summary',route => route.fulfill({status:503,json:{detail:'Synthetic summary outage'}}))
     await page.goto(root)
     if (root.endsWith(':4173')) await page.getByRole('button',{name:/TESTNET KOMUTA/}).click()
-    else await page.locator('.v26DashboardChoices button').filter({has:page.locator('b',{hasText:/^İŞLEM$/})}).click()
+    else await page.locator('.v26DashboardChoices button').filter({has:page.locator('b',{hasText:/^DEMO İŞLEM$/})}).click()
     await expect(page.locator('.demoMessage[role="alert"]')).toBeVisible()
     await expect(page.locator('.demoInfoCard > b')).toHaveText(Array(9).fill('—'))
   })
