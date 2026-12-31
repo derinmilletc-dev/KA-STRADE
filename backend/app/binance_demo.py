@@ -2043,29 +2043,39 @@ async def _account_snapshot(
     request_id: str | None = None,
     evidence_state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    # Keep private snapshot reads sequential on the shared HTTP client.  This
-    # avoids a burst of signed requests competing with the protection loop for
-    # the same Render connection pool.
+    # Hesap bilgisi önce tek başına okunur: anahtar, saat ya da hız sınırı hatası varsa diğer istekler hiç gitmez.
+    # Kalan okumalar birbirinden bağımsızdır ve aynı anda istenir (tek tek beklemek her açma/kapamaya 5 gidiş-dönüş ekliyordu).
+    # İstek sayısı ve hata davranışı aynı kalır: hatalar aşağıda eski sırayla değerlendirilir.
     correlation_id = request_id or f"local-{uuid.uuid4().hex[:16]}"
     account = await snapshot_request(client, "/fapi/v3/account", correlation_id)
-    positions = await snapshot_request(client, "/fapi/v3/positionRisk", correlation_id)
+    positions, orders, algo_orders, hedge_payload, configurations = await asyncio.gather(
+        *(snapshot_request(client, path, correlation_id) for path in (
+            "/fapi/v3/positionRisk", "/fapi/v1/openOrders", "/fapi/v1/openAlgoOrders",
+            "/fapi/v1/positionSide/dual", "/fapi/v1/symbolConfig",
+        )),
+        return_exceptions=True,
+    )
+    if isinstance(positions, BaseException):
+        raise positions
     if evidence_state is not None:
         observe_position_snapshot(evidence_state, response_rows(positions))
-    orders = await snapshot_request(client, "/fapi/v1/openOrders", correlation_id)
+    if isinstance(orders, BaseException):
+        raise orders
     open_algo_orders_available = True
-    try:
-        algo_orders = await snapshot_request(client, "/fapi/v1/openAlgoOrders", correlation_id)
-    except BinanceDemoError:
+    if isinstance(algo_orders, BinanceDemoError):
         algo_orders = []
         open_algo_orders_available = False
+    elif isinstance(algo_orders, BaseException):
+        raise algo_orders
     algo_orders_quality = classify_algo_snapshot_payload(algo_orders) if open_algo_orders_available else "UNKNOWN"
-    hedge_payload = await snapshot_request(client, "/fapi/v1/positionSide/dual", correlation_id)
+    if isinstance(hedge_payload, BaseException):
+        raise hedge_payload
     hedge_value = hedge_payload.get("dualSidePosition", hedge_payload.get("dualPosition", False))
     hedge_mode = hedge_value is True or str(hedge_value).lower() == "true"
-    try:
-        configurations = await snapshot_request(client, "/fapi/v1/symbolConfig", correlation_id)
-    except BinanceDemoError:
+    if isinstance(configurations, BinanceDemoError):
         configurations = []
+    elif isinstance(configurations, BaseException):
+        raise configurations
     config_by_symbol = {
         str(item.get("symbol") or "").upper(): item
         for item in response_rows(configurations)
