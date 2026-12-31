@@ -41,7 +41,8 @@ def test_original_status_maps_percent_and_marks_demo(monkeypatch):
     monkeypatch.setattr(twin, "server_flags", lambda: {"enabled": True, "send_orders": True})
     result = twin._original_status(v21, 1000.0)
     assert result["demo"] is True and result["enabled"] is False
-    assert result["risk_percent"] == 0.2 and result["daily_loss_percent"] == 4.0
+    assert result["risk_percent"] == 0.5 and result["daily_loss_percent"] == 5.0  # seçim yoksa canlı varsayılanı
+    assert result["risk_limits"]["max_loss_per_trade_usdt"] == 5.0 and result["risk_limits"]["leverage"] == 3
     assert result["daily"]["loss"] == 5.0 and result["daily"]["locked"] is False
     assert result["session"]["remaining_seconds"] == 0 and result["symbols"] == ["BTCUSDT"]
 

@@ -38,6 +38,8 @@ MAX_MARGIN_PER_TRADE_PCT = 30.0
 MAX_TOTAL_MARGIN_PCT = 80.0
 MAX_POSITIONS = 5
 MIN_MARGIN_USDT = 5.0
+# Teminat modu: işlem başına bakiyenin en fazla yüzdesi (canlıdakiyle aynı).
+MARGIN_MODE_PERCENTS = {"guvenli": MAX_MARGIN_PER_TRADE_PCT, "orta": 50.0, "agresif": 65.0}
 
 # Bir demo emri sürerken `original_v2_demo_execution` bu bağlama bakar; dışarıdaki hiçbir yol bunu görmez.
 CONTEXT: ContextVar[dict[str, Any] | None] = ContextVar("demo_kais_long_context", default=None)
@@ -107,21 +109,38 @@ def scaled_targets(spec: dict[str, Any], tick: Decimal) -> list[str]:
     return [demo.decimal_text(tp1), spec["targets"][1], spec["targets"][2]]
 
 
-def execution_policy(snapshot: dict[str, Any], fixed: dict[str, Any]) -> dict[str, float]:
-    """Canlıdaki `execution_policy` ile aynı formüller (varsayılan risk %0,5, güvenli teminat modu)."""
+def choices(auto: dict[str, Any] | None) -> tuple[float, float, str]:
+    """Kullanıcının Demo ekranında seçtiği (işlem riski %, günlük sınır %, teminat modu). Kayıt yoksa canlı varsayılanı."""
+    auto = auto or {}
+
+    def pick(key: str, default: float, low: float, high: float) -> float:
+        try:
+            value = float(auto.get(key, default))
+        except (TypeError, ValueError):
+            return default
+        return min(max(value, low), high) if math.isfinite(value) else default
+
+    mode = auto.get("twin_margin_mode")
+    return (pick("twin_risk_percent", RISK_PERCENT, 0.5, 15.0), pick("twin_daily_percent", DAILY_LOSS_PERCENT, 1.0, 25.0),
+            mode if mode in MARGIN_MODE_PERCENTS else "guvenli")
+
+
+def execution_policy(snapshot: dict[str, Any], fixed: dict[str, Any], auto: dict[str, Any] | None = None) -> dict[str, float]:
+    """Canlıdaki `execution_policy` ile aynı formüller (seçilen risk ve günlük sınır yüzdesi, teminat modu)."""
     wallet = float(snapshot["wallet_balance"])
     if not math.isfinite(wallet) or wallet <= 0:
         raise demo.BinanceDemoError("DEMO_KAIS_WALLET_UNKNOWN", http_status=423)
     ceilings = system_ceilings()
-    per_trade_pct = min(MAX_MARGIN_PER_TRADE_PCT, MAX_TOTAL_MARGIN_PCT)
+    risk_percent, daily_percent, mode = choices(auto)
+    per_trade_pct = min(MARGIN_MODE_PERCENTS[mode], MAX_TOTAL_MARGIN_PCT)
     max_margin = min(wallet * per_trade_pct / 100, ceilings["max_margin_per_trade_usdt"])
     max_total_exposure = min(wallet * MAX_TOTAL_MARGIN_PCT / 100 * LEVERAGE, ceilings["max_total_exposure_usdt"])
     return {
         "wallet": wallet,
-        "max_loss_per_trade": min(wallet * RISK_PERCENT / 100, ceilings["max_loss_per_trade_usdt"]),
+        "max_loss_per_trade": min(wallet * risk_percent / 100, ceilings["max_loss_per_trade_usdt"]),
         "max_margin_per_trade": max_margin,
         "max_total_margin_usdt": max_total_exposure / LEVERAGE,
-        "daily_loss_limit": min(wallet * DAILY_LOSS_PERCENT / 100, ceilings["max_daily_loss_usdt"]),
+        "daily_loss_limit": min(wallet * daily_percent / 100, ceilings["max_daily_loss_usdt"]),
         "fee_bps_per_side": float(fixed["fee_bps_per_side"]),
         "slippage_bps_per_side": float(fixed["slippage_bps_per_side"]),
         "minimum_net_reward_usdt": float(fixed["minimum_net_reward_usdt"]),

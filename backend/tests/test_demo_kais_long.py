@@ -292,3 +292,17 @@ def test_cycle_sets_and_clears_context_and_uses_live_candidates(monkeypatch):
     assert seen["kwargs"]["sizing_context"]["tp1_fraction"] == "0.70"
     assert recorded == [value]                                                    # gönderim kapalı -> yalnız kuru kayıt
     assert kais.active() is None                                                  # bağlam döngü bitince kapanır
+
+
+def test_margin_mode_percents_match_live():
+    assert kais.MARGIN_MODE_PERCENTS == live_original.margin_mode_percents()
+
+
+def test_demo_policy_follows_user_choices_like_live():
+    fixed = strategy.fixed_profile()["execution_policy"]
+    snapshot = {"wallet_balance": 1000.0}
+    base = kais.execution_policy(snapshot, fixed)
+    chosen = kais.execution_policy(snapshot, fixed, {"twin_risk_percent": 2.0, "twin_daily_percent": 10.0, "twin_margin_mode": "orta"})
+    assert (base["max_loss_per_trade"], base["daily_loss_limit"], base["max_margin_per_trade"]) == (5.0, 50.0, 300.0)
+    assert (chosen["max_loss_per_trade"], chosen["daily_loss_limit"], chosen["max_margin_per_trade"]) == (20.0, 100.0, min(500.0, system_ceilings()["max_margin_per_trade_usdt"]))
+    assert kais.choices({"twin_risk_percent": "x", "twin_margin_mode": "yok"}) == (0.5, 5.0, "guvenli")

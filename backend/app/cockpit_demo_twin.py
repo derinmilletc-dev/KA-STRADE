@@ -14,11 +14,16 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
 
+from . import demo_kais_long as kais
+from .execution_core import system_ceilings
+
 router = APIRouter(prefix="/api/binance-demo/cockpit", tags=["Demo Cockpit Twin"])
 
 SESSION_HOURS = {1, 4, 12, 24}
 ARM_RENEW_BELOW_SECONDS = 120
 UNSUPPORTED = "Bu ayar Demo motorunda yok; Demo'da kullanılamaz."
+MARGIN_MODE_LABELS = {"guvenli": "Güvenli", "orta": "Orta", "agresif": "Agresif"}
+AGGRESSIVE_CONFIRMATION = "AGRESİF MODU KABUL EDİYORUM"
 
 
 class Loose(BaseModel):
@@ -86,24 +91,37 @@ def _original_status(v21: dict[str, Any], wallet: float) -> dict[str, Any]:
     daily_limit = _num(settings.get("daily_loss_limit"), 20.0)
     daily = v21.get("daily") or {}
     realized = _num(daily.get("realized_pnl"))
+    # Kais Long Demo canlıdaki kuralla boyutlanır: ekrandaki sınırlar da aynı hesaptan gelir.
+    like_live = kais.enabled()
+    risk_percent, daily_percent, mode = kais.choices(auto)
+    max_margin = _num(settings.get("max_margin_per_trade"), 100.0)
+    leverage = 1
+    if like_live and wallet > 0:
+        ceilings = system_ceilings()
+        max_loss = min(wallet * risk_percent / 100, ceilings["max_loss_per_trade_usdt"])
+        daily_limit = min(wallet * daily_percent / 100, ceilings["max_daily_loss_usdt"])
+        max_margin = min(wallet * kais.MARGIN_MODE_PERCENTS[mode] / 100, ceilings["max_margin_per_trade_usdt"])
+        leverage = kais.LEVERAGE
+    modes = kais.MARGIN_MODE_PERCENTS if like_live else {"guvenli": 100}
     return {
         "available": all(server_flags().values()),
         "server_flags": server_flags(),
         "enabled": enabled,
         "paused": False,
         "pause_reason": None,
-        "risk_percent": auto.get("twin_risk_percent", round(max_loss / wallet * 100, 2) if wallet > 0 else 0.5),
-        "daily_loss_percent": auto.get("twin_daily_percent", round(daily_limit / wallet * 100, 2) if wallet > 0 else 5),
+        "risk_percent": risk_percent if like_live else auto.get("twin_risk_percent", round(max_loss / wallet * 100, 2) if wallet > 0 else 0.5),
+        "daily_loss_percent": daily_percent if like_live else auto.get("twin_daily_percent", round(daily_limit / wallet * 100, 2) if wallet > 0 else 5),
         "risk_revision": int(auto.get("twin_risk_revision") or 0),
         "risk_limits": {
             "max_loss_per_trade_usdt": max_loss,
             "daily_loss_limit_usdt": daily_limit,
-            "max_margin_usdt": _num(settings.get("max_margin_per_trade"), 100.0),
+            "max_margin_usdt": max_margin,
             "min_margin_usdt": 5,
-            "leverage": 1,
+            "leverage": leverage,
         },
-        "margin_mode": "guvenli",
-        "margin_modes": [{"mode": "guvenli", "label": "Güvenli", "per_trade_percent": 100, "total_percent": 100}],
+        "margin_mode": mode if like_live else "guvenli",
+        "margin_modes": [{"mode": key, "label": MARGIN_MODE_LABELS[key], "per_trade_percent": percent,
+                          "total_percent": kais.MAX_TOTAL_MARGIN_PCT if like_live else 100} for key, percent in modes.items()],
         "smart_profit": None,
         "demo": True,
         "daily": {
@@ -376,8 +394,26 @@ async def extend_session(request: Request, body: Loose) -> dict[str, Any]:
 
 
 @router.post("/original-v2/margin-mode")
-async def margin_mode(request: Request, body: Loose | None = None) -> dict[str, Any]:
-    raise HTTPException(409, UNSUPPORTED)
+async def margin_mode(request: Request, body: Loose) -> dict[str, Any]:
+    """Canlıdaki onay kuralları; yalnız yeni Demo girişlerine uygulanır."""
+    from . import v21_demo
+
+    if not kais.enabled():
+        raise HTTPException(409, UNSUPPORTED)
+    data = body.model_dump()
+    mode = data.get("mode")
+    if mode not in kais.MARGIN_MODE_PERCENTS:
+        raise HTTPException(422, "Teminat modu Güvenli, Orta veya Agresif olmalı.")
+    if data.get("understood") is not True:
+        raise HTTPException(422, "Önce riski anladığınızı onaylayın.")
+    if mode != "guvenli" and data.get("acknowledged") is not True:
+        raise HTTPException(422, "Bu mod için yüksek teminat riskini onaylamalısınız.")
+    if mode == "agresif" and str(data.get("confirmation") or "").strip() != AGGRESSIVE_CONFIRMATION:
+        raise HTTPException(422, f"Agresif mod için {AGGRESSIVE_CONFIRMATION} yazın.")
+    state = v21_demo.state_for(request)
+    state["auto"]["twin_margin_mode"] = mode
+    v21_demo.persist_state(state)
+    return (await build_status(request))["original_v2_live"]
 
 
 @router.post("/original-v2/smart-profit")

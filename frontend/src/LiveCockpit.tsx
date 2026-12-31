@@ -156,8 +156,8 @@ const LAUNCH_GROUPS: ReadonlyArray<{id: string; title: string; steps: readonly L
   {id: 'guard', title: 'Koruma', steps: ['mode', 'smart']},
   {id: 'permit', title: 'İzinler', steps: ['consent', 'policy', 'arm']},
 ]
-// Demo motorunda teminat modu, akıllı koruma, 24 saatlik izin ve risk onayı yok; emir izni (ARM) başlatırken sunucuda açılır.
-const DEMO_STEP_IDS: readonly LaunchStepId[] = ['conn', 'risk', 'daily', 'arm']
+// Demo motorunda akıllı koruma, 24 saatlik izin ve risk onayı yok; emir izni (ARM) başlatırken sunucuda açılır.
+const DEMO_STEP_IDS: readonly LaunchStepId[] = ['conn', 'risk', 'daily', 'mode', 'arm']
 const DEMO_TEXT: ReadonlyArray<readonly [RegExp, string]> = [
   [/gerçek parayla/g, 'demo parayla'], [/Gerçek parayla/g, 'Demo parayla'], [/Canlı emir izni \(ARM\)/g, 'Demo emir izni'],
   [/Canlıya hazırlık/g, 'Demo\'ya hazırlık'], [/CANLI İŞLEM/g, 'DEMO İŞLEM'], [/CANLI TARAMA/g, 'DEMO TARAMA'], [/Canlı İşlem/g, 'Demo İşlem'],
