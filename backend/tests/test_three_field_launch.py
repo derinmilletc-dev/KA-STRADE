@@ -74,3 +74,22 @@ def test_session_loss_limit_survives_utc_midnight():
         asyncio.run(original.daily_guard(Client(), state, {"wallet_balance": 1000, "unrealized_pnl": 0}))
     assert error.value.status_code == 423
     assert state["original_v2_live"]["daily"]["opening_wallet"] == 1000
+
+
+def test_demo_dollar_limit_is_not_capped_at_250_and_fill_lock_is_reported(monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+    from app import cockpit_demo_twin as twin, v21_demo
+
+    state = {"auto": {}}
+    saved = {}
+
+    async def settings(request, body):
+        saved.update(body.model_dump(exclude_none=True))
+
+    monkeypatch.setattr(v21_demo, "state_for", lambda request: state)
+    monkeypatch.setattr(v21_demo, "v21_settings", settings)
+    body = twin.Loose(daily_loss_usdt=500, daily_loss_percent=5.76, leverage=5)
+    asyncio.run(twin._apply_risk(SimpleNamespace(), body, 8676.04))
+    assert saved["daily_loss_limit"] == pytest.approx(500, abs=0.5)
+    assert twin._original_status({"auto": {}}, 8676.04)["fill_lock"] is None
