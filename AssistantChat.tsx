@@ -291,7 +291,7 @@ function AssistantSession({userId, pageContext, language, launcherTarget, onNavi
     const field = input.current
     if (!open || !field) return
     field.style.height = '0px'
-    field.style.height = `${Math.min(120, field.scrollHeight + 2)}px`
+    field.style.height = `${Math.min(120, field.scrollHeight + field.offsetHeight - field.clientHeight)}px`
   }, [draft, open, viewport])
 
   useEffect(() => {

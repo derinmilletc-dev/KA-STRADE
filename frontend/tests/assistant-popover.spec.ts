@@ -216,7 +216,9 @@ test('Greeting opens at the top; only appended messages scroll down, not reopeni
   await page.keyboard.press('Escape')
   await openChatFromHint(page)
   await expect(composer).toBeFocused()
-  await expect.poll(() => log.evaluate(element => element.scrollTop)).toBe(0)
+  // Sohbet yeniden açılınca en son mesajlar görünür.
+  await expect.poll(atBottom).toBe(true)
+  await log.evaluate(element => { element.scrollTop = 0 })
   await composer.fill('Bir soru daha')
   await dialog.getByRole('button', {name: 'Kais AI mesajını gönder'}).click()
   await expect(dialog.locator('.assistantTyping')).toBeVisible()
