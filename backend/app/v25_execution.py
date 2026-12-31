@@ -2311,7 +2311,8 @@ class BinanceLiveClient:
             if unknown:
                 message = "Emir yürütme sonucu belirsiz; benzersiz emir kimliğiyle sorgulanacak, kör tekrar yapılmayacak."
             await self._record_exchange_error(method, path, params, self._exchange_error_code(response.status_code, code, method), message, code, (time.perf_counter() - started) * 1000)
-            raise LiveExchangeError(message, http_status=429 if response.status_code in {429, 418} else 502, exchange_code=int(code) if isinstance(code, int) else None, unknown_execution=unknown)
+            raise LiveExchangeError(message, http_status=429 if response.status_code in {429, 418} else 502, exchange_code=int(code) if isinstance(code, int) else None, unknown_execution=unknown,
+                                    check_key="tradfi_agreement" if code == -4411 else None)
         if isinstance(self.diagnostic_state, dict):
             heartbeat = self.diagnostic_state.setdefault("heartbeat", {})
             heartbeat.update({"last_heartbeat": now_iso(), "last_heartbeat_epoch": time.time()})
@@ -2679,7 +2680,9 @@ def rank_market_tickers(
     allowed_symbols: set[str] | None = None,
     diagnostics: dict[str, Any] | None = None,
     min_move_pct: float | None = None,
+    include_tradfi: bool = False,
 ) -> list[dict[str, Any]]:
+    # include_tradfi yalnız Kais Long (canlı/demo) içindir; diğer taramalar kripto-only kalır.
     # min_move_pct=None: eski davranış (MIN_24H_MOVE_PCT). Yalnız Original V2 yeni giriş modeli 0 verir (hareket süzgeci yok).
     minimum_move = MIN_24H_MOVE_PCT if min_move_pct is None else float(min_move_pct)
     rejected_counts: dict[str, int] = {}
@@ -2697,7 +2700,8 @@ def rank_market_tickers(
         for item in exchange_info.get("symbols", [])
         if isinstance(item, dict)
         and item.get("status") == "TRADING"
-        and instruments.crypto_perpetual(item)
+        and (instruments.crypto_perpetual(item)
+             or (include_tradfi and instruments.manual_perpetual(item) and instruments.is_tradfi(item)))
     } if isinstance(exchange_info, dict) else set()
     excluded = excluded_symbols or set()
     liquid: list[dict[str, Any]] = []
@@ -7737,7 +7741,7 @@ async def execute_live_order(
                 and exc.symbol == normalize_symbol(body.symbol)
                 and not submission_started
             )
-            if original_entry and not transient_pre_submit_read_failure and not safe_symbol_skip:
+            if original_entry and not transient_pre_submit_read_failure and not safe_symbol_skip and getattr(exc, "check_key", None) != "tradfi_agreement":
                 original_v2_live.pause(state, sanitized_exception_message(exc))
             observation.emit("candidate", symbol=normalize_symbol(body.symbol), execution_reject=observation_stage)
             if isinstance(exc, LiveExchangeError) and exc.unknown_execution:

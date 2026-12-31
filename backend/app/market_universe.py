@@ -28,6 +28,8 @@ ORIGINAL_MIN_SYMBOL_AGE_DAYS = max(
     ) / 86400),
 )
 ORIGINAL_MAX_SPREAD_BPS = 8.0
+# Kais Long: kripto listesine EK olarak en yüksek hacimli TradFi (altın, gümüş, petrol, hisse, ETF) sözleşmeleri.
+ORIGINAL_TRADFI_SYMBOL_LIMIT = 15
 
 
 def active_usdt_perpetual(contract: dict[str, Any]) -> bool:
@@ -165,6 +167,38 @@ def ranked_original_live_symbols(
     counts["eligible"] = len(eligible)
     publish_diagnostics()
     return ranked, len(eligible)
+
+
+def ranked_tradfi_symbols(exchange_info: Any, tickers_24h: Any, book_tickers: Any, *, now_ms: int) -> list[str]:
+    """Kais Long'un TradFi listesi; süzgeçler kriptoyla aynı (yaş, hacim, makas). Verisi eksik sözleşme atlanır,
+    hata kripto listesini hiçbir zaman durdurmaz. Farmer/DCA/Grid bu listeyi kullanmaz."""
+    try:
+        tickers = {row["symbol"]: row for row in tickers_24h}
+        books = {row["symbol"]: row for row in book_tickers}
+        contracts = list(exchange_info["symbols"])
+    except (KeyError, TypeError):
+        return []
+    minimum_age_ms = ORIGINAL_MIN_SYMBOL_AGE_DAYS * 24 * 60 * 60 * 1000
+    eligible: list[tuple[str, float]] = []
+    for contract in contracts:
+        try:
+            symbol = contract["symbol"]
+            if not active_usdt_tradfi(contract) or not symbol.isascii() or not symbol.isalnum() or not symbol.isupper() or not symbol.endswith("USDT"):
+                continue
+            onboard_ms = int(contract["onboardDate"])
+            quote_volume = float(tickers[symbol]["quoteVolume"])
+            bid, ask = float(books[symbol]["bidPrice"]), float(books[symbol]["askPrice"])
+        except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
+            continue
+        if onboard_ms <= 0 or now_ms - onboard_ms < minimum_age_ms:
+            continue
+        if not all(math.isfinite(value) for value in (quote_volume, bid, ask)) or bid <= 0 or ask < bid:
+            continue
+        if quote_volume < ORIGINAL_MIN_QUOTE_VOLUME_USDT or (ask - bid) / ((ask + bid) / 2) * 10_000 > ORIGINAL_MAX_SPREAD_BPS:
+            continue
+        eligible.append((symbol, quote_volume))
+    eligible.sort(key=lambda row: (-row[1], row[0]))
+    return [symbol for symbol, _volume in eligible[:ORIGINAL_TRADFI_SYMBOL_LIMIT]]
 
 
 def market_rows(info: dict[str, Any], tickers: list[dict[str, Any]], include_tradfi: bool = False) -> list[dict[str, Any]]:
