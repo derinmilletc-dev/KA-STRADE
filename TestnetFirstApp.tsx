@@ -570,6 +570,13 @@ export default function TestnetFirstApp() {
   // Telefonda Kais gözü üst menüden alt menünün 3. sırasına taşınır (Analist 'Menü' içine geçer).
   const [navAssistantHost,setNavAssistantHost] = useState<HTMLDivElement|null>(null)
   const [desktopHeader,setDesktopHeader] = useState(() => window.matchMedia('(min-width: 1024px)').matches)
+  const [drawerOpen,setDrawerOpen] = useState(false)
+  useEffect(() => {
+    if (!drawerOpen) return
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setDrawerOpen(false) }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [drawerOpen])
   useEffect(() => {
     const media = window.matchMedia('(min-width: 1024px)')
     const update = () => setDesktopHeader(media.matches)
@@ -1199,13 +1206,27 @@ export default function TestnetFirstApp() {
       <SettingsFold enabled icon={<LockKeyhole/>} title="Açık oturumlar"><div className="cwsEmbed"><ActiveSessionsCard/></div></SettingsFold>
     </section>}
 
-    <nav className="v26MobileBottomNav" aria-label="Mobil ana navigasyon">
+    {desktopHeader ? <>
+      {/* Geniş ekran: menü soldan açılır, Kais gözü üstte ortada durur. */}
+      <button type="button" className="v26DrawerToggle" aria-label="Menüyü aç" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}><Menu/></button>
+      <div className="v26TopEye" ref={setNavAssistantHost}/>
+      {drawerOpen && <div className="v26DrawerShade" role="presentation" onClick={() => setDrawerOpen(false)}/>}
+      <aside className="v26Drawer" data-open={drawerOpen || undefined} aria-label="Ana menü" aria-hidden={!drawerOpen}>
+        <header><b>kais<i>trade</i></b><button type="button" aria-label="Menüyü kapat" onClick={() => setDrawerOpen(false)}><X/></button></header>
+        <nav>
+          <button className={view === 'dashboard' ? 'active' : ''} type="button" onClick={() => { setDrawerOpen(false); navigate('dashboard') }}><Home/><span>Ana sayfa</span></button>
+          <button className={view === 'analyst' ? 'active' : ''} type="button" onClick={() => { setDrawerOpen(false); navigate('analyst') }}><AnalystIcon/><span>Analist</span></button>
+          <button className={view === 'performance' ? 'active' : ''} type="button" onClick={() => { setDrawerOpen(false); navigate('performance') }}><BarChart3/><span>Performans</span></button>
+        </nav>
+        {drawerOpen && <MobileMenu instagramUrl={INSTAGRAM_URL} showPerformance={false} onNavigate={target => { setDrawerOpen(false); navigate(target) }} onClose={() => setDrawerOpen(false)}/>}
+      </aside>
+    </> : (<nav className="v26MobileBottomNav" aria-label="Mobil ana navigasyon">
       <button className={view === 'dashboard' ? 'active' : ''} type="button" onClick={() => navigate('dashboard')}><Home/><span>Ana sayfa</span></button>
       <button className={view === 'analyst' ? 'active' : ''} type="button" onClick={() => navigate('analyst')}><AnalystIcon/><span>Analist</span></button>
       <div className="v26NavAssistantHost" ref={setNavAssistantHost}><span className="v26NavAssistantLabel">Asistan</span></div>
       <button className={view === 'performance' ? 'active' : ''} type="button" onClick={() => navigate('performance')}><BarChart3/><span>Performans</span></button>
       <button className={mobileMenuOpen ? 'active' : ''} type="button" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(open => !open)}><Menu/><span>Menü</span></button>
-    </nav>
+    </nav>)}
     {mobileMenuOpen && <div className="v26MobileMenuBackdrop" role="presentation" onClick={event => {if (event.target === event.currentTarget) setMobileMenuOpen(false)}}>
       <MobileMenu instagramUrl={INSTAGRAM_URL} showPerformance={false} onNavigate={navigate} onClose={() => setMobileMenuOpen(false)}/>
     </div>}

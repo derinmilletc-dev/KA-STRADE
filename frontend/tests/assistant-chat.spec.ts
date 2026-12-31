@@ -119,8 +119,9 @@ for (const width of [1440, 390]) {
       expect(anchor).not.toBeNull()
       expect(box!.width).toBeCloseTo(400, 0)
       expect(box!.height).toBeLessThanOrEqual(600)
-      // Geniş ekranda göz sol menüde durur; panel menünün yanında, alt köşede açılır.
-      expect(box!.x).toBeGreaterThanOrEqual(anchor!.x + anchor!.width - 1)
+      // Geniş ekranda göz üstte ortada durur; panel gözün altında, ortalanmış açılır.
+      expect(box!.y).toBeGreaterThanOrEqual(anchor!.y + anchor!.height - 1)
+      expect(box!.x + box!.width / 2).toBeCloseTo(width / 2, 0)
     }
     await page.screenshot({path: join(testInfo.outputDir, `assistant-${width}.png`)})
     await page.keyboard.press('Escape')
@@ -479,7 +480,7 @@ for (const width of [320, 390, 768, 1024, 1440]) {
       await expect.poll(() => launcher.evaluate(element => {
         window.scrollTo({top: 0, left: 0, behavior: 'instant'})
         const box = element.getBoundingClientRect()
-        const bar = element.closest('header, .v26MobileBottomNav')
+        const bar = element.closest('header, .v26MobileBottomNav, .v26TopEye')
         if (!bar) return ['not in the header or bottom menu']
         const problems: string[] = []
         if (box.width < 44 || box.height < 44) problems.push(`small ${box.width}x${box.height}`)

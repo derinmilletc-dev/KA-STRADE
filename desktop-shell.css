@@ -60,32 +60,48 @@ html body #root main.v26App [class*="Status"], html body #root main.v26App [clas
 /* Master Trade başlığı iki kez görünmesin (telefondaki gibi yalnız sekme satırı). */
 @media (min-width: 701px) { html body #root main.v26App.v26App:has(#master-trade-live-terminal) > .v26ModeBar { display: none !important; } }
 
-/* ===== Geniş ekran (>=1024px): sol menü + ekranı dolduran yerleşim ===== */
+/* ===== Geniş ekran (>=1024px): soldan açılan menü, üstte ortada Kais gözü ===== */
 @media (min-width: 1024px) {
-  html body #root > main.v26App.v26App.v26App { padding-left: 88px !important; padding-bottom: 24px !important; }
-  html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav {
-    top: 0 !important; bottom: 0 !important; left: 0 !important; transform: none !important; width: 88px !important; height: 100dvh !important;
-    display: flex !important; flex-direction: column; justify-content: center; gap: 6px; padding: 12px 8px !important;
-    border: 0 !important; border-right: 1px solid #1a2024 !important; border-radius: 0 !important; background: #0b0f12 !important; box-shadow: none !important;
-  }
-  html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav > button,
-  html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav > .v26NavAssistantHost { flex: none; width: 100% !important; min-height: 60px !important; }
+  html body #root > main.v26App.v26App.v26App { padding-bottom: 24px !important; }
   html body #root > main.v26App.v26App.v26App.v26App > .v26OfflineNotice.v26OfflineNotice.v26OfflineNotice { bottom: 20px !important; }
-  html body dialog.assistantDialog.assistantDialog { inset: auto auto 16px 100px !important; margin: 0 !important; }
-  html body dialog.assistantDialog.assistantDialog::after, html body dialog.assistantDialog.assistantDialog::before { display: none !important; }
-  html body #root .v26MobileMenuBackdrop { justify-content: flex-start !important; padding-left: 100px; }
-  html body #root .v26MobileMenuBackdrop .kmSheet { width: 440px !important; margin: 0 0 16px !important; }
+
+  html body #root .v26DrawerToggle { position: fixed; top: 22px; left: 20px; z-index: 1200; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #1e2529; border-radius: 12px; background: #0f1417; color: #e6eceb; cursor: pointer; }
+  html body #root .v26DrawerToggle:hover { border-color: #10b981; color: #10b981; }
+  html body #root .v26DrawerToggle svg { width: 20px; height: 20px; }
+
+  html body #root .v26TopEye { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 1200; display: grid; place-items: center; width: 92px; height: 56px; border: 1px solid #1e2529; border-radius: 999px; background: #0f1417; box-shadow: 0 0 24px rgba(16,185,129,.14); transition: border-color .2s, box-shadow .2s; }
+  html body #root .v26TopEye:hover { border-color: #10b981; box-shadow: 0 0 30px rgba(16,185,129,.28); }
+  html body #root .v26TopEye .assistantLauncher.assistantLauncher { position: relative !important; inset: auto !important; display: grid !important; place-items: center; width: 90px !important; height: 54px !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important; transform: none !important; }
+  html body #root .v26TopEye .assistantLauncher > :not(.kaisEye):not(.assistantBadge) { display: none !important; }
+  html body #root .v26TopEye .assistantLauncher .kaisEye { width: 56px !important; height: 38px !important; margin: 0 !important; }
+  html body #root .v26TopEye .assistantBadge { position: absolute !important; top: 2px !important; right: 12px !important; left: auto !important; }
+  html body dialog.assistantDialog.assistantDialog { inset: 82px auto auto calc(50vw - 200px) !important; margin: 0 !important; height: min(600px, calc(100dvh - 100px)) !important; max-height: calc(100dvh - 100px) !important; }
+  html body dialog.assistantDialog.assistantDialog::before, html body dialog.assistantDialog.assistantDialog::after { display: none !important; }
+
+  html body #root .v26DrawerShade { position: fixed; inset: 0; z-index: 1290; background: rgba(3,6,8,.62); }
+  html body #root .v26Drawer { position: fixed; top: 0; bottom: 0; left: 0; z-index: 1300; display: flex; flex-direction: column; gap: 14px; width: 300px; box-sizing: border-box; padding: 18px 16px; overflow-y: auto; border-right: 1px solid #1e2529; background: #0b0f12; transform: translateX(-102%); visibility: hidden; transition: transform .24s ease, visibility 0s .24s; }
+  html body #root .v26Drawer[data-open] { transform: none; visibility: visible; transition: transform .24s ease; box-shadow: 24px 0 60px rgba(0,0,0,.45); }
+  html body #root .v26Drawer > header { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 12px; border-bottom: 1px solid #1a2024; }
+  html body #root .v26Drawer > header b { font-size: 22px; color: #fff; }
+  html body #root .v26Drawer > header b i { font-style: normal; color: #10b981; }
+  html body #root .v26Drawer > header button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: #a1aaa9; cursor: pointer; }
+  html body #root .v26Drawer > nav { display: grid; gap: 4px; }
+  html body #root .v26Drawer > nav button, html body #root .v26Drawer .kmDock.kmDock > :is(button, a) { display: flex !important; flex-direction: row !important; align-items: center; justify-content: flex-start !important; gap: 12px !important; width: 100% !important; min-height: 46px !important; margin: 0 !important; padding: 0 14px !important; border: 0 !important; border-radius: 12px !important; background: transparent !important; color: #c3ccca !important; font-size: 14px !important; font-weight: 600; text-decoration: none; cursor: pointer; }
+  html body #root .v26Drawer > nav button:hover, html body #root .v26Drawer .kmDock.kmDock > :is(button, a):hover { background: rgba(255,255,255,.05) !important; }
+  html body #root .v26Drawer > nav button.active { background: rgba(16,185,129,.12) !important; color: #10b981 !important; }
+  html body #root .v26Drawer :is(nav button, .kmDock > button, .kmDock > a) :is(svg, img) { width: 20px !important; height: 20px !important; margin: 0 !important; flex: none; }
+  html body .v26Drawer .kmSheet.kmSheet { position: static !important; display: flex !important; flex-direction: column; gap: 10px; flex: 1; width: 100% !important; margin: 0 !important; padding: 12px 0 0 !important; border: 0 !important; border-top: 1px solid #1a2024 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; animation: none !important; transform: none !important; }
+  html body .v26Drawer .kmSheet > header { display: none !important; }
+  html body .v26Drawer .kmDock.kmDock { display: flex !important; flex-direction: column; gap: 4px !important; }
+  html body .v26Drawer .kmPlan.kmPlan { order: 2; margin: auto 0 0 !important; padding: 14px !important; border: 1px solid #1e3a31 !important; border-radius: 14px !important; background: rgba(16,185,129,.07) !important; }
+
+  /* Başlıklar menü düğmesine yer açar. */
+  html body #root > main.v26App.v26App.workspaceRoute:not(.masterTradeRoute) > .v26Header { padding-left: 72px !important; }
+  html body #root #master-trade-live-terminal header:first-of-type { padding-left: 68px !important; }
 }
 
-@media (min-width: 1024px) {
-  html body #root > main.v26App.v26App.v26App.v26App.v26App > .v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: none !important; grid-auto-rows: max-content !important; grid-auto-flow: row !important; align-content: center !important; }
-  html body #root > main.v26App.v26App.v26App.v26App.v26App > .v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav > * { grid-column: 1 !important; grid-row: auto !important; order: 0; }
-}
 
 @media (min-width: 1024px) {
-  /* Karşılama balonu sol menünün yanında durur, menüyü kapatmaz. */
-  html body .kaisGreeting.kaisGreeting.kaisGreeting { left: 100px !important; right: auto !important; top: auto !important; bottom: 16px !important; transform: none !important; }
-  html body .kaisGreeting .kaisGreetingArrow { display: none !important; }
   /* Sol menüde "Ana sayfa" varken ayrıca geri düğmesi ve boşluğu olmasın. */
   html body #root > main.v26App .homeBackButton { display: none !important; }
   html body #root > main.v26App.v26App .apList { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
@@ -109,7 +125,6 @@ html body #root main.v26App [class*="Status"], html body #root main.v26App [clas
 
 @media (min-width: 1024px) {
   html body #root #master-trade-live-terminal#master-trade-live-terminal .opx.opx.opx { border: 1px solid #1e2529 !important; border-radius: 16px !important; background: #0f1417 !important; padding: 18px 20px !important; }
-  html body #root > main.v26App > .v26MobileBottomNav .v26NavAssistantHost { align-content: center; margin-block: 2px; }
 }
 
 @media (min-width: 1024px) {
@@ -117,9 +132,6 @@ html body #root main.v26App [class*="Status"], html body #root main.v26App [clas
   html body:has(.v26MobileMenuBackdrop) .kaisGreeting { display: none !important; }
 }
 
-@media (min-width: 1024px) {
-  html body dialog.assistantDialog.assistantDialog { height: min(600px, calc(100dvh - 32px)) !important; max-height: calc(100dvh - 32px) !important; }
-}
 
 /* Uzun etiketler kart dışına taşmasın. */
 html body #root .subscriptionStatusCard * { min-width: 0; overflow-wrap: anywhere; }
@@ -128,8 +140,8 @@ html body #root .subscriptionStatusCard.subscriptionStatusCard :is(dt, dd, small
 
 /* ===== Geniş ekran ana sayfa: üstte hesap ve işlem, altta piyasa tablosu ile gündem ===== */
 @media (min-width: 1024px) {
-  html body #root > main.v26App.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute > .v26Header.v26HomeHeader.v26HomeHeader { width: min(1280px, calc(100% - 48px)) !important; margin-inline: auto !important; }
-  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome { display: grid !important; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: repeat(6, auto) 1fr; align-content: start; column-gap: 16px !important; row-gap: 0 !important; width: min(1280px, calc(100% - 48px)) !important; margin-inline: auto !important; padding: 0 0 24px !important; overflow-y: auto !important; }
+  html body #root > main.v26App.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute > .v26Header.v26HomeHeader.v26HomeHeader { width: min(1280px, calc(100% - 144px)) !important; margin-inline: auto !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome { display: grid !important; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: repeat(6, auto) 1fr; align-content: start; column-gap: 16px !important; row-gap: 0 !important; width: min(1280px, calc(100% - 144px)) !important; margin-inline: auto !important; padding: 0 0 24px !important; overflow-y: auto !important; }
   html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > * { grid-column: 2; margin: 0 0 12px !important; min-width: 0; }
   html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khTop { grid-column: 1 / -1; grid-row: 1; margin-bottom: 12px !important; }
   html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khTop .mhHello { font-size: 20px !important; }
@@ -186,5 +198,19 @@ html body #root .subscriptionStatusCard.subscriptionStatusCard :is(dt, dd, small
 
 /* Tablo satırları ekran yüksekliğini doldurur (kısa ekranda sıkışır, uzunda ferahlar). */
 @media (min-width: 1024px) {
-  html body #root main.v26App.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button { height: clamp(42px, calc((100dvh - 360px) / 10), 56px) !important; }
+  html body #root main.v26App.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button { height: clamp(38px, calc((100dvh - 360px) / 13), 52px) !important; }
+}
+
+/* Menü penceresi üst menünün altında açılır. */
+@media (min-width: 1024px) {
+  html body .v26MobileMenuBackdrop.v26MobileMenuBackdrop.v26MobileMenuBackdrop { position: fixed !important; inset: 0 !important; width: auto !important; height: auto !important; display: flex !important; flex-direction: column !important; justify-content: flex-start !important; align-items: center !important; padding: 80px 0 0 !important; }
+  html body .v26MobileMenuBackdrop.v26MobileMenuBackdrop .kmSheet.kmSheet { margin: 0 !important; border-radius: 16px !important; border-bottom: 1px solid #151c25 !important; }
+}
+/* Dar masaüstünde tablo sütunları daralır, kesilmez. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  html body #root main.v26App.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button { grid-template-columns: 56px minmax(70px, 1fr) 64px minmax(40px, 1fr) 112px !important; column-gap: 10px !important; padding: 0 14px !important; }
+}
+/* İşlem ekranlarında sekme çubuğu menü düğmesine ve göze yer açar. */
+@media (min-width: 1024px) {
+  html body #root > main.v26App.masterTradeRoute nav.masterTradeTabs:not(#_):not(#_) { box-sizing: border-box; padding-left: 68px !important; min-height: 78px !important; align-items: center; }
 }
