@@ -91,23 +91,19 @@ function assertTabFavicon(buffer, size) {
 function assertIconPng(buffer, size) {
   const rows = decodeRgbaPng(buffer, size)
   for (const row of rows) for (let x = 0; x < size; x++) assert.equal(row[x * 4 + 3], 255)
-  const margin = Math.floor(size * .07)
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    if (x < margin || y < margin || x >= size - margin || y >= size - margin) {
-      const pixel = [...rows[y].subarray(x * 4, x * 4 + 4)]
-      if (size < 48) assert.ok(pixel.slice(0, 3).every(channel => channel < 40), 'Small ICO border stays dark after resampling')
-      else assert.deepEqual(pixel, [10, 17, 24, 255])
-    }
+  for (const [x, y] of [[0, 0], [size - 1, 0], [0, size - 1], [size - 1, size - 1], [size >> 1, 0], [0, size >> 1]]) {
+    const [red, green, blue] = rows[y].subarray(x * 4, x * 4 + 3)
+    assert.ok(green > 180 && red < 100 && green > blue * 1.1, `${size}px app icon edge (${x},${y}) is green`)
   }
   assertLogoVisible(rows, size)
 }
 
 test('Both entrypoints declare stable same-origin favicon and touch icon URLs in the head', () => {
   const expected = [
-    {rel: 'icon', href: '/favicon.ico?v=kaistrade-mark-3', type: 'image/x-icon', sizes: '16x16 32x32 48x48'},
-    {rel: 'icon', href: '/favicon-48x48.png?v=kaistrade-mark-3', type: 'image/png', sizes: '48x48'},
-    {rel: 'icon', href: '/favicon-192x192.png?v=kaistrade-mark-3', type: 'image/png', sizes: '192x192'},
-    {rel: 'apple-touch-icon', href: '/apple-touch-icon.png?v=kaistrade-mark-3', sizes: '180x180'},
+    {rel: 'icon', href: '/favicon.ico?v=kaistrade-mark-4', type: 'image/x-icon', sizes: '16x16 32x32 48x48'},
+    {rel: 'icon', href: '/favicon-48x48.png?v=kaistrade-mark-4', type: 'image/png', sizes: '48x48'},
+    {rel: 'icon', href: '/favicon-192x192.png?v=kaistrade-mark-4', type: 'image/png', sizes: '192x192'},
+    {rel: 'apple-touch-icon', href: '/apple-touch-icon.png?v=kaistrade-mark-4', sizes: '180x180'},
   ]
   for (const entry of ['../index.html', '../frontend/index.html']) {
     const html = readFileSync(new URL(entry, import.meta.url), 'utf8')
@@ -128,7 +124,7 @@ test('Tab favicons are round with transparent corners and no dark edge outside t
   for (const size of [48, 96, 192, 512]) assertTabFavicon(asset(`favicon-${size}x${size}.png`), size)
 })
 
-test('App and Apple icons are opaque dark square PNGs with the declared sizes', () => {
+test('App and Apple icons are opaque green-edged square PNGs with the declared sizes', () => {
   for (const size of [192, 512]) assertIconPng(asset(`icon-${size}.png`), size)
   assertIconPng(asset('apple-touch-icon.png'), 180)
 })
