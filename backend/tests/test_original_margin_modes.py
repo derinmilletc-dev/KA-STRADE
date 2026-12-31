@@ -220,10 +220,10 @@ def test_reached_target_adds_no_notice(monkeypatch):
     assert not [event for event in state["events"] if event["kind"] == "ORIGINAL_RISK_TARGET_UNREACHED"]
 
 
-def test_demo_and_backtest_do_not_know_margin_modes():
+def test_backtest_does_not_know_margin_modes():
     app_dir = pathlib.Path(original.__file__).parent
     users = sorted(path.name for path in app_dir.rglob("*.py")
-                   if "margin_mode" in path.read_text(encoding="utf-8") or "MARGIN_MODES" in path.read_text(encoding="utf-8"))
+                   if "margin_mode" in path.read_text(encoding="utf-8").lower())
     # assistant_tools.py yalnız OKUR: Kais üyenin kayıtlı teminat modunu söyleyebilsin diye (emir/hesap etkisi yok).
-    # cockpit_demo_twin.py yalnız ekran uyumu için sabit "guvenli" döndürür; ayar endpoint'i 409 verir, mod mantığı yoktur.
-    assert users == ["assistant_tools.py", "cockpit_demo_twin.py", "original_live_risk.py", "original_v2_live.py"]
+    # cockpit_demo_twin.py + demo_kais_long.py: Demo Kais Long canlıdaki modları kullanır (yalnız Demo hesabı).
+    assert users == ["assistant_tools.py", "cockpit_demo_twin.py", "demo_kais_long.py", "original_live_risk.py", "original_v2_live.py"]

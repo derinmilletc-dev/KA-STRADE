@@ -218,7 +218,7 @@ async def _build_spec_like_live(client: demo.BinanceDemoClient, result: Strategy
     """Demo Kais Long: fiyat seviyeleri doğrulanır, miktar/risk canlıdaki kuralla bakiyeden hesaplanır (TP1 %80, 70/30)."""
     spec = await _build_spec(client, result, enforce_minimum=False, profile_sized=False)
     snapshot = await demo.account_snapshot(client)
-    policy = kais_like.execution_policy(snapshot, strategy.fixed_profile()["execution_policy"])
+    policy = kais_like.execution_policy(snapshot, strategy.fixed_profile()["execution_policy"], context["state"].get("auto"))
     rules = await demo.symbol_rules(client, spec["symbol"])
     open_margin, open_risk = kais_like.open_plan_totals(context["demo_state"])
     realized = float(daily_metrics(context["state"], context["demo_state"])["realized_pnl"])
@@ -1112,7 +1112,7 @@ async def _live_like_cycle(
     try:
         private = demo.client_for(request) if request is not None else demo.client_for_state(application, demo_state)
         snapshot = await demo.account_snapshot(private)
-        policy = kais_like.execution_policy(snapshot, strategy.fixed_profile()["execution_policy"])
+        policy = kais_like.execution_policy(snapshot, strategy.fixed_profile()["execution_policy"], state.get("auto"))
         sizing_context = {
             "max_loss_per_trade": policy["max_loss_per_trade"], "max_margin_per_trade": policy["max_margin_per_trade"],
             "fee_bps_per_side": policy["fee_bps_per_side"], "slippage_bps_per_side": policy["slippage_bps_per_side"],
