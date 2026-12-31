@@ -75,28 +75,11 @@ html body #root main.v26App [class*="Status"], html body #root main.v26App [clas
   html body dialog.assistantDialog.assistantDialog::after, html body dialog.assistantDialog.assistantDialog::before { display: none !important; }
   html body #root .v26MobileMenuBackdrop { justify-content: flex-start !important; padding-left: 100px; }
   html body #root .v26MobileMenuBackdrop .kmSheet { width: 440px !important; margin: 0 0 16px !important; }
-
-  html body #root main.v26App.v26App.mobileHomeRoute .mobileHome.mobileHome.mobileHome {
-    display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 16px !important;
-    width: min(1240px, calc(100% - 48px)) !important; padding: 0 0 24px !important;
-  }
-  html body #root > main.v26App.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute > .v26Header.v26HomeHeader.v26HomeHeader { width: min(1240px, calc(100% - 48px)) !important; }
-  html body #root main.v26App .mobileHome.mobileHome.mobileHome > * { grid-column: 1 / -1; margin: 0 !important; min-width: 0; }
-  html body #root main.v26App .mobileHome.mobileHome.mobileHome > .khActions { grid-column: 1; }
-  html body #root main.v26App .mobileHome.mobileHome.mobileHome > .khTip { grid-column: 2; align-self: center; }
-  html body #root main.v26App .mobileHome.mobileHome.mobileHome > .hgain { grid-column: 1; }
-  html body #root main.v26App .mobileHome.mobileHome.mobileHome > .hmCal { grid-column: 2; align-self: stretch; }
-  html body #root main.v26App .mobileHome.mobileHome.mobileHome > .hcoins ul,
-  html body #root main.v26App .mobileHome.mobileHome.mobileHome > .hcoins ol { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 12px !important; overflow: visible !important; }
-  html body #root main.v26App .mobileHome.mobileHome.mobileHome > .hcoins li { width: auto !important; min-width: 0 !important; flex: none !important; }
-  html body #root main.v26App .mobileHome.mobileHome.mobileHome > .hcoins li button { height: 168px !important; width: 100% !important; }
 }
 
 @media (min-width: 1024px) {
   html body #root > main.v26App.v26App.v26App.v26App.v26App > .v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: none !important; grid-auto-rows: max-content !important; grid-auto-flow: row !important; align-content: center !important; }
   html body #root > main.v26App.v26App.v26App.v26App.v26App > .v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav > * { grid-column: 1 !important; grid-row: auto !important; order: 0; }
-  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome > .hcoins,
-  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome > .hcoins :is(ul, ol, li) { height: auto !important; min-height: 0 !important; max-height: none !important; flex: none !important; }
 }
 
 @media (min-width: 1024px) {
@@ -107,7 +90,6 @@ html body #root main.v26App [class*="Status"], html body #root main.v26App [clas
   html body #root > main.v26App .homeBackButton { display: none !important; }
   html body #root > main.v26App.v26App .apList { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
   html body #root > main.v26App.v26App .apPage { max-width: 1240px !important; width: calc(100% - 48px) !important; margin-inline: auto !important; }
-  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome > .hmCal { align-self: end !important; }
 }
 @media (min-width: 701px) {
   /* Aynı başlık iki kez yazmasın (telefondaki gibi). */
@@ -132,15 +114,7 @@ html body #root main.v26App [class*="Status"], html body #root main.v26App [clas
 
 @media (min-width: 1024px) {
   /* Geniş ekranda hiçbir bölüm gizlenmez; sığmazsa sayfa kayar. */
-  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome { overflow-y: auto !important; }
-  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome > section.hgain { display: block !important; }
-  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome > .hcoins li button > svg { display: block !important; min-height: 56px !important; }
   html body:has(.v26MobileMenuBackdrop) .kaisGreeting { display: none !important; }
-}
-@media (min-width: 1024px) and (max-height: 800px) {
-  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome { gap: 10px !important; }
-  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome > .hcoins li button { height: 136px !important; }
-  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome > .hcoins li button > svg { min-height: 36px !important; }
 }
 
 @media (min-width: 1024px) {
@@ -151,7 +125,46 @@ html body #root main.v26App [class*="Status"], html body #root main.v26App [clas
 html body #root .subscriptionStatusCard * { min-width: 0; overflow-wrap: anywhere; }
 html body #root .subscriptionStatusCard.subscriptionStatusCard :is(dt, dd, small, span, strong) { white-space: normal !important; }
 
-/* Takvim kutusu yandaki listeyle aynı yükseklikte dursun. */
+
+/* ===== Geniş ekran ana sayfa: solda piyasa tablosu, sağda hesap ve gündem ===== */
 @media (min-width: 1024px) {
-  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hmCal { align-self: stretch !important; display: flex !important; flex-direction: column; justify-content: center; margin-top: 30px !important; box-sizing: border-box; }
+  html body #root > main.v26App.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute > .v26Header.v26HomeHeader.v26HomeHeader { width: min(1280px, calc(100% - 48px)) !important; margin-inline: auto !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome { display: grid !important; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: repeat(7, auto) 1fr; align-content: start; column-gap: 20px !important; row-gap: 0 !important; width: min(1280px, calc(100% - 48px)) !important; margin-inline: auto !important; padding: 0 0 24px !important; overflow-y: auto !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > * { grid-column: 2; margin: 0 0 14px !important; min-width: 0; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khTop { grid-column: 1 / -1; grid-row: 1; margin-bottom: 16px !important; padding-bottom: 14px; border-bottom: 1px solid #1a2024; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khTop .mhHello { font-size: 20px !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khTop .khBadge { padding: 6px 14px !important; min-height: 32px; border: 1px solid #1e3a31 !important; border-radius: 999px !important; background: rgba(16,185,129,.08) !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .mhCard:not(.hmCal) { grid-row: 2; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khActions { grid-row: 3; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khActions button { min-height: 46px !important; height: 46px !important; border-radius: 10px !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khTip { grid-row: 4; box-sizing: border-box; padding: 12px 14px !important; border: 1px solid #1e2529 !important; border-left: 2px solid #10b981 !important; border-radius: 10px; background: #0f1417; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khOpen { grid-row: 5; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hgain { grid-row: 6; display: block !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hmCal { grid-row: 7; box-sizing: border-box; }
+
+  /* Piyasa tablosu */
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins { grid-column: 1; grid-row: 2 / span 7; align-self: start; box-sizing: border-box; padding: 6px 0 0 !important; border: 1px solid #1e2529; border-radius: 14px; background: #0f1417; overflow: hidden; height: auto !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins > :not(ul):not(ol) { box-sizing: border-box; padding-inline: 18px !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins :is(ul, ol) { display: block !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; height: auto !important; max-height: none !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li { display: block !important; width: 100% !important; height: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border-top: 1px solid #1a2024 !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button { display: grid !important; grid-template-columns: 90px minmax(100px, 1fr) 90px minmax(90px, 1.6fr) 120px; grid-template-rows: auto; align-items: center; column-gap: 16px; width: 100% !important; height: 56px !important; min-height: 0 !important; padding: 0 18px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; text-align: left; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button:hover { background: rgba(255,255,255,.035) !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button > span { display: contents !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button > span > s { grid-column: 1; grid-row: 1; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button > strong { grid-column: 2; grid-row: 1; margin: 0 !important; font-size: 15px !important; text-align: right; font-variant-numeric: tabular-nums; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button > span > em { grid-column: 3; grid-row: 1; justify-self: end; margin: 0 !important; font-variant-numeric: tabular-nums; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button > :is(svg, i) { grid-column: 4; grid-row: 1; display: block !important; width: 100% !important; height: 30px !important; min-height: 0 !important; margin: 0 !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button > small { grid-column: 5; grid-row: 1; display: flex !important; justify-content: space-between; gap: 8px; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+}
+@media (min-width: 1024px) and (max-height: 820px) {
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button { height: 46px !important; }
+}
+
+@media (min-width: 1024px) {
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins.hcoins { height: max-content !important; min-height: max-content !important; max-height: none !important; flex: none !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins.hcoins :is(ul, ol, li) { height: max-content !important; min-height: max-content !important; max-height: none !important; flex: none !important; }
+}
+
+@media (min-width: 1024px) {
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .mhCard.mhCard:not(.hmCal) { height: max-content !important; min-height: max-content !important; max-height: none !important; }
 }
