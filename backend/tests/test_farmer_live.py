@@ -224,7 +224,7 @@ class TestUniverse(unittest.TestCase):
                 return {}
 
             @staticmethod
-            def selected_symbols(config):
+            def selected_symbols(config, include_tradfi=True):
                 return shared or []
 
         class MU:

@@ -24,6 +24,7 @@ from .market_universe import (
     ORIGINAL_MIN_SYMBOL_COUNT,
     ORIGINAL_MIN_SYMBOL_AGE_DAYS,
     ranked_original_live_symbols,
+    ranked_tradfi_symbols,
 )
 from .strategies import original_v2_demo as strategy
 from .strategies.contracts import StrategyResult
@@ -307,11 +308,24 @@ def _record_scanner_scan(scanner: dict[str, Any], at: float, candidates: int,
     return scanner["history"][-1]
 
 
-def selected_symbols(config: dict[str, Any]) -> list[str]:
+def _tradfi_symbols(config: dict[str, Any]) -> list[str]:
+    universe = _today_universe(config)
+    # Binance TradFi sözleşmesi onaylanmamışsa (-4411) o gün TradFi denenmez.
+    if universe is None or config.get("tradfi_blocked_day") == universe.get("updated_day"):
+        return []
+    stored = universe.get("tradfi_symbols")
+    return [symbol for symbol in stored if isinstance(symbol, str) and symbol.isascii() and symbol.isalnum()
+            and symbol.isupper() and symbol.endswith("USDT")] if isinstance(stored, list) else []
+
+
+def selected_symbols(config: dict[str, Any], *, include_tradfi: bool = True) -> list[str]:
     universe = _today_universe(config)
     if universe is None:
         return []
-    return universe["ranked_symbols"][:_valid_symbol_count(config)]
+    symbols = list(universe["ranked_symbols"][:_valid_symbol_count(config)])
+    if include_tradfi:
+        symbols += [symbol for symbol in _tradfi_symbols(config) if symbol not in symbols]
+    return symbols[:ORIGINAL_MAX_SYMBOL_COUNT]
 
 
 async def resolve_live_universe(application: Any, client: Any, config: dict[str, Any]) -> list[str]:
@@ -334,13 +348,14 @@ async def resolve_live_universe(application: Any, client: Any, config: dict[str,
             "updated_day": datetime.now(timezone.utc).date().isoformat(),
             "updated_at": live.now_iso(),
             "ranked_symbols": ranked,
+            "tradfi_symbols": ranked_tradfi_symbols(info, tickers, book_tickers, now_ms=int(time.time() * 1000)),
             "eligible_count": eligible_count,
             "minimum_age_days": ORIGINAL_MIN_SYMBOL_AGE_DAYS,
             "filter_counts": filter_counts,
         }
         config.pop("universe_filter_failure", None)
         config["universe"] = universe
-    symbols = universe["ranked_symbols"][:_valid_symbol_count(config)]
+    symbols = selected_symbols(config)
     service = getattr(application.state, "public_market_data", None)
     if service is not None:
         service.set_original_symbols(shared_original_symbols(application, symbols))
@@ -1451,7 +1466,7 @@ async def cycle(application: Any, credentials: tuple[str, str] | None) -> None:
     stored_universe = config.get("universe")
     ranked_symbols = stored_universe.get("ranked_symbols") if isinstance(stored_universe, dict) else None
     if isinstance(ranked_symbols, list):
-        cached_symbols = ranked_symbols[:_valid_symbol_count(config)]
+        cached_symbols = selected_symbols(config) or ranked_symbols[:_valid_symbol_count(config)]
         if cached_symbols and all(
             isinstance(symbol, str) and symbol.isascii() and symbol.isalnum()
             and symbol.isupper() and symbol.endswith("USDT")
@@ -1579,6 +1594,8 @@ async def cycle(application: Any, credentials: tuple[str, str] | None) -> None:
             if not running(state):
                 break
             signal = result.legacy["analysis"]
+            if config.get("tradfi_blocked_day") and candidate["symbol"] not in selected_symbols(config):
+                continue  # bu turda TradFi onayı eksik çıktı
             try:
                 preview = await build_spec(client, result, state, snapshot)
                 if original_v2_pullback.is_pullback_result(result):
@@ -1629,6 +1646,12 @@ async def cycle(application: Any, credentials: tuple[str, str] | None) -> None:
                 _record_order_rejection(
                     scanner, result, category, live.sanitized_exception_message(exc),
                 )
+                if getattr(exc, "check_key", None) == "tradfi_agreement":
+                    # Hesapta TradFi sözleşmesi onaylı değil: emir reddedildi, otomasyon durmaz; o gün yalnız kripto.
+                    config["tradfi_blocked_day"] = (config.get("universe") or {}).get("updated_day")
+                    config["last_skip_reason"] = "tradfi_agreement"
+                    live.add_event(state, "LIVE_TRADFI_AGREEMENT_REQUIRED", live.sanitized_exception_message(exc), symbol=candidate["symbol"])
+                    continue
                 if getattr(exc, "check_key", None) == "symbol_occupancy":
                     config["last_skip_reason"] = "symbol_occupied"
                     scanner.update(stage="SYMBOL_OCCUPIED", last_skip_reason="symbol_occupied")
