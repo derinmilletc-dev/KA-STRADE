@@ -1270,7 +1270,7 @@ void closers.current.add(coinSymbol, alongside(), work).finally(() => { closerKe
             {planId && view?.stop === null && <button type="button" disabled={busy} onClick={() => { setLineCard(null); setPlacing({planId, kind: 'stop'}) }}>{tx('Stop koy', 'Set stop')}</button>}
             {planId && view?.targets.every(value => value === null) && (demo || record?.no_targets !== true) && <button type="button" disabled={busy} onClick={() => { setLineCard(null); setPlacing({planId, kind: 'tp1'}) }}>{tx('Hedef koy', 'Set target')}</button>}
           </div>}
-          {onTicketProtection && planId && group.tickets.length > 1 && <TicketRows key={`${planId}:${item.side}`} tickets={group.tickets} orders={(record?.ticket_orders ?? {}) as TicketOrders} busy={busy} tx={tx} formatQty={formatQty} formatPx={formatPx}
+          {onTicketProtection && planId && group.tickets.length > 1 && <TicketRows key={`${planId}:${item.side}`} tickets={group.tickets} price={price} side={item.side} formatUsd={formatUsd} orders={(record?.ticket_orders ?? {}) as TicketOrders} busy={busy} tx={tx} formatQty={formatQty} formatPx={formatPx}
             onClose={ticket => { setLineCard(null); pressTicket(group, ticket) }}
             onSave={(ticketId, stop, target) => { setLineCard(null); act(tx(`${label} #${ticketId.slice(1)} işleminin Stop/Hedefi güncellenecek.`, `Stop/target of ${label} #${ticketId.slice(1)} will be updated.`), tx('Onayla', 'Confirm'), tx(`${label} #${ticketId.slice(1)} Stop/Hedef güncellendi.`, `${label} #${ticketId.slice(1)} stop/target updated.`), confirmed => onTicketProtection(planId, ticketId, stop, target, confirmed)) }}/>}
           </div>
