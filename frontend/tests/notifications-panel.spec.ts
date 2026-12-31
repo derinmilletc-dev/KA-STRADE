@@ -32,10 +32,10 @@ test('Loading and confirmed empty are separate states', async ({page}) => {
   await open(page)
   await expect(panel(page)).toHaveAttribute('data-state','loading')
   await expect(panel(page).getByRole('status')).toContainText('Bildirimler yükleniyor')
-  await expect(panel(page).getByText('Bildirim yok',{exact:true})).toHaveCount(0)
+  await expect(panel(page).getByText('Hepsi temiz',{exact:true})).toHaveCount(0)
   release()
   await expect(panel(page)).toHaveAttribute('data-state','empty')
-  await expect(panel(page).getByText('Bildirim yok',{exact:true})).toBeVisible()
+  await expect(panel(page).getByText('Hepsi temiz',{exact:true})).toBeVisible()
 })
 
 for (const failure of ['http','invalid']) {
@@ -47,7 +47,7 @@ for (const failure of ['http','invalid']) {
     await open(page)
     await expect(panel(page)).toHaveAttribute('data-state','error')
     await expect(panel(page).getByRole('alert')).toContainText('Bildirimler yüklenemedi')
-    await expect(panel(page).getByText('Bildirim yok',{exact:true})).toHaveCount(0)
+    await expect(panel(page).getByText('Hepsi temiz',{exact:true})).toHaveCount(0)
   })
 }
 
@@ -57,12 +57,12 @@ test('Failed refresh preserves the list and successful retry clears the warning'
   await mockNotifications(page,route => respond(route,[item()],failRefresh ? 503 : 200))
   await open(page)
   await expect(panel(page)).toHaveAttribute('data-state','data')
-  await expect(panel(page).getByText('BİLGİ',{exact:true})).toBeVisible()
+  await expect(panel(page).getByText('Piyasa taraması başladı',{exact:true})).toBeVisible()
   failRefresh = true
-  await panel(page).getByRole('button',{name:'Bildirimleri yenile'}).click()
-  await expect(panel(page).getByRole('alert')).toContainText('önceki liste gösteriliyor')
+  // Modern panelde yenile düğmesi yok; liste 10 saniyede bir sessizce yenilenir.
+  await expect(panel(page).getByRole('alert')).toContainText('önceki liste gösteriliyor',{timeout:25000})
   await expect(panel(page).locator('.v26NotificationItem')).toHaveCount(1)
-  await expect(panel(page).getByText('Bildirim yok',{exact:true})).toHaveCount(0)
+  await expect(panel(page).getByText('Hepsi temiz',{exact:true})).toHaveCount(0)
   failRefresh = false
   await panel(page).getByRole('button',{name:'YENİDEN DENE'}).click()
   await expect(panel(page)).toHaveAttribute('data-state','data')
@@ -144,8 +144,8 @@ test('A stale poll cannot overwrite rollback while a read is pending',async ({pa
   await open(page)
   await expect(panel(page).locator('.v26NotificationItem')).toHaveCount(1)
   holdRefresh = true
-  await panel(page).getByRole('button',{name:'Bildirimleri yenile'}).click()
-  await expect(panel(page)).toHaveAttribute('data-state','loading')
+  // Sıradaki sessiz yoklama isteği bekletilir.
+  await expect.poll(() => holdRefresh,{timeout:25000}).toBe(false)
   await panel(page).locator('.v26NotificationItem').click()
   await expect(panel(page).getByRole('alert')).toContainText('değişiklik geri alındı')
   release()

@@ -85,7 +85,7 @@ test('OWNER card requires confirmation; copy and approval use the correct reques
   const state = await setup(page)
   const card = page.getByRole('article',{name:'Ödeme KT-BC2345'})
   await expect(card).toBeVisible()
-  await expect(card.getByText('119.90 USDT',{exact:true})).toBeVisible()
+  await expect(card).toContainText('119.90 USDT')
   await expect(card.getByText('İnceleme bekliyor · süre sınırı yok')).toBeVisible()
   await expect(card.getByRole('button',{name:'Onayla',exact:true})).toBeDisabled()
   await card.getByRole('button',{name:'İşlem numarasını kopyala'}).click()
