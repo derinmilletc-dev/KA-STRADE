@@ -1,3 +1,4 @@
+import './storage-fallback'
 import React, {Suspense, lazy} from 'react'
 import ReactDOM from 'react-dom/client'
 import TestnetFirstApp from './TestnetFirstApp'
@@ -59,7 +60,7 @@ if (adminHost) {
   const publicPolicy = publicPolicyForPath(window.location.pathname)
   // Üye olmadan da uygulamanın aynısı açılır; hesap isteyen eylemler giriş ister.
   // Test kipi girişsiz oturumu kendisi açar (AuthGate); ziyaretçi ekranı orada yalnız istenince denenir.
-  const testAutoAccess = ['test', 'auth-e2e'].includes(import.meta.env.MODE) && localStorage.getItem('kt-e2e-guest') !== '1'
+  const testAutoAccess = ['test', 'auth-e2e'].includes(import.meta.env.MODE) && (() => { try { return localStorage.getItem('kt-e2e-guest') !== '1' } catch { return true } })()
   const guest = !testAutoAccess && !publicPolicy && !userSessionToken() && guestPath(window.location.pathname, window.location.search)
   setGuest(guest)
   if (guest) installGuestFetch()

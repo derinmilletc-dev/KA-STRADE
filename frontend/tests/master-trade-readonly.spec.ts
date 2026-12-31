@@ -125,7 +125,7 @@ async function prepareReadOnly(page: Page, legacy = false) {
 
 test('Master Trade keeps account state read-only and locked', async ({page}) => {
   const mutations = await prepareReadOnly(page)
-  await expect(page.locator('#master-panel-analiz')).toHaveJSProperty('hidden', false)
+  await expect(page.locator('.refWatchlist')).toBeVisible()
   await expect(page.locator('.masterTradeAccordion[open]')).toHaveCount(0)
   await page.locator('.refWatchlist [data-symbol="ETHUSDT"] .refMarketSelect').click()
   await expect(page.locator('.refReportSymbol strong')).toHaveText('ETHUSDT')
@@ -137,7 +137,7 @@ test('Master Trade keeps account state read-only and locked', async ({page}) => 
   const marginInput = page.locator('.liveUxManual input[type="number"]').first()
   await marginInput.fill('25')
   await page.evaluate(() => { history.pushState(null, '', '/master-trade?tab=analiz'); dispatchEvent(new PopStateEvent('popstate')) })
-  await expect(page.locator('#master-panel-analiz')).toHaveJSProperty('hidden', false)
+  await expect(page.locator('.refWatchlist')).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('tab', {name: 'Canlı İşlem', exact: true})).toHaveAttribute('aria-selected', 'true')
   await expect(marginInput).toHaveValue('25')

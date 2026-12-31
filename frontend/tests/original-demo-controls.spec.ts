@@ -16,6 +16,7 @@ async function openDemo(page:Page,root:string,armed=true,flags={enabled:false,se
   })
   await page.routeWebSocket('**/*',socket => socket.close())
   const state = await mockAssistant(page)
+  await page.addInitScript(() => sessionStorage.setItem('protrebot-v25-session','cookie-session:assistant-member'))
   const mutations:Array<{path:string;body:unknown}> = []
   let failure = false
   let plans:typeof plan[] = []
@@ -38,13 +39,14 @@ async function openDemo(page:Page,root:string,armed=true,flags={enabled:false,se
   })
   await page.goto(root)
   if (root.endsWith(':4173')) await page.getByRole('button',{name:/TESTNET KOMUTA/}).click()
-  else await page.locator('.v26DashboardChoices button').filter({has:page.locator('b',{hasText:/^İŞLEM$/})}).click()
+  else await page.locator('.v26DashboardChoices button').filter({has:page.locator('b',{hasText:/^DEMO İŞLEM$/})}).click()
   await page.getByRole('button',{name:/OTOMASYON/}).first().click()
   await expect(page.getByRole('region',{name:'Kais Original Demo profili'})).toBeVisible()
   return {state,mutations,setFailure:() => { failure = true }}
 }
 
-for (const root of ['http://127.0.0.1:4173','http://127.0.0.1:4174']) {
+// Güncel kök uygulamada bu eski Demo ekranı yok (yenisi demo-cockpit.spec.ts'te); yalnız eski frontend/ uygulaması sınanır.
+for (const root of ['http://127.0.0.1:4173']) {
   test(`${root} Original selection and read-only flags never mutate settings`,async ({page}) => {
     const fixture = await openDemo(page,root)
     const panel = page.getByRole('region',{name:'Kais Original Demo profili'})
@@ -55,7 +57,7 @@ for (const root of ['http://127.0.0.1:4173','http://127.0.0.1:4174']) {
     await expect(panel).toContainText('TP2 kapanışı yok')
     await expect(page.locator('.v21AutoRules')).toHaveCount(0)
     await expect(page.locator('.v21GateStrip')).toHaveCount(0)
-    await page.screenshot({path:`C:\\Users\\ahmtt\\.copilot\\session-state\\301a903d-273a-4d29-87b4-b58003522a5e\\files\\demo-original-mocked-${root.endsWith(':4173') ? 'compat' : 'root'}.png`,fullPage:true})
+    await page.screenshot({path:test.info().outputPath('demo-original-mocked.png'),fullPage:true})
     expect(fixture.mutations).toEqual([])
     expect(fixture.state.requests.filter(request => !request.startsWith('GET '))).toEqual([])
   })

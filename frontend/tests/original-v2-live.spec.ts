@@ -561,3 +561,19 @@ test('DCA wizard: coin suggestions fit the live limit, plan is auto-picked, stor
   await expect(step4.getByTestId('dca-goto-positions')).toBeVisible()
   await page.screenshot({path: '/tmp/dcaw-4.png'})
 })
+
+test('a cancelled live order permission shows its reason on the cockpit and sends nothing', async ({page}) => {
+  const writes = await fixture(page, {armed: false, riskSaved: true})
+  await page.addInitScript(() => {
+    const original = window.fetch.bind(window)
+    window.fetch = async (input, init) => {
+      const response = await original(input, init)
+      if (!String(input).includes('/api/v25/status')) return response
+      const payload = await response.json()
+      return new Response(JSON.stringify({...payload, armed: false, live_lock_reason: {code: 'TRANSIENT_MARKET_DATA_FAILURE', message: 'Piyasa verisi alınamadığı için ARM iptal edildi.', at: new Date().toISOString()}}), {status: response.status, headers: {'Content-Type': 'application/json'}})
+    }
+  })
+  await page.reload()
+  await expect(page.getByTestId('live-arm-cancellation')).toContainText('Piyasa verisi alınamadığı için ARM iptal edildi.', {timeout: 30000})
+  expect(writes).toEqual([])
+})

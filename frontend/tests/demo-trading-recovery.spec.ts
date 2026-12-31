@@ -13,13 +13,16 @@ test.afterEach(({page}) => expect(pageErrors.get(page)).toEqual([]))
 async function prepare(page:Page) {
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.fallback() : route.abort())
   await page.routeWebSocket('**/*',socket => socket.close())
-  return mockAssistant(page)
+  const state = await mockAssistant(page)
+  // Üretim derlemesi yalnız çerez oturumu işaretini kabul eder; düz test anahtarı misafir sayılır.
+  await page.addInitScript(() => sessionStorage.setItem('protrebot-v25-session','cookie-session:assistant-member'))
+  return state
 }
 
 async function enterTrading(page:Page,root:string) {
   await page.goto(root)
   if (root.endsWith(':4173')) await page.getByRole('button',{name:/TESTNET KOMUTA/}).click()
-  else await page.locator('.v26DashboardChoices button').filter({has:page.locator('b',{hasText:/^İŞLEM$/})}).click()
+  else await page.locator('.v26DashboardChoices button').filter({has:page.locator('b',{hasText:/^DEMO İŞLEM$/})}).click()
   await expect(page.getByRole('region',{name:'Binance Futures Demo Köprüsü'})).toBeVisible()
 }
 
@@ -107,28 +110,8 @@ async function quickFixture(page:Page,root:string,flags={enabled:false,send_orde
   return mutations
 }
 
-test('mobile production Demo key setup remains accessible and prepares without orders',async ({page}) => {
-  await page.setViewportSize({width:390,height:844})
-  const mutations = await quickFixture(page,'http://127.0.0.1:4176')
-  for (const name of ['Demo API Key','Demo Secret Key']) {
-    const field = page.getByLabel(name,{exact:true})
-    await expect(field).toBeVisible()
-    const bounds = await field.boundingBox()
-    expect(bounds).not.toBeNull()
-    expect(bounds!.x).toBeGreaterThanOrEqual(0)
-    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390)
-    expect(bounds!.height).toBeGreaterThanOrEqual(44)
-  }
-  expect(await page.locator('.demoRecoveryArea').evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
-  await page.getByRole('button',{name:'Demo bağlantısını hazırla',exact:true}).click()
-  await expect(page.locator('.demoMessage-ok')).toContainText('Emir gönderilmedi')
-  expect(mutations.map(request => request.path)).toEqual([
-    '/exchange-connections/test','/exchange-connections/save','/exchange-connections/activate',
-    '/binance-demo/connect','/binance-demo/arm',
-  ])
-})
-
-for (const root of ['http://127.0.0.1:4173','http://127.0.0.1:4176']) {
+// Güncel kök uygulamada bu eski Demo ekranı yok (yenisi demo-cockpit.spec.ts'te); yalnız eski frontend/ uygulaması sınanır.
+for (const root of ['http://127.0.0.1:4173']) {
   test(`${root} explicit prepare obtains only Demo readiness and sends zero orders`,async ({page}) => {
     const mutations = await quickFixture(page,root)
     await page.getByRole('button',{name:'Demo bağlantısını hazırla',exact:true}).click()
