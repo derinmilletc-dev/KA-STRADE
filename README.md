@@ -1662,11 +1662,11 @@ validated SQLSTATE; raw exception messages and tracebacks are not logged.
 
 Both Vite entrypoints reference shared, same-origin site icons in
 `frontend/public`: a 16/32/48px `favicon.ico`, 48px and 192px PNGs, and a
-180px Apple touch icon. `tools/generate-site-icons.py` extracts the existing
-KaisTrade logo's round emblem and renders its green ring and white pulse on
-a dark background, without changing the in-app wordmark. All legacy icon
-sizes are regenerated from the same logo; no white placeholder is retained.
-Both HTML heads use `?v=kaistrade-mark-2` to avoid the old browser cache.
+180px Apple touch icon. `tools/generate-site-icons.py` draws the KaisTrade mark
+as SVG and renders every size with `rsvg-convert`: green outermost, then a dark
+disc with a white pulse. App and maskable icons are green-edged squares. The
+in-app wordmark is unchanged.
+Both HTML heads use `?v=kaistrade-mark-4` to avoid the old browser cache.
 The static files are available without login and allowed by `robots.txt`.
 Google Search updates its icon after recrawling the home
 page; deployment does not guarantee an immediate search-result change.
