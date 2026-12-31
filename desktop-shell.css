@@ -126,28 +126,35 @@ html body #root .subscriptionStatusCard * { min-width: 0; overflow-wrap: anywher
 html body #root .subscriptionStatusCard.subscriptionStatusCard :is(dt, dd, small, span, strong) { white-space: normal !important; }
 
 
-/* ===== Geniş ekran ana sayfa: solda piyasa tablosu, sağda hesap ve gündem ===== */
+/* ===== Geniş ekran ana sayfa: üstte hesap ve işlem, altta piyasa tablosu ile gündem ===== */
 @media (min-width: 1024px) {
   html body #root > main.v26App.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute > .v26Header.v26HomeHeader.v26HomeHeader { width: min(1280px, calc(100% - 48px)) !important; margin-inline: auto !important; }
-  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome { display: grid !important; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: repeat(7, auto) 1fr; align-content: start; column-gap: 20px !important; row-gap: 0 !important; width: min(1280px, calc(100% - 48px)) !important; margin-inline: auto !important; padding: 0 0 24px !important; overflow-y: auto !important; }
-  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > * { grid-column: 2; margin: 0 0 14px !important; min-width: 0; }
-  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khTop { grid-column: 1 / -1; grid-row: 1; margin-bottom: 16px !important; padding-bottom: 14px; border-bottom: 1px solid #1a2024; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome { display: grid !important; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: repeat(6, auto) 1fr; align-content: start; column-gap: 16px !important; row-gap: 0 !important; width: min(1280px, calc(100% - 48px)) !important; margin-inline: auto !important; padding: 0 0 24px !important; overflow-y: auto !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > * { grid-column: 2; margin: 0 0 12px !important; min-width: 0; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khTop { grid-column: 1 / -1; grid-row: 1; margin-bottom: 12px !important; }
   html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khTop .mhHello { font-size: 20px !important; }
   html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khTop .khBadge { padding: 6px 14px !important; min-height: 32px; border: 1px solid #1e3a31 !important; border-radius: 999px !important; background: rgba(16,185,129,.08) !important; }
-  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .mhCard:not(.hmCal) { grid-row: 2; }
-  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khActions { grid-row: 3; }
-  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khActions button { min-height: 46px !important; height: 46px !important; border-radius: 10px !important; }
-  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khTip { grid-row: 4; box-sizing: border-box; padding: 12px 14px !important; border: 1px solid #1e2529 !important; border-left: 2px solid #10b981 !important; border-radius: 10px; background: #0f1417; }
-  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khOpen { grid-row: 5; }
-  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hgain { grid-row: 6; display: block !important; }
-  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hmCal { grid-row: 7; box-sizing: border-box; }
+
+  /* Üst bölüm: hesap kartı solda, düğmeler ve öneri sağda, aynı yükseklikte. */
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .mhCard.mhCard:not(.hmCal) { grid-column: 1; grid-row: 2 / span 2; align-self: stretch; box-sizing: border-box; padding: 16px 20px !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khActions { grid-row: 2; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khActions button { min-height: 48px !important; height: 48px !important; border-radius: 12px !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khTip { grid-row: 3; align-self: stretch; display: flex !important; flex-direction: column; justify-content: center; box-sizing: border-box; min-height: 64px; padding: 10px 16px !important; border: 1px solid #1e2529 !important; border-left: 2px solid #10b981 !important; border-radius: 12px; background: #0f1417; }
+  /* Bağlı hesap yokken düğmeler solu, öneri sağı doldurur. */
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome:not(:has(> .mhCard:not(.hmCal))) > .khActions { grid-column: 1; grid-row: 2; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome:not(:has(> .mhCard:not(.hmCal))) > .khActions button { min-height: 68px !important; height: 68px !important; font-size: 16px !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome:not(:has(> .mhCard:not(.hmCal))) > .khTip { grid-row: 2; }
+
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khOpen { grid-row: 4; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hgain { grid-row: 5; display: block !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hmCal { grid-row: 6; box-sizing: border-box; }
 
   /* Piyasa tablosu */
-  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins { grid-column: 1; grid-row: 2 / span 7; align-self: start; box-sizing: border-box; padding: 6px 0 0 !important; border: 1px solid #1e2529; border-radius: 14px; background: #0f1417; overflow: hidden; height: auto !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins { grid-column: 1; grid-row: 4 / span 4; align-self: start; box-sizing: border-box; padding: 6px 0 0 !important; border: 1px solid #1e2529; border-radius: 14px; background: #0f1417; overflow: hidden; height: auto !important; }
   html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins > :not(ul):not(ol) { box-sizing: border-box; padding-inline: 18px !important; }
   html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins :is(ul, ol) { display: block !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; height: auto !important; max-height: none !important; }
   html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li { display: block !important; width: 100% !important; height: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border-top: 1px solid #1a2024 !important; }
-  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button { display: grid !important; grid-template-columns: 90px minmax(100px, 1fr) 90px minmax(90px, 1.6fr) 120px; grid-template-rows: auto; align-items: center; column-gap: 16px; width: 100% !important; height: 56px !important; min-height: 0 !important; padding: 0 18px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; text-align: left; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button { display: grid !important; grid-template-columns: 90px minmax(100px, 1fr) 90px minmax(90px, 1.6fr) 120px; grid-template-rows: auto; align-items: center; column-gap: 16px; width: 100% !important; height: 48px !important; min-height: 0 !important; padding: 0 18px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; text-align: left; }
   html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button:hover { background: rgba(255,255,255,.035) !important; }
   html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button > span { display: contents !important; }
   html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button > span > s { grid-column: 1; grid-row: 1; }
@@ -157,7 +164,7 @@ html body #root .subscriptionStatusCard.subscriptionStatusCard :is(dt, dd, small
   html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button > small { grid-column: 5; grid-row: 1; display: flex !important; justify-content: space-between; gap: 8px; margin: 0 !important; padding: 0 !important; border: 0 !important; }
 }
 @media (min-width: 1024px) and (max-height: 820px) {
-  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button { height: 46px !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button { height: 42px !important; }
 }
 
 @media (min-width: 1024px) {
@@ -167,4 +174,17 @@ html body #root .subscriptionStatusCard.subscriptionStatusCard :is(dt, dd, small
 
 @media (min-width: 1024px) {
   html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .mhCard.mhCard:not(.hmCal) { height: max-content !important; min-height: max-content !important; max-height: none !important; }
+}
+
+/* Hesap kartı geniş: bakiye solda, rakamlar sağda. */
+@media (min-width: 1024px) {
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khCard.khCard:not(.hmCal):not(.mhSkel) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; grid-auto-rows: max-content; align-content: center; column-gap: 32px !important; row-gap: 8px !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khCard.khCard:not(.hmCal) > * { grid-column: 1 / -1; margin: 0 !important; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khCard.khCard:not(.hmCal) > .khBalance { grid-column: 1; }
+  html body #root main.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > .khCard.khCard:not(.hmCal) > .khFigures { grid-column: 2; align-self: end; display: flex !important; gap: 36px; padding: 0 !important; border: 0 !important; }
+}
+
+/* Tablo satırları ekran yüksekliğini doldurur (kısa ekranda sıkışır, uzunda ferahlar). */
+@media (min-width: 1024px) {
+  html body #root main.v26App.v26App.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hcoins li button { height: clamp(42px, calc((100dvh - 360px) / 10), 56px) !important; }
 }
