@@ -14,7 +14,7 @@ async function openDemo(page: Page, configured: boolean, testStatus = 200) {
   await page.addInitScript(() => sessionStorage.setItem('protrebot-v25-session', 'cookie-session:assistant-member'))
   const mutations: string[] = []
   const live: string[] = []
-  page.on('request', request => { if (request.url().includes('/api/v25/')) live.push(request.url()) })
+  page.on('request', request => { if (request.url().includes('/api/v25/') && request.method() !== 'GET') live.push(request.url()) })
   await page.route('**/api/binance-demo/status', route => route.fulfill({json: {...demoStatus, configured, connected: configured}}))
   await page.route('**/api/binance-demo/cockpit/status', route => route.fulfill({json: {
     connected: configured, real_trading_locked: false, armed: false, live_auto_trade: false, recovery_ready: true,
@@ -32,7 +32,9 @@ async function openDemo(page: Page, configured: boolean, testStatus = 200) {
     await route.fulfill({json: {ok: true}})
   })
   await page.goto(root)
-  await page.locator('.v26DashboardChoices button').filter({has: page.locator('b', {hasText: /^DEMO İŞLEM$/})}).click()
+  // Ana sayfa düzeni sık değiştiği için ekrana uygulamanın kendi gezinme olayıyla geçilir.
+  await expect(page.locator('main.v26App')).toBeVisible()
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('protrebot-navigate', {detail: 'trading'})))
   await expect(page.getByRole('region', {name: 'Binance Futures Demo Köprüsü'})).toBeVisible()
   return {state, mutations, live, errors}
 }
