@@ -134,7 +134,7 @@ export default function OpenPositionsPanel({rows: serverRows, orders = [], forma
     {status && <p className="opxNote" role="status">{status}</p>}
     {problem && <p className="opxNote" role="alert" data-tone="bad">{problem}</p>}
 
-    {unavailable ? <p className="opxEmpty">{unavailable}</p> : <>
+    {unavailable ? <p className="opxEmpty">{unavailable === 'ACCOUNT DISCONNECTED' ? tx('Hesap bağlantısı yok', 'Account disconnected') : unavailable === 'POSITIONS UNAVAILABLE' ? tx('Pozisyonlar alınamadı', 'Positions unavailable') : unavailable}</p> : <>
       {trades.length > 0 && <div className="opxBand">
         <h3>{tx('Pozisyonlar', 'Positions')}</h3>
         <button type="button" aria-label={tx('Toplu işlemler', 'Bulk operations')} aria-expanded={menu !== null} onClick={event => { const at = event.currentTarget.getBoundingClientRect(); setMenu(menu ? null : {top: Math.max(8, Math.min(at.bottom + 4, window.innerHeight - 230)), right: Math.max(8, document.documentElement.clientWidth - at.right)}) }}><MoreHorizontal aria-hidden="true"/></button>

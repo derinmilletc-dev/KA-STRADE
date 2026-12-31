@@ -26,6 +26,7 @@ import {parseRequiredMarketQuotes} from './master-market-data'
 import {useMemberAccess} from './premium-access'
 import {GUEST_VIEWS, isGuest, requireLogin} from './guest-mode'
 import MobileMenu from './MobileMenu'
+import './desktop-shell.css'
 import './cws.css'
 import './setup-conn.css'
 import './cws-mobile-minimal.css'
@@ -569,6 +570,13 @@ export default function TestnetFirstApp() {
   // Telefonda Kais gözü üst menüden alt menünün 3. sırasına taşınır (Analist 'Menü' içine geçer).
   const [navAssistantHost,setNavAssistantHost] = useState<HTMLDivElement|null>(null)
   const [desktopHeader,setDesktopHeader] = useState(() => window.matchMedia('(min-width: 1024px)').matches)
+  const [drawerOpen,setDrawerOpen] = useState(false)
+  useEffect(() => {
+    if (!drawerOpen) return
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setDrawerOpen(false) }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [drawerOpen])
   useEffect(() => {
     const media = window.matchMedia('(min-width: 1024px)')
     const update = () => setDesktopHeader(media.matches)
@@ -652,7 +660,7 @@ export default function TestnetFirstApp() {
     const timer = window.setTimeout(preloadScreens, 1200)
     return () => window.clearTimeout(timer)
   }, [])
-  useKaisWorkspaceReaction(view, reactionArea, view !== 'master-trade' || !desktopHeader || Boolean(masterAssistantHost))
+  useKaisWorkspaceReaction(view, reactionArea, true)
 
   const updateConnectionState = (nextState:'checking'|'offline'|'online') => {
     setConnectionState(nextState)
@@ -1080,7 +1088,7 @@ export default function TestnetFirstApp() {
     return () => window.removeEventListener('scroll',onScroll)
   },[mobileMenuOpen,notificationsOpen,marketPickerOpen,complianceOpen])
 
-  return <main ref={reactionArea} className={`v26App ${view === 'dashboard' ? 'homeRoute' : 'workspaceRoute'} ${view === 'master-trade' ? 'masterTradeRoute' : view === 'trading' ? 'masterTradeRoute demoMasterRoute' : ''}${connectionState === 'offline' ? ' backendOffline' : ''}${view === 'dashboard' && phoneLayout ? ' mobileHomeRoute' : ''}`} data-demo-tab={view === 'trading' ? demoTab : undefined}>
+  return <main ref={reactionArea} className={`v26App ${view === 'dashboard' ? 'homeRoute' : 'workspaceRoute'} ${view === 'master-trade' ? 'masterTradeRoute' : view === 'trading' ? 'masterTradeRoute demoMasterRoute' : ''}${connectionState === 'offline' ? ' backendOffline' : ''}${view === 'dashboard' ? ' mobileHomeRoute' : ''}`} data-demo-tab={view === 'trading' ? demoTab : undefined}>
     <AppReadyPrompt/>
     {tradingDefaults.error && <p className="v26MarketError" role="alert">İşlem tercihleri uygulanamadı: {tradingDefaults.error}</p>}
     {showConnectionNotice && !(isGuest() && connectionState !== 'offline') && <section className={`v26OfflineNotice ${connectionState}`} role="status" aria-live="polite" data-i18n-skip><i/><b>{connectionState === 'offline' ? (currentLang() === 'tr' ? 'Bağlantı yok' : 'No connection') : connectionState === 'checking' ? (currentLang() === 'tr' ? 'Bağlanıyor…' : 'Connecting…') : (currentLang() === 'tr' ? 'Bağlandı' : 'Connected')}</b>{connectionState === 'offline' && <button type="button" onClick={() => void refresh()} disabled={loading}>{currentLang() === 'tr' ? 'Yeniden dene' : 'Retry'}</button>}</section>}
@@ -1088,7 +1096,7 @@ export default function TestnetFirstApp() {
       <div className="v26Brand" role="button" tabIndex={0} aria-label="Ana sayfaya dön" onClick={() => navigate('dashboard')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('dashboard') } }}><span className="v26BrandLogo"><img src="/kaistrade-logo.png" alt="KaisTrade"/></span></div>
       <div className="v26HomeHeaderStatus" aria-label="Sistem durumu"><i className={connectionState === 'online' && health?.status === 'ok' ? 'ok' : connectionState === 'offline' ? 'error' : 'pending'}/>{connectionState === 'offline' ? 'BAĞLANTI BEKLENİYOR' : connectionState === 'checking' ? 'KONTROL EDİLİYOR' : 'ÇEVRİMİÇİ'}</div>
       <div className="v26HeaderActions">
-        {isGuest() ? <GuestKais launcherTarget={phoneLayout ? navAssistantHost : undefined}/> : <AssistantChat pageContext={view} onNavigate={navigate} launcherTarget={phoneLayout ? navAssistantHost : (view === 'master-trade' || view === 'trading') && desktopHeader ? masterAssistantHost : undefined}/>}
+        {isGuest() ? <GuestKais launcherTarget={navAssistantHost}/> : <AssistantChat pageContext={view} onNavigate={navigate} launcherTarget={navAssistantHost}/>}
         <button className="v26Refresh" aria-label="Piyasa verisini yenile" title="Piyasa verisini yenile" onClick={refresh} disabled={loading}><RefreshCw className={loading ? 'spin' : ''}/></button>
         {!isGuest() && <div className="v26Notifications" ref={notificationRef}>
           <button className={`v26NotificationButton${unreadNotifications ? ' hasUnread' : ''}`} type="button" aria-label={`Bildirimler${unreadNotifications ? `, ${unreadNotifications} okunmamış` : ''}`} aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(open => !open)}><Bell/>{unreadNotifications > 0 && <span className="v26NotificationBadge">{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>}</button>
@@ -1118,29 +1126,7 @@ export default function TestnetFirstApp() {
       <div>{view !== 'support' && <small>WORKSPACE</small>}<h1>{view === 'risk' ? 'Risk Kasası' : view === 'scanner' ? 'Scanner' : view === 'performance' ? 'Performance' : view === 'ops' ? 'Bulut Operasyon ve Kanıt Merkezi' : view === 'support' ? 'Destek' : view === 'pricing' ? 'Plans & Pricing' : view === 'billing' ? 'Billing & Subscription' : view === 'master-trade' ? 'Master Trade' : 'Ayarlar'}</h1><p>{view === 'risk' ? 'Risk limiti, pozisyon boyutu ve koruma ayarları.' : view === 'scanner' ? 'Piyasadaki uygun adayları ve sinyalleri tara.' : view === 'performance' ? 'İşlem sonuçlarını, PnL ve risk ölçümlerini incele.' : view === 'ops' ? 'Otonom taramanın son kararı, pozisyonlar ve yeniden başlatmaya dayanıklı PostgreSQL kanıt defteri.' : view === 'support' ? '' : view === 'pricing' || view === 'billing' ? 'Planını seç, ödemeni yap, erişimini takip et.' : ''}</p></div>
     </section>}
 
-    {view === 'dashboard' && phoneLayout && <MobileHome onNavigate={target => { if (target === 'live-screen') { navigate('master-trade'); window.history.replaceState({}, '', '/master-trade?tab=canli'); return } if (target === 'demo-connect') { if (isGuest()) requireLogin(); else openDemoConnection(); return } navigate(target); if (target === 'master-trade') window.history.replaceState({}, '', isGuest() ? '/master-trade?tab=analiz' : '/master-trade?tab=canli') }} onCoin={symbol => { navigate('analyst'); if (symbol) window.history.replaceState({}, '', `${window.location.pathname}?coin=${encodeURIComponent(symbol)}`) }}/>}
-    {view === 'dashboard' && !phoneLayout && <section className="v26Dashboard" aria-labelledby="dashboard-title">
-      <header className="v26DashboardHero"><div><h1 id="dashboard-title"><span className="dashboardTitlePlain">İşlem</span>{' '}<span className="dashboardTitleGradient">Terminali</span></h1><p>Bir çalışma alanı seçin.</p></div><Greeting/></header>
-      <MarketCalendarStrip onOpen={() => navigate('analyst')}/>
-      <section className="v26DashboardWorkspaces" aria-label="Çalışma alanları">
-        <div className="v26DashboardChoices">
-          <button type="button" onClick={() => navigate('trading')}><Activity/><span><b>DEMO İŞLEM</b><small>Demo işlem açın ve yönetin</small></span><em>→</em></button>
-          <button type="button" onClick={() => navigate('master-trade')}><ShieldCheck/><span><b>MASTER TRADE</b><small>Profesyonel işlem alanı</small></span><em>→</em></button>
-          <button type="button" onClick={() => navigate('analyst')}><AnalystIcon/><span><b>ANALİST</b><small>Piyasa zekâsı ve sinyaller</small></span><em>→</em></button>
-          <button type="button" onClick={() => navigate('performance')}><BarChart3/><span><b>PERFORMANS</b><small>Kâr, kazanma oranı ve düşüş</small></span><em>→</em></button>
-          <button type="button" onClick={() => navigate('managed')}><ChartPie/><span><b>MANAGE ME</b><small>Hesabını ekibe emanet et</small></span><em>→</em></button>
-          <button type="button" onClick={() => navigate('kais')}><Coins/><span><b>KAIS COIN</b><small>Cüzdanınla al ve sat</small></span><em>→</em></button>
-          <button type="button" onClick={() => navigate('support')}><SupportIcon/><span><b>DESTEK</b><small>Sorular, cevaplar, mesaj</small></span><em>→</em></button>
-          <button type="button" onClick={() => navigate('setup')}><CloudCog/><span><b>AYARLAR</b><small>Hesap ve güvenlik</small></span><em>→</em></button>
-          <button type="button" onClick={() => navigate('billing')}><Sparkles/><span><b>ABONELİK</b><small>Planlar ve abonelik</small></span><em>→</em></button>
-        </div>
-      </section>
-      <section className="v26DashboardPulse" aria-labelledby="market-pulse-title">
-          <header><div><h2 id="market-pulse-title">Piyasa Nabzı</h2><p>{markets.length ? 'Canlı piyasa özeti' : 'Piyasa verisi bekleniyor'}</p></div><small>{markets.length ? 'CANLI VERİ' : 'VERİ BEKLENİYOR'}</small></header>
-        <MobileMarketPulse markets={markets} onSelect={selectPulseSymbol}/>
-      </section>
-    </section>}
-
+    {view === 'dashboard' && <MobileHome onNavigate={target => { if (target === 'live-screen') { navigate('master-trade'); window.history.replaceState({}, '', '/master-trade?tab=canli'); return } if (target === 'demo-connect') { if (isGuest()) requireLogin(); else openDemoConnection(); return } navigate(target); if (target === 'master-trade') window.history.replaceState({}, '', isGuest() ? '/master-trade?tab=analiz' : '/master-trade?tab=canli') }} onCoin={symbol => { navigate('analyst'); if (symbol) window.history.replaceState({}, '', `${window.location.pathname}?coin=${encodeURIComponent(symbol)}`) }}/>}
     {view === 'trading' && <>
       <DemoMasterShell tab={demoTab} onTab={tab => { if (isGuest() && tab !== 'canli') requireLogin(); else setDemoTab(tab) }} connected={demoConnected} assistantSlotRef={setMasterAssistantHost} lastUpdate={marketsAt ? new Date(marketsAt).toLocaleTimeString('tr-TR') : '--'} dataHealth={marketError ? 'HATA' : marketsAt ? 'CANLI' : 'BEKLENİYOR'}/>
       <section className="v26MarketBar">
@@ -1216,24 +1202,33 @@ export default function TestnetFirstApp() {
           <button type="button" aria-label="Cüzdanla işlem ekranını aç" onClick={openWallet}>{walletLinked() ? 'Aç' : 'Bağla'}<ChevronRight/></button>
         </div>
       </article>
-      <SettingsFold enabled={phoneLayout} icon={<Bell/>} title="Bildirimler"><div className="cwsEmbed"><NotificationSettings/></div></SettingsFold>
-      <SettingsFold enabled={phoneLayout} icon={<LockKeyhole/>} title="Açık oturumlar"><div className="cwsEmbed"><ActiveSessionsCard/></div></SettingsFold>
+      <SettingsFold enabled icon={<Bell/>} title="Bildirimler"><div className="cwsEmbed"><NotificationSettings/></div></SettingsFold>
+      <SettingsFold enabled icon={<LockKeyhole/>} title="Açık oturumlar"><div className="cwsEmbed"><ActiveSessionsCard/></div></SettingsFold>
     </section>}
 
-    <nav className="v26MobileBottomNav" aria-label="Mobil ana navigasyon">
+    {desktopHeader ? <>
+      {/* Geniş ekran: menü soldan açılır, Kais gözü üstte ortada durur. */}
+      <button type="button" className="v26DrawerToggle" aria-label="Menüyü aç" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}><Menu/></button>
+      <div className="v26TopEye" ref={setNavAssistantHost}/>
+      {drawerOpen && <div className="v26DrawerShade" role="presentation" onClick={() => setDrawerOpen(false)}/>}
+      <aside className="v26Drawer" data-open={drawerOpen || undefined} aria-label="Ana menü" aria-hidden={!drawerOpen}>
+        <header><b>kais<i>trade</i></b><button type="button" aria-label="Menüyü kapat" onClick={() => setDrawerOpen(false)}><X/></button></header>
+        <nav>
+          <button className={view === 'dashboard' ? 'active' : ''} type="button" onClick={() => { setDrawerOpen(false); navigate('dashboard') }}><Home/><span>Ana sayfa</span></button>
+          <button className={view === 'analyst' ? 'active' : ''} type="button" onClick={() => { setDrawerOpen(false); navigate('analyst') }}><AnalystIcon/><span>Analist</span></button>
+          <button className={view === 'performance' ? 'active' : ''} type="button" onClick={() => { setDrawerOpen(false); navigate('performance') }}><BarChart3/><span>Performans</span></button>
+        </nav>
+        {drawerOpen && <MobileMenu instagramUrl={INSTAGRAM_URL} showPerformance={false} onNavigate={target => { setDrawerOpen(false); navigate(target) }} onClose={() => setDrawerOpen(false)}/>}
+      </aside>
+    </> : (<nav className="v26MobileBottomNav" aria-label="Mobil ana navigasyon">
       <button className={view === 'dashboard' ? 'active' : ''} type="button" onClick={() => navigate('dashboard')}><Home/><span>Ana sayfa</span></button>
-      {phoneLayout
-        ? <button className={view === 'analyst' ? 'active' : ''} type="button" onClick={() => navigate('analyst')}><AnalystIcon/><span>Analist</span></button>
-        : <button className={view === 'trading' ? 'active' : ''} type="button" onClick={() => navigate('trading')}><Activity/><span>Demo İşlem</span></button>}
-
-      {phoneLayout ? <div className="v26NavAssistantHost" ref={setNavAssistantHost}><span className="v26NavAssistantLabel">Asistan</span></div> : <button className={view === 'analyst' ? 'active' : ''} type="button" onClick={() => navigate('analyst')}><AnalystIcon/><span>Analist</span></button>}
-      {phoneLayout
-        ? <button className={view === 'performance' ? 'active' : ''} type="button" onClick={() => navigate('performance')}><BarChart3/><span>Performans</span></button>
-        : <button className={view === 'master-trade' ? 'active' : ''} type="button" onClick={() => navigate('master-trade')}><ShieldCheck/><span>Master</span></button>}
+      <button className={view === 'analyst' ? 'active' : ''} type="button" onClick={() => navigate('analyst')}><AnalystIcon/><span>Analist</span></button>
+      <div className="v26NavAssistantHost" ref={setNavAssistantHost}><span className="v26NavAssistantLabel">Asistan</span></div>
+      <button className={view === 'performance' ? 'active' : ''} type="button" onClick={() => navigate('performance')}><BarChart3/><span>Performans</span></button>
       <button className={mobileMenuOpen ? 'active' : ''} type="button" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(open => !open)}><Menu/><span>Menü</span></button>
-    </nav>
+    </nav>)}
     {mobileMenuOpen && <div className="v26MobileMenuBackdrop" role="presentation" onClick={event => {if (event.target === event.currentTarget) setMobileMenuOpen(false)}}>
-      <MobileMenu instagramUrl={INSTAGRAM_URL} showPerformance={!phoneLayout} onNavigate={navigate} onClose={() => setMobileMenuOpen(false)}/>
+      <MobileMenu instagramUrl={INSTAGRAM_URL} showPerformance={false} onNavigate={navigate} onClose={() => setMobileMenuOpen(false)}/>
     </div>}
     {view === 'setup' && <footer className="cwsFoot">
       <span>Önce demo, sonra gerçek para. Tüm güvenlik kapıları geçilmeden canlı emir açılmaz.</span>

@@ -1,0 +1,28 @@
+/* Sade premium görünüm: tek açık vurgu (fildişi), soluk durum renkleri, parlak dolgu yok. */
+/* Aynı katman şart: master-auto-mt5.css @layer kaisFix içinde ve katmanlı !important katmansızı yener. */
+@layer kaisFix {
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcRoot,html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcSheet{--lc-go:#8fb3a2!important;--lc-go-ink:#0e1613!important;--lc-warn:#c2a878!important;--lc-info:#b9c0c7!important;--lc-bad:#d08a82!important}
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .masterTradePage .masterTradeTabs button:is([aria-selected="true"],[aria-current],.active,.isActive,[data-active="true"]),html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .masterTradeTabs button.active{color:#ecebe7!important;border-bottom-color:#ecebe7!important;box-shadow:inset 0 -2px 0 #ecebe7!important}
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .masterTradeTabs button::after{background:#ecebe7!important}
+/* Başlat: ivori düğme */
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcRoot .lcMStart button.lcPrimary,html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcRoot button.lcLaunchBtn{min-height:54px!important;background:#ecebe7!important;border:0!important;border-radius:12px!important;box-shadow:none!important;color:#111315!important;font-weight:600!important;letter-spacing:-.005em!important}
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcRoot .lcMStart button.lcPrimary *{color:#111315!important}
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcRoot .lcMStart .lcMIco{display:none!important}
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcRoot .lcMStart .lcMGo{background:none!important;box-shadow:none!important}
+/* Hazırlık satırı: rozet yerine küçük gri işaretler */
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcRoot .lcMReady,html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcRoot .lcMReady li{color:#8b9096!important;font-size:12.5px!important;font-weight:500!important}
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcRoot .lcMReady svg{width:14px!important;height:14px!important;color:#8b9096!important;stroke:#8b9096!important}
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcRoot .lcMReady b{width:auto!important;height:auto!important;background:none!important;box-shadow:none!important}
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcRoot .lcMReady b svg{color:#8fb3a2!important;stroke:#8fb3a2!important}
+/* Kais'e sor: çerçeveli mavi kart yerine sade satır */
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcRoot .lcMStartRow button.lcMAsk{width:100%!important;min-height:48px!important;padding:0 2px!important;background:none!important;border:0!important;border-top:1px solid #1d1f22!important;border-radius:0!important;box-shadow:none!important;color:#c9ccd0!important;font-weight:500!important}
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcRoot .lcMStartRow button.lcMAsk *{color:#c9ccd0!important}
+/* Başlatma ekranı */
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcQsPresets button[aria-checked="true"]{border-bottom-color:#ecebe7!important}
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcQsCheck input{accent-color:#ecebe7!important}
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcSheet button.lcQsGo:not(:disabled){background:#ecebe7!important;color:#111315!important;font-weight:600!important}
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcQsGo{font-weight:600!important}
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcRoot .lcStatusBar time,html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcRoot .lcStatusBar small b{color:#a4a8ad!important}
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcRoot .lcStatusBar .lcMUpd em{color:#a4a8ad!important}
+html body #root#root#root:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6) .lcRoot .lcMStartRow{display:block!important;width:100%!important}
+}

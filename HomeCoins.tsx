@@ -9,7 +9,7 @@ type Coin = {symbol: string; display: string; price: number; change: number; vol
 type Market = {symbol: string; display: string; price: number; change: number; volume: number; category?: string}
 
 // Binance'te en çok işlem gören TradFi sözleşmelerinden üçü.
-const TRADFI: Record<string, [string, string]> = {XAUUSDT: ['Altın', 'Gold'], XAGUSDT: ['Gümüş', 'Silver'], NVDAUSDT: ['Nvidia hissesi', 'Nvidia stock']}
+const TRADFI: Record<string, [string, string]> = {XAUUSDT: ['Altın', 'Gold'], XAGUSDT: ['Gümüş', 'Silver'], NVDAUSDT: ['Nvidia hissesi', 'Nvidia stock'], TSLAUSDT: ['Tesla hissesi', 'Tesla stock'], AAPLUSDT: ['Apple hissesi', 'Apple stock'], CLUSDT: ['Ham petrol', 'Crude oil']}
 
 const price = (value: number) => value.toLocaleString('tr-TR', {maximumFractionDigits: value >= 100 ? 2 : value >= 1 ? 4 : 8})
 const get = async (path: string) => { try { const response = await fetch(`${API_BASE}${path}`, {credentials: 'include'}); return response.ok ? await response.json() : null } catch { return null } }
@@ -32,7 +32,9 @@ export default function HomeCoins({onOpen, onAll}: {onOpen: (symbol: string) => 
       const head = ['BTCUSDT', 'XAUUSDT', 'NVDAUSDT', 'ETHUSDT'].map(find).filter(listed)
       const silver = [find('XAGUSDT')].filter(listed)
       const others = liquid.filter(item => !head.includes(item)).slice(0, 10 - head.length - silver.length)
-      const top = [...head, ...others, ...silver]
+      // Ayrıca hacmi en yüksek üç hisse/emtia sözleşmesi daha (borsada listelenenlerden).
+      const extra = sorted.filter(item => item.category === 'TRADFI' && !head.includes(item) && !silver.includes(item)).slice(0, 3)
+      const top = [...head, ...others, ...silver, ...extra]
       const rising = liquid.slice(0, 100).filter(item => item.change > 0).sort((a, b) => b.change - a.change).slice(0, 3)
       homeCache.gainers = rising
       setGainers(rising)

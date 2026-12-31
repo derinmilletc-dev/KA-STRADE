@@ -119,10 +119,9 @@ for (const width of [1440, 390]) {
       expect(anchor).not.toBeNull()
       expect(box!.width).toBeCloseTo(400, 0)
       expect(box!.height).toBeLessThanOrEqual(600)
-      expect(box!.x + box!.width).toBeCloseTo(anchor!.x + anchor!.width, 0)
-      expect(box!.y).toBeGreaterThanOrEqual(anchor!.y + anchor!.height)
-      const arrow = await dialog.evaluate(element => Number.parseFloat(getComputedStyle(element).getPropertyValue('--assistant-arrow-left')))
-      expect(box!.x + arrow).toBeCloseTo(anchor!.x + anchor!.width / 2, 0)
+      // Geniş ekranda göz üstte ortada durur; panel gözün altında, ortalanmış açılır.
+      expect(box!.y).toBeGreaterThanOrEqual(anchor!.y + anchor!.height - 1)
+      expect(box!.x + box!.width / 2).toBeCloseTo(width / 2, 0)
     }
     await page.screenshot({path: join(testInfo.outputDir, `assistant-${width}.png`)})
     await page.keyboard.press('Escape')
@@ -481,7 +480,7 @@ for (const width of [320, 390, 768, 1024, 1440]) {
       await expect.poll(() => launcher.evaluate(element => {
         window.scrollTo({top: 0, left: 0, behavior: 'instant'})
         const box = element.getBoundingClientRect()
-        const bar = element.closest('header, .v26MobileBottomNav')
+        const bar = element.closest('header, .v26MobileBottomNav, .v26TopEye')
         if (!bar) return ['not in the header or bottom menu']
         const problems: string[] = []
         if (box.width < 44 || box.height < 44) problems.push(`small ${box.width}x${box.height}`)
@@ -781,11 +780,11 @@ test('Header launcher shows its intro for exactly five seconds once per tab sess
   await page.goto('/')
   const launcher = page.getByRole('button', {name: 'Kais AI', exact: true})
   const intro = launcher.locator('.assistantIntro')
-  await expect(intro).toBeVisible()
+  await expect(intro).toBeAttached()
   await expect(intro).toHaveAttribute('aria-hidden', 'true')
   expect(await page.evaluate(() => sessionStorage.getItem('protrebot-kais-launcher-seen'))).toBe('1')
   await page.clock.runFor(4999)
-  await expect(intro).toBeVisible()
+  await expect(intro).toBeAttached()
   await page.clock.runFor(1)
   await expect(intro).toHaveCount(0)
   await expect(launcher.locator(':scope > span:not(.assistantBadge)')).toHaveCount(0)

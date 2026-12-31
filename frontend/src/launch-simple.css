@@ -1,0 +1,78 @@
+/* Kais Long tek ekran başlatma */
+html body #root .lcSheet:has(.lcQs){box-sizing:border-box;width:min(440px,100%);max-height:calc(100dvh - 16px);overflow-y:auto;overflow-x:hidden;padding:20px 18px 0}
+html body #root .lcQs{display:grid;gap:14px;min-width:0;padding-bottom:18px;color:#e8f0f5}
+html body #root .lcQs *{box-sizing:border-box}
+html body #root .lcQsHead h2{margin:0;font-size:20px;letter-spacing:-.01em}
+html body #root .lcQsHead p{margin:4px 0 0;font-size:13px;color:#8da0ad}
+html body #root .lcQsHead b{color:#e8f0f5}
+html body #root .lcQsPresets,html body #root .lcQsSeg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+html body #root#root .lcQsPresets button,html body #root#root .lcQsSeg button{display:grid!important;justify-items:center!important;gap:2px!important;min-width:0!important;min-height:42px!important;margin:0!important;padding:8px 4px!important;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;color:#a9bac6!important;font:inherit!important;font-size:12.5px!important;font-weight:700!important;cursor:pointer!important;white-space:nowrap!important;letter-spacing:-.01em!important;box-shadow:none!important}
+html body #root .lcQsPresets small{font-size:11px;font-weight:500;opacity:.75}
+html body #root#root .lcQsPresets button[aria-checked="true"],html body #root#root .lcQsSeg button[aria-pressed="true"]{background:rgba(8,217,156,.14)!important;border-color:rgba(8,217,156,.55)!important;color:#eafff7!important}
+html body #root .lcQsSum{margin:0;border-radius:14px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.025)}
+html body #root .lcQsSum div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 14px}
+html body #root .lcQsSum div+div{border-top:1px solid rgba(255,255,255,.06)}
+html body #root .lcQsSum dt{font-size:13px;color:#8da0ad}
+html body #root .lcQsSum dd{margin:0;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+html body #root .lcQsAdv summary{display:flex;justify-content:space-between;align-items:center;min-height:36px;cursor:pointer;list-style:none;font-size:13px;font-weight:700;color:#a9bac6}
+html body #root .lcQsAdv summary::-webkit-details-marker{display:none}
+html body #root .lcQsAdv summary svg{width:16px;height:16px}
+html body #root .lcQsAdv[open] summary svg{transform:rotate(90deg)}
+html body #root .lcQsAdvBody{display:grid}
+html body #root label.lcQsRow{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0;padding:11px 0;border-top:1px solid rgba(255,255,255,.06);font-size:13px}
+html body #root .lcQsRow span{flex:1 1 130px}
+html body #root .lcQsRow small{display:block;margin-top:2px;font-size:11px;color:#8da0ad}
+html body #root#root .lcQsRow input:not([type=range]),html body #root#root .lcQsRow select{width:auto!important;max-width:190px!important;min-width:88px!important;min-height:38px!important;margin:0!important;padding:6px 10px!important;border-radius:10px!important;border:1px solid rgba(255,255,255,.12)!important;background:#0d151f!important;color:#e8f0f5!important;font:inherit!important;font-size:16px!important}
+html body #root#root .lcQsRow input[type=number],html body #root#root .lcQsRow input[inputmode=decimal]{width:88px!important;text-align:right!important}
+html body #root#root .lcQsRow input[type=range]{flex:1 0 100%!important;accent-color:#08d99c!important}
+html body #root label.lcQsCheck{display:flex;flex-direction:row;align-items:flex-start;gap:10px;margin:0;font-size:12.5px;line-height:1.5;color:#b7c6d1;cursor:pointer}
+html body #root#root .lcQsCheck input{flex:none!important;width:20px!important;height:20px!important;min-height:0!important;margin:0!important;padding:0!important;accent-color:#08d99c!important}
+html body #root label.lcQsType{display:block;margin:0;font-size:12.5px;line-height:1.6}
+html body #root#root .lcQsType input{display:block!important;width:100%!important;min-height:42px!important;margin-top:6px!important;padding:8px 12px!important;border-radius:10px!important;border:1px solid rgba(255,255,255,.14)!important;background:#0d151f!important;color:#e8f0f5!important;font:inherit!important;font-size:16px!important}
+html body #root .lcQsWarn{margin:0;padding:9px 12px;border-radius:10px;font-size:12.5px;line-height:1.45;color:#ffd58a;background:rgba(255,184,77,.09)}
+html body #root .lcQsFoot{display:grid;gap:12px;position:sticky;bottom:0;z-index:2;margin:0 -18px -18px;padding:14px 18px calc(16px + env(safe-area-inset-bottom,0px));background:#0a121b;border-top:1px solid rgba(255,255,255,.07)}
+html body #root#root button.lcQsGo{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:100%!important;min-height:50px!important;margin:0!important;border:0!important;border-radius:14px!important;background:#08d99c!important;color:#04241a!important;font:inherit!important;font-size:16px!important;font-weight:800!important;cursor:pointer!important}
+html body #root#root button.lcQsGo svg{width:18px!important;height:18px!important}
+html body #root#root button.lcQsGo:disabled{background:rgba(255,255,255,.08)!important;color:#718390!important;cursor:not-allowed!important}
+@media (max-width:640px){
+  html body #root .lcBackdrop:has(.lcQs){align-items:end;padding:0}
+  html body #root .lcSheet:has(.lcQs){width:100%;max-width:100%;margin:0;border-radius:22px 22px 0 0}
+}
+@media (max-width:640px){
+  html body #root#root .lcBackdrop:has(.lcQs){align-items:end!important;padding:0!important}
+  html body #root#root .lcSheet:has(.lcQs){width:100%!important;max-width:100%!important;margin:0!important;border-radius:22px 22px 0 0!important}
+}
+
+/* A: borsa tarzı — kutusuz satırlar, altı çizili sekmeler */
+html body #root#root .lcSheet:has(.lcQs){background:#0b0e11!important}
+html body #root#root .lcQs{gap:12px!important;color:#eaecef!important}
+html body #root#root .lcQsHead h2{font-size:21px!important}
+html body #root#root .lcQsPresets{display:flex!important;gap:26px!important;padding:0!important;margin-top:6px!important;border:0!important;border-bottom:1px solid #1e2329!important;border-radius:0!important;background:none!important}
+html body #root#root .lcQsPresets button{display:block!important;flex:none!important;min-height:40px!important;padding:6px 0 10px!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;background:none!important;color:#848e9c!important;font-size:14px!important;font-weight:600!important}
+html body #root#root .lcQsPresets button[aria-checked="true"]{border-bottom-color:#0ecb81!important;background:none!important;color:#eaecef!important}
+html body #root#root .lcQsSum{margin:0!important;border:0!important;border-radius:0!important;background:none!important}
+html body #root#root .lcQsSum div{min-height:49px!important;padding:8px 0!important;border-top:0!important;border-bottom:1px solid #1e2329!important}
+html body #root#root .lcQsSum dt{font-size:14px!important;color:#848e9c!important}
+html body #root#root .lcQsSum dd{display:flex!important;align-items:center!important;font-size:14px!important;font-weight:600!important}
+html body #root#root .lcQsSum dd svg{width:15px!important;height:15px!important;margin-left:4px!important}
+html body #root#root .lcQsSum select{appearance:none!important;-webkit-appearance:none!important;width:auto!important;min-height:32px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;color:#eaecef!important;font:inherit!important;font-size:16px!important;text-align:right!important;cursor:pointer!important;box-shadow:none!important}
+html body #root#root .lcQsAdv{margin-top:-12px!important;border-bottom:1px solid #1e2329!important}
+html body #root#root .lcQsAdv summary{min-height:49px!important;font-size:14px!important;font-weight:400!important;color:#848e9c!important}
+html body #root#root .lcQsFoot{background:#0b0e11!important;border-top:0!important}
+html body #root#root .lcQsAgree{font-size:12px!important;color:#848e9c!important}
+html body #root#root .lcQsCheck input{accent-color:#0ecb81!important}
+html body #root#root button.lcQsGo:not(:disabled){background:#0ecb81!important;color:#04140d!important}
+html body #root#root button.lcQsGo{min-height:52px!important;border-radius:12px!important}
+
+/* Üç soru: kayıp limiti, süre, kaldıraç */
+html body #root#root .lcQsLoss,html body #root#root .lcQsPick{display:grid!important;gap:9px!important;margin:6px 0 0!important}
+html body #root#root .lcQsLoss>span:first-child,html body #root#root .lcQsPick>span{font-size:14px!important;font-weight:600!important;color:#eaecef!important}
+html body #root#root .lcQsLoss small{font-size:12px!important;color:#848e9c!important}
+html body #root#root .lcQsMoney{display:flex!important;align-items:center!important;gap:8px!important;padding:0 14px!important;border:1px solid #2b3139!important;border-radius:12px!important;background:#11151a!important}
+html body #root#root .lcQsMoney i{font-style:normal!important;font-size:22px!important;color:#848e9c!important}
+html body #root#root .lcQsMoney input{flex:1!important;width:100%!important;min-width:0!important;min-height:56px!important;margin:0!important;padding:0!important;border:0!important;background:none!important;color:#eaecef!important;font:inherit!important;font-size:26px!important;font-weight:700!important;box-shadow:none!important}
+html body #root#root .lcQsPick .lcQsSeg button{min-height:44px!important;font-size:14px!important}
+html body #root#root .lcQsPick .lcQsSeg button[aria-pressed="true"]{background:#ecebe7!important;border-color:#ecebe7!important;color:#0b0e11!important}
+html body #root#root .lcQsAgree{margin:0!important;line-height:1.5!important}
+html body #root#root#root .lcQsMoney input:focus,html body #root#root#root .lcQsMoney input:focus-visible{outline:0!important;box-shadow:none!important;border:0!important}
+html body #root#root .lcQsMoney:focus-within{border-color:#0ecb81!important}
