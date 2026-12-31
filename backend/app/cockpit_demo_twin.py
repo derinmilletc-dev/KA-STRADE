@@ -123,6 +123,7 @@ def _original_status(v21: dict[str, Any], wallet: float) -> dict[str, Any]:
         "margin_modes": [{"mode": key, "label": MARGIN_MODE_LABELS[key], "per_trade_percent": percent,
                           "total_percent": kais.MAX_TOTAL_MARGIN_PCT if like_live else 100} for key, percent in modes.items()],
         "smart_profit": None,
+        "fill_lock": None,  # Demo'da dolum kilidi yok; alan eksikse ekran "doğrulanamadı" der
         "demo": True,
         "daily": {
             "day": daily.get("date"),
@@ -318,7 +319,7 @@ async def _apply_risk(request: Request, body: Loose, wallet: float) -> None:
     if data.get("risk_percent") is not None and wallet > 0:
         updates["max_loss_per_trade"] = round(_clamp(wallet * _num(data["risk_percent"]) / 100, 0.5, 25), 2)
     if data.get("daily_loss_percent") is not None and wallet > 0:
-        updates["daily_loss_limit"] = round(_clamp(wallet * _num(data["daily_loss_percent"]) / 100, 5, 250), 2)
+        updates["daily_loss_limit"] = round(_clamp(wallet * _num(data["daily_loss_percent"]) / 100, 5, 1_000_000), 2)
     if updates:
         await v21_demo.v21_settings(request, v21_demo.SettingsUpdate(**updates))
 
