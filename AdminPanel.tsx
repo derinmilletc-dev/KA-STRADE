@@ -79,6 +79,8 @@ const effectiveSubscriptionStatus = (user:Customer) => {
   const end = user.subscription?.currentPeriodEnd || user.license?.expires_at
   const raw = user.subscription?.status || user.license?.status
   if (end) { const time = Date.parse(end); if (Number.isFinite(time)) return time > Date.now() ? 'ACTIVE' : 'SÜRESİ DOLDU' }
+  // Bitiş tarihi gelmese de sunucu 'süresi doldu' diyorsa PLAN YOK diye gizleme.
+  if (String(raw).toUpperCase() === 'EXPIRED') return 'SÜRESİ DOLDU'
   if (planOf(user) === 'FREE') return 'PLAN YOK'
   return raw || 'FREE'
 }

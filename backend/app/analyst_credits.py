@@ -96,6 +96,9 @@ class CreditStore:
         self.application = application
         self.path = path or DATA_DIR / "analyst_credits.sqlite3"
         self.schema_lock = asyncio.Lock()
+        # SQLite (yerel depo): yazma işlemleri süreç içinde sıraya girer. Aksi halde kilidi bekleyen iş parçacıkları
+        # havuzu doldurur, kilidi tutan işlem commit edemez ve 'database is locked' hatası çıkar.
+        self.sqlite_lock = asyncio.Lock()
         self.initialized_pool: Any = None
 
     @asynccontextmanager
@@ -118,27 +121,28 @@ class CreditStore:
                 await transaction.row("SELECT user_id FROM analyst_credits WHERE user_id=$1 FOR UPDATE", user_id)
                 yield transaction
             return
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        connection = await asyncio.to_thread(sqlite3.connect, str(self.path), timeout=30, isolation_level=None, check_same_thread=False)
-        connection.row_factory = sqlite3.Row
-        try:
-            for statement in SCHEMA:
-                await asyncio.to_thread(connection.execute, statement)
-            await asyncio.to_thread(connection.execute, "BEGIN IMMEDIATE")
-            transaction = CreditTransaction(connection, False)
-            await transaction.execute(
-                "INSERT INTO analyst_credits (user_id, credits_remaining, rate_start) VALUES ($1,$2,$3) ON CONFLICT (user_id) DO NOTHING",
-                user_id, total or config.total, now,
-            )
+        async with self.sqlite_lock:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            connection = await asyncio.to_thread(sqlite3.connect, str(self.path), timeout=30, isolation_level=None, check_same_thread=False)
+            connection.row_factory = sqlite3.Row
             try:
-                yield transaction
-            except BaseException:
-                await asyncio.to_thread(connection.rollback)
-                raise
-            else:
-                await asyncio.to_thread(connection.commit)
-        finally:
-            await asyncio.to_thread(connection.close)
+                for statement in SCHEMA:
+                    await asyncio.to_thread(connection.execute, statement)
+                await asyncio.to_thread(connection.execute, "BEGIN IMMEDIATE")
+                transaction = CreditTransaction(connection, False)
+                await transaction.execute(
+                    "INSERT INTO analyst_credits (user_id, credits_remaining, rate_start) VALUES ($1,$2,$3) ON CONFLICT (user_id) DO NOTHING",
+                    user_id, total or config.total, now,
+                )
+                try:
+                    yield transaction
+                except BaseException:
+                    await asyncio.to_thread(connection.rollback)
+                    raise
+                else:
+                    await asyncio.to_thread(connection.commit)
+            finally:
+                await asyncio.to_thread(connection.close)
 
 
 class AnalystCredits:
