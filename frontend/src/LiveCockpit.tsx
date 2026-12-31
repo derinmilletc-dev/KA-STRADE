@@ -299,13 +299,12 @@ export default function LiveCockpit(props: Props) {
   // ---- Tek sayfa "Hepsini hazırla ve başlat": her adım tek tek tik alır; onay yazısıyla çalışır; hata olursa o satırda durur.
   type LaunchOp = {state: 'working' | 'done' | 'error'; error?: string; sig?: string; verified?: boolean}
   // Tek onay kutusu: onay, verildiği andaki ayarların imzasını tutar; ayar değişirse kendiliğinden düşer.
-  const [launchAgreed, setLaunchAgreed] = useState('')
   const [launchOps, setLaunchOps] = useState<Record<string, LaunchOp>>({})
-  const [dailyText, setDailyText] = useState<string | null>(null)
+  // Tek ekran: yalnız kayıp limiti ($), süre ve kaldıraç sorulur; gerisi otomatik.
+  const [lossText, setLossText] = useState<string | null>(null)
+  const [levPick, setLevPick] = useState<number | null>(null)
   const openLaunch = () => {
-    setLaunchAgreed(''); setLaunchOps({}); setDailyText(null); setSheetError(''); setRiskError(''); setModeError('')
-    setCustom(false); setCustomOn(false); setUnderstood(false); setRiskAck(false); setPhrase(''); setModePick(null)
-    setModeUnderstood(false); setModeAck(false); setModePhrase(''); setSmartPick('keep'); setSmartWizAck(false); setWizCustom(false)
+    setLaunchOps({}); setLossText(null); setLevPick(null); setSheetError(''); setRiskError(''); setModeError('')
     setSheet('launch')
   }
   const openWizard = () => {
@@ -449,7 +448,6 @@ export default function LiveCockpit(props: Props) {
   // Her adımın üç ayrı durumu vardır: Onay (senin kararın), Doğrulama (sistem kontrolü), İşlem (sistemin yaptığı).
   // İşlem kaydı girdi imzasıyla tutulur: aynı girdiyle başarıyla bitmiş işlem tekrar çalıştırılmaz.
   const launchSetOp = (key: string, op: LaunchOp) => setLaunchOps(current => ({...current, [key]: op}))
-  const launchNeedsRisk = riskDirty || !riskSaved
   const runLaunch = () => perform('launch', async () => {
     if (wallet === null) throw new Error('Güncel Binance bakiyesi doğrulanamadı; hiçbir adım çalıştırılmadı.')
     setSheetError('')
@@ -469,35 +467,24 @@ export default function LiveCockpit(props: Props) {
         throw new Error(message)
       }
     }
+    // İşlem başı risk otomatiktir ve %2'yi geçmez (yazılı onay gerektiren seviyeler bu ekranda kullanılmaz).
+    const choice = {risk_percent: launchRisk, daily_loss_percent: launchPercent, risk_acknowledged: false, high_risk_confirmation: '', warning_balance_usdt: wallet, understood: true}
     await op('risk', launchOpSig.risk, async () => {
-      if (!launchNeedsRisk) return true
-      const payload = await request('/original-v2/risk-settings', {
-        risk_percent: draft.risk, daily_loss_percent: draft.daily, risk_acknowledged: draft.risk > 2 && riskAck,
-        high_risk_confirmation: draft.risk > 5 ? phrase : '', warning_balance_usdt: wallet,
-        expected_risk_revision: revision, understood: true,
-      }) as {risk_percent?: unknown; daily_loss_percent?: unknown; risk_revision?: unknown} | null
-      if (!payload || payload.risk_percent !== draft.risk || payload.daily_loss_percent !== draft.daily || !Number.isSafeInteger(payload.risk_revision))
+      const payload = await request('/original-v2/risk-settings', {...choice, daily_loss_usdt: lossUsdt, leverage, expected_risk_revision: revision}) as Record<string, unknown> | null
+      // Demo sunucusu tüm durumu, canlı sunucu yalnız strateji kaydını döndürür.
+      const saved = (payload?.original_v2_live ?? payload) as {risk_percent?: unknown; daily_loss_percent?: unknown; risk_revision?: unknown} | null
+      if (!saved || saved.risk_percent !== launchRisk || !Number.isSafeInteger(saved.risk_revision))
         throw new Error('Risk ayarının kaydı sunucuda doğrulanamadı.')
-      revision = payload.risk_revision as number
-      const signature = `${draft.risk}|${draft.daily}`
+      revision = saved.risk_revision as number
+      const signature = `${launchRisk}|${saved.daily_loss_percent}`
       setRiskConfirmed(signature)
       try { if (confirmKey) localStorage.setItem(confirmKey, signature) } catch { /* kayıt kapalıysa sorun değil */ }
       return true
     })
     await op('mode', launchOpSig.mode, async () => {
-      if (chosenMode === savedMode) return true
-      const payload = await request('/original-v2/margin-mode', {
-        mode: chosenMode, acknowledged: chosenMode !== 'guvenli' && modeAck,
-        confirmation: chosenMode === 'agresif' ? modePhrase.trim() : '', understood: true,
-      }) as {margin_mode?: unknown} | null
-      if (!payload || payload.margin_mode !== chosenMode) throw new Error('Teminat modunun kaydı sunucuda doğrulanamadı.')
-      return true
-    })
-    await op('smart', launchOpSig.smart, async () => {
-      if (!smartChangeWanted) return true
-      const payload = await request('/original-v2/smart-profit', smartPick === 'on'
-        ? {threshold: smartWizThreshold, wait_minutes: smartWizWait, enabled: true, understood: true} : {enabled: false}) as {settings?: {enabled?: unknown}} | null
-      if (payload?.settings?.enabled !== (smartPick === 'on')) throw new Error('Akıllı koruma ayarının kaydı sunucuda doğrulanamadı.')
+      if (savedMode === 'guvenli') return true
+      const payload = await request('/original-v2/margin-mode', {mode: 'guvenli', acknowledged: false, confirmation: '', understood: true}) as {margin_mode?: unknown} | null
+      if (!payload || payload.margin_mode !== 'guvenli') throw new Error('Teminat modunun kaydı sunucuda doğrulanamadı.')
       return true
     })
     const renewConsent = !guideInput.authorizationValid || consentLeftMs < draft.hours * 3600 * 1000
@@ -508,8 +495,8 @@ export default function LiveCockpit(props: Props) {
       renewed = true
       return true
     })
+    // Kayıp limiti değişince sunucu limit onayını yeniden ister.
     await op('policy', launchOpSig.policy, async () => {
-      if (guideInput.policyAcknowledged) return true
       const payload = await request('/policy/acknowledge', {understood: true}) as {policy_acknowledged?: unknown} | null
       if (payload?.policy_acknowledged !== true) throw new Error('Risk limitleri onayı sunucuda doğrulanamadı.')
       return true
@@ -526,18 +513,15 @@ export default function LiveCockpit(props: Props) {
     await op('start', launchOpSig.start, async () => {
       if (!armedNow) throw new Error('Canlı emir izni (ARM) açık değil; bot başlatılmadı. ARM adımı yeniden denenecek.')
       let payload: {original_v2_live?: {enabled?: unknown}; enabled?: unknown} | null
-      try { payload = await request('/original-v2/start', {
-        risk_percent: draft.risk, daily_loss_percent: draft.daily, risk_acknowledged: draft.risk > 2 && riskAck,
-        high_risk_confirmation: draft.risk > 5 ? phrase : '', warning_balance_usdt: wallet,
-        expected_risk_revision: revision, understood: true, symbol_count: draft.coins, session_hours: draft.hours,
-      }) as typeof payload } catch (error) { await settleAfterTimeout(error, true); payload = {enabled: true} }
+      try { payload = await request('/original-v2/start', {...choice, expected_risk_revision: revision, symbol_count: draft.coins, session_hours: draft.hours}) as typeof payload }
+      catch (error) { await settleAfterTimeout(error, true); payload = {enabled: true} }
       const enabled = payload && typeof payload === 'object' ? (payload.original_v2_live?.enabled ?? payload.enabled) : undefined
       if (enabled !== true) throw new Error('Başlatma sonucu doğrulanamadı; güncel durumu kontrol et.')
       return true
     })
     clearWizDraft()
     await new Promise(resolve => window.setTimeout(resolve, 1600))  // son durumlar görünsün
-    setSheet(null); setLaunchAgreed('')
+    setSheet(null)
   }, `Otomatik işlem başladı · ${draft.hours} saat · ${draft.coins} coin taranıyor.`, setSheetError)
 
   // Manuel işlem: yeni bir emir yolu açmaz. Mevcut "Manuel emir · gerçek para" formunu (tek örnek, aynı durum) yarı saydam bir panel olarak gösterir.
@@ -857,7 +841,8 @@ export default function LiveCockpit(props: Props) {
     if (action === 'open-connection') return goTab('baglanti')
     if (action === 'upgrade') { window.location.href = '/pricing'; return }
     if (action === 'choose-risk') { openWizard(); return }
-    const sheets: Record<string, Sheet> = {approve: 'approvals', start: 'start', stop: 'stop', 'clear-emergency': 'emergency-clear', recovery: 'recovery', 'review-fill-lock': 'fill-lock'}
+    if (action === 'approve' || action === 'start') { openLaunch(); return }
+    const sheets: Record<string, Sheet> = {stop: 'stop', 'clear-emergency': 'emergency-clear', recovery: 'recovery', 'review-fill-lock': 'fill-lock'}
     if (action && sheets[action]) { setApprovalState({}); setApprovalAccepted(false); setSheetError(''); setSheet(sheets[action]) }
   }
 
@@ -1378,14 +1363,21 @@ export default function LiveCockpit(props: Props) {
         : <button type="button" className="lcBtn lcPrimary" data-testid="koc-wizard-save" disabled={busy || !wizReady} onClick={() => void saveWizard()}>{working === 'risk' || working === 'mode' ? 'Kaydediliyor…' : 'Hepsini kaydet'}</button>}
     </div>
   </>
-  const launchRiskValid = Number.isFinite(draft.risk) && draft.risk >= 0.5 && draft.risk <= 15 && validCoins(draft.coins) && validHours(draft.hours)
-  const launchModeOk = chosenMode === savedMode || ((chosenMode === 'guvenli' || modeAck) && (chosenMode !== 'agresif' || modePhrase.trim() === AGGRESSIVE_PHRASE))
   const launchConnected = guideInput.connected && guideInput.credentialsConfigured && wallet !== null
+  const lossMin = wallet !== null ? Math.max(5, Math.ceil(wallet * 0.01)) : 5
+  const lossMax = wallet !== null ? Math.floor(wallet * 0.25) : 0
+  const lossDefault = Math.min(lossMax, Math.max(lossMin, Math.round(original?.risk_limits?.daily_loss_limit_usdt ?? (wallet ?? 0) * 0.05)))
+  const lossUsdt = lossText === null ? lossDefault : Number(lossText.trim().replace(',', '.') || NaN)
+  const lossValid = Number.isFinite(lossUsdt) && lossUsdt >= lossMin && lossUsdt <= lossMax
+  const savedLeverage = Number(original?.risk_limits?.leverage)
+  const leverage = levPick ?? ([1, 2, 3, 4, 5].includes(savedLeverage) ? savedLeverage : 3)
+  const launchPercent = wallet !== null && lossValid ? Math.min(25, Math.max(1, Math.round(lossUsdt / wallet * 10000) / 100)) : 1
+  const launchRisk = Math.min(savedRisk <= 2 ? savedRisk : 1, launchPercent)
   // İşlem imzaları: aynı girdiyle bitmiş işlem tekrar çalışmaz (runLaunch da bunları kullanır).
-  const launchCore = `${draft.risk}|${draft.daily}|${chosenMode}|${smartPick}|${smartWizThreshold}|${smartWizWait}|${draft.coins}|${draft.hours}`
+  const launchCore = `${lossUsdt}|${leverage}|${draft.coins}|${draft.hours}`
   const launchOpSig = {
-    risk: `risk|${draft.risk}|${draft.daily}`, mode: `mode|${chosenMode}`, smart: `smart|${smartPick}|${smartWizThreshold}|${smartWizWait}`,
-    consent: `consent|${draft.hours}`, policy: 'policy', arm: `arm|${draft.hours}`, start: `start|${launchCore}`,
+    risk: `risk|${lossUsdt}|${leverage}`, mode: 'mode', consent: `consent|${draft.hours}`, policy: `policy|${lossUsdt}`,
+    arm: `arm|${draft.hours}`, start: `start|${launchCore}`,
   }
   const launchOpOf = (key: string): LaunchOp | undefined => {
     const op = launchOps[key] as LaunchOp | undefined
@@ -1393,11 +1385,6 @@ export default function LiveCockpit(props: Props) {
     if (op.state === 'done') return op.sig === launchOpSig[key as keyof typeof launchOpSig] ? op : undefined
     return op
   }
-  const smartOk = smartSettings === undefined || smartPick !== 'on' || smartWizAck
-  const launchChoicesOk = launchConnected && launchRiskValid && wizDailyOk && tierReady(draft.risk, riskAck, phrase) && launchModeOk && smartOk
-  const launchAgreeSig = `${launchCore}|${riskAck}|${phrase}|${modeAck}|${modePhrase.trim()}|${smartWizAck}`
-  const launchAgreedNow = launchChoicesOk && launchAgreed === launchAgreeSig
-  const launchCanRun = launchAgreedNow && !running && !busy
   const launchFailed = (Object.values(launchOps) as LaunchOp[]).find(item => item.state === 'error')
   const launchRunning = (Object.values(launchOps) as LaunchOp[]).some(item => item.state === 'working') || working === 'launch'
   // ---- Gerçek verilerle akıllı uyarılar (kural tabanlı; piyasa tahmini değildir). Uyarı bilgilendirir, engellemez.
@@ -1410,18 +1397,16 @@ export default function LiveCockpit(props: Props) {
   const dayLossTotal = dayData ? finite(dayData.loss) : null            // açık zarar dahil: günlük kilidi bunu sayar
   const dayLossRealized = dayData ? finite(dayData.realized_loss) : null // gerçekleşen: yeni işlem bütçesine bunu sayar
   const dayUsedPct = dayLossTotal !== null && dayLimitNew ? dayLossTotal / dayLimitNew * 100 : null
-  // Yalnız kullanıcının kararını değiştirebilecek uyarılar gösterilir.
-  const launchWarnings = (): string[] => {
-    const out: string[] = []
-    if (dayData?.locked) out.push('Bugün günlük kayıp kilidi AÇIK: yeni giriş kapalı. Gün sayacı UTC 00:00\'da sıfırlanır.')
-    else if (dayUsedPct !== null && dayUsedPct >= 100) out.push('Bugünkü zarar bu limiti zaten aştı; yeni giriş açılmaz.')
-    else if (dayUsedPct !== null && dayUsedPct >= 50) out.push('Günlük limitin büyük kısmı bugün zaten kullanılmış.')
-    if (wizTrades !== null && wizTrades < 2) out.push(`Günlük sınır yalnız ~${wizTrades} işlem zararına yetiyor.`)
-    if (draft.daily > 10) out.push(`%${draft.daily} günlük sınır yüksek: kötü bir günde bakiyenin bu kadarı gidebilir.`)
-    if (chosenMode !== 'guvenli') out.push(`${chosenRow?.label ?? 'Bu'} teminat modunda zarar büyüyebilir.`)
-    if (smartPick === 'on') out.push('Akıllı koruma Binance\'e gerçek koruma/kapatma emri gönderebilir.')
-    return out
-  }
+  // Başlat'a basılamıyorsa sebebi tek cümleyle ve ne yapılacağıyla söylenir.
+  const todayLoss = dayLossTotal ?? 0
+  const lockedToday = Boolean(dayData?.locked) && lossUsdt <= (dayData?.limit ?? 0)
+  const launchBlocker = wallet === null ? null
+    : lossMax < lossMin ? 'Bakiye başlatmak için çok düşük.'
+    : !lossValid ? `Limit ${lossMin} ile ${lossMax} USDT arasında olmalı.`
+    : todayLoss >= lossUsdt ? `Bugün zaten ${money(todayLoss)} USDT kaybettin. Limiti bundan büyük yaz ya da yarın dene.`
+    : lockedToday ? 'Bugünkü kayıp kilidi açık. Limiti yükselt ya da yarın dene.'
+    : null
+  const launchCanRun = launchConnected && launchBlocker === null && validCoins(draft.coins) && validHours(draft.hours) && !running && !busy
   // Teminat önerisi seçilen risk paketinden gelir; yalnız ÖNERİDİR, mod kendi onayıyla ayrı seçilir.
   const recPreset = RISK_PRESETS.find(item => item.risk_percent === draft.risk)
   const recModeLabel: string = recPreset?.margin_mode ?? 'Güvenli'
@@ -1466,8 +1451,6 @@ export default function LiveCockpit(props: Props) {
     {label: rkCustom ? 'Senin ayarın' : rkPreset!.label, risk: draft.risk},
   ] : []
   const rkSimLoss = streakLoss(rkEffective(draft.risk))
-  const launchNums = rkNums(draft.risk, draft.daily)
-  const launchStartText = launchRunning ? `Hazırlanıyor… ${opRows.filter(key => launchOpOf(key)?.state === 'done').length}/${opRows.length}` : launchFailed ? 'Tekrar dene' : 'Kais Long’u başlat'
   const launchView = <div className="lcQs" data-testid="launch-wizard">
     <header className="lcQsHead">
       <h2 id="lc-sheet-title">Kais Long</h2>
@@ -1477,57 +1460,23 @@ export default function LiveCockpit(props: Props) {
       <p className="lcHint warn">Bağlantı yok; önce Bağlantı sekmesinden Binance anahtarını kaydet.</p>
       <button type="button" className="lcQsGo" onClick={() => { closeSheet(); goTab('baglanti') }}>Bağlantı'ya git</button>
     </> : <>
-      <div className="lcQsPresets" role="radiogroup" aria-label="Risk paketi">
-        {RISK_PRESETS.map(preset => <button type="button" role="radio" aria-checked={draft.risk === preset.risk_percent} key={preset.id} data-tone={riskToneOf(preset.risk_percent)} disabled={busy} onClick={() => { setDailyText(null); choosePreset(preset.id) }}>
-          <b translate={preset.id === 'maksimum' ? 'no' : undefined}>{preset.id === 'maksimum' ? 'Max' : preset.label}</b>
-        </button>)}
-      </div>
-      <dl className="lcQsSum">
-        <div><dt>İşlem başı risk</dt><dd>{pct(draft.risk)}</dd></div>
-        <div><dt>İşlem başı en çok kayıp</dt><dd>{launchNums ? `${money(launchNums.perTrade)} USDT` : '—'}</dd></div>
-        <div><dt>Günlük en çok kayıp</dt><dd>{launchNums ? `${money(launchNums.perDay)} USDT` : pct(draft.daily)}</dd></div>
-        <div><dt>Taranan coin</dt><dd>{Number.isFinite(draft.coins) ? draft.coins : '—'}</dd></div>
-        <div><dt>Süre</dt><dd><select aria-label="Oturum süresi" data-testid="launch-hours" value={draft.hours} disabled={busy || running} onChange={event => setStartParam('hours', Number(event.target.value))}>
-          {Array.from(new Set([1, 4, 12, 24, draft.hours])).sort((x, y) => x - y).map(value => <option key={value} value={value}>{`${value} saat`}</option>)}
-        </select><ChevronRight aria-hidden="true"/></dd></div>
-      </dl>
-
-      <details className="lcQsAdv" data-testid="launch-advanced">
-        <summary>Gelişmiş ayarlar<ChevronRight aria-hidden="true"/></summary>
-        <div className="lcQsAdvBody">
-          <label className="lcQsRow"><span>İşlem başı risk</span><b>{pct(draft.risk)}</b>
-            <input type="range" min={0} max={RISK_STEPS.length - 1} step={1} value={rkIndex} aria-label="İşlem başı risk" aria-valuetext={pct(draft.risk)} disabled={busy} data-testid="launch-risk-range" onChange={event => setWizRisk(RISK_STEPS[Number(event.target.value)])}/></label>
-          <label className="lcQsRow"><span>Günlük kayıp sınırı (%)</span>
-            <input type="text" inputMode="decimal" autoComplete="off" data-testid="launch-daily-own" value={dailyText ?? String(draft.daily)} disabled={busy}
-              onChange={event => { const text = event.target.value; setDailyText(text); setDraft(current => ({...current, daily: text.trim() === '' ? NaN : Number(text.replace(',', '.'))})) }}/></label>
-          <label className="lcQsRow"><span>Coin sayısı (10–100)</span>
-            <input type="number" inputMode="numeric" min={10} max={100} step={5} value={Number.isFinite(draft.coins) ? draft.coins : ''} disabled={busy || running} data-testid="launch-risk-coins" onChange={event => setStartParam('coins', Math.round(Number(event.target.value)))}/></label>
-          {modeRows.length > 0 && <label className="lcQsRow"><span>Teminat modu</span>
-            <select value={chosenMode} disabled={busy} data-testid="launch-mode" onChange={event => { setCustomOn(false); pickMode(event.target.value) }}>
-              {modeRows.map(item => <option key={item.mode} value={item.mode}>{`${item.label} · %${item.per_trade_percent}${item.mode === recModeId ? ' (önerilen)' : ''}`}</option>)}
-            </select></label>}
-          {smartSettings !== undefined && <label className="lcQsRow"><span>Akıllı koruma<small>Puan düşünce kârdaki pozisyonu erken kapatır</small></span>
-            <select value={smartPick} disabled={busy} data-testid="launch-smart" onChange={event => setSmartPick(event.target.value as 'keep' | 'on' | 'off')}>
-              <option value="keep">{smartCurrentlyOn ? 'Açık kalsın' : 'Kapalı kalsın'}</option>
-              {smartCurrentlyOn ? <option value="off">Kapat</option> : <option value="on">Aç</option>}
-            </select></label>}
-        </div>
-      </details>
-
-      {!wizDailyOk && <p className="lcHint stop" role="alert">Günlük sınır %1–%25 arasında olmalı ve işlem riskinden (%{draft.risk}) küçük olmamalı.</p>}
-      {!validCoins(draft.coins) && <p className="lcHint stop" role="alert">Coin sayısı 10 ile 100 arasında olmalı.</p>}
-      {draft.risk > 2 && draft.risk <= 5 && <label className="lcQsCheck"><input type="checkbox" checked={riskAck} onChange={event => setRiskAck(event.target.checked)}/><span>%{draft.risk} işlem riskinin yüksek olduğunu anladım.</span></label>}
-      {draft.risk > 5 && <label className="lcQsType">Onay için <b className="selectablePhrase" translate="no">{HIGH_RISK_PHRASE}</b> yaz<input value={phrase} autoComplete="off" onChange={event => setPhrase(event.target.value)}/></label>}
-      {chosenMode !== savedMode && chosenMode !== 'guvenli' && <label className="lcQsCheck"><input type="checkbox" checked={modeAck} onChange={event => setModeAck(event.target.checked)}/><span>Bu modda her işleme daha çok teminat ayrılacağını anladım.</span></label>}
-      {chosenMode !== savedMode && chosenMode === 'agresif' && <label className="lcQsType">Onay için <b className="selectablePhrase" translate="no">{AGGRESSIVE_PHRASE}</b> yaz<input value={modePhrase} autoComplete="off" onChange={event => setModePhrase(event.target.value)}/></label>}
-      {smartPick === 'on' && <label className="lcQsCheck"><input type="checkbox" checked={smartWizAck} onChange={event => setSmartWizAck(event.target.checked)}/><span>Akıllı korumanın gerçek Binance emri gönderebileceğini anladım.</span></label>}
-      {launchWarnings().map(text => <p className="lcQsWarn" key={text}>{dt(text)}</p>)}
+      <label className="lcQsLoss"><span>En fazla kaç dolar kaybedebilirsin?</span>
+        <span className="lcQsMoney"><i aria-hidden="true">$</i><input type="text" inputMode="decimal" autoComplete="off" data-testid="launch-loss" aria-label="Toplam kayıp limiti (USDT)" value={lossText ?? String(lossDefault)} disabled={busy} onChange={event => setLossText(event.target.value)}/></span>
+        <small>Kayıp bu tutara gelince yeni işlem açılmaz.</small></label>
+      <div className="lcQsPick"><span id="lc-qs-hours">Ne kadar çalışsın?</span>
+        <div className="lcQsSeg" role="group" aria-labelledby="lc-qs-hours" data-testid="launch-hours">
+          {[1, 4, 12, 24].map(value => <button type="button" key={value} aria-pressed={draft.hours === value} disabled={busy || running} onClick={() => setStartParam('hours', value)}>{`${value} saat`}</button>)}
+        </div></div>
+      <div className="lcQsPick"><span id="lc-qs-lev">Kaldıraç</span>
+        <div className="lcQsSeg" role="group" aria-labelledby="lc-qs-lev" data-testid="launch-leverage">
+          {[1, 2, 3, 4, 5].map(value => <button type="button" key={value} translate="no" aria-pressed={leverage === value} disabled={busy || running} onClick={() => setLevPick(value)}>{`${value}x`}</button>)}
+        </div></div>
 
       <div className="lcQsFoot" data-testid="launch-final">
-        <label className="lcQsCheck lcQsAgree"><input type="checkbox" data-testid="launch-agree" checked={launchAgreedNow} disabled={busy || !launchChoicesOk} onChange={event => setLaunchAgreed(event.target.checked ? launchAgreeSig : '')}/>
-          <span>{dt(demo ? `Gerçek parayla işlem yapılmayacağını biliyorum. ${draft.hours} saatlik demo oturumu ve emir iznini onaylıyorum.` : `Gerçek para, kayıp olabilir. İşlem izni (${draft.hours} saat), risk limitleri ve canlı emir iznini (ARM) onaylıyorum.`)}</span></label>
+        <p className="lcQsAgree">{demo ? 'Demo hesap: gerçek para kullanılmaz.' : 'Başlat dediğinde bota bu süre için gerçek parayla emir izni verirsin. Hızlı piyasada kayıp limiti aşabilir.'}</p>
+        {launchBlocker && <p className="lcHint stop" role="alert" data-testid="launch-blocker">{dt(launchBlocker)}</p>}
         {launchFailed && <p className="lcHint stop" role="alert">{launchFailed.error}</p>}
-        <button type="button" className="lcQsGo" data-testid="launch-run" disabled={!launchCanRun} onClick={() => void runLaunch()}>{launchStartText}</button>
+        <button type="button" className="lcQsGo" data-testid="launch-run" disabled={!launchCanRun} onClick={() => void runLaunch()}>{launchRunning ? 'Başlatılıyor…' : launchFailed ? 'Tekrar dene' : 'Başlat'}</button>
       </div>
     </>}
   </div>

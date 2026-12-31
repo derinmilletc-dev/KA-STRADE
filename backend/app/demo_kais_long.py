@@ -112,6 +112,11 @@ def scaled_targets(spec: dict[str, Any], tick: Decimal) -> list[str]:
     return [demo.decimal_text(tp1), spec["targets"][1], spec["targets"][2]]
 
 
+def leverage_choice(auto: dict[str, Any] | None) -> int:
+    value = (auto or {}).get("twin_leverage")
+    return value if isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 5 else LEVERAGE
+
+
 def choices(auto: dict[str, Any] | None) -> tuple[float, float, str]:
     """Kullanıcının Demo ekranında seçtiği (işlem riski %, günlük sınır %, teminat modu). Kayıt yoksa canlı varsayılanı."""
     auto = auto or {}
@@ -134,15 +139,17 @@ def execution_policy(snapshot: dict[str, Any], fixed: dict[str, Any], auto: dict
     if not math.isfinite(wallet) or wallet <= 0:
         raise demo.BinanceDemoError("DEMO_KAIS_WALLET_UNKNOWN", http_status=423)
     ceilings = system_ceilings()
+    leverage = leverage_choice(auto)
     risk_percent, daily_percent, mode = choices(auto)
     per_trade_pct = min(MARGIN_MODE_PERCENTS[mode], MAX_TOTAL_MARGIN_PCT)
     max_margin = min(wallet * per_trade_pct / 100, ceilings["max_margin_per_trade_usdt"])
-    max_total_exposure = min(wallet * MAX_TOTAL_MARGIN_PCT / 100 * LEVERAGE, ceilings["max_total_exposure_usdt"])
+    max_total_exposure = min(wallet * MAX_TOTAL_MARGIN_PCT / 100 * leverage, ceilings["max_total_exposure_usdt"])
     return {
         "wallet": wallet,
         "max_loss_per_trade": min(wallet * risk_percent / 100, ceilings["max_loss_per_trade_usdt"]),
         "max_margin_per_trade": max_margin,
-        "max_total_margin_usdt": max_total_exposure / LEVERAGE,
+        "max_total_margin_usdt": max_total_exposure / leverage,
+        "leverage": leverage,
         "daily_loss_limit": min(wallet * daily_percent / 100, ceilings["max_daily_loss_usdt"]),
         "fee_bps_per_side": float(fixed["fee_bps_per_side"]),
         "slippage_bps_per_side": float(fixed["slippage_bps_per_side"]),
@@ -180,13 +187,14 @@ def size_spec(
     spec["tp1_fraction"] = str(TP1_FRACTION)
     cost_per_unit = entry * Decimal(str(policy["fee_bps_per_side"] + policy["slippage_bps_per_side"])) * 2 / 10000
     budget = Decimal(str(policy["max_loss_per_trade"]))
+    leverage = int(policy.get("leverage", LEVERAGE))
     risk_quantity = budget / (abs(entry - stop) + cost_per_unit)
-    margin_quantity = Decimal(str(policy["max_margin_per_trade"])) * LEVERAGE / entry
+    margin_quantity = Decimal(str(policy["max_margin_per_trade"])) * leverage / entry
     quantity = demo.floor_step(min(risk_quantity, margin_quantity), rules["step"] * SPLIT_STEPS)
     parts = minimum_parts(quantity, entry, rules["step"], rules["min_qty"], rules["min_notional"], TP1_FRACTION)
     if not parts["passes"]:
         raise demo.BinanceDemoError("DEMO_KAIS_MINIMUM_QUANTITY", http_status=423)
-    margin = float(quantity * entry / LEVERAGE)
+    margin = float(quantity * entry / leverage)
     if margin < MIN_MARGIN_USDT:
         raise demo.BinanceDemoError("DEMO_KAIS_MINIMUM_MARGIN", http_status=423)
     if quantity > rules["max_qty"]:
@@ -203,7 +211,7 @@ def size_spec(
     if realized_loss + open_risk + stop_loss_usdt > policy["daily_loss_limit"] + 1e-8:
         raise demo.BinanceDemoError("DEMO_KAIS_DAILY_LOSS", http_status=423)
     spec.update(
-        quantity=demo.decimal_text(quantity), margin_usdt=margin, notional_usdt=float(quantity * entry), leverage=LEVERAGE,
+        quantity=demo.decimal_text(quantity), margin_usdt=margin, notional_usdt=float(quantity * entry), leverage=leverage,
         step=rules["step"], min_qty=rules["min_qty"], min_notional=rules["min_notional"],
         risk_per_trade=stop_loss_usdt, risk_adjusted=False, initial_stop_loss=spec["stop_loss"],
         initial_quantity=demo.decimal_text(quantity),
