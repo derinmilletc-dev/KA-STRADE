@@ -150,3 +150,8 @@ html body #root main.v26App [class*="Status"], html body #root main.v26App [clas
 /* Uzun etiketler kart dışına taşmasın. */
 html body #root .subscriptionStatusCard * { min-width: 0; overflow-wrap: anywhere; }
 html body #root .subscriptionStatusCard.subscriptionStatusCard :is(dt, dd, small, span, strong) { white-space: normal !important; }
+
+/* Takvim kutusu yandaki listeyle aynı yükseklikte dursun. */
+@media (min-width: 1024px) {
+  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome.mobileHome > section.hmCal { align-self: stretch !important; display: flex !important; flex-direction: column; justify-content: center; margin-top: 30px !important; box-sizing: border-box; }
+}
