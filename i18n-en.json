@@ -1,5 +1,11 @@
 {
  "e": {
+  "Kais Long’u başlat": "Start Kais Long",
+  "İşlem başı en çok kayıp": "Maximum loss per trade",
+  "Risk paketini seç, onay kutusunu işaretle ve başlat.": "Pick a risk plan, tick the box and start.",
+  "Akıllı korumanın gerçek Binance emri gönderebileceğini anladım.": "I understand smart protection can send real Binance orders.",
+  "Bu modda her işleme daha çok teminat ayrılacağını anladım.": "I understand this mode sets aside more margin for each trade.",
+  "Puan düşünce kârdaki pozisyonu erken kapatır": "Closes a profitable position early when its score drops",
   "Geliştirme aşamasındayız.": "We're still building this.",
   "Geliştirme aşamasındayız": "In development",
   "Bu özellik henüz hazır değil. Çok yakında burada olacak.": "This feature isn't ready yet. It will be here very soon.",
@@ -12575,6 +12581,10 @@
   "Olası bir kayıpta emanet ettiğinden fazla paran riske girmesin diye. Hesap bakiyen emanet tutarını en çok %20 aşabilir. Aşarsa ekip yeni işlem açmaz; fazlasını çekebilirsin.": "So that no more of your money than you entrusted is exposed if there is a loss. Your account balance may exceed the entrusted amount by at most 20%. If it does, the team opens no new trades; you can withdraw the excess."
  },
  "p": [
+  ["Gerçek para, kayıp olabilir. İşlem izni ({#} saat), risk limitleri ve canlı emir iznini (ARM) onaylıyorum.", "Real money; you can lose it. I approve trading permission ({} hours), risk limits and live orders (ARM)."],
+  ["Gerçek parayla işlem yapılmayacağını biliyorum. {#} saatlik demo oturumu ve emir iznini onaylıyorum.", "I know no real money is used. I approve a {}-hour demo session and order permission."],
+  ["%{#} işlem riskinin yüksek olduğunu anladım.", "I understand {}% risk per trade is high."],
+  ["Hazırlanıyor… {#}/{#}", "Preparing… {}/{}"],
     ["{} USDT (%{#})", "{} USDT ({}%)"],
     ["{} saatlik işlem izni", "{}-hour trading permission"],
     ["%{} teminat / işlem", "{}% margin / trade"],
