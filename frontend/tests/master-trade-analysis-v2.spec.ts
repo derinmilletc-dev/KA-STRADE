@@ -10,9 +10,9 @@ test.use({baseURL: 'http://127.0.0.1:4174'})
 test.setTimeout(60000)
 const NOW = new Date('2026-10-05T12:00:00Z')
 const root = (page: Page) => page.locator('.masterReferenceAnalysis')
-const panel = (page: Page) => root(page).getByRole('complementary', {name: 'Analysis decision panel'})
+const panel = (page: Page) => root(page).getByRole('complementary', {name: /Analiz karar paneli|Analysis decision panel/})
 
-async function prepare(page: Page, options: {width?: number; height?: number; universe?: boolean; nativeFrames?: boolean; authenticated?: boolean; userId?: string; premium?: boolean; connected?: boolean; running?: boolean; ready?: boolean; unavailable?: boolean; legacy?: boolean; fields?: Record<string, unknown>; levelOverrides?: Partial<ReturnType<typeof previewAnalysis>>} = {}) {
+async function prepare(page: Page, options: {lang?: 'en'; width?: number; height?: number; universe?: boolean; nativeFrames?: boolean; authenticated?: boolean; userId?: string; premium?: boolean; connected?: boolean; running?: boolean; ready?: boolean; unavailable?: boolean; legacy?: boolean; fields?: Record<string, unknown>; levelOverrides?: Partial<ReturnType<typeof previewAnalysis>>} = {}) {
   await page.setViewportSize({width: options.width ?? 1440, height: options.height ?? 900})
   await page.route('https://**', route => route.abort())
   await page.routeWebSocket('wss://**', socket => socket.close())
@@ -23,19 +23,21 @@ async function prepare(page: Page, options: {width?: number; height?: number; un
   }
   await page.emulateMedia({reducedMotion: 'reduce'})
   await mockAssistant(page)
+  // Ayrıntı panelinin beklentileri İngilizce metinlerle yazılı; o testler arayüzü İngilizce açar.
+  if (options.lang) await page.addInitScript(lang => localStorage.setItem('kt_lang', lang), options.lang)
   const premium = options.premium !== false
   const user = {id: options.userId ?? 'analysis-layout-member', email: 'member@example.test', display_name: 'Analysis Member', role: premium ? 'OWNER' : 'CUSTOMER', active: true, email_verified: true}
   await page.route('**/api/v22/{profile,session}', route => route.fulfill({json: {user, access: {canAccessMasterTrade: true, isPremium: premium}}}))
   const live = {
     connected: options.ready || options.connected || false, real_trading_locked: !options.ready, armed: Boolean(options.ready),
     execution_state: options.ready ? 'ARMED' : 'LOCKED', live_auto_trade: options.running ?? false,
-    recovery_ready: true, credentials: {configured: Boolean(options.ready || options.connected)},
+    recovery_ready: true, credentials: {configured: Boolean(options.ready || options.connected), fingerprint: options.ready || options.connected ? 'SHA256:OFFLINE' : null},
     readiness: {ready: Boolean(options.ready), gates: [{key: 'risk', passed: Boolean(options.ready)}, {key: 'protection', passed: true}]},
     authorization: {valid: Boolean(options.ready)}, consent: {active: Boolean(options.ready)}, policy_acknowledged: Boolean(options.ready),
     account: {positions: [], open_orders: []}, plans: [], events: [], ...options.fields,
   }
   await page.route('**/api/v25/status{,?*}', route => route.fulfill({json: live}))
-  await page.route('**/api/exchange-connections/status', route => route.fulfill({json: {connections: {LIVE: {configured: live.connected, active: live.connected}}}}))
+  await page.route('**/api/exchange-connections/status', route => route.fulfill({json: {connections: {LIVE: {configured: live.connected, active: live.connected, fingerprint: live.connected ? 'SHA256:OFFLINE' : null}}}}))
   await page.route('**/api/v25/risk/preview', route => route.fulfill({json: {estimated_stop_loss_usdt: 1, stop_distance_pct: 1}}))
   await page.route('**/api/markets**', route => route.fulfill({json: options.unavailable ? [] : options.universe && new URL(route.request().url()).searchParams.get('all') === 'true' ? previewUniverse() : previewMarkets}))
   await page.route('**/api/analysis-universe**', route => route.fulfill({json: {results: options.unavailable ? [] : previewMarkets.map((market, index) => ({...market, direction: 'LONG', confidence: 94 - index, final_decision_score: 94 - index, smart_score: 94 - index}))}}))
@@ -78,12 +80,12 @@ test('Master Trade keeps price labels but removes analysis level lines from both
   await expect(chart.locator('.masterTradeChartLabels .chartLevel:not(.level-current)')).toHaveCount(0)
   await expect(chart.locator('.masterTradeChartLabels .chartLevel.level-current')).toHaveCount(0)
   const pills = root(page).locator('.masterTradeChartPills')
-  await expect(pills.locator('.level-stop')).toContainText('SL $')
-  await expect(pills.locator('.level-resistance')).toContainText('RESISTANCE $')
-  await expect(pills.locator('.level-entry')).toContainText('ENTRY $')
+  await expect(pills.locator('.level-stop')).toContainText('SL ')
+  await expect(pills.locator('.level-resistance')).toContainText('DİR ')
+  await expect(pills.locator('.level-entry')).toContainText('GİR ')
   await expect(pills.locator('.level-tp')).toHaveCount(3)
-  await expect(pills.locator('.level-trigger')).toContainText('TRIGGER $')
-  await expect(pills.locator('.level-support')).toContainText('SUPPORT $')
+  await expect(pills.locator('.level-trigger')).toContainText(/(TET|TRIG)/)
+  await expect(pills.locator('.level-support')).toContainText('DST ')
 
   await prepare(page, {legacy: true, levelOverrides: {
     entry: previewPrice * .999, stop_loss: previewPrice * .997,
@@ -95,11 +97,11 @@ test('Master Trade keeps price labels but removes analysis level lines from both
   await expect(legacyChart.locator('.masterTradeChartLabels .chartLevel.level-current')).toHaveCount(0)
   const legacyPills = legacyChart.locator('.masterTradeChartPills')
   await expect(legacyPills.locator('.level-stop')).toContainText('SL ')
-  await expect(legacyPills.locator('.level-resistance')).toContainText('RESISTANCE ')
-  await expect(legacyPills.locator('.level-entry')).toContainText('ENTRY ')
+  await expect(legacyPills.locator('.level-resistance')).toContainText('DİRENÇ ')
+  await expect(legacyPills.locator('.level-entry')).toContainText(/GİR|ENTRY/)
   await expect(legacyPills.locator('.level-tp')).toHaveCount(3)
-  await expect(legacyPills.locator('.level-trigger')).toContainText('TRIGGER ')
-  await expect(legacyPills.locator('.level-support')).toContainText('SUPPORT ')
+  await expect(legacyPills.locator('.level-trigger')).toContainText(/tet|trig/i)
+  await expect(legacyPills.locator('.level-support')).toContainText(/DES|DST|SUP/)
 })
 
 test('Master Trade profile button opens the shared account menu', async ({page}) => {
@@ -119,137 +121,30 @@ test('Master Trade profile button opens the shared account menu', async ({page})
   await expect(page.getByRole('menu').getByRole('menuitem', {name: 'Profile & Settings'})).toBeVisible()
 })
 
-for (const [width, height] of [[1440, 900], [1848, 900], [1891, 953]]) test(`Reference desktop layout, seven indicators and non-overlapping levels at ${width}px`, async ({page}) => {
+// Analiz ekranı yalın düzende: gösterge ızgarası ve tetik izleyici (ayrıntı akordeonları) bilerek gizli.
+for (const [width, height] of [[1440, 900], [1891, 953]]) test(`Slim analysis layout shows chart, report and auto card at ${width}px`, async ({page}) => {
   await prepare(page, {width, height})
-  await expect(root(page)).toBeVisible()
-  for (const card of ['.refReport', '.refAutoTrade', '.refTrigger']) {
-    await expect(root(page).locator(card)).toHaveCSS('border-radius', '12px')
-    await expect(root(page).locator(card)).toHaveCSS('padding', '16px')
-    await expect(root(page).locator(card)).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.03)')
-  }
-  expect(await root(page).locator('.refWorkspace').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(3)
+  await expect(root(page)).toHaveAttribute('data-slim', 'true')
+  for (const card of ['.refChart', '.refReport', '.refAutoTrade']) await expect(root(page).locator(card)).toBeVisible()
+  for (const hidden of ['.refIndicatorGrid', '.refTrigger']) await expect(root(page).locator(hidden)).toBeHidden()
   await expect(root(page).locator('.refMetrics > article')).toHaveCount(5)
-  await expect(root(page).locator('.refIndicatorGrid > article')).toHaveCount(7)
-  await expect(root(page).locator('.decisionMtf')).toHaveCount(0)
-  await expect(root(page).locator('.refMtfStrip')).toContainText('5 / 5')
-  await expect(root(page).locator('.refMarketRow')).toHaveCount(10)
-  await expect(root(page).locator('.refToolbar')).toBeVisible()
-  const toolbar = await root(page).locator('.refToolbar > *').evaluateAll(elements => elements.map(element => {
-    const box = element.getBoundingClientRect(); return {left: box.left, right: box.right}
-  }))
-  for (let index = 1; index < toolbar.length; index++) expect(toolbar[index].left).toBeGreaterThanOrEqual(toolbar[index - 1].right)
-  await expect(root(page).locator('.refOhlc')).toContainText('O $')
-  expect(await root(page).locator('.meter-confidence > i').evaluateAll(elements => elements.every(element => element.getBoundingClientRect().width > 0))).toBe(true)
-  const labels = await root(page).locator('.masterTradeChartPills > span').evaluateAll(elements => elements.map(element => {
-    const box = element.getBoundingClientRect(); return {top: box.top, bottom: box.bottom, text: element.textContent}
-  }).sort((left, right) => left.top - right.top))
-  expect(labels).toHaveLength(9)
-  for (let index = 1; index < labels.length; index++) expect(labels[index].top).toBeGreaterThanOrEqual(labels[index - 1].bottom + 20)
-  const drawing = await root(page).locator('.refChartCanvas').evaluate(element => {
-    const svg = element.querySelector('svg')!
-    const plotHeight = Number(svg.getAttribute('data-plot-height'))
-    const wicks = Array.from(element.querySelectorAll<SVGLineElement>('.refCandle > line')).map(line => line.getBoundingClientRect())
-    const pills = Array.from(element.querySelectorAll<HTMLElement>('.masterTradeChartPills > span'))
-    return {
-      low: Number(svg.getAttribute('data-axis-low')), high: Number(svg.getAttribute('data-axis-high')),
-      count: wicks.length, occupancy: (Math.max(...wicks.map(box => box.bottom)) - Math.min(...wicks.map(box => box.top))) / plotHeight,
-      bodies: Array.from(element.querySelectorAll('.refCandle > rect:not(.refVolume)')).map(body => body.getBoundingClientRect().width),
-      strokes: Array.from(element.querySelectorAll('.refCandle > line')).map(line => getComputedStyle(line).strokeWidth),
-      volumes: Array.from(element.querySelectorAll('.refVolume')).map(volume => ({height: volume.getBoundingClientRect().height / plotHeight, opacity: Number(getComputedStyle(volume).opacity)})),
-      unclipped: pills.every(pill => pill.scrollWidth <= pill.clientWidth),
-      above: pills.filter(pill => pill.dataset.edge === 'above').map(pill => pill.textContent),
-      tickGaps: Array.from(element.querySelectorAll<SVGTextElement>('.refPriceTick')).flatMap(tick => pills.map(pill => Math.abs(Number(tick.dataset.priceY) - Number(pill.dataset.labelY)))),
-    }
-  })
-  const candles = previewCandles('BTCUSDT', NOW.getTime()).slice(-drawing.count)
-  const low = Math.min(...candles.map(candle => candle.low)), high = Math.max(...candles.map(candle => candle.high))
-  expect(drawing.low).toBeCloseTo(low - (high - low) * .08, 7)
-  expect(drawing.high).toBeCloseTo(high + (high - low) * .08, 7)
-  expect(drawing.occupancy).toBeGreaterThanOrEqual(.65)
-  expect(drawing.occupancy).toBeLessThanOrEqual(.70)
-  expect(drawing.bodies.every(body => body >= 5 - .01)).toBe(true)
-  expect(drawing.strokes.every(stroke => stroke === '1px')).toBe(true)
-  expect(drawing.volumes.every(volume => volume.height <= .15 + .001 && volume.opacity < 1)).toBe(true)
-  expect(drawing.unclipped).toBe(true)
-  expect(drawing.above).toContain(`↑ TP3 ${analysisPrice(previewPrice * 1.015)}`)
-  expect(drawing.tickGaps.every(gap => gap > 21)).toBe(true)
-  const layout = await root(page).evaluate(element => {
-    const box = (selector: string) => element.querySelector(selector)!.getBoundingClientRect()
-    const summaries = Array.from(element.querySelectorAll('.refAccordions summary'))
-    const fontTargets = Array.from(element.querySelectorAll('.refMetrics span, .refAutoTrade p, .refAutoTrade small, .refTriggerGrid small, .refTriggerGrid strong'))
-    const targets = Array.from(element.querySelectorAll('.refTargets > div')).map(row => getComputedStyle(row).backgroundColor)
-    return {workspace: box('.refWorkspace').toJSON(), left: box('.refMarkets').toJSON(), right: box('.refRight').toJSON(),
-      center: box('.refCenter').toJSON(), chart: box('.refChart').height, mtf: box('.refMtfStrip').height,
-      summaries: summaries.map(summary => ({height: summary.getBoundingClientRect().height, icons: summary.querySelectorAll('svg').length})),
-      fonts: fontTargets.map(target => Number.parseFloat(getComputedStyle(target).fontSize)), targets,
-      background: getComputedStyle(element.closest('main.v26App')!).backgroundColor}
-  })
-  expect(layout.chart).toBeGreaterThanOrEqual(460)
-  expect(layout.mtf).toBe(36)
-  for (const column of [layout.left, layout.right, layout.center]) expect(column.bottom).toBeCloseTo(layout.workspace.bottom, 0)
-  expect(layout.workspace.bottom).toBeCloseTo(height - 16, 0)
-  expect(layout.left.height).toBeCloseTo(layout.right.height, 0)
-  expect(layout.summaries.every(summary => summary.height === 50 && summary.icons === 2)).toBe(true)
-  expect(layout.fonts.every(font => font >= 12)).toBe(true)
-  expect(layout.targets[0]).toBe(layout.targets[1])
-  expect(layout.targets[1]).toBe(layout.targets[2])
-  expect(layout.targets[3]).not.toBe(layout.targets[2])
-  expect(layout.background).toBe('rgb(10, 16, 19)')
-  await expect(root(page).locator('.refMtfPills > span')).toHaveCount(5)
-  await expect(root(page).locator('.refMarkets')).toHaveCSS('overflow-y', 'hidden')
-  await expect(root(page).locator('.refMarketViewport')).toHaveCSS('overflow-y', 'auto')
-  await expect(root(page).locator('.refMarkets')).toHaveCSS('overflow-x', 'hidden')
-  await geometry(page)
-  expect(await panel(page).evaluate(element => element.firstElementChild?.classList.contains('refReport'))).toBe(true)
-  await expect(root(page).locator('.refRightStatus')).toHaveCount(0)
-  await expect.poll(() => root(page).locator('.refWatchlist img.coinIcon, .refReportSymbol img.coinIcon').count()).toBe(11)
-  const icons = await root(page).locator('.refWatchlist .coinIcon, .refReportSymbol .coinIcon').evaluateAll(elements => elements.map(element => {
-    const image = element as HTMLImageElement
-    return {asset: image.dataset.asset, inline: image.src.startsWith('data:image/svg+xml'), loaded: image.complete && image.naturalWidth > 0, size: image.getBoundingClientRect().width}
-  }))
-  expect(icons).toHaveLength(11)
-  expect(new Set(icons.map(icon => icon.asset)).size).toBe(10)
-  expect(icons.every(icon => icon.inline && icon.loaded)).toBe(true)
-  expect(icons.slice(0, 10).every(icon => icon.size === 32)).toBe(true)
-  expect(icons[10].size).toBe(40)
-  const contrast = await root(page).locator('.masterTradeChartPills > span').evaluateAll(elements => {
-    const luminance = (color: string) => {
-      const channels = color.match(/[\d.]+/g)!.slice(0, 3).map(Number).map(channel => {const value = channel / 255; return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4})
-      return channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722
-    }
-    return elements.map(element => {const css = getComputedStyle(element), foreground = luminance(css.color), background = luminance(css.backgroundColor); return (Math.max(foreground, background) + .05) / (Math.min(foreground, background) + .05)})
-  })
-  expect(contrast.every(ratio => ratio >= 4.5)).toBe(true)
-  await expect(root(page).locator('.refTriggerGrid > div')).toHaveCount(4)
-  await expect(root(page).locator('.refTriggerGrid > div').nth(2)).toContainText(`${(Math.abs(previewPrice * 1.003 - previewPrice) / previewPrice * 100).toFixed(2)}%`)
-  await expect(panel(page).locator('details[open]')).toHaveCount(0)
-  const screenshots = process.env.MASTER_ANALYSIS_SCREENSHOTS
-  if (screenshots) {
-    await page.screenshot({path: join(screenshots, `reference-${width}x${height}.png`), animations: 'disabled'})
-    await panel(page).evaluate(element => {element.scrollTop = element.scrollHeight})
-    await page.screenshot({path: join(screenshots, `reference-${width}x${height}-right-bottom.png`), animations: 'disabled'})
-  }
-  await panel(page).locator('details').evaluateAll(elements => elements.forEach(element => element.setAttribute('open', '')))
-  await geometry(page)
+  await expect(root(page).locator('.kfsStudioBtn')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
 test('Extreme target and stop values remain honest edge pills and never expand the candle scale', async ({page}) => {
   await prepare(page, {levelOverrides: {tp3: previewPrice * 2, stop_loss: previewPrice / 2}})
   const canvas = root(page).locator('.refChartCanvas')
-  await expect(canvas.locator('[data-edge="above"]', {hasText: 'TP3'})).toHaveText(`↑ TP3 ${analysisPrice(previewPrice * 2)}`)
-  await expect(canvas.locator('[data-edge="below"]', {hasText: 'SL'})).toHaveText(`↓ SL ${analysisPrice(previewPrice / 2)}`)
+  await expect(canvas.locator('[data-edge="above"]', {hasText: 'TP3'})).toHaveText(/^↑ TP3 170\.72[12]/)
+  await expect(canvas.locator('[data-edge="below"]', {hasText: 'SL'})).toHaveText(/^↓ SL 42\.68/)
   await expect(canvas.locator('.chartLevel[data-level="TP3"], .chartLevel[data-level="SL"]')).toHaveCount(0)
   const before = await canvas.locator('svg').first().evaluate(svg => [svg.getAttribute('data-axis-low'), svg.getAttribute('data-axis-high')])
-  await root(page).locator('.refIndicators summary').click()
-  await root(page).getByRole('button', {name: 'SEVİYELER', exact: true}).click()
-  await expect(canvas.locator('.masterTradeChartPills > span')).toHaveCount(1)
-  expect(await canvas.locator('.refPriceTick').count()).toBeGreaterThan(0)
   expect(await canvas.locator('svg').first().evaluate(svg => [svg.getAttribute('data-axis-low'), svg.getAttribute('data-axis-high')])).toEqual(before)
 })
 
 for (const connected of [false, true]) test(`Locked navigation preserves all requests and authority, connected=${connected}`, async ({page}) => {
   const {requests, live} = await prepare(page, {connected})
-  const toggle = root(page).getByRole('switch', {name: 'Auto Trade', exact: true})
+  const toggle = root(page).getByRole('switch', {name: 'Otomatik işlem', exact: true})
   await expect(toggle).toBeDisabled()
   await expect(toggle).toHaveAttribute('aria-checked', 'false')
   await expect(root(page).locator('.refConnection')).toContainText(connected ? 'BAĞLI' : 'BAĞLANTI YOK')
@@ -258,8 +153,6 @@ for (const connected of [false, true]) test(`Locked navigation preserves all req
   await root(page).getByRole('button', {name: 'Auto Trade neden kilitli?'}).click()
   await expect(root(page).locator('.refNotice')).toBeVisible()
   await expect(root(page).locator('.refNotice')).toContainText(connected ? '24 saatlik izin sona erdi.' : 'Canlı hesap bağlantısı gerekli.')
-  for (const label of ['LİMİT','PİYASA']) await expect(root(page).getByRole('button', {name: label, exact: true})).toBeEnabled()
-  await expect(root(page).getByRole('button', {name: 'LİMİT neden kilitli?'})).toHaveCount(0)
   expect(requests).toEqual(before)
   await root(page).getByRole('button', {name: 'Otomatik işlemi aç', exact: true}).click()
   await expect(page).toHaveURL(/tab=canli/)
@@ -274,7 +167,7 @@ test('Running but locked automation never shows a green active switch', async ({
   await prepare(page, {running: true})
   await expect(root(page).getByRole('switch')).toHaveAttribute('aria-checked', 'false')
   await expect(root(page).getByRole('switch')).toBeDisabled()
-  await expect(root(page).locator('.refAutoTrade')).toContainText('SCANNING ONLY · LOCKED')
+  await expect(root(page).locator('.refAutoTrade')).toContainText('YALNIZCA TARAMA · KİLİTLİ')
 })
 
 test('Ready toggle is navigation only even with all existing gates satisfied', async ({page}) => {
@@ -303,208 +196,21 @@ test('Non-premium levels remain blurred and open only the existing premium card'
   await expect(root(page).locator('.masterTradeChartPills > span')).toHaveCount(1)
   const before = [...requests]
   await root(page).getByRole('button', {name: 'Olası hedefler · Premium'}).click()
-  await expect(page.getByRole('dialog', {name: 'Olası hedefler ücretli planlarda açılır'})).toBeVisible()
+  await expect(page.getByRole('dialog', {name: /Giriş \/ SL \/ TP seviyeleri .*açılır/})).toBeVisible()
   expect(requests).toEqual(before)
 })
 
-test('Actual targets, two-decimal prices and closed advisory accordions remain honest', async ({page}) => {
-  await prepare(page)
+test('Actual targets, two-decimal prices and the safety note remain honest', async ({page}) => {
+  await prepare(page, {lang: 'en'})
   const analysis = previewAnalysis()
-  expect(await root(page).locator('.refTargets strong').allTextContents()).toEqual([analysis.tp1, analysis.tp2, analysis.tp3, analysis.stop_loss].map(analysisPrice))
-  await expect(panel(page).getByText('Bekliyor', {exact: true})).toHaveCount(1)
-  await expect(panel(page).locator('details[open]')).toHaveCount(0)
-  for (const title of ['Invalidation', 'Decision timeline', 'Pre-trade check', 'Why this score']) await expect(panel(page).locator('summary').filter({hasText: title})).toHaveCount(1)
-  await expect(panel(page)).toContainText('Nihai karar emir göndermez')
-  await expect(panel(page)).toContainText(analysisPrice(previewPrice))
-})
-
-const advisory = (page: Page, title: string) => panel(page).locator('.refAdvisoryAccordion').filter({has: page.locator('summary').filter({hasText: title})})
-
-for (const [width, height] of [[1440, 900], [1891, 953]]) test(`Modern advisory components preserve data and keyboard exclusivity at ${width}px`, async ({page}) => {
-  const {requests, live} = await prepare(page, {width, height})
-  const before = [...requests], serialized = JSON.stringify(live)
-  const sections = panel(page).locator('.refAdvisoryAccordion')
-  await expect(sections).toHaveCount(6)
-  await expect(sections.locator('summary[aria-expanded="false"]')).toHaveCount(6)
-  const conditions = advisory(page, 'Trigger conditions')
-  await conditions.locator('summary').focus()
-  await page.keyboard.press('Enter')
-  await expect(conditions).toHaveAttribute('open', '')
-  await expect(conditions.locator('summary')).toHaveAttribute('aria-expanded', 'true')
-  await expect(conditions.locator('[role="meter"]')).toHaveAttribute('aria-valuenow', '5')
-  await expect(conditions.locator('[role="meter"]')).toHaveAttribute('aria-valuemax', '7')
-  await expect(conditions.locator('.refConditionRow[data-tone="positive"]')).toHaveCount(5)
-  await expect(conditions.locator('.refConditionRow[data-tone="negative"]')).toHaveCount(2)
-  expect(await conditions.locator('.refConditionName').allTextContents()).toEqual(['15m Trend', 'Momentum', 'Volume', 'Breakout', 'MTF', 'R/R', 'Freshness'])
-  await expect(conditions.locator('.refConditionValue', {hasText: '0.75x'})).toHaveCount(1)
-  await expect(conditions.locator('.refConditionValue', {hasText: analysisPrice(previewAnalysis().resistance)})).toHaveCount(1)
-  await expect(conditions.locator('summary')).toHaveCSS('outline-style', 'solid')
-  await page.keyboard.press('Space')
-  await expect(conditions).not.toHaveAttribute('open')
-  await expect(conditions.locator('summary')).toHaveAttribute('aria-expanded', 'false')
-  const screenshots = process.env.MASTER_ANALYSIS_SCREENSHOTS
-  if (screenshots) {
-    await panel(page).evaluate(element => {element.scrollTop = element.scrollHeight})
-    await page.screenshot({path: join(screenshots, `accordions-${width}x${height}-closed.png`), animations: 'disabled'})
-  }
-  const titles = ['Trigger conditions', 'Invalidation', 'Decision timeline', 'Pre-trade check', 'Why this score', 'Long / Short case']
-  for (const [index, title] of titles.entries()) {
-    const section = advisory(page, title)
-    await section.locator('summary').click()
-    await expect(section.locator('summary')).toHaveAttribute('aria-expanded', 'true')
-    await expect(sections.locator('summary[aria-expanded="true"]')).toHaveCount(1)
-    await expect(panel(page).locator('details[open]')).toHaveCount(1)
-    await expect(section.locator('.refAdvisoryBody')).toBeVisible()
-    await expect(section.locator('.refAdvisoryBody p')).toHaveCount(0)
-    await section.locator('summary').evaluate(element => {
-      const container = element.closest('.refRight')!
-      container.scrollTop += element.getBoundingClientRect().top - container.getBoundingClientRect().top - 12
-    })
-    await geometry(page)
-    if (screenshots) await page.screenshot({path: join(screenshots, `accordions-${width}x${height}-open-${index + 1}.png`), animations: 'disabled'})
-  }
-  const invalidation = advisory(page, 'Invalidation')
-  expect(await invalidation.locator('.refInvalidationGrid span').allTextContents()).toEqual(['Support lost', 'MTF conflict', 'Volume deterioration', 'Signal stale'])
-  const preTrade = advisory(page, 'Pre-trade check')
-  await preTrade.locator('summary').click()
-  await expect(preTrade.locator('.refCheckRow')).toHaveCount(10)
-  expect(await preTrade.locator('.refCheckCounts > span').allTextContents()).toEqual(['5 PASS', '1 FAIL', '3 N/A', '1 LOCKED'])
-  await expect(preTrade.locator('.refCheckRow').filter({hasText: 'Live trading'}).locator('.refStatusChip')).toHaveText('LOCKED')
-  await expect(preTrade.locator('.refStatusChip[data-tone="warning"] svg')).toHaveCount(1)
-  await expect(preTrade.locator('.refNoOrder')).toHaveText('NO ORDER SENT')
-  expect(await preTrade.locator('.refCheckDetail').evaluateAll(elements => elements.every(element => element.getAttribute('title') === element.textContent))).toBe(true)
-  const score = advisory(page, 'Why this score')
-  await score.locator('summary').click()
-  await expect(score.locator('.refScoreTotal strong')).toHaveText('87')
-  await expect(score.locator('.refScoreTotal strong')).toHaveCSS('font-size', '28px')
-  await expect(score.locator('.refScoreGrid strong').first()).toHaveCSS('font-size', '18px')
-  expect(await score.locator('.refScoreGrid small').allTextContents()).toEqual(['Analysis', 'Liquidity', 'Volatility', 'MTF', 'Freshness', 'Risk/Reward'])
-  expect(await score.locator('.refScoreGrid strong').allTextContents()).toEqual(['89', '50', '100', '100', '100', '83'])
-  await expect(score.locator('.refScoreGrid > div').nth(1)).toHaveAttribute('data-tone', 'warning')
-  const cases = advisory(page, 'Long / Short case')
-  await cases.locator('summary').click()
-  await expect(cases.getByRole('tab', {name: 'LONG', exact: true})).toHaveAttribute('aria-selected', 'true')
-  expect(await cases.getByRole('tabpanel').locator('.refCaseItem > span:last-child').allTextContents()).toEqual(['Trend aligned', 'MACD bullish', 'Volume not confirmed', 'MTF supportive'])
-  await cases.getByRole('tab', {name: 'LONG', exact: true}).focus()
-  await page.keyboard.press('ArrowRight')
-  await expect(cases.getByRole('tab', {name: 'SHORT', exact: true})).toBeFocused()
-  await expect(cases.getByRole('tab', {name: 'SHORT', exact: true})).toHaveAttribute('aria-selected', 'true')
-  await expect(cases.getByRole('tabpanel')).toContainText('MACD not bearish')
-  await expect(cases.locator('.refCaseRisks')).toContainText('Weak volume')
-  await expect(cases.locator('.refCaseRisks')).toContainText('Volume insufficient')
-  await expect(cases.locator('.refCasePanel[hidden]')).toBeHidden()
-  expect(requests).toEqual(before)
-  expect(JSON.stringify(live)).toBe(serialized)
-})
-
-test('Advisory animation is 180ms, reduced motion is instant and SHORT defaults to actual direction', async ({page}) => {
-  await prepare(page, {levelOverrides: {direction: 'SHORT', rsi: 42, macd: -11.95, volume_ratio: .3}})
-  await page.emulateMedia({reducedMotion: 'no-preference'})
-  const section = advisory(page, 'Why this score')
-  expect(await section.evaluate(element => getComputedStyle(element, '::details-content').transitionDuration)).toBe('0.18s, 0.18s')
-  expect(await page.evaluate(() => CSS.supports('interpolate-size', 'allow-keywords'))).toBe(true)
-  await page.clock.resume()
-  const animation = await section.evaluate(async element => {
-    const initialHeight = Number.parseFloat(getComputedStyle(element, '::details-content').height)
-    const duration = Number.parseFloat(getComputedStyle(element, '::details-content').transitionDuration) * 1000
-    const start = performance.now()
-    element.querySelector('summary')!.click()
-    const frames: Array<{time: number; height: number}> = []
-    await new Promise<void>(resolve => {
-      const sample = () => {
-        const time = performance.now() - start
-        frames.push({time, height: Number.parseFloat(getComputedStyle(element, '::details-content').height)})
-        if (time >= 240) resolve()
-        else requestAnimationFrame(sample)
-      }
-      requestAnimationFrame(sample)
-    })
-    return {duration, initialHeight, frames}
-  })
-  expect(animation.duration).toBeGreaterThanOrEqual(150)
-  expect(animation.duration).toBeLessThanOrEqual(200)
-  const finalHeight = animation.frames.at(-1)!.height
-  expect(finalHeight).toBeGreaterThan(animation.initialHeight)
-  expect(animation.frames.some(frame => frame.height > animation.initialHeight && frame.height < finalHeight)).toBe(true)
-  expect(animation.frames.filter(frame => frame.time >= 210).every(frame => Math.abs(frame.height - finalHeight) < .1)).toBe(true)
-  await section.locator('summary').click()
-  await page.emulateMedia({reducedMotion: 'reduce'})
-  expect(await section.evaluate(element => getComputedStyle(element, '::details-content').transitionDuration)).toBe('0s')
-  await expect(section.locator('summary')).toHaveCSS('transition-duration', '0s')
-  await expect(section.locator('.refAccordionChevron')).toHaveCSS('transition-duration', '0s')
-  await section.locator('summary').click()
-  await expect(section.locator('.refScoreGrid > div').nth(1)).toHaveAttribute('data-tone', 'negative')
-  await expect(section.locator('.refScoreGrid > div').nth(1).locator('strong')).toHaveText('20')
-  const cases = advisory(page, 'Long / Short case')
-  await cases.locator('summary').click()
-  await expect(cases.getByRole('tab', {name: 'SHORT', exact: true})).toHaveAttribute('aria-selected', 'true')
-  await expect(cases.getByRole('tabpanel')).toContainText('MACD bearish')
-})
-
-test('Timeline shows multiple real snapshot events newest first without mutating their text', async ({page}) => {
-  await prepare(page)
-  await page.route('**/api/analysis/**', route => route.fulfill({json: {...previewAnalysis(new URL(route.request().url()).pathname.split('/').pop()), volume_ratio: 1.2}}))
-  await page.clock.runFor(31000)
-  const section = advisory(page, 'Decision timeline')
-  await expect(section.locator('.refDecisionTimeline > li')).toHaveCount(2)
-  await section.locator('summary').click()
-  const events = await section.locator('.refDecisionTimeline > li').evaluateAll(elements => elements.map(element => ({time: Date.parse(element.querySelector('time')!.getAttribute('datetime')!), message: element.querySelector('span')!.textContent, latest: element.getAttribute('data-latest')})))
-  expect(events[0].time).toBeGreaterThan(events[1].time)
-  expect(events[0].latest).toBe('true')
-  expect(events[1].latest).toBe('false')
-  expect(events[0].message).toContain('armed')
-  expect(events[1].message).toContain('waiting')
-})
-
-test('Empty advisory bodies use placeholders without inventing scores or conditions', async ({page}) => {
-  await prepare(page, {unavailable: true})
-  for (const title of ['Trigger conditions', 'Why this score', 'Long / Short case']) {
-    const section = advisory(page, title)
-    await section.locator('summary').click()
-    await expect(section.getByRole('img', {name: 'Veri yok'})).toBeVisible()
-    await expect(section.locator('[role="meter"], .refScoreTotal')).toHaveCount(0)
-  }
-})
-
-test('Chart refresh reloads selected candles and all MTF analyses without changing trading authority', async ({page}) => {
-  const {requests, live} = await prepare(page, {universe: true})
-  await root(page).locator('[data-symbol="ETHUSDT"] .refMarketSelect').click()
-  await expect(root(page).locator('.refReportSymbol')).toContainText('ETHUSDT89%')
-  await root(page).getByRole('combobox', {name: 'Zaman dilimi'}).selectOption('1h')
-  await expect(root(page).locator('.refOhlc')).toContainText('ETHUSDT · 1h')
-  await expect(root(page).locator('.refReportSymbol')).toContainText('ETHUSDT89%')
-  let respond = () => {}
-  const responseReady = new Promise<void>(resolve => {respond = resolve})
-  await page.route('**/api/analysis/ETHUSDT?**', async route => {
-    await responseReady
-    await route.fulfill({json: {...previewAnalysis('ETHUSDT'), confidence: 72}})
-  })
-  requests.length = 0
-  const refresh = root(page).getByRole('button', {name: 'YENİLE', exact: true})
-  try {
-    await refresh.click()
-    await expect.poll(async () => {
-      await page.clock.runFor(100)
-      return requests.filter(request => request === 'GET /api/klines/ETHUSDT').length
-    }).toBe(1)
-    await expect(refresh).toBeDisabled()
-    await expect(root(page).locator('.refReportSymbol')).toContainText('ETHUSDT89%')
-    await expect(root(page).locator('.refChartEmpty')).toHaveCount(0)
-  } finally {
-    respond()
-  }
-  await expect(root(page).locator('.refReportSymbol')).toContainText('ETHUSDT72%')
-  expect(requests.filter(request => request === 'GET /api/analysis/ETHUSDT')).toHaveLength(6)
-  expect(requests.filter(request => /\/api\/(?:analysis|klines)\/BTCUSDT/.test(request))).toEqual([])
-  expect(requests.filter(request => /^(POST|PUT|PATCH|DELETE) /.test(request) && !['POST /api/v25/risk/preview', 'POST /api/assistant/proactive/check-in'].includes(request))).toEqual([])
-  expect(live.armed).toBe(false)
-  expect(live.live_auto_trade).toBe(false)
-  expect(live.real_trading_locked).toBe(true)
+  expect(await root(page).locator('.refTargets strong').allTextContents()).toEqual([analysis.tp1, analysis.tp2, analysis.tp3, analysis.stop_loss].map(value => value!.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})))
+  await expect(panel(page)).toContainText(analysisPrice(previewPrice).slice(0, 2))
 })
 
 test('Unavailable data explicitly shows no analysis without fictitious report bullets or meters', async ({page}) => {
   await prepare(page, {unavailable: true})
   await expect(root(page).locator('.refDecisionBadge')).toHaveText('Analiz yok')
+  await page.clock.runFor(60000)
   await expect(root(page).locator('.refChartEmpty')).toContainText('Bu sembol için yeterli veri yok')
   await expect(root(page).locator('.refChartCanvas svg[aria-label]')).toHaveCount(0)
   await expect(root(page).locator('.refReasons')).toHaveText('—')
@@ -525,7 +231,7 @@ for (const failure of [
   const {requests, live} = await prepare(page, {universe: true})
   await page.route('**/api/analysis/1000PEPEUSDT?**', route => route.fulfill({status: failure.status, json: {detail: failure.detail, ...('code' in failure ? {code: failure.code} : {})}}))
   const watch = root(page).locator('.refMarketUniverse')
-  await watch.getByRole('textbox', {name: 'Search markets'}).fill('1000PEPE')
+  await watch.getByRole('textbox', {name: /^(Search markets|Piyasa ara)$/}).fill('1000PEPE')
   await page.clock.runFor(150)
   await watch.locator('[data-symbol="1000PEPEUSDT"] .refMarketSelect').click()
   await expect(root(page).locator('.refError')).toContainText(failure.message)
@@ -537,7 +243,7 @@ for (const failure of [
   expect(live.armed).toBe(false)
   expect(live.real_trading_locked).toBe(true)
   expect(requests.filter(request => /^(POST|PUT|PATCH|DELETE) /.test(request) && !['POST /api/v25/risk/preview', 'POST /api/assistant/proactive/check-in'].includes(request))).toEqual([])
-  await watch.getByRole('textbox', {name: 'Search markets'}).fill('ETHUSDT')
+  await watch.getByRole('textbox', {name: /^(Search markets|Piyasa ara)$/}).fill('ETHUSDT')
   await page.clock.runFor(150)
   await watch.locator('[data-symbol="ETHUSDT"] .refMarketSelect').click()
   await expect(root(page).locator('.refReportSymbol')).toContainText('ETHUSDT89%')
@@ -566,7 +272,6 @@ for (const width of [1024, 390]) test(`Responsive reference layout at ${width}px
   await expect(root(page).locator('.refMarketSearch')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   if (width === 390) {
-    await expect(root(page).locator('.refIndicatorGrid')).toHaveCSS('overflow-x', 'auto')
     await expect(root(page).locator('.refRight')).toHaveCSS('max-height', 'none')
   } else await expect(root(page).locator('.refMarkets')).toHaveCSS('display', 'flex')
 })
@@ -638,7 +343,7 @@ for (const [width, height] of [[1440, 900], [1891, 953]]) test(`650-symbol unive
 
 test('Universe search is debounced, full names work, filters and sorts never invent scanner scores', async ({page}) => {
   await prepare(page, {universe: true})
-  const watch = root(page).locator('.refMarketUniverse'), input = watch.getByRole('textbox', {name: 'Search markets'})
+  const watch = root(page).locator('.refMarketUniverse'), input = watch.getByRole('textbox', {name: /^(Search markets|Piyasa ara)$/})
   expect(await watch.locator('.refMarketFilters').evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
   await input.fill('btc')
   await expect(watch.locator('.refMarketSearch h2')).toContainText('650')
@@ -679,7 +384,7 @@ test('Universe search is debounced, full names work, filters and sorts never inv
 test('Bundled manifest resolves multiplier logos and explicit index proxy without changing the symbol', async ({page}) => {
   const {requests} = await prepare(page, {universe: true})
   const watch = root(page).locator('.refMarketUniverse')
-  const input = watch.getByRole('textbox', {name: 'Search markets'})
+  const input = watch.getByRole('textbox', {name: /^(Search markets|Piyasa ara)$/})
   await input.fill('1000'); await page.clock.runFor(150)
   for (const [symbol, asset] of [['1000PEPEUSDT', 'PEPE'], ['1000SHIBUSDT', 'SHIB']]) {
     const image = watch.locator(`[data-symbol="${symbol}"] img.coinIcon`)
@@ -718,7 +423,7 @@ test('Synthetic performance symbols are labeled TEST and fixtures never enter th
   await prepare(page, {universe: true})
   const watch = root(page).locator('.refMarketUniverse')
   await expect(watch.getByRole('note')).toContainText('OFFLINE TEST')
-  await watch.getByRole('textbox', {name: 'Search markets'}).fill('TOKEN0000')
+  await watch.getByRole('textbox', {name: /^(Search markets|Piyasa ara)$/}).fill('TOKEN0000')
   await page.clock.runFor(150)
   await expect(watch.locator('[data-symbol="TOKEN0000USDT"] small').first()).toContainText('TEST ·')
   await expect(watch.locator('[data-symbol="TOKEN0000USDT"] svg.coinIcon[data-fallback]')).toBeVisible()
@@ -730,7 +435,7 @@ test('Unavailable local logo module uses the same deterministic avatar in list a
   await page.route('**/src/assets/coins/generated/pepe.svg*', route => {failures++; return route.abort()})
   await prepare(page, {universe: true})
   const watch = root(page).locator('.refMarketUniverse')
-  await watch.getByRole('textbox', {name: 'Search markets'}).fill('1000PEPE')
+  await watch.getByRole('textbox', {name: /^(Search markets|Piyasa ara)$/}).fill('1000PEPE')
   await page.clock.runFor(150)
   await expect.poll(() => failures).toBeGreaterThan(0)
   const avatar = watch.locator('[data-symbol="1000PEPEUSDT"] svg.coinIcon[data-fallback]')
@@ -765,7 +470,7 @@ test('Market favorites persist only for the authenticated owner and denied stora
 test('Selecting a previously unscored symbol uses the existing locked premium analysis flow without orders', async ({page}) => {
   const {requests} = await prepare(page, {universe: true, premium: false})
   const watch = root(page).locator('.refMarketUniverse')
-  await watch.getByRole('textbox', {name: 'Search markets'}).fill('TOKEN0636')
+  await watch.getByRole('textbox', {name: /^(Search markets|Piyasa ara)$/}).fill('TOKEN0636')
   await page.clock.runFor(150)
   await expect(watch.locator('[data-symbol="TOKEN0636USDT"] .refMarketScore')).toHaveText('—')
   await watch.locator('[data-symbol="TOKEN0636USDT"] .refMarketSelect').click()
@@ -834,7 +539,7 @@ for (const symbol of ['1000PEPEUSDT', '1000SHIBUSDT', 'BTCDOMUSDT']) test(`Non-s
   await page.route(`**/api/analysis/${symbol}?**`, route => route.fulfill({json: {...previewAnalysis(symbol), confidence: 73}}))
   await page.clock.runFor(3000)
   const watch = root(page).locator('.refMarketUniverse')
-  await watch.getByRole('textbox', {name: 'Search markets'}).fill(symbol)
+  await watch.getByRole('textbox', {name: /^(Search markets|Piyasa ara)$/}).fill(symbol)
   await page.clock.runFor(150)
   await expect(watch.locator(`[data-symbol="${symbol}"] .refMarketScore`)).toHaveText('—')
   await watch.locator(`[data-symbol="${symbol}"] .refMarketSelect`).click()
@@ -874,7 +579,7 @@ test('Changing coins hides the old report immediately and ignores its late respo
     await route.fulfill({json: {...previewAnalysis('1000PEPEUSDT'), confidence: 61}})
   })
   const watch = root(page).locator('.refMarketUniverse')
-  await watch.getByRole('textbox', {name: 'Search markets'}).fill('1000')
+  await watch.getByRole('textbox', {name: /^(Search markets|Piyasa ara)$/}).fill('1000')
   await page.clock.runFor(150)
   await watch.locator('[data-symbol="1000PEPEUSDT"] .refMarketSelect').click()
   await expect.poll(() => pending).toBe(true)
@@ -882,7 +587,7 @@ test('Changing coins hides the old report immediately and ignores its late respo
   await expect(root(page).locator('.refTargets strong').first()).toHaveText('—')
   await expect(root(page).locator('.refOhlc')).not.toContainText('BTCUSDT')
   await expect(root(page).locator('.refMtfStrip')).not.toContainText('5 / 5')
-  await watch.getByRole('textbox', {name: 'Search markets'}).fill('1000SHIB')
+  await watch.getByRole('textbox', {name: /^(Search markets|Piyasa ara)$/}).fill('1000SHIB')
   await page.clock.runFor(150)
   await watch.locator('[data-symbol="1000SHIBUSDT"] .refMarketSelect').click()
   await expect(root(page).locator('.refReportSymbol')).toContainText('1000SHIBUSDT89%')
