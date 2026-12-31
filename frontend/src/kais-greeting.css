@@ -67,7 +67,7 @@
 .kaisGreetingArrow { background: rgba(16, 30, 25, .66); border-color: rgba(121, 220, 174, .28); }
 .kaisGreetingBrand { min-height: 26px; gap: 8px; color: #79dcae; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; }
 .kaisGreetingBrand > span { width: 7px; height: 7px; background: #3ddc84; box-shadow: 0 0 8px #3ddc84; }
-.kaisGreeting .kaisGreetingOpen { margin-top: 2px; padding-right: 6px; color: #eef3f1; font-size: 13.5px; line-height: 1.45; }
+.kaisGreeting .kaisGreetingOpen { margin-top: 10px; padding-right: 6px; color: #eef3f1; font-size: 13.5px; line-height: 1.45; }
 .kaisGreeting .kaisGreetingLink { display: inline-flex; align-items: center; min-height: 34px; margin-top: 10px; padding: 0 14px; border: 1px solid rgba(121, 220, 174, .45); border-radius: 999px; background: rgba(61, 220, 132, .14); color: #79dcae; font-size: 13px; font-weight: 700; transition: background .15s, transform .1s; }
 .kaisGreeting .kaisGreetingLink:hover { background: rgba(61, 220, 132, .24); }
 .kaisGreeting .kaisGreetingLink:active { transform: scale(.97); }
