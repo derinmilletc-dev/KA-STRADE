@@ -33,6 +33,7 @@ import '../../live-cockpit-mobile.css'
 import '../../live-cockpit-coach-mobile.css'
 import './lc-guide-sheet.css'
 import './launch-simple.css'
+import './quiet-cockpit.css'
 import './position-levels.css'
 import {sameConfirm} from './confirm-text'
 
