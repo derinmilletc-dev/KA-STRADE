@@ -653,7 +653,7 @@ export default function TestnetFirstApp() {
     const timer = window.setTimeout(preloadScreens, 1200)
     return () => window.clearTimeout(timer)
   }, [])
-  useKaisWorkspaceReaction(view, reactionArea, view !== 'master-trade' || !desktopHeader || Boolean(masterAssistantHost))
+  useKaisWorkspaceReaction(view, reactionArea, true)
 
   const updateConnectionState = (nextState:'checking'|'offline'|'online') => {
     setConnectionState(nextState)
