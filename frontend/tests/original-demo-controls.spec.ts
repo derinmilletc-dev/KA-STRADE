@@ -57,7 +57,7 @@ for (const root of ['http://127.0.0.1:4173']) {
     await expect(panel).toContainText('TP2 kapanışı yok')
     await expect(page.locator('.v21AutoRules')).toHaveCount(0)
     await expect(page.locator('.v21GateStrip')).toHaveCount(0)
-    await page.screenshot({path:`C:\\Users\\ahmtt\\.copilot\\session-state\\301a903d-273a-4d29-87b4-b58003522a5e\\files\\demo-original-mocked-${root.endsWith(':4173') ? 'compat' : 'root'}.png`,fullPage:true})
+    await page.screenshot({path:test.info().outputPath('demo-original-mocked.png'),fullPage:true})
     expect(fixture.mutations).toEqual([])
     expect(fixture.state.requests.filter(request => !request.startsWith('GET '))).toEqual([])
   })
