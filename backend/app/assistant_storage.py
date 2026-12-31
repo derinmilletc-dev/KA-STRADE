@@ -48,6 +48,8 @@ class AssistantStore:
         self.application = application
         self.path = path or DATA_DIR / "assistant_usage.sqlite3"
         self.schema_lock = asyncio.Lock()
+        # SQLite (yerel depo): yazma işlemleri süreç içinde sıraya girer; kilit bekleyen iş parçacıkları havuzu doldurmaz.
+        self.sqlite_write_lock = asyncio.Lock()
         self.initialized_pool: Any = None
         self.sqlite_initialized = False
         self.storage_kind: str | None = None
@@ -132,15 +134,16 @@ class AssistantStore:
                     await self.lock_month(transaction, month)
                     yield transaction
             else:
-                await transaction.execute("BEGIN IMMEDIATE")
-                try:
-                    await self.lock_month(transaction, month)
-                    yield transaction
-                except BaseException:
-                    await asyncio.to_thread(transaction.connection.rollback)
-                    raise
-                else:
-                    await asyncio.to_thread(transaction.connection.commit)
+                async with self.sqlite_write_lock:
+                    await transaction.execute("BEGIN IMMEDIATE")
+                    try:
+                        await self.lock_month(transaction, month)
+                        yield transaction
+                    except BaseException:
+                        await asyncio.to_thread(transaction.connection.rollback)
+                        raise
+                    else:
+                        await asyncio.to_thread(transaction.connection.commit)
 
     @staticmethod
     async def lock_month(transaction: CreditTransaction, month: str) -> None:
@@ -207,15 +210,16 @@ class AssistantStore:
                     await lock_user()
                     yield transaction
             else:
-                await transaction.execute("BEGIN IMMEDIATE")
-                try:
-                    await lock_user()
-                    yield transaction
-                except BaseException:
-                    await asyncio.to_thread(transaction.connection.rollback)
-                    raise
-                else:
-                    await asyncio.to_thread(transaction.connection.commit)
+                async with self.sqlite_write_lock:
+                    await transaction.execute("BEGIN IMMEDIATE")
+                    try:
+                        await lock_user()
+                        yield transaction
+                    except BaseException:
+                        await asyncio.to_thread(transaction.connection.rollback)
+                        raise
+                    else:
+                        await asyncio.to_thread(transaction.connection.commit)
 
 
 def month_key(now: float) -> str:

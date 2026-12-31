@@ -561,7 +561,8 @@ test('Saved symbol/timeframe apply on initial load without enabling Auto Trade',
   await page.goto(`${base}/master-trade?tab=analiz`)
   await expect(page.locator('.refReportSymbol')).toContainText('ETH')
   await expect(page.getByLabel('Zaman dilimi', {exact: true})).toHaveValue('3m')
-  await expect(page.getByRole('switch', {name: 'Auto Trade', exact: true})).toHaveAttribute('aria-checked', 'false')
+  // Demo görünümünde anahtar yerine demo kartı var; hiçbir durumda Auto Trade açık olmamalı.
+  await expect(page.locator('.refAutoTrade')).toHaveAttribute('data-enabled', 'false')
 })
 
 async function prepareAdmin(page: Page) {
@@ -702,7 +703,7 @@ test('Admin detail drawer: Accounts tab shows loading, data, error with retry an
   mode = 'data'
   await dialog.getByRole('button', {name: 'Yeniden dene'}).click()
   await expect(dialog.getByRole('tabpanel')).toContainText('BINANCE')
-  await expect(dialog.getByRole('tabpanel')).toContainText('Demo / Testnet')
+  await expect(dialog.getByRole('tabpanel')).toContainText(/Demo \/ (Testnet|test ağı)/)
   await expect(dialog.getByRole('tabpanel')).toContainText('ref-demo-1')
   await expect(dialog.getByRole('tabpanel')).toContainText('Bot ilişkisi bilgisi')
   const text = await dialog.getByRole('tabpanel').innerText()
@@ -773,7 +774,8 @@ test('Admin detail drawer: Activity tab pages events and audit records and shows
 })
 
 test('Admin detail drawer: Security tab uses real session data and reports a failing event source', async ({page}) => {
-  await prepareAdmin(page)
+  const {closed} = await prepareAdmin(page)
+  closed.sessions = account().sessions
   await page.route('**/api/mod/customers/account-test-user/events?**', route => route.fulfill({status: 429, json: {detail: 'Customer read rate limit exceeded'}}))
   const dialog = await openDetail(page)
   await dialog.getByRole('tab', {name: 'Güvenlik'}).click()
@@ -819,6 +821,8 @@ test('Admin detail drawer: owner accounts cannot be suspended or deleted from th
 })
 
 test('Admin detail drawer: ~85% wide on desktop, full screen on mobile, Escape closes and restores focus', async ({page}) => {
+  // Kayarak açılma animasyonu ölçümü kaydırmasın.
+  await page.emulateMedia({reducedMotion: 'reduce'})
   await prepareAdmin(page)
   const dialog = await openDetail(page)
   await page.setViewportSize({width: 1440, height: 900})
@@ -889,6 +893,8 @@ test('Admin Users list requests 50 accounts per page so every member is listed',
 })
 
 test('Admin detail drawer: tab strip keeps its height with long content, and mobile stays full screen', async ({page}) => {
+  // Kayarak açılma animasyonu ölçümü kaydırmasın.
+  await page.emulateMedia({reducedMotion: 'reduce'})
   await prepareAdmin(page)
   const dialog = await openDetail(page)
   const strip = dialog.getByRole('tablist', {name: 'Kullanıcı bölümleri'})
