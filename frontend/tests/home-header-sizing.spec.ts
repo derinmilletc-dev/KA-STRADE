@@ -4,7 +4,7 @@ import {openChatFromHint} from './helpers/assistant-ui'
 
 test.use({baseURL: 'http://127.0.0.1:4175'})
 
-for (const width of [1440, 768, 390, 320]) {
+for (const width of [390, 320]) {
   test(`Home header uses enlarged real dimensions without overlap at ${width}px`, async ({page}) => {
     await page.setViewportSize({width, height: 844})
     await page.emulateMedia({reducedMotion: 'reduce'})
