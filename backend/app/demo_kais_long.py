@@ -20,7 +20,7 @@ from typing import Any
 
 from . import binance_demo as demo
 from .execution_core import configured_min_confidence, system_ceilings
-from .market_universe import ranked_original_live_symbols
+from .market_universe import ranked_original_live_symbols, ranked_tradfi_symbols
 
 FLAG = "PROTREBOT_DEMO_KAIS_LONG_LIKE_LIVE"
 UNIVERSE_COUNT_ENV = "PROTREBOT_DEMO_KAIS_UNIVERSE_COUNT"
@@ -81,9 +81,12 @@ async def resolve_universe(client: Any, store: dict[str, Any]) -> list[str]:
         book = await client.public_get("/fapi/v1/ticker/bookTicker")
         counts: dict[str, Any] = {}
         ranked, eligible = ranked_original_live_symbols(info, tickers, book, now_ms=int(time.time() * 1000), diagnostics=counts)
-        universe = {"updated_day": today, "ranked_symbols": ranked, "eligible_count": eligible, "filter_counts": counts}
+        universe = {"updated_day": today, "ranked_symbols": ranked, "eligible_count": eligible, "filter_counts": counts,
+                    "tradfi_symbols": ranked_tradfi_symbols(info, tickers, book, now_ms=int(time.time() * 1000))}
         store["universe"] = universe
     symbols = list(universe["ranked_symbols"])[: universe_count()]
+    symbols += [symbol for symbol in universe.get("tradfi_symbols") or [] if symbol not in symbols]
+    symbols = symbols[:100]
     universe["selected_symbols"] = symbols
     return symbols
 

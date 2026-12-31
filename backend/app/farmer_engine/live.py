@@ -193,7 +193,7 @@ class LiveUniverse:
         state = self.application.state.v25_execution
         try:
             config = self.o2.settings(state)
-            shared = self.o2.selected_symbols(config)
+            shared = self.o2.selected_symbols(config, include_tradfi=False)
             if shared:
                 return list(shared[: self.count] if self.count else shared)
         except Exception:                                             # noqa: BLE001 — Original V2 kapalı/ayarsız: kendi evrenine geç
