@@ -26,6 +26,13 @@ async function setup(page:Page) {
   return fixture
 }
 
+// Original V2 kapalıyken Canlı İşlem adım listesi görünür; başlat düğmesi "Otomatik işlem" adımının içindedir.
+async function openAutoStep(page:Page) {
+  const step = page.locator('.liveWsCardHead').filter({has:page.locator('b',{hasText:'Otomatik işlem'})})
+  await expect(step).toBeVisible({timeout:30000})
+  if (await step.getAttribute('aria-expanded') !== 'true') await step.click()
+}
+
 test('LIVE history excludes DEMO data and close confirmation uses fresh per-plan PnL exactly once', async ({page}) => {
   const fixture = await setup(page)
   const plan = {id:'live-plan',symbol:'BTCUSDT',side:'BUY',status:'KORUMA AKTİF'}
@@ -66,6 +73,7 @@ for (const statusCode of [403,429,503]) test(`HTTP ${statusCode} account polling
   test.setTimeout(150000)
   const fixture = await setup(page)
   await page.goto('/master-trade?tab=canli', {waitUntil:'domcontentloaded'})
+  await openAutoStep(page)
   const start = page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'OTOMATİK İŞLEMİ BAŞLAT',exact:true})
   await expect(start).toBeEnabled()
   fixture.statusCode = statusCode
@@ -84,6 +92,7 @@ for (const statusCode of [403,429,503]) test(`HTTP ${statusCode} account polling
 test('server safety cancellation displays the Turkish reason and leaves start locked', async ({page}) => {
   const fixture = await setup(page)
   await page.goto('/master-trade?tab=canli', {waitUntil:'domcontentloaded'})
+  await openAutoStep(page)
   const start = page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'OTOMATİK İŞLEMİ BAŞLAT',exact:true})
   await expect(start).toBeEnabled()
   fixture.liveFields = {armed:false,real_trading_locked:true,emergency:{active:true,reason:'TRANSIENT_MARKET_DATA_FAILURE'},live_lock_reason:{code:'TRANSIENT_MARKET_DATA_FAILURE',message:'Piyasa verisi alınamadığı için ARM iptal edildi.',at:new Date().toISOString()}}
@@ -98,6 +107,7 @@ test('server safety cancellation displays the Turkish reason and leaves start lo
 test('short account rate limit keeps ARM checked but blocks start until verified recovery', async ({page}) => {
   const fixture = await setup(page)
   await page.goto('/master-trade?tab=canli', {waitUntil:'domcontentloaded'})
+  await openAutoStep(page)
   const start = page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'OTOMATİK İŞLEMİ BAŞLAT',exact:true})
   await expect(start).toBeEnabled()
   fixture.liveFields = {connected:false,readiness:{ready:false},account_rate_limit:{pending_verification:true,locked:false,message:'Binance hesap doğrulaması bekleniyor; ARM korunuyor, yeni girişler kapalı.'}}
@@ -118,6 +128,7 @@ test('short account rate limit keeps ARM checked but blocks start until verified
 test('cancelled live confirmation sends no request and double confirmation sends exactly one', async ({page}) => {
   const fixture = await setup(page)
   await page.goto('/master-trade?tab=canli', {waitUntil:'domcontentloaded'})
+  await openAutoStep(page)
   const start = page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'OTOMATİK İŞLEMİ BAŞLAT',exact:true})
   await expect(start).toBeEnabled()
   await start.click()
@@ -142,6 +153,7 @@ test('an accepted mutation with a failed status refresh is reported as unverifie
     await route.fulfill({json:{ok:true}})
   })
   await page.goto('/master-trade?tab=canli',{waitUntil:'domcontentloaded'})
+  await openAutoStep(page)
   await page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'OTOMATİK İŞLEMİ BAŞLAT',exact:true}).click()
   await page.locator('.liveConfirm input[type="checkbox"]').check()
   await page.locator('.liveConfirm').getByRole('button',{name:'EVET',exact:true}).click()
@@ -159,6 +171,7 @@ test('LIVE auto needs the understanding checkbox and sends no 2FA code', async (
     await route.fulfill({json:{ok:true}})
   })
   await page.goto('/master-trade?tab=canli',{waitUntil:'domcontentloaded'})
+  await openAutoStep(page)
   await page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'OTOMATİK İŞLEMİ BAŞLAT',exact:true}).click()
   await expect(page.locator('.liveConfirm').getByRole('button',{name:'EVET',exact:true})).toBeDisabled()
   await expect(page.locator('.liveConfirm input[type="password"]')).toHaveCount(0)
@@ -442,6 +455,7 @@ test('LIVE session recovery requires explicit confirmation and MFA without start
   await dialog.getByRole('button',{name:/^(CONFIRM|ONAYLA)$/}).click()
   await expect(page.getByTestId('live-status-unverified')).toHaveCount(0)
   await page.getByRole('tab',{name:'Canlı İşlem'}).click()
+  await openAutoStep(page)
   await expect(page.locator('.masterTradeLiveAssistantActions').getByRole('button',{name:'OTOMATİK İŞLEMİ BAŞLAT',exact:true})).toBeDisabled()
   expect(fixture.mutations).toEqual(['/api/v25/session/recover'])
 })

@@ -2780,7 +2780,11 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
         const url = new URL(window.location.href); url.searchParams.set('tab', 'pozisyonlar')
         window.history.pushState(window.history.state, '', url); window.dispatchEvent(new PopStateEvent('popstate')); window.scrollTo({top: 0})
       })}/>
-    return <PremiumWorkspace practice={demo && practice}><TrialLiveGate open={demo && practice}>{modeSwitch}{liveMode === 'manual' ? manualTerminal : cockpit}</TrialLiveGate></PremiumWorkspace>
+    // İzin güvenlik nedeniyle iptal edildiyse sebebi kokpitte de yazılır (Manuel ekranda zaten var).
+    const lockReason = statusVerified && !liveArmed && status?.live_lock_reason?.message
+      ? <div className="liveNotice error" role="alert" data-testid="live-arm-cancellation"><TriangleAlert aria-hidden="true"/><span>{status.live_lock_reason.message}</span></div>
+      : null
+    return <PremiumWorkspace practice={demo && practice}><TrialLiveGate open={demo && practice}>{modeSwitch}{liveMode === 'manual' ? manualTerminal : <>{lockReason}{cockpit}</>}</TrialLiveGate></PremiumWorkspace>
   }
   if (masterTrade) {
     const running = Boolean(status?.live_auto_trade)
