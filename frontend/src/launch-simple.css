@@ -63,3 +63,16 @@ html body #root#root .lcQsAgree{font-size:12px!important;color:#848e9c!important
 html body #root#root .lcQsCheck input{accent-color:#0ecb81!important}
 html body #root#root button.lcQsGo:not(:disabled){background:#0ecb81!important;color:#04140d!important}
 html body #root#root button.lcQsGo{min-height:52px!important;border-radius:12px!important}
+
+/* Üç soru: kayıp limiti, süre, kaldıraç */
+html body #root#root .lcQsLoss,html body #root#root .lcQsPick{display:grid!important;gap:9px!important;margin:6px 0 0!important}
+html body #root#root .lcQsLoss>span:first-child,html body #root#root .lcQsPick>span{font-size:14px!important;font-weight:600!important;color:#eaecef!important}
+html body #root#root .lcQsLoss small{font-size:12px!important;color:#848e9c!important}
+html body #root#root .lcQsMoney{display:flex!important;align-items:center!important;gap:8px!important;padding:0 14px!important;border:1px solid #2b3139!important;border-radius:12px!important;background:#11151a!important}
+html body #root#root .lcQsMoney i{font-style:normal!important;font-size:22px!important;color:#848e9c!important}
+html body #root#root .lcQsMoney input{flex:1!important;width:100%!important;min-width:0!important;min-height:56px!important;margin:0!important;padding:0!important;border:0!important;background:none!important;color:#eaecef!important;font:inherit!important;font-size:26px!important;font-weight:700!important;box-shadow:none!important}
+html body #root#root .lcQsPick .lcQsSeg button{min-height:44px!important;font-size:14px!important}
+html body #root#root .lcQsPick .lcQsSeg button[aria-pressed="true"]{background:#ecebe7!important;border-color:#ecebe7!important;color:#0b0e11!important}
+html body #root#root .lcQsAgree{margin:0!important;line-height:1.5!important}
+html body #root#root#root .lcQsMoney input:focus,html body #root#root#root .lcQsMoney input:focus-visible{outline:0!important;box-shadow:none!important;border:0!important}
+html body #root#root .lcQsMoney:focus-within{border-color:#0ecb81!important}

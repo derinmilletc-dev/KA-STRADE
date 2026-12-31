@@ -101,7 +101,7 @@ def _original_status(v21: dict[str, Any], wallet: float) -> dict[str, Any]:
         max_loss = min(wallet * risk_percent / 100, ceilings["max_loss_per_trade_usdt"])
         daily_limit = min(wallet * daily_percent / 100, ceilings["max_daily_loss_usdt"])
         max_margin = min(wallet * kais.MARGIN_MODE_PERCENTS[mode] / 100, ceilings["max_margin_per_trade_usdt"])
-        leverage = kais.LEVERAGE
+        leverage = kais.leverage_choice(auto)
     modes = kais.MARGIN_MODE_PERCENTS if like_live else {"guvenli": 100}
     return {
         "available": all(server_flags().values()),
@@ -300,6 +300,15 @@ async def _apply_risk(request: Request, body: Loose, wallet: float) -> None:
     data = body.model_dump()
     updates: dict[str, Any] = {}
     auto = v21_demo.state_for(request)["auto"]
+    usd = data.get("daily_loss_usdt")
+    if usd is not None and wallet > 0:
+        if not 5 <= _num(usd) <= wallet * 0.25 + 0.01:
+            raise HTTPException(422, f"Kayıp limiti 5 USDT ile bakiyenin %25'i ({wallet * 0.25:.2f} USDT) arasında olmalı.")
+        data["daily_loss_percent"] = _clamp(_num(usd) / wallet * 100, 1.0, 25.0)
+    if data.get("leverage") is not None:
+        if data["leverage"] not in (1, 2, 3, 4, 5):
+            raise HTTPException(422, "Kaldıraç 1x ile 5x arasında olmalı.")
+        auto["twin_leverage"] = int(data["leverage"])
     if data.get("risk_percent") is not None:
         auto["twin_risk_percent"] = _num(data["risk_percent"])
     if data.get("daily_loss_percent") is not None:

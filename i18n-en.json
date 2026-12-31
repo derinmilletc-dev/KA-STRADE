@@ -1,5 +1,13 @@
 {
  "e": {
+  "En fazla kaç dolar kaybedebilirsin?": "How many dollars can you lose at most?",
+  "Toplam kayıp limiti (USDT)": "Total loss limit (USDT)",
+  "Kayıp bu tutara gelince yeni işlem açılmaz.": "No new trades open once losses reach this amount.",
+  "Ne kadar çalışsın?": "How long should it run?",
+  "Demo hesap: gerçek para kullanılmaz.": "Demo account: no real money is used.",
+  "Başlat dediğinde bota bu süre için gerçek parayla emir izni verirsin. Hızlı piyasada kayıp limiti aşabilir.": "Pressing Start lets the bot trade real money for this duration. In fast markets the loss can exceed the limit.",
+  "Bakiye başlatmak için çok düşük.": "Balance is too low to start.",
+  "Bugünkü kayıp kilidi açık. Limiti yükselt ya da yarın dene.": "Today's loss lock is on. Raise the limit or try tomorrow.",
   "Kais Long’u başlat": "Start Kais Long",
   "İşlem başı en çok kayıp": "Maximum loss per trade",
   "Risk paketini seç, onay kutusunu işaretle ve başlat.": "Pick a risk plan, tick the box and start.",
@@ -12581,6 +12589,8 @@
   "Olası bir kayıpta emanet ettiğinden fazla paran riske girmesin diye. Hesap bakiyen emanet tutarını en çok %20 aşabilir. Aşarsa ekip yeni işlem açmaz; fazlasını çekebilirsin.": "So that no more of your money than you entrusted is exposed if there is a loss. Your account balance may exceed the entrusted amount by at most 20%. If it does, the team opens no new trades; you can withdraw the excess."
  },
  "p": [
+  ["Limit {#} ile {#} USDT arasında olmalı.", "The limit must be between {} and {} USDT."],
+  ["Bugün zaten {#} USDT kaybettin. Limiti bundan büyük yaz ya da yarın dene.", "You already lost {} USDT today. Enter a higher limit or try tomorrow."],
   ["Gerçek para, kayıp olabilir. İşlem izni ({#} saat), risk limitleri ve canlı emir iznini (ARM) onaylıyorum.", "Real money; you can lose it. I approve trading permission ({} hours), risk limits and live orders (ARM)."],
   ["Gerçek parayla işlem yapılmayacağını biliyorum. {#} saatlik demo oturumu ve emir iznini onaylıyorum.", "I know no real money is used. I approve a {}-hour demo session and order permission."],
   ["%{#} işlem riskinin yüksek olduğunu anladım.", "I understand {}% risk per trade is high."],

@@ -27,6 +27,18 @@ def daily_warning(percent: float) -> str:
     return "RED" if percent > 10 else "ORANGE" if percent > 5 else "NORMAL"
 
 
+# Kullanıcının seçebildiği kaldıraç aralığı. İşlem başı zarar bütçesi ve Stop kaldıraçtan bağımsız aynen uygulanır.
+MAX_USER_LEVERAGE = 5
+DEFAULT_LEVERAGE = 3
+
+
+def selected_leverage(config: Any) -> int:
+    value = config.get("leverage") if isinstance(config, dict) else None
+    if isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= MAX_USER_LEVERAGE:
+        return value
+    return DEFAULT_LEVERAGE
+
+
 class RiskChoice(BaseModel):
     model_config = ConfigDict(extra="forbid")
     risk_percent: float = Field(default=0.5, ge=0.5, le=15, allow_inf_nan=False, strict=True)
@@ -36,6 +48,9 @@ class RiskChoice(BaseModel):
     high_risk_confirmation: str = Field(default="", max_length=64, repr=False)
     warning_balance_usdt: float | None = Field(default=None, gt=0, allow_inf_nan=False, strict=True)
     expected_risk_revision: int = Field(default=0, ge=0, strict=True)
+    # Boş bırakılırsa kayıtlı değer korunur.
+    leverage: int | None = Field(default=None, ge=1, le=MAX_USER_LEVERAGE, strict=True)
+    daily_loss_usdt: float | None = Field(default=None, ge=5, allow_inf_nan=False, strict=True)
 
     @model_validator(mode="after")
     def validate_consent(self) -> RiskChoice:
@@ -96,9 +111,9 @@ def limits(state: dict[str, Any]) -> dict[str, Any] | None:
         "max_loss_per_trade_usdt": min(float(wallet) * float(config.get("risk_percent", 0.5)) / 100, ceilings["max_loss_per_trade_usdt"]),
         "daily_loss_limit_usdt": daily_limit_usdt(state, reference, config),
         "max_margin_usdt": min(float(wallet) * per_trade_pct / 100, ceilings["max_margin_per_trade_usdt"]),
-        "max_total_margin_usdt": min(float(wallet) * total_pct / 100, ceilings["max_total_exposure_usdt"] / original.ORIGINAL_LEVERAGE),
+        "max_total_margin_usdt": min(float(wallet) * total_pct / 100, ceilings["max_total_exposure_usdt"] / selected_leverage(config)),
         "min_margin_usdt": 5,
-        "leverage": original.ORIGINAL_LEVERAGE,
+        "leverage": selected_leverage(config),
         "system_ceilings": ceilings,
         # Salt bilgi: seçilen riskin gerçekte ulaşılabilir olup olmadığını ekranda göstermek için.
         "estimated_cost_pct": cost_pct,
@@ -182,19 +197,29 @@ async def save_choice(
         raise HTTPException(422, "Yüksek risk için gösterilen bakiye ve kayıp tahminini yeniden onaylayın.")
     if body.warning_balance_usdt is not None and abs(wallet - body.warning_balance_usdt) > 0.01:
         raise HTTPException(409, "Binance bakiyesi değişti; güncel kayıp tahminini inceleyip yeniden onaylayın.")
+    policy = state.get("policy")
+    if body.daily_loss_usdt is not None:
+        if body.daily_loss_usdt > wallet * 0.25 + 0.01:
+            raise HTTPException(422, f"Kayıp limiti en fazla bakiyenin %25'i olabilir ({wallet * 0.25:.2f} USDT).")
+        from .execution_core import sanitize_execution_policy
+        policy = sanitize_execution_policy(
+            {**(policy or {}), "daily_loss_limit": body.daily_loss_usdt}, preserve_empty_allowed_symbols=True,
+        )
+    policy_changed = body.daily_loss_usdt is not None and (state.get("policy") or {}).get("daily_loss_limit") != policy["daily_loss_limit"]
+    leverage = body.leverage if body.leverage is not None else selected_leverage(previous)
     candidate = {
         **previous, "owner_id": user["id"], "fingerprint": fingerprint,
         "risk_percent": body.risk_percent, "daily_loss_percent": body.daily_loss_percent,
         "risk_acknowledged": body.risk_acknowledged,
         "understood": body.understood,
         "high_risk_confirmed": body.high_risk_confirmation == HIGH_RISK_CONFIRMATION,
-        "warning_balance_usdt": wallet, "warning_version": WARNING_VERSION,
+        "warning_balance_usdt": wallet, "warning_version": WARNING_VERSION, "leverage": leverage,
     }
     changed = not previous or any(previous.get(key, default) != candidate[key] for key, default in (
         ("risk_percent", 0.5), ("daily_loss_percent", 5),
         ("risk_acknowledged", False), ("high_risk_confirmed", False),
         ("understood", False),
-    ))
+    )) or policy_changed or leverage != selected_leverage(previous)
     # Eski kayıtlarda risk_revision hiç yazılmamış olabilir: aynı değerler müşteri tarafından açıkça yeniden
     # onaylanınca (understood) ilk revizyon kaydedilir; yoksa onay ekranı hiç "tamam" olamaz.
     if not changed and not (body.understood and previous.get("risk_revision", 0) == 0):
@@ -215,14 +240,14 @@ async def save_choice(
         if isinstance(loss, bool) or not isinstance(loss, (int, float)) or not math.isfinite(loss) or loss < 0:
             logger.warning("ORIGINAL_RISK_DAILY_UNVERIFIED")
             raise HTTPException(423, "Günlük kayıp kaydı doğrulanamadı; risk ayarı değiştirilmedi.")
-        day["limit"] = daily_limit_usdt(state, day_wallet, {"daily_loss_percent": body.daily_loss_percent})
+        day["limit"] = daily_limit_usdt({**state, "policy": policy}, day_wallet, {"daily_loss_percent": body.daily_loss_percent})
         day["locked"] = bool(day.get("locked")) or loss >= day["limit"]
         candidate["daily"] = day
     pool = getattr(request.app.state, "db_pool", None)
     if pool is None:
         raise HTTPException(503, "Risk değişikliği ve onay kaydı için kalıcı veritabanı gerekli.")
     revision = live._advance_persistence_revision(state)
-    payload = live.sanitized_state({**state, "plans": copy.deepcopy(state["plans"]), "original_v2_live": candidate})
+    payload = live.sanitized_state({**state, **({"policy": policy} if policy_changed else {}), "plans": copy.deepcopy(state["plans"]), "original_v2_live": candidate})
     try:
         async with pool.acquire() as conn:
             async with conn.transaction():
@@ -248,9 +273,12 @@ async def save_choice(
     previous.pop("last_risk_adjustment", None)
     for key in (
         "owner_id", "fingerprint", "risk_percent", "daily_loss_percent", "risk_acknowledged",
-        "high_risk_confirmed", "understood", "warning_balance_usdt", "warning_version", "risk_revision", "risk_projection",
+        "high_risk_confirmed", "understood", "warning_balance_usdt", "warning_version", "risk_revision", "risk_projection", "leverage",
     ):
         previous[key] = candidate[key]
+    if policy_changed:
+        state["policy"] = policy
+        state["policy_ack_digest"] = None
     if day is not None and isinstance(previous.get("daily"), dict):
         previous["daily"].update(limit=day["limit"], locked=bool(previous["daily"].get("locked")) or day["locked"])
     state["original_v2_live"] = previous

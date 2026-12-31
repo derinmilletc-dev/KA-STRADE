@@ -754,6 +754,16 @@ async def daily_guard(client: Any, state: dict[str, Any], snapshot: dict[str, An
     start_ms = int(now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000)
     end_ms = int(now.timestamp() * 1000)
     config = settings(state)
+    day_start_ms = start_ms
+    session_start_ms = None
+    expires = config.get("session_expires_at_epoch")
+    if config.get("enabled") and isinstance(expires, (int, float)) and expires > now.timestamp():
+        try:
+            session_start_ms = int(datetime.fromisoformat(str(config.get("session_started_at"))).timestamp() * 1000)
+        except ValueError:
+            session_start_ms = None
+    if session_start_ms is not None and session_start_ms < day_start_ms:
+        start_ms = max(session_start_ms, day_start_ms - 24 * 3600 * 1000)
     wallet = float(snapshot["wallet_balance"])
     unrealized = float(snapshot["unrealized_pnl"])
     if not all(math.isfinite(value) for value in (wallet, unrealized)) or wallet <= 0:
@@ -770,7 +780,7 @@ async def daily_guard(client: Any, state: dict[str, Any], snapshot: dict[str, An
             break
     else:
         raise HTTPException(423, "Günlük hesap hareketleri eksik; yeni girişler kapalı.")
-    seen, total, pnl = set(), Decimal(0), Decimal(0)
+    seen, total, pnl, session_pnl = set(), Decimal(0), Decimal(0), Decimal(0)
     for row in rows:
         if (not isinstance(row, dict) or row.get("asset") != "USDT"
                 or not {"incomeType", "tranId", "time", "income"}.issubset(row)):
@@ -782,8 +792,13 @@ async def daily_guard(client: Any, state: dict[str, Any], snapshot: dict[str, An
         amount = Decimal(str(row["income"]))
         if not amount.is_finite():
             raise HTTPException(423, "Günlük hesap hareketi geçersiz.")
+        trade = row["incomeType"] not in {"TRANSFER", "INTERNAL_TRANSFER"}
+        if trade and session_start_ms is not None and int(row["time"]) >= session_start_ms:
+            session_pnl += amount
+        if int(row["time"]) < day_start_ms:
+            continue
         total += amount
-        if row["incomeType"] not in {"TRANSFER", "INTERNAL_TRANSFER"}:
+        if trade:
             pnl += amount
     day = now.date().isoformat()
     day_state = config.get("daily", {})
@@ -794,6 +809,8 @@ async def daily_guard(client: Any, state: dict[str, Any], snapshot: dict[str, An
         day_state = {"day": day, "opening_wallet": opening, "locked": False}
         config["daily"] = day_state
     limit = risk_settings.daily_limit_usdt(state, day_state["opening_wallet"], config)
+    if session_start_ms is not None and session_start_ms < day_start_ms:
+        pnl = min(pnl, session_pnl)
     loss = max(0, -float(pnl) - min(0, unrealized))
     # Gerçekleşmiş net zarar: gerçekleşen PnL + komisyon + fonlama (transferler hariç, yukarıda). Kapıda ayrıca kullanılır.
     # Limit kullanıcı tarafından YÜKSELTİLDİYSE (ve zarar yeni limitin altındaysa) bugünkü kilit açılır; yoksa kilit gün sonuna kadar kalır.
@@ -849,8 +866,10 @@ def execution_policy(state: dict[str, Any], snapshot: dict[str, Any]) -> dict[st
     ceilings = system_ceilings()
     # Dinamik değerler sistem tavanlarıyla sınırlanır; kırpma olursa sebebi plan/ekran bilgisinde görünür (bkz. risk_adjustment).
     result["max_margin_per_trade"] = min(wallet * per_trade_pct / 100, ceilings["max_margin_per_trade_usdt"])
-    result["max_total_exposure_usdt"] = min(wallet * total_pct / 100 * ORIGINAL_LEVERAGE, ceilings["max_total_exposure_usdt"])
-    result["max_total_margin_usdt"] = result["max_total_exposure_usdt"] / ORIGINAL_LEVERAGE
+    leverage = risk_settings.selected_leverage(config)
+    result["max_leverage"] = leverage
+    result["max_total_exposure_usdt"] = min(wallet * total_pct / 100 * leverage, ceilings["max_total_exposure_usdt"])
+    result["max_total_margin_usdt"] = result["max_total_exposure_usdt"] / leverage
     # Sahip kararı: canlı Original V2'de günlük işlem sayısı ve ardışık kayıp sınırı yok (0 = sınırsız).
     # Pozisyon, yön, maruziyet, günlük kayıp ve açık zarar kilitleri ile her işlemin stop-loss'u aynen çalışır.
     result["daily_trade_limit"] = 0
@@ -897,6 +916,7 @@ async def build_spec(client: Any, result: StrategyResult, state: dict[str, Any],
     policy = execution_policy(state, snapshot)
     entry, stop = Decimal(spec["entry_price"]), Decimal(spec["stop_loss"])
     budget = Decimal(str(policy["max_loss_per_trade"]))
+    leverage = int(policy["max_leverage"])
     rules = await live.live_symbol_rules(client, spec["symbol"], "MARKET")
     # TP1 girişe doğru %80'e çekilir ve plan kendi %70 oranını taşır; TP2/TP3 ve stop değişmez.
     spec["targets"] = scaled_targets(spec, rules["tick"])
@@ -905,7 +925,7 @@ async def build_spec(client: Any, result: StrategyResult, state: dict[str, Any],
     cost_per_unit = entry * Decimal(str(policy["fee_bps_per_side"] + policy["slippage_bps_per_side"])) * 2 / 10000
     # Tamamen dinamik: miktar yalnız seçilen risk bütçesi (bakiye x risk %) ve bakiye yüzdesi teminat tavanından gelir.
     risk_quantity = budget / (abs(entry - stop) + cost_per_unit)
-    margin_quantity = Decimal(str(policy["max_margin_per_trade"])) * ORIGINAL_LEVERAGE / entry
+    margin_quantity = Decimal(str(policy["max_margin_per_trade"])) * leverage / entry
     unrounded_quantity = min(risk_quantity, margin_quantity)
     quantity = live.floor_step(unrounded_quantity, rules["step"] * SPLIT_STEPS)
     size_metrics = original.minimum_order_parts(
@@ -928,7 +948,7 @@ async def build_spec(client: Any, result: StrategyResult, state: dict[str, Any],
         f"Toplam miktar, TP1 {percent_text(TP1_FRACTION)} ve kalan miktar Binance minimum miktar/notional şartını karşılıyor.",
         symbol=spec["symbol"],
     )
-    margin = float(quantity * entry / ORIGINAL_LEVERAGE)
+    margin = float(quantity * entry / leverage)
     if margin < 5:
         live.record_live_entry_check(
             check_results, "available_collateral", False,
@@ -967,7 +987,7 @@ async def build_spec(client: Any, result: StrategyResult, state: dict[str, Any],
         "Hesaplanan miktar Binance sembol üst sınırını aşmıyor.",
         symbol=spec["symbol"],
     )
-    spec.update(quantity=live.decimal_text(quantity), margin_usdt=margin, notional_usdt=float(quantity * entry),
+    spec.update(quantity=live.decimal_text(quantity), leverage=leverage, margin_usdt=margin, notional_usdt=float(quantity * entry),
                 step=rules["step"], min_qty=rules["min_qty"], min_notional=rules["min_notional"],
                 estimated_stop_loss_usdt=float(quantity * (abs(entry - stop) + cost_per_unit)),
                 original_risk_budget=float(budget), initial_stop_loss=spec["stop_loss"],
@@ -996,7 +1016,7 @@ async def build_spec(client: Any, result: StrategyResult, state: dict[str, Any],
         open_margin_now, _ = open_position_totals(state)
         adjustment["breakdown"] = risk_capacity.trade_risk_breakdown(
             wallet=wallet, selected_percent=selected_percent, budget_loss=float(budget),
-            entry=entry, stop=stop, cost_per_unit=cost_per_unit, leverage=ORIGINAL_LEVERAGE,
+            entry=entry, stop=stop, cost_per_unit=cost_per_unit, leverage=leverage,
             margin_cap_usdt=float(policy["max_margin_per_trade"]),
             total_margin_room_usdt=float(policy["max_total_margin_usdt"]) - open_margin_now,
             available_balance=snapshot.get("available_balance"),
@@ -1017,7 +1037,7 @@ async def build_spec(client: Any, result: StrategyResult, state: dict[str, Any],
     )
     if not loss_budget_passed:
         raise live.LiveExchangeError("Original V2 stop kaybı işlem başı risk bütçesini aşıyor.", http_status=423, check_key="risk_budget")
-    if notional > policy["max_margin_per_trade"] * ORIGINAL_LEVERAGE + 1e-8:
+    if notional > policy["max_margin_per_trade"] * leverage + 1e-8:
         live.record_live_entry_check(
             check_results, "risk_budget", False,
             "Original V2 pozisyon büyüklüğü işlem başı marjin sınırını aşıyor.",
@@ -1201,7 +1221,7 @@ async def audit_fill(state: dict[str, Any], plan: dict[str, Any], position: dict
         cost_bps = Decimal(str(plan["original_cost_bps"]))
         leverage = Decimal(str(plan["leverage"]))
         if not all(value.is_finite() for value in (entry, quantity, stop, budget, cost_bps, leverage)) \
-                or min(entry, quantity, stop, budget) <= 0 or leverage != 3 or cost_bps < 0:
+                or min(entry, quantity, stop, budget) <= 0 or leverage not in range(1, risk_settings.MAX_USER_LEVERAGE + 1) or cost_bps < 0:
             raise ValueError("Invalid fill evidence")
         stop_percent = abs(entry - stop) / entry * 100
         risk = quantity * (abs(entry - stop) + entry * cost_bps / 10000)
@@ -1609,7 +1629,7 @@ async def cycle(application: Any, credentials: tuple[str, str] | None) -> None:
                         continue
                 body = live.LiveOrderRequest(
                     symbol=candidate["symbol"], direction=signal["direction"], margin_usdt=preview["margin_usdt"],
-                    leverage=3, stop_loss=signal["stop_loss"], tp1=signal["tp1"], tp2=signal["tp2"], tp3=signal["tp3"],
+                    leverage=preview.get("leverage", risk_settings.DEFAULT_LEVERAGE), stop_loss=signal["stop_loss"], tp1=signal["tp1"], tp2=signal["tp2"], tp3=signal["tp3"],
                     intent_id=f"original-live-{config['owner_id']}-{at}-{candidate['symbol']}",
                 )
                 await live.execute_live_order(

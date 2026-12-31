@@ -221,7 +221,7 @@ async def _build_spec_like_live(client: demo.BinanceDemoClient, result: Strategy
     policy = kais_like.execution_policy(snapshot, strategy.fixed_profile()["execution_policy"], context["state"].get("auto"))
     rules = await demo.symbol_rules(client, spec["symbol"])
     open_margin, open_risk = kais_like.open_plan_totals(context["demo_state"])
-    realized = float(daily_metrics(context["state"], context["demo_state"])["realized_pnl"])
+    realized = session_realized_pnl(context["state"], float(daily_metrics(context["state"], context["demo_state"])["realized_pnl"]))
     return kais_like.size_spec(
         spec, policy=policy, rules=rules, open_margin=open_margin, open_risk=open_risk,
         realized_pnl=realized, minimum_parts=minimum_order_parts,
@@ -403,6 +403,28 @@ def live_minimum_order_assessment(
         f"kalan {parts['remaining_notional_usdt']} USDT ({parts['remaining_quantity']}); "
         f"Binance minimumu {parts['min_notional_usdt']} USDT ve {parts['min_qty']} miktar."
     )}
+
+
+def expected_leverage(state: dict[str, Any]) -> int:
+    return kais_like.leverage_choice(state.get("auto")) if kais_like.active() is not None else 3
+
+
+def session_realized_pnl(state: dict[str, Any], today_pnl: float) -> float:
+    """Oturum UTC gece yarısını geçtiyse kayıp limiti oturumun toplamına da uygulanır (yalnız sıkılaştırır)."""
+    auto = state.get("auto") or {}
+    until, hours = float(auto.get("twin_session_until") or 0), int(auto.get("twin_session_hours") or 0)
+    now = datetime.now(timezone.utc)
+    if not hours or until <= now.timestamp():
+        return today_pnl
+    start = datetime.fromtimestamp(until - hours * 3600, timezone.utc)
+    if start.date() == now.date():
+        return today_pnl
+    session = sum(
+        float(row["realized_pnl"]) for row in state.get("journal", [])
+        if row.get("strategy_id") == strategy.STRATEGY_ID and row.get("kind") == "FILL"
+        and row.get("verified_realized") and str(row.get("created_at", "")) >= start.isoformat()
+    )
+    return min(today_pnl, session)
 
 
 def daily_metrics(state: dict[str, Any], demo_state: dict[str, Any]) -> dict[str, Any]:
@@ -1135,7 +1157,7 @@ async def _live_like_cycle(
             signal = result.legacy["analysis"]
             body = demo.DemoOrderRequest(
                 symbol=candidate["symbol"], direction=signal["direction"], order_type="MARKET",
-                margin_usdt=float(kais_like.MIN_MARGIN_USDT), leverage=kais_like.LEVERAGE,
+                margin_usdt=float(kais_like.MIN_MARGIN_USDT), leverage=kais_like.leverage_choice(state.get("auto")),
                 stop_loss=signal["stop_loss"], tp1=signal["tp1"], tp2=signal["tp2"], tp3=signal["tp3"],
             )
             try:

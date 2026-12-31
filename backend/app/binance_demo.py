@@ -4781,7 +4781,8 @@ async def execute_demo_order(
             original_execution.fail("CANONICAL_ENTRY_NOT_ELIGIBLE")
         if (
             body.symbol != strategy_result.signal.symbol or body.direction != signal["direction"]
-            or body.order_type != "MARKET" or body.leverage != 3
+            or body.order_type != "MARKET"
+            or body.leverage != original_execution.expected_leverage(resolved_v21_state)
             or [body.stop_loss, body.tp1, body.tp2, body.tp3]
             != [signal[key] for key in ("stop_loss", "tp1", "tp2", "tp3")]
         ):

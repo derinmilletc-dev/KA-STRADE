@@ -200,9 +200,6 @@ const launch = async (page: Page) => {
   await page.getByTestId('launch-open').click()
   await expect(page.getByTestId('launch-wizard')).toBeVisible()
 }
-// Tek ekran: onay kutusu işaretlenince Başlat açılır; işaretlemek sunucuya istek göndermez.
-const agree = async (page: Page) => { await page.getByTestId('launch-agree').check() }
-const openAdvanced = async (page: Page) => { await page.getByTestId('launch-advanced').locator('summary').click() }
 const openConnection = async (page: Page, editSaved = true) => {
   await page.getByRole('tab', {name: 'Bağlantı', exact: true}).click()
   const card = page.locator('.liveWsConnect')
@@ -319,45 +316,34 @@ test('rejected fill approval shows the error and keeps the lock', async ({page})
   expect(writePaths(writes)).toEqual(['/api/v25/original-v2/fill-lock/approve'])
 })
 
-for (const percent of [1, 3, 10]) test(`risk ${percent} percent has its exact approval gate and sends nothing before launch`, async ({page}) => {
+test('launch asks only for loss limit, duration and leverage and sends nothing before Start', async ({page}) => {
   const writes = await fixture(page)
   await launch(page)
-  // %1 ve %10 hazır paketlerdir; %3 kaydırıcıdan seçilir.
   const panel = page.getByTestId('launch-wizard')
-  if (percent === 3) {
-    await openAdvanced(page)
-    await page.getByTestId('launch-risk-range').fill('6')
-    await expect(page.getByTestId('launch-risk-range')).toHaveAttribute('aria-valuetext', '%3')
-  } else await panel.getByRole('radio', {name: percent === 1 ? /Dengeli/ : /Agresif/}).click()
-  const consent = page.getByTestId('launch-agree')
-  if (percent > 5) {
-    await expect(consent).toBeDisabled()
-    const phrase = panel.getByLabel(/YÜKSEK RİSKİ KABUL EDİYORUM/)
-    await phrase.fill('YANLIŞ')
-    await expect(consent).toBeDisabled()
-    await phrase.fill('YÜKSEK RİSKİ KABUL EDİYORUM')
-    if (await consent.isDisabled()) { await openAdvanced(page); await page.getByTestId('launch-daily-own').fill('25') }
-  } else if (percent > 2) {
-    await expect(consent).toBeDisabled()
-    await panel.getByRole('checkbox', {name: /yüksek olduğunu anladım/}).check()
+  await expect(panel.getByRole('textbox')).toHaveCount(1)
+  await expect(panel.getByRole('checkbox')).toHaveCount(0)
+  await expect(page.getByTestId('launch-run')).toBeEnabled()
+  for (const bad of ['', '4', '999999', 'abc']) {
+    await page.getByTestId('launch-loss').fill(bad)
+    await expect(page.getByTestId('launch-run')).toBeDisabled()
+    await expect(page.getByTestId('launch-blocker')).toContainText('USDT arasında olmalı')
   }
-  await expect(consent).toBeEnabled()
-  await expect(page.getByTestId('launch-run')).toBeDisabled()
   expect(writes).toEqual([])
 })
 
-test('full setup launch saves risk, consent, policy and ARM before Original start, only after the consent box', async ({page}) => {
+test('full setup launch saves limit and leverage, consent, policy and ARM before Original start', async ({page}) => {
   const writes = await fixture(page, {armed: false, consentActive: false, policyAcknowledged: false})
   await launch(page)
-  const run = page.getByTestId('launch-run')
-  await expect(run).toBeDisabled()
+  await page.getByTestId('launch-loss').fill('100')
+  await page.getByTestId('launch-leverage').getByRole('button', {name: '5x'}).click()
   expect(writes).toEqual([])
-  await agree(page)
-  await run.click()
+  await page.getByTestId('launch-run').click()
   await expect.poll(() => writePaths(writes), {timeout: 20000}).toEqual([
     '/api/v25/original-v2/risk-settings', '/api/v25/consent',
     '/api/v25/policy/acknowledge', '/api/v25/arm', '/api/v25/original-v2/start',
   ])
+  expect(writes[0].body).toMatchObject({daily_loss_usdt: 100, daily_loss_percent: 10, leverage: 5, high_risk_confirmation: '', risk_acknowledged: false})
+  expect((writes[0].body as {risk_percent: number}).risk_percent).toBeLessThanOrEqual(2)
   for (const write of writes) {
     expect(write.body).toMatchObject({understood: true})
     expect(write.body).not.toHaveProperty('totp_code')
@@ -367,8 +353,7 @@ test('full setup launch saves risk, consent, policy and ARM before Original star
 for (const hours of [1, 4, 12, 24]) test(`the selected ${hours} hour session is what Original start receives`, async ({page}) => {
   const writes = await fixture(page)
   await launch(page)
-  await page.getByTestId('launch-hours').selectOption(String(hours))
-  await agree(page)
+  await page.getByTestId('launch-hours').getByRole('button', {name: `${hours} saat`, exact: true}).click()
   await page.getByTestId('launch-run').click()
   await expect.poll(() => writePaths(writes), {timeout: 20000}).toContain('/api/v25/original-v2/start')
   expect(writes.find(write => write.path.endsWith('/start'))!.body).toMatchObject({session_hours: hours, understood: true})
@@ -377,7 +362,6 @@ for (const hours of [1, 4, 12, 24]) test(`the selected ${hours} hour session is 
 test('a failed risk save stops the launch: no consent, ARM or start follows', async ({page}) => {
   const writes = await fixture(page, {rejectRiskSave: true, armed: false, consentActive: false, policyAcknowledged: false})
   await launch(page)
-  await agree(page)
   await page.getByTestId('launch-run').click()
   await expect(page.getByTestId('launch-wizard')).toContainText('eski ayarlar korundu')
   expect(writePaths(writes)).toEqual(['/api/v25/original-v2/risk-settings'])
