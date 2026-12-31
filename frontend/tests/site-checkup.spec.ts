@@ -45,10 +45,10 @@ for (const path of ['/billing', '/pricing', '/master-trade']) {
     const mutations = state.requests.filter(request => !request.startsWith('GET '))
     await page.locator('.homeBackButton').click()
     await expect(page).toHaveURL(`${root}/`)
-    await expect(page.locator('.v26DashboardChoices')).toBeVisible()
+    await expect(page.locator('.mobileHome')).toBeVisible()
     expect(state.requests.filter(request => !request.startsWith('GET '))).toEqual(mutations)
     await page.reload()
-    await expect(page.locator('.v26DashboardChoices')).toBeVisible()
+    await expect(page.locator('.mobileHome')).toBeVisible()
   })
 }
 
@@ -145,7 +145,7 @@ for (const workspace of workspaces) {
     await expect(page.locator(workspace.selector)).toBeVisible()
     await expect(page.locator('.ktPageLoader')).toHaveCount(0)
     await page.locator('.homeBackButton').click()
-    await expect(page.locator('.v26DashboardChoices')).toBeVisible()
+    await expect(page.locator('.mobileHome')).toBeVisible()
     expect(errors).toEqual([])
     expect(state.requests.filter(request => !request.startsWith('GET '))).toEqual([])
   })

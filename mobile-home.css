@@ -124,18 +124,18 @@ html body #root main.v26App .mhOppEmpty small { color: var(--mh-mut); }
 }
 
 /* Telefonda ana sayfada da alt menü görünür (orta menü kaldırıldı); sayfa alt menüye kadar dolar. */
-@media (max-width: 700px) {
+@media all {
   html body #root > main.v26App.homeRoute.homeRoute.mobileHomeRoute { --mobile-bottom-nav-height: 59px !important; padding-bottom: 0 !important; }
   html body #root > main.v26App.homeRoute.homeRoute.mobileHomeRoute > .v26MobileBottomNav.v26MobileBottomNav { display: grid !important; }
 }
-@media (max-width: 700px) {
+@media all {
   html body #root > main.v26App.homeRoute.homeRoute.mobileHomeRoute > .v26Header .v26Refresh { display: none !important; }
 }
 
 
 /* Telefon üst menü: kalın siyah zemin yerine ince, yarı saydam, hafif bulanık bar.
    Logo, ikonlar ve düğmelerin kendisi değişmez; yalnız barın yüksekliği ve zemini. */
-@media (max-width: 700px) {
+@media all {
   html body #root > main.v26App > .v26Header.v26HomeHeader.v26HomeHeader {
     min-height: 0 !important;
     padding-top: calc(env(safe-area-inset-top, 0px) + 2px) !important;
@@ -160,7 +160,7 @@ html body #root main.v26App .mhOppEmpty small { color: var(--mh-mut); }
 
 /* Yalnız telefon ana sayfası: üst menü ayrı bir şerit olmasın, sayfanın zemin rengiyle bütünleşsin.
    Diğer sayfaların (İşlem, Analist, Master, Menü) üst menüsü değişmez. */
-@media (max-width: 700px) {
+@media all {
   html body #root > main.v26App.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute > .v26Header.v26HomeHeader.v26HomeHeader {
     background: #080b0d !important;
     background-image: none !important;
@@ -172,14 +172,14 @@ html body #root main.v26App .mhOppEmpty small { color: var(--mh-mut); }
 }
 
 /* Telefon üst menü: logo görselinin solundaki saydam boşluk (görsel genişliğinin %20,1'i + contain boşluğu) kadar sola kaydır; görünen logo sayfa kenar boşluğuyla (14px) hizalanır. */
-@media (max-width: 700px) {
+@media all {
   html body #root > main.v26App > .v26Header.v26HomeHeader > .v26Brand > .v26BrandLogo {
     transform: translateX(calc(-0.5 * (100% - min(100%, 234.6px)) - 0.201 * min(100%, 234.6px) + 14px)) !important;
   }
 }
 
 /* Telefon üst menü: bildirim butonu biraz sağa (profil ikonuna yaklaşır). */
-@media (max-width: 700px) {
+@media all {
   html body #root > main.v26App > .v26Header.v26HomeHeader .v26Notifications {
     /* transform kullanma: transform, içindeki fixed bildirim panelini 36px'lik kutuya hapsedip dar şerit yapıyordu. */
     position: relative;
@@ -189,7 +189,7 @@ html body #root main.v26App .mhOppEmpty small { color: var(--mh-mut); }
 
 /* Yalnız telefon ana sayfası: üst menü yatay/dikey denge.
    Sağ kenar boşluğu logonun sol boşluğuyla eşitlenir (~14,7px); logo, bildirim ve profil aynı dikey eksende durur. */
-@media (max-width: 700px) {
+@media all {
   html body #root > main.v26App.mobileHomeRoute > .v26Header.v26HomeHeader .v26HeaderActions {
     padding-right: 2.2px !important;
   }
@@ -213,7 +213,7 @@ html body #root main.v26App .mobileHome .mhSkelPlan i.big { width: 38px; height:
 @media (prefers-reduced-motion: reduce) { html body #root main.v26App .mobileHome .mhSkel i { animation: none; } }
 
 /* Telefon: ana sayfa dışındaki sayfalarda logo sol kenara yapışıyordu; sayfa kenar boşluğuna (14px) hizalanır. */
-@media (max-width: 700px) {
+@media all {
   html body #root > main.v26App.workspaceRoute > .v26Header.v26HomeHeader .v26BrandLogo {
     translate: 11px 0 !important;
   }
@@ -222,7 +222,7 @@ html body #root main.v26App .mobileHome .mhSkelPlan i.big { width: 38px; height:
 /* Telefon ana sayfa: logo, bildirim ve profil bulanık görünmesin.
    Küsuratlı kaydırma (transform) ve küsuratlı yükseklik görseli ara pikselde çizip yumuşatıyordu; değerler tam piksele yuvarlanır.
    round() desteklenmeyen tarayıcıda yukarıdaki (yuvarlanmamış) değer geçerli kalır. */
-@media (max-width: 700px) {
+@media all {
   html body #root > main.v26App > .v26Header.v26HomeHeader.v26HomeHeader > .v26Brand > .v26BrandLogo {
     transform: translateX(round(nearest, calc(-0.5 * (100% - min(100%, 234.6px)) - 0.201 * min(100%, 234.6px) + 14px), 1px)) !important;
   }

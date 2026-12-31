@@ -49,7 +49,7 @@ test('Session timeout preserves only public metadata and supports a verified ret
   expect(await page.evaluate(key => sessionStorage.getItem(key),sessionKey)).toBe('cookie-session:assistant-member')
   stalled = false
   await page.getByRole('button',{name:'Oturumu yeniden kontrol et',exact:true}).click()
-  await expect(page.locator('.v26DashboardChoices')).toBeVisible()
+  await expect(page.locator('.mobileHome')).toBeVisible()
   expect(state.requests.filter(request => /order|auto\/start|arm/.test(request))).toEqual([])
 })
 
@@ -85,7 +85,7 @@ for (const failure of ['timeout','503','401'] as const) {
       }
     })
     await page.goto(root)
-    await expect(page.locator('.v26DashboardChoices')).toBeVisible()
+    await expect(page.locator('.mobileHome')).toBeVisible()
     await page.clock.fastForward(45001)
     await expect.poll(() => attempts).toBe(2)
     if (failure === 'timeout') await page.clock.fastForward(15001)
@@ -94,7 +94,7 @@ for (const failure of ['timeout','503','401'] as const) {
       await expect(page.locator('.v26App')).toHaveCount(0)
       expect(await page.evaluate(key => sessionStorage.getItem(key),sessionKey)).toBeNull()
     } else {
-      await expect(page.locator('.v26DashboardChoices')).toBeVisible()
+      await expect(page.locator('.mobileHome')).toBeVisible()
       expect(await page.evaluate(key => sessionStorage.getItem(key),sessionKey)).toBe('cookie-session:assistant-member')
     }
     expect(state.requests.filter(request => /order|auto\/start|arm/.test(request))).toEqual([])
@@ -113,7 +113,7 @@ for (const role of ['CUSTOMER','OWNER'] as const) {
         : {status:401,json:{detail:'Offline expired session'}})
     })
     await page.goto(root)
-    if (role === 'OWNER') await expect(page.locator('.v26DashboardChoices')).toBeVisible()
+    if (role === 'OWNER') await expect(page.locator('.mobileHome')).toBeVisible()
     else {
       await expect(page.locator('.authMaintenance')).toBeVisible()
       await expect(page.locator('.v26App')).toHaveCount(0)
@@ -154,7 +154,7 @@ test('A stalled Live screen chunk reaches safe recovery without account or order
   await page.clock.install()
   await page.route(/\/assets\/LiveTradingPanel-[^/]+\.js$/, () => {})
   await page.goto(root)
-  await expect(page.locator('.v26DashboardChoices')).toBeVisible()
+  await expect(page.locator('.mobileHome')).toBeVisible()
   await page.locator('.v26DashboardChoices button').filter({has:page.locator('b',{hasText:/^CANLI$/})}).click()
   await expect(page.locator('.ktPageLoader')).toBeVisible()
   await page.clock.fastForward(15001)

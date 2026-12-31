@@ -1,0 +1,61 @@
+/* Bilgisayar ve tablet: telefonla aynı ana sayfa ve aynı alt menü, geniş ekrana göre yerleşik. */
+@media (min-width: 701px) {
+  html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav {
+    position: fixed !important; left: 50% !important; right: auto !important; bottom: 16px !important; z-index: 60;
+    display: grid !important; grid-template-columns: repeat(5, 1fr) !important; align-items: center;
+    width: min(520px, calc(100% - 32px)) !important; margin: 0 !important; padding: 6px !important; transform: translateX(-50%) !important;
+    border: 1px solid #1e2529 !important; border-radius: 18px !important; background: #111619 !important; box-shadow: 0 14px 40px rgba(0,0,0,.5) !important;
+  }
+  html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav > button {
+    display: grid !important; justify-items: center; gap: 3px !important; min-height: 48px !important; padding: 4px 0 !important;
+    border: 0 !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important; color: #a1aaa9 !important; cursor: pointer;
+  }
+  html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav > button:hover { background: rgba(255,255,255,.05) !important; }
+  html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav > button.active { color: #10b981 !important; }
+  html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav > button::before,
+  html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav > button::after { content: none !important; }
+  html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav > button > svg { width: 21px !important; height: 21px !important; }
+  html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav > button > span { font-size: 11px !important; }
+  html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav > .v26NavAssistantHost { display: grid !important; justify-items: center; min-width: 0; }
+  html body #root > main.v26App > .v26MobileBottomNav .v26NavAssistantHost .assistantLauncher { position: relative !important; inset: auto !important; display: grid !important; justify-items: center; width: auto !important; min-height: 48px !important; margin: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+  html body #root > main.v26App > .v26MobileBottomNav .v26NavAssistantHost .assistantLauncher > :not(.kaisEye):not(.assistantBadge),
+  html body #root > main.v26App > .v26MobileBottomNav .v26NavAssistantHost .assistantIntro { display: none !important; }
+  html body #root > main.v26App > .v26MobileBottomNav .v26NavAssistantHost .assistantBadge { position: absolute !important; top: 2px !important; right: calc(50% - 22px) !important; left: auto !important; min-width: 16px !important; height: 16px !important; font-size: 10px !important; }
+  html body #root > main.v26App { padding-bottom: 104px !important; }
+
+  /* Ana sayfa: ortada tek sütun. */
+  html body #root > main.v26App.mobileHomeRoute .mobileHome { width: min(760px, calc(100% - 48px)); margin: 12px auto 0; }
+  html body #root > main.v26App.mobileHomeRoute > .v26Header.v26HomeHeader { width: min(760px, calc(100% - 48px)); margin-inline: auto; }
+  html body #root > main.v26App.mobileHomeRoute > .v26Header .v26Refresh { display: none !important; }
+}
+
+@media (min-width: 701px) {
+  /* Ana sayfa kendi içinde kayar; içerik ortada kalır, alt menüye yer bırakır. */
+  html body #root main.v26App.v26App.mobileHomeRoute .mobileHome { width: min(760px, 100%) !important; margin-inline: auto !important; padding-bottom: 24px; }
+  html body #root > main.v26App.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute > .v26Header.v26HomeHeader.v26HomeHeader { width: min(760px, 100%) !important; margin-inline: auto !important; }
+  /* Menü sayfası alt menünün üstünde, ortada açılır. */
+  html body #root .v26MobileMenuBackdrop { display: flex !important; justify-content: center; align-items: flex-end; }
+  html body #root .v26MobileMenuBackdrop .kmSheet { width: min(520px, calc(100% - 32px)) !important; margin: 0 auto 92px !important; border-radius: 20px !important; }
+}
+
+@media (min-width: 701px) {
+  html body #root main.v26App.v26App.mobileHomeRoute .mobileHome.mobileHome { box-sizing: border-box; padding-bottom: 104px !important; }
+  html body #root .v26MobileMenuBackdrop { background: rgba(3, 6, 8, .62) !important; }
+}
+
+/* Faturalama düğmeleri: simge ve yazı aynı satırda. */
+html body #root .subscriptionActionList button { display: flex; align-items: center; justify-content: center; gap: 8px; }
+html body #root .subscriptionActionList button svg { width: 16px; height: 16px; flex: none; margin: 0; }
+/* "Kilitli" rozeti ikiye bölünmesin. */
+html body #root main.v26App [class*="Status"], html body #root main.v26App [class*="Badge"] { white-space: nowrap; }
+
+@media (min-width: 701px) {
+  html body #root > main.v26App.v26App.v26App.v26App > .v26OfflineNotice.v26OfflineNotice.v26OfflineNotice { bottom: 98px !important; }
+  html body #root main.v26App .accountWorkspace,
+  html body #root main.v26App #connection-ws#connection-ws { width: min(760px, 100%); margin-inline: auto; }
+  html body #root #master-trade-live-terminal .liveWsConnectGuide { display: none; }
+  html body #root #master-trade-live-terminal .liveWsGuideBtn { display: inline-flex; }
+}
+
+/* Master Trade başlığı iki kez görünmesin (telefondaki gibi yalnız sekme satırı). */
+@media (min-width: 701px) { html body #root main.v26App.v26App:has(#master-trade-live-terminal) > .v26ModeBar { display: none !important; } }

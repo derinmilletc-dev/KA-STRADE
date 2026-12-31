@@ -13,7 +13,7 @@ export const mobileSurfaces = [
   {name: 'terms', path: '/terms', selector: '.publicPolicyPage', public: true},
   {name: 'privacy', path: '/privacy', selector: '.publicPolicyPage', public: true},
   {name: 'risk-policy', path: '/risk', selector: '.publicPolicyPage', public: true},
-  {name: 'dashboard', path: '/', selector: '.v26DashboardChoices'},
+  {name: 'dashboard', path: '/', selector: '.mobileHome'},
   {name: 'billing', path: '/billing', selector: '.subscriptionStatusCard'},
   {name: 'pricing', path: '/pricing', selector: '.subscriptionPricing'},
   {name: 'settings', path: '/settings', selector: '.accountWorkspace'},
@@ -80,7 +80,7 @@ export async function openMobileSurface(page: Page, surface: MobileSurface) {
   }}))
   await page.goto(`http://127.0.0.1:4176${surface.path}`, {waitUntil: 'domcontentloaded'})
   if ('button' in surface) {
-    await expect(page.locator('.v26DashboardChoices')).toBeVisible()
+    await expect(page.locator('.mobileHome')).toBeVisible()
     await page.locator('.v26DashboardChoices button').filter({
       has: page.locator('b', {hasText: new RegExp(`^${surface.button}$`)}),
     }).click()

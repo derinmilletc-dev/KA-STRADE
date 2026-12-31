@@ -1,7 +1,7 @@
 #live-connection-card .nsShort { display: none; }
-/* Ayarlar ve Bağlantılar: telefon için sade/akıllı görünüm (yalnız <=700px).
+/* Ayarlar ve Bağlantılar: telefon için sade/akıllı görünüm (tüm genişlikler).
    Metin ve davranış değişmez; bölümler tek satırlık listeye girer, durum üstte tek kartta toplanır. */
-@media (max-width: 700px) {
+@media all {
   #root main.v26App:has(#connection-ws) > .v26ModeBar small,
   #root main.v26App:has(#connection-ws) > .v26ModeBar p { display: none !important; }
   #root main.v26App:has(#connection-ws) > .v26ModeBar h1 { font-size: 24px !important; margin: 2px 0 0 !important; }

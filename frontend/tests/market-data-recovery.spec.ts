@@ -24,7 +24,7 @@ for (const root of ['http://127.0.0.1:4174','http://127.0.0.1:4176']) {
     let repaired = false
     await page.route(marketsUrl,route => route.fulfill({status:repaired ? 200 : 503,json:repaired ? quotes : {detail:reason}}))
     await page.goto(root)
-    await page.locator('.v26DashboardChoices button').filter({has:page.locator('b',{hasText:/^DEMO İŞLEM$/})}).click()
+    await page.locator('.mobileHome').getByRole('button',{name:/^Demo işlem/}).click()
     await expect(page.locator('.v26MarketError')).toContainText(reason)
     await expect(page.locator('.v26MarketError')).toContainText('HTTP 503')
     repaired = true
@@ -42,7 +42,7 @@ for (const root of ['http://127.0.0.1:4174','http://127.0.0.1:4176']) {
     let calls = 0
     await page.route(marketsUrl,() => {calls++})
     await page.goto(root)
-    await page.locator('.v26DashboardChoices button').filter({has:page.locator('b',{hasText:/^DEMO İŞLEM$/})}).click()
+    await page.locator('.mobileHome').getByRole('button',{name:/^Demo işlem/}).click()
     await expect.poll(() => calls).toBeGreaterThan(0)
     await page.waitForTimeout(1000)
     const initial = calls
