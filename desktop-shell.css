@@ -59,3 +59,94 @@ html body #root main.v26App [class*="Status"], html body #root main.v26App [clas
 
 /* Master Trade başlığı iki kez görünmesin (telefondaki gibi yalnız sekme satırı). */
 @media (min-width: 701px) { html body #root main.v26App.v26App:has(#master-trade-live-terminal) > .v26ModeBar { display: none !important; } }
+
+/* ===== Geniş ekran (>=1024px): sol menü + ekranı dolduran yerleşim ===== */
+@media (min-width: 1024px) {
+  html body #root > main.v26App.v26App.v26App { padding-left: 88px !important; padding-bottom: 24px !important; }
+  html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav {
+    top: 0 !important; bottom: 0 !important; left: 0 !important; transform: none !important; width: 88px !important; height: 100dvh !important;
+    display: flex !important; flex-direction: column; justify-content: center; gap: 6px; padding: 12px 8px !important;
+    border: 0 !important; border-right: 1px solid #1a2024 !important; border-radius: 0 !important; background: #0b0f12 !important; box-shadow: none !important;
+  }
+  html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav > button,
+  html body #root > main.v26App > .v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav > .v26NavAssistantHost { flex: none; width: 100% !important; min-height: 60px !important; }
+  html body #root > main.v26App.v26App.v26App.v26App > .v26OfflineNotice.v26OfflineNotice.v26OfflineNotice { bottom: 20px !important; }
+  html body dialog.assistantDialog.assistantDialog { inset: auto auto 16px 100px !important; margin: 0 !important; }
+  html body dialog.assistantDialog.assistantDialog::after, html body dialog.assistantDialog.assistantDialog::before { display: none !important; }
+  html body #root .v26MobileMenuBackdrop { justify-content: flex-start !important; padding-left: 100px; }
+  html body #root .v26MobileMenuBackdrop .kmSheet { width: 440px !important; margin: 0 0 16px !important; }
+
+  html body #root main.v26App.v26App.mobileHomeRoute .mobileHome.mobileHome.mobileHome {
+    display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 16px !important;
+    width: min(1240px, calc(100% - 48px)) !important; padding: 0 0 24px !important;
+  }
+  html body #root > main.v26App.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute.mobileHomeRoute > .v26Header.v26HomeHeader.v26HomeHeader { width: min(1240px, calc(100% - 48px)) !important; }
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome > * { grid-column: 1 / -1; margin: 0 !important; min-width: 0; }
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome > .khActions { grid-column: 1; }
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome > .khTip { grid-column: 2; align-self: center; }
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome > .hgain { grid-column: 1; }
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome > .hmCal { grid-column: 2; align-self: stretch; }
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome > .hcoins ul,
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome > .hcoins ol { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 12px !important; overflow: visible !important; }
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome > .hcoins li { width: auto !important; min-width: 0 !important; flex: none !important; }
+  html body #root main.v26App .mobileHome.mobileHome.mobileHome > .hcoins li button { height: 168px !important; width: 100% !important; }
+}
+
+@media (min-width: 1024px) {
+  html body #root > main.v26App.v26App.v26App.v26App.v26App > .v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: none !important; grid-auto-rows: max-content !important; grid-auto-flow: row !important; align-content: center !important; }
+  html body #root > main.v26App.v26App.v26App.v26App.v26App > .v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav.v26MobileBottomNav > * { grid-column: 1 !important; grid-row: auto !important; order: 0; }
+  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome > .hcoins,
+  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome > .hcoins :is(ul, ol, li) { height: auto !important; min-height: 0 !important; max-height: none !important; flex: none !important; }
+}
+
+@media (min-width: 1024px) {
+  /* Karşılama balonu sol menünün yanında durur, menüyü kapatmaz. */
+  html body .kaisGreeting.kaisGreeting.kaisGreeting { left: 100px !important; right: auto !important; top: auto !important; bottom: 16px !important; transform: none !important; }
+  html body .kaisGreeting .kaisGreetingArrow { display: none !important; }
+  /* Sol menüde "Ana sayfa" varken ayrıca geri düğmesi ve boşluğu olmasın. */
+  html body #root > main.v26App .homeBackButton { display: none !important; }
+  html body #root > main.v26App.v26App .apList { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+  html body #root > main.v26App.v26App .apPage { max-width: 1240px !important; width: calc(100% - 48px) !important; margin-inline: auto !important; }
+  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome > .hmCal { align-self: end !important; }
+}
+@media (min-width: 701px) {
+  /* Aynı başlık iki kez yazmasın (telefondaki gibi). */
+  html body #root > main.v26App:has(.subscriptionStatusCard, .subscriptionPricing) > .v26ModeBar { display: none !important; }
+}
+
+@media (min-width: 1024px) {
+  html body #root main.v26App .coinAnalysisCenter.coinAnalysisCenter.coinAnalysisCenter[data-view="phone"]:not(#_):not(#__) { max-width: 1240px !important; }
+  /* Geri düğmesi kalkınca içerik başlığa yapışmasın. */
+  html body #root > main.v26App.workspaceRoute:not(.masterTradeRoute) > .v26Header { margin-bottom: 16px !important; }
+  html body #root #master-trade-live-terminal #master-trade-live-terminal, html body #root #master-trade-live-terminal > * { max-width: 1240px; margin-inline: auto; }
+}
+
+@media (min-width: 1024px) {
+  html body #root main.v26App .opx.opx { max-width: 720px; width: 100%; margin: 16px auto !important; padding: 18px 20px; box-sizing: border-box; border: 1px solid #1e2529; border-radius: 16px; background: #0f1417; }
+}
+
+@media (min-width: 1024px) {
+  html body #root #master-trade-live-terminal#master-trade-live-terminal .opx.opx.opx { border: 1px solid #1e2529 !important; border-radius: 16px !important; background: #0f1417 !important; padding: 18px 20px !important; }
+  html body #root > main.v26App > .v26MobileBottomNav .v26NavAssistantHost { align-content: center; margin-block: 2px; }
+}
+
+@media (min-width: 1024px) {
+  /* Geniş ekranda hiçbir bölüm gizlenmez; sığmazsa sayfa kayar. */
+  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome { overflow-y: auto !important; }
+  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome > section.hgain { display: block !important; }
+  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome > .hcoins li button > svg { display: block !important; min-height: 56px !important; }
+  html body:has(.v26MobileMenuBackdrop) .kaisGreeting { display: none !important; }
+}
+@media (min-width: 1024px) and (max-height: 800px) {
+  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome { gap: 10px !important; }
+  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome > .hcoins li button { height: 136px !important; }
+  html body #root main.v26App.v26App .mobileHome.mobileHome.mobileHome.mobileHome > .hcoins li button > svg { min-height: 36px !important; }
+}
+
+@media (min-width: 1024px) {
+  html body dialog.assistantDialog.assistantDialog { height: min(600px, calc(100dvh - 32px)) !important; max-height: calc(100dvh - 32px) !important; }
+}
+
+/* Uzun etiketler kart dışına taşmasın. */
+html body #root .subscriptionStatusCard * { min-width: 0; overflow-wrap: anywhere; }
+html body #root .subscriptionStatusCard.subscriptionStatusCard :is(dt, dd, small, span, strong) { white-space: normal !important; }

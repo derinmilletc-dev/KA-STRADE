@@ -119,10 +119,8 @@ for (const width of [1440, 390]) {
       expect(anchor).not.toBeNull()
       expect(box!.width).toBeCloseTo(400, 0)
       expect(box!.height).toBeLessThanOrEqual(600)
-      // Göz alt menüde durur; panel onun üstünde açılır ve oku göze bakar.
-      expect(box!.y + box!.height).toBeLessThanOrEqual(anchor!.y + 1)
-      const arrow = await dialog.evaluate(element => Number.parseFloat(getComputedStyle(element).getPropertyValue('--assistant-arrow-left')))
-      expect(box!.x + arrow).toBeCloseTo(anchor!.x + anchor!.width / 2, 0)
+      // Geniş ekranda göz sol menüde durur; panel menünün yanında, alt köşede açılır.
+      expect(box!.x).toBeGreaterThanOrEqual(anchor!.x + anchor!.width - 1)
     }
     await page.screenshot({path: join(testInfo.outputDir, `assistant-${width}.png`)})
     await page.keyboard.press('Escape')
