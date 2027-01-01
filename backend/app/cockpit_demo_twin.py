@@ -249,6 +249,37 @@ async def _renew_arm(request: Request) -> None:
             pass
 
 
+async def renew_session_arm(application: Any, demo_state: dict[str, Any], v21_state: dict[str, Any], user_id: str) -> None:
+    """Uygulama kapalıyken de süren Demo oturumunda 10 dakikalık DEMO emir kilidini sunucuda yeniler.
+
+    Yalnız Demo. Kapalı kalır: oturum bitti/durduruldu, kilit elle kapatıldı, bağlantı kesildi,
+    giriş oturumu süresi doldu veya iptal edildi, hesap Hedge modunda, hesap okunamadı.
+    """
+    from . import binance_demo as demo
+    from .v22_commercial import validate_authoritative_session
+
+    auto = v21_state.get("auto", {})
+    now = time.time()
+    if not (user_id and _original_enabled(auto) and auto.get("user_confirmed") and _session_until(auto) > now):
+        return
+    if demo_state.get("_arm_revoked") or demo_state.get("connected") is False:
+        return
+    if _num(demo_state.get("armed_until")) - now >= ARM_RENEW_BELOW_SECONDS:
+        return
+    expiry = _num(demo_state.get("_auth_expires_at"))
+    if expiry <= now:
+        return
+    try:
+        await validate_authoritative_session(application, user_id, demo_state.get("_auth_version"))
+        snapshot = await demo.account_snapshot(demo.client_for_state(application, demo_state))
+    except (HTTPException, demo.BinanceDemoError):
+        return
+    # Beklerken durdurma veya kilit kapatma gelmiş olabilir; yeniden bak.
+    if snapshot.get("hedge_mode") or demo_state.get("_arm_revoked") or not _original_enabled(auto):
+        return
+    demo_state["armed_until"] = min(time.time() + demo.ARM_SECONDS, expiry, _session_until(auto))
+
+
 @router.get("/status")
 async def status(request: Request) -> dict[str, Any]:
     await _renew_arm(request)

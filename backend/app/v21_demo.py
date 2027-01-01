@@ -2515,6 +2515,8 @@ async def automation_loop(application: Any) -> None:
                     if auto.get("enabled") and auto.get("user_confirmed") and not auto.get("busy"):
                         auto["busy"] = True
                         try:
+                            from .cockpit_demo_twin import renew_session_arm
+                            await renew_session_arm(application, demo_state, v21_state, user_id)
                             await automatic_cycle(
                                 application,
                                 user_id=user_id,
