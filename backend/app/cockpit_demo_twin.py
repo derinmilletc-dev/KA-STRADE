@@ -81,6 +81,34 @@ def _original_enabled(auto: dict[str, Any]) -> bool:
     return bool(auto.get("enabled")) and auto.get("strategy_id") == STRATEGY_ID
 
 
+def _bot_scanner(v21: dict[str, Any], enabled: bool) -> dict[str, Any]:
+    """Demo botunun KENDİ taraması (elle yapılan piyasa taraması değil)."""
+    store = ((v21.get("original_v2") or {}).get("live_like") or {})
+    last = store.get("last_scan") or {}
+    recent = [row for row in store.get("history", []) if row[0] > time.time() - 86400]
+    ran_at = _num(last.get("ran_at") or last.get("at"))
+    failed = enabled and bool((v21.get("auto") or {}).get("last_error"))
+    stage = "OFF" if not enabled else "BLOCKED" if failed else "SCAN_COMPLETE" if ran_at else "WAITING_NEXT_CANDLE"
+    return {
+        "stage": stage,
+        "last_scan_at": _iso(ran_at) if ran_at else None,
+        "scanned_symbol_count": int(last.get("symbols") or 0),
+        "candidate_count": int(last.get("candidates") or 0),
+        "last_24h": {"scans": len(recent), "candidates": sum(int(row[1]) for row in recent)},
+    }
+
+
+def _with_trades(status: dict[str, Any], demo_state: dict[str, Any]) -> dict[str, Any]:
+    from .strategies.original_v2_demo import STRATEGY_ID
+
+    since = _iso(time.time() - 86400) or ""
+    status["scanner"]["last_24h"]["trades"] = sum(
+        plan.get("strategy_id") == STRATEGY_ID and str(plan.get("created_at", "")) >= since
+        for plan in demo_state.get("plans", {}).values() if isinstance(plan, dict)
+    )
+    return status
+
+
 def _original_status(v21: dict[str, Any], wallet: float) -> dict[str, Any]:
     settings = v21.get("settings", {})
     auto = v21.get("auto", {})
@@ -132,12 +160,7 @@ def _original_status(v21: dict[str, Any], wallet: float) -> dict[str, Any]:
             "realized_loss": max(0.0, -realized),
             "locked": realized <= -daily_limit,
         },
-        "scanner": {
-            "stage": "ACTIVE" if enabled else "OFF",
-            "last_scan_at": scanner.get("last_scan_at") or scanner.get("last_scan"),
-            "scanned_symbol_count": scanner.get("scanned_count") or scanner.get("scanned_symbol_count") or 0,
-            "candidate_count": len(scanner.get("all_candidates") or []),
-        },
+        "scanner": _bot_scanner(v21, enabled),
         "symbols": list(settings.get("allowed_symbols") or []),
         "session": {
             "hours": int(auto.get("twin_session_hours") or 1),
@@ -195,12 +218,7 @@ async def build_status(request: Request) -> dict[str, Any]:
         "recovery_ready": True,
         "recovery_error": None,
         "auto": auto,
-        "scanner": {
-            "last_scan_at": (v21.get("scanner") or {}).get("last_scan_at"),
-            "scanned_symbol_count": (v21.get("scanner") or {}).get("scanned_count", 0),
-            "candidate_symbols": [],
-            "candidate_count": len((v21.get("scanner") or {}).get("all_candidates") or []),
-        },
+        "scanner": {**_bot_scanner(v21, _original_enabled(auto)), "candidate_symbols": []},
         "auto_session_until": _iso(until) if _original_enabled(auto) and until else None,
         "policy": {
             "max_positions": settings.get("max_positions"),
@@ -224,7 +242,7 @@ async def build_status(request: Request) -> dict[str, Any]:
         "plans": plans,
         "events": (demo_public.get("events") or [])[:80],
         "emergency": {"active": False, "reason": None, "triggered_at": None},
-        "original_v2_live": _original_status(v21, wallet),
+        "original_v2_live": _with_trades(_original_status(v21, wallet), demo_state),
         "withdrawals_supported": False,
         "secret_inputs_in_browser": False,
         "profit_guaranteed": False,

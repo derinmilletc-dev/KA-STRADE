@@ -270,6 +270,8 @@ function errorMessage(payload: unknown, fallback: string): string {
 
 const showInView = (el: HTMLElement | null) => { el?.scrollIntoView?.({block: 'center', behavior: 'smooth'}) }
 
+const DEMO_ENTRY_CHECKS = new Set(['live_status', 'global_binance_ban', 'original_session', 'connected', 'original_daily_loss', 'execution_state', 'ui_request'])
+
 export default function LiveTradingPanel({onShowPositions, practice = false, exchangeSlot = null, onOpenManual, active, symbol, analysis, masterTrade, masterTradeTab, sharedStatus, sharedStatusVerified = true, sharedStatusError = '', sharedStatusLoading, sharedConnections, onRefreshStatus, demo = false}: Props) {
   const V25 = demo ? DEMO_TWIN : LIVE_V25
   const GRID = demo ? DEMO_BASE : V25
@@ -946,6 +948,10 @@ export default function LiveTradingPanel({onShowPositions, practice = false, exc
       && readinessGates.every(gate => gate.passed === true)
     addCheck('readiness', 'Genel LIVE hazırlık kapıları', readinessPassed, readinessPassed ? 'Sunucunun LIVE hazırlık kapıları tamam.' : 'Bir veya daha fazla LIVE hazırlık kapısı tamam değil.')
     addCheck('ui_request', 'Devam eden ekran işlemi', !busy, busy ? 'Başka bir ekran işlemi sürüyor; tamamlanmasını bekleyin.' : 'Bekleyen ekran işlemi yok.')
+    // Demo: gerçek para kapıları (gerçek işlem kilidi, LIVE hazırlık vb.) uygulanmaz; yoksa "yeni giriş beklemede" yanlış görünür.
+    if ((originalRuntime as {demo?: boolean}).demo === true) {
+      originalEntryChecks.splice(0, originalEntryChecks.length, ...originalEntryChecks.filter(check => DEMO_ENTRY_CHECKS.has(check.key)))
+    }
   }
   // İzin (24 sa risk izni + ARM) ayrı adım değil: emir gönderilirken sunucu kendisi açar (auto_authorize_manual).
   const manualOrderReady = Boolean(!freeTrial && statusVerified && status && connected && !recoveryRequired && !emergency)
