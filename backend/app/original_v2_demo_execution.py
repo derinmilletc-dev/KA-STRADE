@@ -1119,6 +1119,14 @@ async def automatic_cycle(
     control.persist_state(state)
 
 
+def _record_scan(store: dict[str, Any], at: int, *, symbols: int, candidates: int, **extra: Any) -> None:
+    """Botun kendi taraması: ekrandaki "Son tarama" ve 24 saatlik sayılar buradan okunur."""
+    ran_at = datetime.now(timezone.utc).timestamp()
+    store["last_scan"] = {"at": at, "ran_at": ran_at, "symbols": symbols, "candidates": candidates, **extra}
+    history = [row for row in store.get("history", []) if row[0] > ran_at - 86400]
+    store["history"] = [*history, [ran_at, candidates]][-100:]
+
+
 async def _live_like_cycle(
     application: Any, *, request: Any, demo_state: dict[str, Any], state: dict[str, Any],
     client: Any, at: int, occupied: set[str],
@@ -1129,7 +1137,7 @@ async def _live_like_cycle(
     store = state.setdefault("original_v2", {}).setdefault("live_like", {})
     symbols = await kais_like.resolve_universe(client, store)
     if not symbols:
-        store["last_scan"] = {"at": at, "symbols": 0, "candidates": 0}
+        _record_scan(store, at, symbols=0, candidates=0)
         return
     token = kais_like.CONTEXT.set({"symbols": symbols, "demo_state": demo_state, "state": state})
     try:
@@ -1145,10 +1153,8 @@ async def _live_like_cycle(
         eligible, results = await live_candidates(
             client, at, occupied, symbols, require_complete=True, diagnostics=diagnostics, sizing_context=sizing_context,
         )
-        store["last_scan"] = {
-            "at": at, "symbols": len(symbols), "candidates": len(eligible),
-            "rejection_counts": diagnostics.get("rejection_counts", {}),
-        }
+        _record_scan(store, at, symbols=len(symbols), candidates=len(eligible),
+                     rejection_counts=diagnostics.get("rejection_counts", {}))
         dry_only = not (strategy.feature_enabled() and send_orders_enabled())
         for result in results.values():
             if dry_only or not result.signal.strategy_eligible:
