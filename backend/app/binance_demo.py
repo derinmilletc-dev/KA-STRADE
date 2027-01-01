@@ -4681,6 +4681,7 @@ async def demo_arm(request: Request, body: ArmRequest) -> dict[str, Any]:
         raise HTTPException(409, "Binance Demo hesabında Pozisyon Modu 'Tek Yön / One-way' olmalı.")
     bind_demo_grant(request, state)
     state["armed_until"] = min(time.time() + ARM_SECONDS, state.get("_auth_expires_at", float("inf")))
+    state["_arm_revoked"] = False
     state["connected"] = True
     state["last_checked"] = utc_now()
     add_event(state, "DEMO EMİR KİLİDİ AÇILDI", "Yalnızca Binance Futures Demo emirleri 10 dakika için açıldı.")
@@ -4693,6 +4694,7 @@ async def demo_arm(request: Request, body: ArmRequest) -> dict[str, Any]:
 async def demo_disarm(request: Request) -> dict[str, Any]:
     state = state_for(request)
     state["armed_until"] = 0
+    state["_arm_revoked"] = True  # arka plan yenilemesi elle kapatılan kilidi açmasın
     add_event(state, "DEMO EMİR KİLİDİ KAPANDI", "Yeni Demo giriş emirleri durduruldu; koruma emirleri çalışmaya devam eder.")
     result = public_status(state)
     result["configured"] = credentials_configured(request)

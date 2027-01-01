@@ -1331,11 +1331,13 @@ def _lock_runtime(application: Any, mode: str, request: Request) -> None:
         state = application.state.binance_demo
         state["armed_until"] = 0
         state["connected"] = False
+        state["_arm_revoked"] = True
         try:  # the member's own demo state must be disarmed too, not only the shared default
             from .binance_demo import state_for as demo_state_for
             own = demo_state_for(request)
             if own is not state:
                 own["armed_until"] = 0
+                own["_arm_revoked"] = True
                 own["connected"] = False
         except Exception:
             pass
