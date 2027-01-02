@@ -96,6 +96,7 @@ def _bot_scanner(v21: dict[str, Any], enabled: bool) -> dict[str, Any]:
         "last_failure": {"message": error[:200]} if failed else None,
         "rejection_counts": last.get("rejection_counts") or {},
         "near_misses": last.get("near_misses") or [],
+        "check_counts": last.get("check_counts") or {},
         "stage": stage,
         "last_scan_at": _iso(ran_at) if ran_at else None,
         "scanned_symbol_count": int(last.get("symbols") or 0),
