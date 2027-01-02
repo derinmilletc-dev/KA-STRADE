@@ -194,3 +194,53 @@ def test_empty_history_rejects_only_that_coin():
 
     series, duplicates = normalize_candles([], "15m")
     assert not series.closed(900) and not duplicates
+
+
+def test_status_sent_to_the_screen_contains_the_bots_scan(monkeypatch, market):
+    """Gerçek yanıt: tarama + build_status birlikte (ekran yalnız bu yanıtı görür)."""
+    from app import cockpit_demo_twin as twin
+    from app import demo_manual
+
+    demo_states, v21_states = states()
+    run_loop(monkeypatch, application(Pool({}), demo_states, v21_states))
+    assert market["scan"] == 1
+
+    async def account(request):
+        return {"wallet_balance": 1000, "connected": True}, None
+
+    monkeypatch.setattr(twin, "_account", account)
+    monkeypatch.setattr(demo, "state_for", lambda request: demo_states[USER])
+    monkeypatch.setattr(demo, "credentials_configured", lambda request=None: True)
+    monkeypatch.setattr(v21_demo, "state_for", lambda request: v21_states[USER])
+    monkeypatch.setattr(demo_manual, "manual_status", lambda request, account: {"plans": []})
+    result = asyncio.run(twin.build_status(object()))
+    for scanner in (result["scanner"], result["original_v2_live"]["scanner"]):
+        assert scanner["last_scan_at"] and scanner["stage"] == "SCAN_COMPLETE"
+        assert scanner["last_24h"]["scans"] == 1 and scanner["scanned_symbol_count"] == 1
+        assert scanner["last_failure"] is None
+    assert bg.GRANT not in result["auto"] and v21_states[USER]["auto"][bg.GRANT]
+
+
+def test_silent_failures_reach_the_screen(monkeypatch, market):
+    from app import cockpit_demo_twin as twin
+
+    async def slow(*args, **kwargs):
+        raise TimeoutError
+
+    monkeypatch.setattr(execution, "live_candidates", slow)
+    demo_states, v21_states = states()
+    run_loop(monkeypatch, application(Pool({}), demo_states, v21_states))
+    assert twin._bot_scanner(v21_states[USER], True)["last_failure"]["message"]
+    demo_states, v21_states = states(_arm_revoked=True)
+    run_loop(monkeypatch, application(Pool({}), demo_states, v21_states))
+    assert "kilidi kapalı" in twin._bot_scanner(v21_states[USER], True)["last_failure"]["message"]
+
+
+def test_ban_record_stored_as_json_text_is_read(tmp_path):
+    import json
+
+    from app.binance_rate_limit import BinanceGlobalBan
+
+    ban = BinanceGlobalBan(tmp_path / "ban.json")
+    until = time.time() + 60
+    assert ban._validated_state(json.dumps({"blocked_until_epoch": until, "status_code": 429}))["blocked_until_epoch"] == until

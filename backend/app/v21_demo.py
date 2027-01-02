@@ -2550,7 +2550,8 @@ async def automation_loop(application: Any) -> None:
                                 demo_state=demo_state,
                                 v21_state=v21_state,
                             )
-                            auto["last_error"] = None
+                            if not (original and auto.get("rejection_gate")):
+                                auto["last_error"] = None
                             if original and demo_background.scan_due(v21_state, time.time()):
                                 # Tur taramadan döndü (kilit/bakım): her 20 saniyede değil, dakikada bir yokla.
                                 v21_state["_scan_retry_at"] = time.time() + demo_background.RETRY_SECONDS
@@ -2565,7 +2566,7 @@ async def automation_loop(application: Any) -> None:
                     v21_state["_scan_retry_at"] = time.time() + demo_background.RETRY_SECONDS
                     logger.warning("Demo automation cycle failed: type=%s detail=%s", type(exc).__name__, str(exc)[:160])
                     v21_state.setdefault("auto", {}).update({
-                        "last_error": str(exc)[:220],
+                        "last_error": (str(exc) or type(exc).__name__)[:220],
                         "last_decision": "Otomasyon hatası; bu kullanıcı context'i güvenli beklemeye alındı.",
                     })
         except asyncio.CancelledError:

@@ -108,6 +108,11 @@ class BinanceGlobalBan:
         return {**longest, "routes": {route: dict(entry) for route, entry in routes.items()}}
 
     def _validated_state(self, payload: Any) -> dict[str, Any] | None:
+        if isinstance(payload, str):  # asyncpg JSONB alanını metin olarak döndürür
+            try:
+                payload = json.loads(payload)
+            except ValueError:
+                payload = None
         if not isinstance(payload, dict):
             logger.error("BINANCE_GLOBAL_BAN load_failed error_type=InvalidPayload")
             return None
