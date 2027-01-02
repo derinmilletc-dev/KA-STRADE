@@ -270,7 +270,7 @@ export type RiskBreakdown = {
 }
 
 type NearMiss = {symbol: string; reason_code: string; reason?: string; confidence?: number | null; confidence_threshold?: number | null; failed_checks?: string[]}
-type Scanner = {stage?: string; last_scan_at?: string; candidate_count?: number; scanned_symbol_count?: number; near_misses?: NearMiss[]; rejection_counts?: Record<string, number>; last_failure?: {message: string} | null} | null | undefined
+type Scanner = {stage?: string; last_scan_at?: string; candidate_count?: number; scanned_symbol_count?: number; near_misses?: NearMiss[]; rejection_counts?: Record<string, number>; last_failure?: {message: string} | null; check_counts?: Record<string, number>} | null | undefined
 
 const REJECTION_TEXT: Record<string, string> = {
   data_missing: 'mum verisi eksik', invalid_market_data: 'veri hatalı', market_volume: '24 saatlik hacim düşük', market_move: 'fiyat hareketi yetersiz',
@@ -279,7 +279,7 @@ const REJECTION_TEXT: Record<string, string> = {
   minimum_margin: 'teminat sınırına takıldı', minimum_trade_size: 'Binance minimum işlem tutarının altında', position_limit: 'pozisyon sınırı dolu',
   daily_limit: 'günlük sınıra ulaşıldı', risk_or_account_limit: 'risk/hesap kontrolüne takıldı',
 }
-const CHECK_TEXT: Record<string, string> = {direction: 'yön', confidence: 'güven', trap: 'tuzak radarı', breakout: 'kırılım kalitesi', mtf: 'çoklu zaman dilimi'}
+const CHECK_TEXT: Record<string, string> = {direction: 'yön', confidence: 'güven', trap: 'tuzak radarı', breakout: 'kırılım kalitesi', mtf: 'çoklu zaman dilimi', momentum_15m: '15 dk momentum', kais2_long_only: 'yalnız LONG', kais2_confidence: '86 güven puanı'}
 
 /** "Neden işlem açılmadı?" — yalnız son taramanın gerçek sonucundan. Tarama yoksa ya da aday bulunduysa null. */
 export function whyNoTrade(scanner: Scanner): string | null {
@@ -314,6 +314,18 @@ function rows(counts: Record<string, number> | undefined, labels: (key: string) 
   const total = entries.reduce((sum, [, count]) => sum + count, 0)
   const top = entries[0]?.[1] ?? 0
   return entries.slice(0, limit).map(([key, count]) => ({key, label: labels(key), count, percent: total ? Math.round(count / total * 100) : 0, bar: top ? Math.round(count / top * 100) : 0}))
+}
+
+/** Son taramada coinlerin en çok takıldığı sinyal kuralları (en fazla 3). Bir coin birden fazla kurala takılabilir. */
+export const lastScanGates = (scanner: Scanner): RejectionRow[] =>
+  scanner?.last_failure ? [] : rows(scanner?.check_counts, key => GATE_TEXT[key] ?? key, 3)
+
+/** Son taramada kurallara en çok yaklaşan coin: güven puanı ve takıldığı kurallar (en fazla 3). */
+export function nearestMiss(scanner: Scanner): {coin: string; confidence: number | null; gates: string[]} | null {
+  const item = scanner?.last_failure ? null : scanner?.near_misses?.[0]
+  if (!item) return null
+  const gates = (item.failed_checks ?? []).map(key => GATE_TEXT[key]).filter((label): label is string => Boolean(label)).slice(0, 3)
+  return {coin: item.symbol.replace('USDT', ''), confidence: item.confidence ?? null, gates: gates.length ? gates : [cap(REJECTION_TEXT[item.reason_code] ?? 'kurallara uymadı')]}
 }
 
 /** Son 24 saatte coinlerin hangi kapıda elendiği. Sayılar "coin × tarama"dır; veri yoksa null (uydurma yok). */

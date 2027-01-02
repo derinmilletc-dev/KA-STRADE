@@ -5,7 +5,7 @@ import type {SharedLiveStatus} from './LiveTradingPanel'
 import {beforeClose} from '../../order-flight'
 import {
   GUIDE_STEPS, RISK_PRESETS, dailySummary, duration, liveGuide, matchPreset, retryDelay, riskSummary,
-  smartAlerts, whyNoTrade, rejectionBreakdown, statusHelp, nextScan, reconnectingGuide, capacityPreview, marginModePreview, marginSimulation, openMarginTotal, clampCustomPercent, CUSTOM_MARGIN_MIN_PERCENT, type GuideInput, type GuideNotice,
+  smartAlerts, whyNoTrade, lastScanGates, nearestMiss, rejectionBreakdown, statusHelp, nextScan, reconnectingGuide, capacityPreview, marginModePreview, marginSimulation, openMarginTotal, clampCustomPercent, CUSTOM_MARGIN_MIN_PERCENT, type GuideInput, type GuideNotice,
 } from './live-guide'
 import {askKais} from '../../kais-ask'
 import {showToast} from '../../toast-center'
@@ -1707,6 +1707,8 @@ export default function LiveCockpit(props: Props) {
   const allEvents = friendlyFeed(status?.events, 80)
   const shownEvents = allEvents.filter(item => eventFilter === 'all' || item.group === eventFilter).slice(0, 14)
   const nearMisses = (scanner?.near_misses ?? []).slice(0, 3)
+  const scanGates = lastScanGates(original?.scanner)
+  const nearest = nearestMiss(original?.scanner)
   const breakdown = rejectionBreakdown(scanner?.rejections_24h, Date.now())
   // Çalışırken bağlantı koparsa da koç görünümü kalır (adım çubuğuna geri dönülmez).
   const coach = guide.phase === 'running' || (stale && guideInput.running)
@@ -1937,6 +1939,14 @@ export default function LiveCockpit(props: Props) {
           </div>
           <p className="lcMobileOnly lcMScanLine">{upcoming ? `Sonraki tarama ${new Date(upcoming.at).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'})}` : 'Strateji çalışmıyor'} · son 24 saatte {scans24h} tarama, {candidates24h} aday, {scanner?.last_24h?.trades ?? 0} işlem</p>
           {why && <div className="lcWhyNo"><small>NEDEN İŞLEM AÇILMADI?</small><p>{why}</p></div>}
+          {why && <div className="lcMobileOnly lcWhyPlain" data-testid="why-no-trade"><small>NEDEN İŞLEM AÇILMADI?</small>
+            {nearest ? <>
+              <p><span>En yakın aday</span> <b>{nearest.coin}</b>{nearest.confidence !== null && <> · <span>Güven</span> <b>{Math.round(nearest.confidence)}/100</b></>}</p>
+              <ul aria-label="En yakın adayın takıldığı kurallar">{nearest.gates.map(label => <li key={label}><span>{label}</span></li>)}</ul>
+            </> : <p>{why}</p>}
+            {scanGates.length > 0 && <><small>EN ÇOK TAKILAN KURALLAR</small>
+              <ul aria-label="Son taramada en çok takılan kurallar">{scanGates.map(row => <li key={row.key}><span>{row.label}</span><b>{row.count}/{scannedCount}</b></li>)}</ul></>}
+          </div>}
           {nearMisses.length > 0 && <ul className="lcNear" aria-label="Sinyale en yakın coinler">{nearMisses.map(item => {
             const conf = finite(item.confidence), need = finite(item.confidence_threshold)
             return <li key={item.symbol}><b>{item.symbol.replace('USDT', '')}</b><span>{NEAR_TEXT[item.reason_code] ?? item.reason ?? 'kurallara uymadı'}</span>

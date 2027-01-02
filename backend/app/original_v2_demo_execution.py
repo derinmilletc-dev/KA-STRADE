@@ -739,7 +739,8 @@ async def _candidates(
         counts[category] = counts.get(category, 0) + 1
         for check_key in failed_checks or []:
             # Hangi sinyal kapısının kaç coini elediği (yalnızca kayıt; karara etkisi yok).
-            if check_key in ("direction", "confidence", "trap", "breakout", "mtf", "short_filter", *pullback.CHECK_KEYS):
+            if check_key in ("direction", "confidence", "trap", "breakout", "mtf", "short_filter",
+                             "momentum_15m", "kais2_long_only", "kais2_confidence", *pullback.CHECK_KEYS):
                 check_counts = diagnostics.setdefault("check_failure_counts", {})
                 check_counts[check_key] = check_counts.get(check_key, 0) + 1
         assessments.append({
@@ -1163,10 +1164,11 @@ async def _live_like_cycle(
                 client, at, occupied, symbols, require_complete=True, diagnostics=diagnostics, sizing_context=sizing_context,
                 kline_fetch=demo_background.candle_fetch(client, at),
             )
-        logger.info("Demo scan done symbols=%d candidates=%d rejections=%s",
-                    len(symbols), len(eligible), diagnostics.get("rejection_counts", {}))
+        logger.info("Demo scan done symbols=%d candidates=%d checks=%s rejections=%s", len(symbols), len(eligible),
+                    diagnostics.get("check_failure_counts", {}), diagnostics.get("rejection_counts", {}))
         _record_scan(store, at, symbols=len(symbols), candidates=len(eligible),
-                     rejection_counts=diagnostics.get("rejection_counts", {}), near_misses=diagnostics.get("near_misses", []))
+                     rejection_counts=diagnostics.get("rejection_counts", {}), near_misses=diagnostics.get("near_misses", []),
+                     check_counts=diagnostics.get("check_failure_counts", {}))
         dry_only = not (strategy.feature_enabled() and send_orders_enabled())
         for result in results.values():
             if dry_only or not result.signal.strategy_eligible:

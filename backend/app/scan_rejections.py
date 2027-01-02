@@ -13,6 +13,7 @@ WINDOW_SECONDS = 24 * 60 * 60
 MAX_KEYS = 24
 # Güven/tuzak/kırılım/MTF gibi sinyal kapıları; 15m/1h/4h gibi başka "failed_checks" değerleri sayılmaz.
 SIGNAL_CHECKS = ("direction", "confidence", "trap", "breakout", "mtf",
+                 "momentum_15m", "kais2_long_only", "kais2_confidence",
                  "pb_trend", "pb_structure", "pb_pullback", "pb_trigger", "pb_extension", "pb_room")
 
 
