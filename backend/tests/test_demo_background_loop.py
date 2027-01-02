@@ -45,6 +45,7 @@ def test_bot_scans_with_app_closed_and_screen_shows_it(monkeypatch):
     async def stop_after_one_round(seconds):
         raise asyncio.CancelledError
 
+    monkeypatch.setattr("app.demo_background.CANDLE_SETTLE_SECONDS", 0)
     monkeypatch.setattr(demo, "account_snapshot", account)
     monkeypatch.setattr(kais, "resolve_universe", universe)
     monkeypatch.setattr(execution, "live_candidates", no_signal)

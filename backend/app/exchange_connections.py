@@ -732,7 +732,7 @@ async def _load_session_cache(request: Request, *, include_live: bool = True) ->
         scope, _ = _vault_scope(request, mode)
         _SESSION_CACHE.pop((scope, mode), None)
         _SESSION_META.pop((scope, mode), None)
-        _lock_runtime(request.app, mode, request)
+        _lock_runtime(request.app, mode, request, revoke=False)
         log_database_failure(logger, "credential_load", exc)
         raise HTTPException(503, f"Güncel şifreli anahtar kaydı okunamadı; {mode} bağlantısı kapalı.") from None
 
@@ -750,7 +750,7 @@ async def _read_session_cache(request: Request, *, include_live: bool = True) ->
     if pool is None:
         _SESSION_CACHE.pop(key, None)
         _SESSION_META.pop(key, None)
-        _lock_runtime(request.app, mode, request)
+        _lock_runtime(request.app, mode, request, revoke=False)
         if include_live:
             raise HTTPException(503, "Şifreli kasa veritabanı hazır değil; LIVE bağlantısı kapalı.")
         return
@@ -1326,19 +1326,22 @@ def clear_session_vault_for_user_cache(
         _lock_live_controller(state)
 
 
-def _lock_runtime(application: Any, mode: str, request: Request) -> None:
+def _lock_runtime(application: Any, mode: str, request: Request, *, revoke: bool = True) -> None:
+    """revoke=False: kasa anlık okunamadı; kullanıcı bağlantıyı kesmedi, süren Demo oturumu sonra devam edebilir."""
     if mode == "TESTNET" and hasattr(application.state, "binance_demo"):
         state = application.state.binance_demo
         state["armed_until"] = 0
         state["connected"] = False
-        state["_arm_revoked"] = True
+        state["_arm_revoked"] = bool(revoke or state.get("_arm_revoked"))
         try:  # the member's own demo state must be disarmed too, not only the shared default
             from .binance_demo import state_for as demo_state_for
             own = demo_state_for(request)
             if own is not state:
                 own["armed_until"] = 0
-                own["_arm_revoked"] = True
+                own["_arm_revoked"] = bool(revoke or own.get("_arm_revoked"))
                 own["connected"] = False
+                from .binance_demo import persist_runtime
+                persist_runtime(own)
         except Exception:
             pass
     if mode == "LIVE" and hasattr(application.state, "v25_execution"):

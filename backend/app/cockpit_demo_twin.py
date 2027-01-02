@@ -14,6 +14,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
 
+from . import demo_background
 from . import demo_kais_long as kais
 from .execution_core import system_ceilings
 
@@ -89,7 +90,11 @@ def _bot_scanner(v21: dict[str, Any], enabled: bool) -> dict[str, Any]:
     ran_at = _num(last.get("ran_at") or last.get("at"))
     failed = enabled and bool((v21.get("auto") or {}).get("last_error"))
     stage = "OFF" if not enabled else "BLOCKED" if failed else "SCAN_COMPLETE" if ran_at else "WAITING_NEXT_CANDLE"
+    error = str((v21.get("auto") or {}).get("last_error") or "")
     return {
+        "last_failure": {"message": error[:200]} if failed else None,
+        "rejection_counts": last.get("rejection_counts") or {},
+        "near_misses": last.get("near_misses") or [],
         "stage": stage,
         "last_scan_at": _iso(ran_at) if ran_at else None,
         "scanned_symbol_count": int(last.get("symbols") or 0),
@@ -264,7 +269,9 @@ async def _renew_arm(request: Request) -> None:
         try:
             await demo.demo_arm(request, demo.ArmRequest(confirmation="DEMO"))
         except HTTPException:
-            pass
+            return
+    if demo_background.remember(request, auto, demo_state):
+        v21_demo.persist_state(v21_demo.state_for(request))
 
 
 async def renew_session_arm(application: Any, demo_state: dict[str, Any], v21_state: dict[str, Any], user_id: str) -> None:
@@ -280,7 +287,8 @@ async def renew_session_arm(application: Any, demo_state: dict[str, Any], v21_st
     now = time.time()
     if not (user_id and _original_enabled(auto) and auto.get("user_confirmed") and _session_until(auto) > now):
         return
-    if demo_state.get("_arm_revoked") or demo_state.get("connected") is False:
+    # "connected" bakılmaz: tek bir anlık okuma hatası da onu False yapar. Gerçek bağlantı kesme _arm_revoked yazar.
+    if demo_state.get("_arm_revoked"):
         return
     if _num(demo_state.get("armed_until")) - now >= ARM_RENEW_BELOW_SECONDS:
         return
@@ -290,12 +298,15 @@ async def renew_session_arm(application: Any, demo_state: dict[str, Any], v21_st
     try:
         await validate_authoritative_session(application, user_id, demo_state.get("_auth_version"))
         snapshot = await demo.account_snapshot(demo.client_for_state(application, demo_state))
-    except (HTTPException, demo.BinanceDemoError):
+    except HTTPException as exc:
+        if exc.status_code >= 500:
+            raise  # geçici: bir dakika sonra yeniden denenir, sebep ekranda görünür
         return
     # Beklerken durdurma veya kilit kapatma gelmiş olabilir; yeniden bak.
     if snapshot.get("hedge_mode") or demo_state.get("_arm_revoked") or not _original_enabled(auto):
         return
     demo_state["armed_until"] = min(time.time() + demo.ARM_SECONDS, expiry, _session_until(auto))
+    demo_state["connected"] = True
 
 
 @router.get("/status")
@@ -412,6 +423,7 @@ async def start(request: Request, body: Loose) -> dict[str, Any]:
     state = v21_demo.state_for(request)
     state["auto"]["twin_session_hours"] = hours
     state["auto"]["twin_session_until"] = time.time() + hours * 3600
+    demo_background.remember(request, state["auto"], demo.state_for(request))
     v21_demo.persist_state(state)
     return await build_status(request)
 
@@ -438,6 +450,7 @@ async def auto_stop(request: Request, body: Loose | None = None) -> dict[str, An
 
 @router.post("/original-v2/extend-session")
 async def extend_session(request: Request, body: Loose) -> dict[str, Any]:
+    from . import binance_demo as demo
     from . import v21_demo
 
     hours = int(body.model_dump().get("session_hours") or 0)
@@ -448,6 +461,7 @@ async def extend_session(request: Request, body: Loose) -> dict[str, Any]:
         raise HTTPException(409, "Önce otomasyonu başlatın.")
     state["auto"]["twin_session_hours"] = hours
     state["auto"]["twin_session_until"] = time.time() + hours * 3600
+    demo_background.remember(request, state["auto"], demo.state_for(request))
     v21_demo.persist_state(state)
     return await build_status(request)
 

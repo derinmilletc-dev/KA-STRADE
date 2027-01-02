@@ -38,6 +38,11 @@ def test_expired_arm_is_renewed_while_session_runs(monkeypatch):
     assert state["armed_until"] <= time.time() + demo.ARM_SECONDS
 
 
+def test_one_failed_read_does_not_stop_the_bot(monkeypatch):
+    state = run(monkeypatch, demo_changes={"connected": False, "last_error": "timeout"})
+    assert demo.armed(state) and state["connected"] is True
+
+
 def test_renewal_never_outlives_session_or_login(monkeypatch):
     now = time.time()
     assert run(monkeypatch, auto_changes={"twin_session_until": now + 60})["armed_until"] <= now + 60
@@ -49,7 +54,6 @@ def test_renewal_never_outlives_session_or_login(monkeypatch):
     {"auto_changes": {"user_confirmed": False}},
     {"auto_changes": {"twin_session_until": 1}},
     {"demo_changes": {"_arm_revoked": True}},
-    {"demo_changes": {"connected": False}},
     {"demo_changes": {"_auth_expires_at": 1}},
     {"snapshot": {"hedge_mode": True}},
     {"authority": HTTPException(401, "revoked")},
