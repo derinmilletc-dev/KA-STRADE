@@ -7,6 +7,7 @@ Neither flag changes legacy Demo defaults or authorizes an owner/session.
 
 from __future__ import annotations
 
+import asyncio
 import copy
 import hashlib
 import json
@@ -21,6 +22,7 @@ from typing import Any, Awaitable, Callable, NoReturn, Protocol
 from fastapi import HTTPException
 
 from . import binance_demo as demo
+from . import demo_background
 from . import demo_kais_long as kais_like
 from .maintenance import is_maintenance_rejection
 from .kais_shadow_score import shadow_score
@@ -1072,6 +1074,7 @@ async def automatic_cycle(
     original = state.setdefault("original_v2", {})
     if original.get("last_decision_time", -1) >= at:
         return
+    previous = original.get("last_decision_time", -1)
     original["last_decision_time"] = at
     control.persist_state(state)
     client = control.market_client_for(application)
@@ -1080,7 +1083,12 @@ async def automatic_cycle(
         if plan.get("position_status") != "CLOSED"
     }
     if kais_like.enabled():
-        await _live_like_cycle(application, request=request, demo_state=demo_state, state=state, client=client, at=at, occupied=occupied)
+        try:
+            await _live_like_cycle(application, request=request, demo_state=demo_state, state=state, client=client, at=at, occupied=occupied)
+        except BaseException:
+            if (original.get("live_like", {}).get("last_scan") or {}).get("at") != at:
+                original["last_decision_time"] = previous  # tarama bitmedi, emir yok: aynı mum yeniden denenir
+            raise
         control.persist_state(state)
         return
     eligible, results = await candidates(client, at, occupied)
@@ -1150,11 +1158,13 @@ async def _live_like_cycle(
             "tp1_fraction": str(kais_like.TP1_FRACTION), "split_steps": kais_like.SPLIT_STEPS,
         }
         diagnostics: dict[str, Any] = {}
-        eligible, results = await live_candidates(
-            client, at, occupied, symbols, require_complete=True, diagnostics=diagnostics, sizing_context=sizing_context,
-        )
+        async with asyncio.timeout(demo_background.SCAN_TIMEOUT_SECONDS):
+            eligible, results = await live_candidates(
+                client, at, occupied, symbols, require_complete=True, diagnostics=diagnostics, sizing_context=sizing_context,
+                kline_fetch=demo_background.candle_fetch(client, at),
+            )
         _record_scan(store, at, symbols=len(symbols), candidates=len(eligible),
-                     rejection_counts=diagnostics.get("rejection_counts", {}))
+                     rejection_counts=diagnostics.get("rejection_counts", {}), near_misses=diagnostics.get("near_misses", []))
         dry_only = not (strategy.feature_enabled() and send_orders_enabled())
         for result in results.values():
             if dry_only or not result.signal.strategy_eligible:

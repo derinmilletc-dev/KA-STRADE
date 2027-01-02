@@ -1210,6 +1210,10 @@ def client_for_state(application: Any, state: dict[str, Any]) -> BinanceDemoClie
             from .exchange_connections import _SESSION_CACHE, _SESSION_META
 
             cache_key = (session_key, "TESTNET")
+            bot_key = (str(state.get("_bot_session_id") or "").strip(), "TESTNET")
+            if bot_key[0] and not _SESSION_META.get(cache_key, {}).get("active"):
+                # Son istek Demo anahtarı olmayan başka bir cihazdan geldiyse botun başlatıldığı oturum kullanılır.
+                session_key, cache_key = bot_key[0], bot_key
             session_meta = _SESSION_META.get(cache_key, {})
             if (
                 not session_key
@@ -1376,7 +1380,7 @@ def _state_from_demo_payload(
         "_restore_status": status,
         "_restore_diagnostic": _restore_diagnostic(origin, status, len(plans), persistence_action),
         "_persistence_blocked": status == "restore_failed",
-        **{key: payload[key] for key in ("manual_daily_limit", "manual_intro_ack") if key in payload},
+        **{key: payload[key] for key in ("manual_daily_limit", "manual_intro_ack", "_arm_revoked") if key in payload},
     }
     logger.info(
         "Demo restore diagnostic restore_origin=%s restore_status=%s plan_count=%d persistence_action=%s",
@@ -1452,7 +1456,7 @@ def persist_runtime(state: dict[str, Any]) -> None:
                 "last_checked": state.get("last_checked"),
                 "last_error": state.get("last_error"),
                 "reconciliation": state.get("reconciliation", {}),
-                **{key: state[key] for key in ("manual_daily_limit", "manual_intro_ack") if key in state},
+                **{key: state[key] for key in ("manual_daily_limit", "manual_intro_ack", "_arm_revoked") if key in state},
                 "saved_at": utc_now(),
             }
             try:
@@ -1576,7 +1580,7 @@ def load_runtime(user_id: str | None = None, *, application: Any | None = None) 
                 "events": user_state.get("events", []) if isinstance(user_state.get("events"), list) else [],
                 "plans": user_state.get("plans", {}) if isinstance(user_state.get("plans"), dict) else {},
                 "reconciliation": user_state.get("reconciliation", {}),
-                **{key: user_state[key] for key in ("manual_daily_limit", "manual_intro_ack") if key in user_state},
+                **{key: user_state[key] for key in ("manual_daily_limit", "manual_intro_ack", "_arm_revoked") if key in user_state},
                 "_user_id": user_id,
                 "_restore_origin": "file_fallback",
                 "_restore_status": "restored",
@@ -1622,7 +1626,7 @@ def state_for(request: Request) -> dict[str, Any]:
                 "_session_id": request_session_id,
                 "_app": app,
             }
-            for key in ("manual_daily_limit", "manual_intro_ack", "_restore_origin", "_restore_status", "_restore_diagnostic", "_persistence_blocked"):
+            for key in ("manual_daily_limit", "manual_intro_ack", "_arm_revoked", "_restore_origin", "_restore_status", "_restore_diagnostic", "_persistence_blocked"):
                 if isinstance(persisted, dict) and key in persisted:
                     state[key] = persisted[key]
             store[user_id] = state
@@ -2363,7 +2367,7 @@ def runtime_payload(state: dict[str, Any]) -> dict[str, Any]:
         "last_checked": state.get("last_checked"),
         "last_error": state.get("last_error"),
         "reconciliation": state.get("reconciliation", {}),
-        **{key: state[key] for key in ("manual_daily_limit", "manual_intro_ack") if key in state},
+        **{key: state[key] for key in ("manual_daily_limit", "manual_intro_ack", "_arm_revoked") if key in state},
         "saved_at": utc_now(),
         "user_id": str(state.get("_user_id") or ""),
     }
@@ -4685,6 +4689,7 @@ async def demo_arm(request: Request, body: ArmRequest) -> dict[str, Any]:
     state["connected"] = True
     state["last_checked"] = utc_now()
     add_event(state, "DEMO EMİR KİLİDİ AÇILDI", "Yalnızca Binance Futures Demo emirleri 10 dakika için açıldı.")
+    persist_runtime(state)
     result = public_status(state)
     result["configured"] = credentials_configured(request)
     return result
@@ -4696,6 +4701,7 @@ async def demo_disarm(request: Request) -> dict[str, Any]:
     state["armed_until"] = 0
     state["_arm_revoked"] = True  # arka plan yenilemesi elle kapatılan kilidi açmasın
     add_event(state, "DEMO EMİR KİLİDİ KAPANDI", "Yeni Demo giriş emirleri durduruldu; koruma emirleri çalışmaya devam eder.")
+    persist_runtime(state)
     result = public_status(state)
     result["configured"] = credentials_configured(request)
     return result

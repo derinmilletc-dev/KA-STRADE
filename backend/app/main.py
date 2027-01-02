@@ -2083,9 +2083,24 @@ async def admin_maintenance_schedule_cancel(request: Request):
     return admin_maintenance_view(state)
 
 
+def _running_build() -> str | None:
+    """Çalışan sürümün kısa kodu: sunucunun güncellenip güncellenmediği dışarıdan görülebilsin."""
+    git = Path(__file__).resolve().parents[2] / ".git"
+    try:
+        head = (git / "HEAD").read_text(encoding="utf-8").strip()
+        if head.startswith("ref: "):
+            head = (git / head[5:]).read_text(encoding="utf-8").strip()
+        return head[:8] or None
+    except OSError:
+        return None
+
+
+RUNNING_BUILD = _running_build()
+
+
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "time": datetime.now(timezone.utc)}
+    return {"status": "ok", "time": datetime.now(timezone.utc), "build": RUNNING_BUILD}
 
 
 @app.get("/api/health/database")

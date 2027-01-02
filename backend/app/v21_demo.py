@@ -25,6 +25,7 @@ import websockets
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
+from . import demo_background
 from . import instruments
 from .analysis import analyze, atr, ema
 from .maintenance import is_maintenance_rejection, maintenance_blocks_automation
@@ -351,6 +352,9 @@ def serializable_state(state: dict[str, Any]) -> dict[str, Any]:
     }
     if "original_v2" in state:
         payload["original_v2"] = state["original_v2"]
+    grant = demo_background.saved(state.get("auto", {}))
+    if grant:
+        payload["auto_grant"] = grant
     for key in ("legacy_trade_results", "legacy_result_observer_errors", "legacy_loss_guard"):
         if state.get(key):
             payload[key] = state[key]
@@ -396,6 +400,7 @@ def _state_from_payload(payload: dict[str, Any], user_id: str, application: Any 
         or state["legacy_loss_guard"].get("paused") or state["legacy_loss_guard"].get("error")
     ):
         state["auto"].update(status="PAUSED", pause_reason="CONSECUTIVE_LOSSES")
+    demo_background.resume(state["auto"], payload.get("auto_grant"))
     return state
 
 
@@ -2506,13 +2511,35 @@ async def run_scanner_cycle(
 
 
 async def automation_loop(application: Any) -> None:
+    from .strategies.original_v2_demo import STRATEGY_ID
+
+    resumed = False
+    legacy_due: dict[str, float] = {}
     while True:
+        try:
+            if not resumed:
+                resumed = await demo_background.resume_all(application)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            logger.error("Demo session resume failed: error=%s", type(exc).__name__)
         try:
             contexts = _background_contexts(application)
             for user_id, demo_state, v21_state in contexts:
                 try:
                     auto = v21_state["auto"]
                     if auto.get("enabled") and auto.get("user_confirmed") and not auto.get("busy"):
+                        original = auto.get("strategy_id") == STRATEGY_ID
+                        # Kais Long: yeni 15 dk mumu başına bir tarama. Diğer otomasyon eski aralığında kalır.
+                        if original:
+                            await demo_background.prepare(application, demo_state, v21_state, user_id)
+                            if not demo_background.scan_due(v21_state, time.time()):
+                                continue
+                        elif time.monotonic() < legacy_due.get(user_id, 0):
+                            continue
+                        else:
+                            legacy_due[user_id] = time.monotonic() + max(
+                                15, int(application.state.v21_demo["settings"]["scan_seconds"]))
                         auto["busy"] = True
                         try:
                             from .cockpit_demo_twin import renew_session_arm
@@ -2524,6 +2551,9 @@ async def automation_loop(application: Any) -> None:
                                 v21_state=v21_state,
                             )
                             auto["last_error"] = None
+                            if original and demo_background.scan_due(v21_state, time.time()):
+                                # Tur taramadan döndü (kilit/bakım): her 20 saniyede değil, dakikada bir yokla.
+                                v21_state["_scan_retry_at"] = time.time() + demo_background.RETRY_SECONDS
                         finally:
                             auto["busy"] = False
                     elif auto.get("enabled") and not auto.get("user_confirmed"):
@@ -2532,6 +2562,8 @@ async def automation_loop(application: Any) -> None:
                 except asyncio.CancelledError:
                     raise
                 except Exception as exc:
+                    v21_state["_scan_retry_at"] = time.time() + demo_background.RETRY_SECONDS
+                    logger.warning("Demo automation cycle failed: type=%s detail=%s", type(exc).__name__, str(exc)[:160])
                     v21_state.setdefault("auto", {}).update({
                         "last_error": str(exc)[:220],
                         "last_decision": "Otomasyon hatası; bu kullanıcı context'i güvenli beklemeye alındı.",
@@ -2541,7 +2573,7 @@ async def automation_loop(application: Any) -> None:
         except Exception as exc:
             global_state = application.state.v21_demo
             global_state["auto"].update({"last_error": str(exc)[:220], "last_decision": "Otomasyon hatası; güvenli bekleme ve yeniden deneme."})
-        await asyncio.sleep(max(15, int(application.state.v21_demo["settings"]["scan_seconds"])))
+        await asyncio.sleep(demo_background.TICK_SECONDS)
 
 
 async def scanner_loop(application: Any) -> None:
@@ -3293,6 +3325,12 @@ async def v21_auto_start(request: Request, body: AutoStartRequest) -> dict[str, 
         await automatic_cycle(request.app, request=request)
     except Exception as exc:
         error = str(exc)[:220]
+        if body.strategy_id == STRATEGY_ID:
+            # Geçici veri hatası botu kapatmasın; arka plan aynı mumda yeniden dener.
+            state["auto"].update(last_error=error, last_decision="İlk tarama tamamlanamadı; bir dakika içinde yeniden denenecek.")
+            state["_scan_retry_at"] = time.time() + demo_background.RETRY_SECONDS
+            persist_state(state)
+            return summary_payload(state)
         state["auto"].update({
             "enabled": False,
             "status": "OFF",
