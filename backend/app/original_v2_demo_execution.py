@@ -1163,6 +1163,8 @@ async def _live_like_cycle(
                 client, at, occupied, symbols, require_complete=True, diagnostics=diagnostics, sizing_context=sizing_context,
                 kline_fetch=demo_background.candle_fetch(client, at),
             )
+        logger.info("Demo scan done symbols=%d candidates=%d rejections=%s",
+                    len(symbols), len(eligible), diagnostics.get("rejection_counts", {}))
         _record_scan(store, at, symbols=len(symbols), candidates=len(eligible),
                      rejection_counts=diagnostics.get("rejection_counts", {}), near_misses=diagnostics.get("near_misses", []))
         dry_only = not (strategy.feature_enabled() and send_orders_enabled())

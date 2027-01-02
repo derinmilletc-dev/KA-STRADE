@@ -90,7 +90,8 @@ def _bot_scanner(v21: dict[str, Any], enabled: bool) -> dict[str, Any]:
     ran_at = _num(last.get("ran_at") or last.get("at"))
     failed = enabled and bool((v21.get("auto") or {}).get("last_error"))
     stage = "OFF" if not enabled else "BLOCKED" if failed else "SCAN_COMPLETE" if ran_at else "WAITING_NEXT_CANDLE"
-    error = str((v21.get("auto") or {}).get("last_error") or "")
+    auto = v21.get("auto") or {}
+    error = str((auto.get("rejection_reason") if auto.get("rejection_gate") else None) or auto.get("last_error") or "")
     return {
         "last_failure": {"message": error[:200]} if failed else None,
         "rejection_counts": last.get("rejection_counts") or {},
@@ -185,8 +186,10 @@ async def build_status(request: Request) -> dict[str, Any]:
     account, error = await _account(request)
     demo_state = demo.state_for(request)
     demo_public = demo.public_status(demo_state)
-    v21 = v21_demo.summary_payload(v21_demo.state_for(request))
-    auto = v21.get("auto", {})
+    v21_state = v21_demo.state_for(request)
+    # summary_payload botun tarama kaydını (original_v2) taşımaz; ekran onu buradan okur.
+    v21 = {**v21_demo.summary_payload(v21_state), "original_v2": v21_state.get("original_v2")}
+    auto = v21["auto"] = {key: value for key, value in v21.get("auto", {}).items() if key != demo_background.GRANT}
     armed = bool(demo_public.get("armed"))
     # public_status() kullanıcıya özel anahtarı bilmez; bağlı mı sorusu isteğe (oturuma) göre cevaplanır.
     configured = bool(demo.credentials_configured(request))
